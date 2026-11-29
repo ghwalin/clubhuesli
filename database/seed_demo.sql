@@ -64,8 +64,12 @@ VALUES (@sponsor, 'LEGAL', 'info@jensen.example', '+41 44 123 45 67', 'Industrie
 INSERT INTO legal_person (person_id, name, contact_first_name, contact_last_name, support)
 VALUES (@sponsor, 'Jensen AG', 'Beat', 'Keller', 'Trikotsponsoring 2026–2028');
 
--- Seasons: the one containing today (1 July - 30 June) and the following one
+-- Seasons: the previous one, the one containing today (1 July - 30 June) and the following one
 SET @season_start = MAKEDATE(YEAR(CURDATE()) - IF(MONTH(CURDATE()) < 7, 1, 0), 1) + INTERVAL 6 MONTH;
+INSERT INTO season (name, start_date, end_date)
+VALUES (CONCAT(YEAR(@season_start) - 1, '/', RIGHT(YEAR(@season_start), 2)),
+        @season_start - INTERVAL 1 YEAR, @season_start - INTERVAL 1 DAY);
+SET @previous = LAST_INSERT_ID();
 INSERT INTO season (name, start_date, end_date)
 VALUES (CONCAT(YEAR(@season_start), '/', RIGHT(YEAR(@season_start) + 1, 2)),
         @season_start, @season_start + INTERVAL 1 YEAR - INTERVAL 1 DAY);
@@ -75,24 +79,21 @@ VALUES (CONCAT(YEAR(@season_start) + 1, '/', RIGHT(YEAR(@season_start) + 2, 2)),
         @season_start + INTERVAL 1 YEAR, @season_start + INTERVAL 2 YEAR - INTERVAL 1 DAY);
 
 -- Groups: the standard groups of Chilis (database/seed_groups.sql) must be loaded first.
-INSERT IGNORE INTO club_group (id, name, group_type)
-SELECT UNHEX(CONCAT(
-    LPAD(HEX(CAST(UNIX_TIMESTAMP(NOW(3)) * 1000 AS UNSIGNED)), 12, '0'), '7',
-    LPAD(HEX(FLOOR(RAND() * 4096)), 3, '0'), ELT(1 + FLOOR(RAND() * 4), '8', '9', 'a', 'b'),
-    LPAD(HEX(FLOOR(RAND() * 1152921504606846976)), 15, '0'))), g.name, g.group_type
-FROM (SELECT 'U18' AS name, 'TEAM' AS group_type UNION ALL SELECT 'U12', 'TEAM') AS g;
-SET @u18        = (SELECT id FROM club_group WHERE name = 'U18');
-SET @u12        = (SELECT id FROM club_group WHERE name = 'U12');
+SET @u17        = (SELECT id FROM club_group WHERE name = 'U17B');
+SET @u21        = (SELECT id FROM club_group WHERE name = 'U21B');
 SET @players    = (SELECT id FROM club_group WHERE name = 'Spielerin');
 SET @coaches    = (SELECT id FROM club_group WHERE name = 'Coach');
 SET @passives   = (SELECT id FROM club_group WHERE name = 'Passivmitglied');
-SET @sponsors   = (SELECT id FROM club_group WHERE name = 'Sponsoren');
+SET @sponsors   = (SELECT id FROM club_group WHERE name = 'Sponsor');
 
--- Memberships in the current season (members of a sub-group belong to the parent groups automatically)
+-- Memberships (members of a sub-group belong to the parent groups automatically)
 INSERT INTO membership (group_id, person_id, season_id, role, `function`, shirt_number)
-VALUES (@u18, @player, @season, 'PLAYER', 'Torhüterin', 1),
-       (@u18, @coach, @season, 'PLAYER', NULL, 10),
-       (@u12, @coach, @season, 'COACH', 'Headcoach', NULL);
+VALUES (@u17, @player, @season, 'PLAYER', 'Torhüterin', 1),
+       (@u17, @coach, @season, 'PLAYER', NULL, 10),
+       (@u21, @coach, @season, 'COACH', 'Headcoach', NULL);
+-- Consecutive seasons: the coach played in the previous season, too, the player joined this season
+INSERT INTO membership (group_id, person_id, season_id, role, shirt_number)
+VALUES (@u17, @coach, @previous, 'PLAYER', 10);
 INSERT INTO membership (group_id, person_id, season_id, role)
 VALUES (@players, @player, @season, 'MEMBER'),
        (@players, @coach, @season, 'MEMBER'),
