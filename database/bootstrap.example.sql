@@ -8,6 +8,11 @@
 --   mysql -u root -p < database/bootstrap.sql
 --   mysql -u root -p clubhuesli < database/schema.sql
 --
+-- Optional demo data afterwards (groups first; the application user is enough):
+--
+--   mysql -u clubhuesli -p clubhuesli < database/seed_groups.sql
+--   mysql -u clubhuesli -p clubhuesli < database/seed_demo.sql
+--
 -- Warning: this drops the existing database and user, destroying all data.
 SET NAMES utf8mb4;
 
