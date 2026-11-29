@@ -12,14 +12,14 @@ namespace Clubhuesli\Model;
  */
 final class GroupHierarchy
 {
-    /** @var array<int, array<int, int>> Child ids, keyed by the parent id. */
+    /** @var array<string, array<int, string>> Child ids, keyed by the parent id. */
     private array $children = [];
 
-    /** @var array<int, array<int, int>> Parent ids, keyed by the child id. */
+    /** @var array<string, array<int, string>> Parent ids, keyed by the child id. */
     private array $parents = [];
 
     /**
-     * @param array<int, array{0: int, 1: int}> $edges Pairs of parent id and child id.
+     * @param array<int, array{0: string, 1: string}> $edges Pairs of parent id and child id.
      */
     public function __construct(array $edges = [])
     {
@@ -32,11 +32,11 @@ final class GroupHierarchy
     /**
      * Returns the direct parents of a group.
      *
-     * @param int $groupId Id of the group.
+     * @param string $groupId Id of the group.
      *
-     * @return array<int, int> Ids of the parent groups.
+     * @return array<int, string> Ids of the parent groups.
      */
-    public function parentsOf(int $groupId): array
+    public function parentsOf(string $groupId): array
     {
         return $this->parents[$groupId] ?? [];
     }
@@ -44,11 +44,11 @@ final class GroupHierarchy
     /**
      * Returns the direct children of a group.
      *
-     * @param int $groupId Id of the group.
+     * @param string $groupId Id of the group.
      *
-     * @return array<int, int> Ids of the child groups.
+     * @return array<int, string> Ids of the child groups.
      */
-    public function childrenOf(int $groupId): array
+    public function childrenOf(string $groupId): array
     {
         return $this->children[$groupId] ?? [];
     }
@@ -56,11 +56,11 @@ final class GroupHierarchy
     /**
      * Returns all direct and indirect parents of a group.
      *
-     * @param int $groupId Id of the group.
+     * @param string $groupId Id of the group.
      *
-     * @return array<int, int> Ids of the ancestors, each once.
+     * @return array<int, string> Ids of the ancestors, each once.
      */
-    public function ancestorsOf(int $groupId): array
+    public function ancestorsOf(string $groupId): array
     {
         return self::walk($this->parents, $groupId);
     }
@@ -68,11 +68,11 @@ final class GroupHierarchy
     /**
      * Returns all direct and indirect children of a group.
      *
-     * @param int $groupId Id of the group.
+     * @param string $groupId Id of the group.
      *
-     * @return array<int, int> Ids of the descendants, each once.
+     * @return array<int, string> Ids of the descendants, each once.
      */
-    public function descendantsOf(int $groupId): array
+    public function descendantsOf(string $groupId): array
     {
         return self::walk($this->children, $groupId);
     }
@@ -80,12 +80,12 @@ final class GroupHierarchy
     /**
      * Tells whether a link already exists.
      *
-     * @param int $parentId Id of the parent group.
-     * @param int $childId  Id of the child group.
+     * @param string $parentId Id of the parent group.
+     * @param string $childId  Id of the child group.
      *
      * @return bool True when the group is a direct child of the parent.
      */
-    public function hasLink(int $parentId, int $childId): bool
+    public function hasLink(string $parentId, string $childId): bool
     {
         return in_array($childId, $this->childrenOf($parentId), true);
     }
@@ -94,12 +94,12 @@ final class GroupHierarchy
      * Tells whether linking a parent and a child would create a cycle, i.e.
      * the parent is the child itself or one of its descendants.
      *
-     * @param int $parentId Id of the future parent group.
-     * @param int $childId  Id of the future child group.
+     * @param string $parentId Id of the future parent group.
+     * @param string $childId  Id of the future child group.
      *
      * @return bool True when the link is not allowed.
      */
-    public function wouldCreateCycle(int $parentId, int $childId): bool
+    public function wouldCreateCycle(string $parentId, string $childId): bool
     {
         return $parentId === $childId || in_array($parentId, $this->descendantsOf($childId), true);
     }
@@ -107,12 +107,12 @@ final class GroupHierarchy
     /**
      * Collects everything reachable from a start node.
      *
-     * @param array<int, array<int, int>> $edges Adjacency list.
-     * @param int                         $start Node to start from.
+     * @param array<string, array<int, string>> $edges Adjacency list.
+     * @param string                            $start Node to start from.
      *
-     * @return array<int, int> Reachable nodes without the start node, each once.
+     * @return array<int, string> Reachable nodes without the start node, each once.
      */
-    private static function walk(array $edges, int $start): array
+    private static function walk(array $edges, string $start): array
     {
         $seen  = [];
         $queue = $edges[$start] ?? [];

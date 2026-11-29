@@ -25,6 +25,7 @@ assignees: []
 - **Austritt aus dem Verein:** Alle Gruppenmitgliedschaften der Person enden auf Ende der aktuellen Saison.
 - Minderjährig sein können nur Teammitglieder und einzelne Helfer (z. B. Geschwister, die mithelfen). Erziehungsberechtigte werden nur bei **minderjährigen Teammitgliedern** erfasst (n:n – ein Kind kann mehrere Erziehungsberechtigte haben, ein Elternteil mehrere Kinder). Bei minderjährigen Helfern wird das Geburtsdatum erfasst, aber keine Erziehungsberechtigten.
 - Die Einwilligung Foto wird nur bei minderjährigen Teammitgliedern erfasst; bei Helfern ist sie nicht relevant.
+- Jede Person hat eine **ID** (UUIDv7, wird von der Anwendung erzeugt, nicht erfasst) und optional eine **Personennummer**, die später mit der bestehenden Buchhaltung abgeglichen wird (siehe `specifications/Clubadmin.md`, Datenbank).
 
 ## ✅ Akzeptanzkriterien
 
@@ -48,6 +49,14 @@ assignees: []
     - **Gegeben** die Einsatzart «Spielsekretär» verlangt ein Mindestalter von 16 Jahren und Tom Muster ist laut Geburtsdatum 14 Jahre alt
     - **Wenn** ich ihn diesem Einsatz zuteilen will
     - **Dann** wird die Zuteilung mit der Meldung «Mindestalter für diesen Einsatz: 16 Jahre» abgelehnt
+- [ ] **Szenario 3c:** Personennummer erfassen
+    - **Gegeben** ich erfasse oder bearbeite eine natürliche Person
+    - **Wenn** ich eine Personennummer eingebe und speichere
+    - **Dann** wird sie gespeichert und in der Personenliste angezeigt; ohne Personennummer wird ebenfalls gespeichert (Feld optional)
+- [ ] **Szenario 3d:** Personennummer bereits vergeben
+    - **Gegeben** eine andere Person hat die Personennummer «10023»
+    - **Wenn** ich dieselbe Nummer bei einer weiteren Person eingebe und speichere
+    - **Dann** wird nicht gespeichert und ich sehe die Meldung «Diese Personennummer ist bereits vergeben»
 - [ ] **Szenario 4:** Ungültige AHV-Nummer
     - **Gegeben** ich erfasse ein Teammitglied
     - **Wenn** ich eine AHV-Nummer mit falschem Format oder falscher Prüfziffer eingebe
@@ -102,6 +111,8 @@ assignees: []
 | Vorname               | Text                       | ✅      | 2 – 50 Zeichen                                                   | Anna              |
 | Nachname              | Text                       | ✅      | 2 – 50 Zeichen                                                   | Muster            |
 | Personenart           | Auswahl                    | ✅      | natürliche Person (fest; juristische Personen siehe eigene Story) | natürliche Person |
+| ID                    | UUIDv7                     | automatisch | wird von der Anwendung erzeugt, nicht änderbar               | 018f4c7e-3b1a-7c2d-9e4f-0123456789ab |
+| Personennummer        | Text                       | ❌      | max. 20 Zeichen (Buchstaben, Ziffern, `.`, `/`, `-`); eindeutig  | 10023             |
 | Geburtsdatum          | Datum                      | bedingt | Pflicht für Teammitglieder und Helfer; nicht in der Zukunft      | 12.05.2002        |
 | Kinder                | Verknüpfung (Gegenrichtung) | ❌     | ergibt sich aus «Erziehungsberechtigte» der Teammitglieder       | Anna Muster       |
 | Adresse, E-Mail, Telefon | siehe «Adressen verwalten» | –     | Adresse optional                                                 | –                 |
@@ -121,6 +132,7 @@ assignees: []
 ## 🛠️ Technische Hinweise
 
 - Klassen gemäss `specifications/models/people.md`: `AbstractPerson` (abstrakt), `NaturalPerson` und `TeamMember` (erbt von `NaturalPerson`). Die bisherigen Klassen `ActivePlayer` und `Coach` entfallen.
+- Die ID ist eine UUIDv7 (`Uuid::generate()`), in der Datenbank `BINARY(16)`, in Anwendung und API UUID-Text. Die Personennummer ist ein Attribut von `AbstractPerson`; die Eindeutigkeit prüft der `PersonController` vor dem Speichern.
 - Das Geburtsdatum ist ein Attribut von `NaturalPerson`; die Pflicht für Teammitglieder wird in `TeamMember` geprüft, die Pflicht für Helfer beim Zuteilen zu einem Einsatz.
 - Die Einwilligung Foto ist ein Attribut von `TeamMember`.
 - Die Beziehung Erziehungsberechtigte ↔ Kinder ist eine n:n-Beziehung zwischen `TeamMember` (Kind) und `NaturalPerson` (erziehungsberechtigte Person).

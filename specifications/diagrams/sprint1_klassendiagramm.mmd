@@ -3,7 +3,8 @@ classDiagram
 
     class AbstractPerson {
         <<abstract>>
-        -int id
+        -string id  "UUIDv7"
+        -string personNumber
         -string email
         -string phone
         -string street
@@ -44,7 +45,7 @@ classDiagram
     }
 
     class Group {
-        -int id
+        -string id  "UUIDv7"
         -string name
         -GroupType groupType
         -GroupStatus status

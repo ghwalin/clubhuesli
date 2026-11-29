@@ -7,23 +7,33 @@ namespace Clubhuesli\Import;
 use DateTimeImmutable;
 
 /**
- * Turns the tables of an Admidio dump into an import plan for Clubadmin.
+ * Turns the tables of an Admidio dump into an import plan for Clubadmin
+ * (rules: `specifications/admidio.md`).
  *
  * The mapper only does the thinking and touches no database: it decides which
  * persons are imported, of which kind, which groups and memberships they get
  * and which data had to be dropped. {@see AdmidioImporter} writes the plan.
  *
  * Rules:
- *  - Only memberships that are active on the reference day (end date not
- *    reached) or start within the current season are imported, so the result
- *    is the current state. Only valid accounts that are not archived count.
- *  - The roles of Admidio are mapped to the groups of Chilis
- *    ({@see ChilisGroups}, see ROLE_GROUPS); the members of a sub-group belong to
- *    the parent groups through the hierarchy. System roles (category `COMMON`,
- *    e.g. Administrator) are not groups. A leader of a team is a coach, everybody
- *    else a player; players also belong to the group «Spielerin», coaches to
- *    «Coach». The checkbox «beitragsbefreit» puts a person into «Freimitglied»,
- *    the referee fields into «Schiedsrichter».
+ *  - Seasons run from 1 May to 30 April, from 2006/07 to 2026/27 (or the current
+ *    season, if it is later). A membership of Admidio (begin and end date) becomes
+ *    one membership per season it overlaps; a season is only planned when at
+ *    least one membership falls into it. An end date inside a season becomes the
+ *    exit date; a begin date before the first season counts from the first season.
+ *  - The roles of Admidio are mapped to the groups described in
+ *    {@see ChilisGroups} (see ROLE_GROUPS); the members of a sub-group belong to
+ *    the parent groups through the hierarchy. A role that fits no group goes to
+ *    the group «Sonstige», the name of the Admidio role is kept as function. This
+ *    includes the system roles (category `COMMON`, e.g. Administrator). Everybody in a
+ *    team also belongs to the group «Spielerin» (players) or «Coach» (team
+ *    leaders). The checkbox «beitragsbefreit» puts a person into «Freimitglied»,
+ *    the referee fields into «Sonstige» (both only for the current season, since
+ *    Admidio holds no dates for them).
+ *  - Persons without an active membership (current season, exit date empty or not
+ *    reached) are marked as inactive in the plan; this is derived from the
+ *    memberships, nothing is stored. Archived persons are imported (with a note
+ *    about the archive date); their memberships end on that date, so they are
+ *    inactive. Invalid accounts are skipped.
  *  - Members of «Sponsor», «Persönliche Sponsoren» and «Gemeindepräsidenten» are
  *    always legal persons (the name of the person is used when no company is
  *    known); they cannot be team members. A «Gönner» with a company name is a
@@ -32,8 +42,8 @@ use DateTimeImmutable;
  */
 final class AdmidioMapper
 {
-    /** Role category names (intern) that are no groups. */
-    private const EXCLUDED_CATEGORIES = ['COMMON', 'EVENTS'];
+    /** Role category names (intern) that are not imported. The system roles (`COMMON`) go to «Sonstige». */
+    private const EXCLUDED_CATEGORIES = ['EVENTS'];
 
     /** Name of the role that marks active members. */
     private const ACTIVE_ROLE = 'Aktivmitglied';
@@ -44,17 +54,22 @@ final class AdmidioMapper
     /** Roles whose members are legal persons when a company is known (and they are no active member). */
     private const LEGAL_WITH_COMPANY_ROLES = ['Gönner'];
 
-    /** Admidio role => group of Chilis. Roles that are not listed are reported and not imported. */
+    /** First and last season of the import, as the year in which the season starts. */
+    private const FIRST_SEASON_YEAR = 2006;
+    private const LAST_SEASON_YEAR  = 2026;
+
+    /** Admidio role => group. Roles that are not listed go to the group «Sonstige». */
     private const ROLE_GROUPS = [
         'NLB'                   => 'NLB',
         '1. Liga KF'            => '1. Liga KF',
+        '2. Liga KF'            => '2. Liga KF',
         'U21B'                  => 'U21B',
         'U17B'                  => 'U17B',
         'U17B-Juniorinnen'      => 'U17B',
-        'B-Juniorinnen'         => 'Jun B',
-        'C-Juniorinnen'         => 'Jun C',
+        'B-Juniorinnen'         => 'B-Juniorinnen',
+        'C-Juniorinnen'         => 'C-Juniorinnen',
         'Starters'              => 'Starters',
-        'Starters / Jun E'      => 'Starters',
+        'Starters / Jun E'      => 'E-Juniorinnen',
         'Aktivmitglied'         => 'Aktivmitglied',
         'Vorstand'              => 'Vorstand',
         'Funktionäre'           => 'Funktionärin',
@@ -62,10 +77,10 @@ final class AdmidioMapper
         'Trainer:innen'         => 'Coach',
         'Ehrenmitglieder'       => 'Ehrenmitglied',
         'Alumni'                => 'Alumni',
-        'Gönner'                => '200er Club',
-        'Sponsor'               => 'Sponsoren',
-        'Persönliche Sponsoren' => 'Persönliche Sponsoren',
-        'Gemeindepräsidenten'   => 'Gemeinden',
+        'Gönner'                => 'Passivmitglied',
+        'Sponsor'               => 'Sponsor',
+        'Persönliche Sponsoren' => 'Persönlicher Sponsor',
+        'Gemeindepräsidenten'   => 'Gemeinde',
     ];
 
     /** Country codes of Admidio (ISO 3166-1 alpha-3) to the codes of Clubadmin. */
@@ -89,6 +104,9 @@ final class AdmidioMapper
     /** @var array<int, string> Internal category names of the user fields, keyed by category id. */
     private array $fieldCategoryNames = [];
 
+    /** @var array<int, array{name: string, start: string, end: string}> All seasons of the import, oldest first. */
+    private array $seasonList = [];
+
     /**
      * @param array<string, array<int, array<string, mixed>>> $tables       Rows of the Admidio tables.
      * @param DateTimeImmutable                               $today        Reference day.
@@ -105,19 +123,26 @@ final class AdmidioMapper
      * Builds the import plan.
      *
      * @return array{
-     *     season: array{name: string, start: string, end: string},
+     *     seasons: array<int, array{name: string, start: string, end: string}>,
+     *     currentSeason: string,
      *     groups: array<string, string>,
+     *     inactiveGroups: array<int, string>,
      *     links: array<int, array{0: string, 1: string}>,
      *     persons: array<int, array<string, mixed>>,
      *     skipped: array<int, array{id: int, name: string, reason: string}>,
      *     unmapped: array<string, int>
-     * } The plan; `unmapped` counts the active memberships of roles that map to no group.
+     * } The plan; `seasons` holds only seasons with memberships, `unmapped` counts the memberships
+     *   of roles that went to the group «Sonstige».
      */
     public function plan(): array
     {
-        $season = $this->season();
+        $current = $this->season();
+        $this->seasonList = $this->seasons();
         $this->indexGroups();
         $this->indexUserData();
+
+        $rangeStart = $this->seasonList[0]['start'];
+        $rangeEnd   = $this->seasonList[count($this->seasonList) - 1]['end'];
 
         $memberships = [];
         $unmapped    = [];
@@ -128,16 +153,16 @@ final class AdmidioMapper
             }
             $begin = (string) $member['mem_begin'];
             $end   = (string) $member['mem_end'];
-            if ($end < $this->today->format('Y-m-d') || $begin > $season['end']) {
+            if ($end < $begin || $end < $rangeStart || $begin > $rangeEnd) {
                 continue;
             }
-            if ($this->groups[$roleId]['group'] === null) {
+            if ($this->groups[$roleId]['remark'] !== null) {
                 $unmapped[$this->groups[$roleId]['name']] = ($unmapped[$this->groups[$roleId]['name']] ?? 0) + 1;
-                continue;
             }
             $memberships[(int) $member['mem_usr_id']][] = [
                 'role'   => $this->groups[$roleId],
                 'leader' => (int) $member['mem_leader'] === 1,
+                'begin'  => $begin,
                 'end'    => $end,
             ];
         }
@@ -149,6 +174,7 @@ final class AdmidioMapper
 
         $persons = [];
         $skipped = [];
+        $used    = [];
         foreach ($memberships as $userId => $entries) {
             $data = $this->userData[$userId] ?? [];
             $name = trim(($data['FIRST_NAME'] ?? '') . ' ' . ($data['LAST_NAME'] ?? ''));
@@ -157,42 +183,90 @@ final class AdmidioMapper
                 $skipped[] = ['id' => $userId, 'name' => $name, 'reason' => 'Konto ist nicht gültig'];
                 continue;
             }
-            $archived = $data['ARCHIVIERT'] ?? null;
-            if ($archived !== null && $archived <= $this->today->format('Y-m-d')) {
-                $skipped[] = ['id' => $userId, 'name' => $name, 'reason' => 'archiviert am ' . $archived];
-                continue;
-            }
             if (($data['FIRST_NAME'] ?? '') === '' || ($data['LAST_NAME'] ?? '') === '') {
                 $skipped[] = ['id' => $userId, 'name' => $name, 'reason' => 'Vor- oder Nachname fehlt'];
                 continue;
             }
+            // An archived person leaves on the archive date: the memberships end there. Memberships
+            // that Admidio recorded later than the archive date count as a membership until that day.
+            $archived = $data['ARCHIVIERT'] ?? null;
+            if ($archived !== null) {
+                $entries = array_values(array_filter(array_map(
+                    static function (array $entry) use ($archived): array {
+                        $end = min($entry['end'], $archived);
 
-            $persons[$userId] = $this->mapPerson($userId, $data, $entries, $season);
+                        return ['end' => $end, 'begin' => min($entry['begin'], $end)] + $entry;
+                    },
+                    $entries
+                ), static fn (array $entry): bool => $entry['end'] >= $rangeStart));
+                if ($entries === []) {
+                    $skipped[] = ['id' => $userId, 'name' => $name, 'reason' => 'archiviert am ' . $archived . ', vor der ersten Saison'];
+                    continue;
+                }
+            }
+
+            $persons[$userId] = $this->mapPerson($userId, $data, $entries, $current);
+            foreach ($persons[$userId]['memberships'] as $membership) {
+                $used[$membership['season']] = true;
+            }
         }
 
         return [
-            'season'   => $season,
-            'groups'   => ChilisGroups::groups(),
-            'links'    => ChilisGroups::links(),
-            'persons'  => $persons,
-            'skipped'  => $skipped,
-            'unmapped' => $unmapped,
+            'seasons'        => array_values(array_filter(
+                $this->seasonList,
+                static fn (array $season): bool => isset($used[$season['name']])
+            )),
+            'currentSeason'  => $current['name'],
+            'groups'         => ChilisGroups::groups(),
+            'inactiveGroups' => ChilisGroups::INACTIVE,
+            'links'          => ChilisGroups::links(),
+            'persons'        => $persons,
+            'skipped'        => $skipped,
+            'unmapped'       => $unmapped,
         ];
     }
 
     /**
-     * Returns the season that contains the reference day (1 July to 30 June).
+     * Returns the season that contains the reference day (1 May to 30 April).
      *
      * @return array{name: string, start: string, end: string} The season.
      */
     public function season(): array
     {
-        $year = (int) $this->today->format('Y') - ((int) $this->today->format('n') < 7 ? 1 : 0);
+        $year = (int) $this->today->format('Y') - ((int) $this->today->format('n') < 5 ? 1 : 0);
 
+        return self::seasonOfYear($year);
+    }
+
+    /**
+     * Returns all seasons of the import, from the first one to the last (or the current one if later).
+     *
+     * @return array<int, array{name: string, start: string, end: string}> The seasons, oldest first.
+     */
+    public function seasons(): array
+    {
+        $last    = max(self::LAST_SEASON_YEAR, (int) substr($this->season()['start'], 0, 4));
+        $seasons = [];
+        for ($year = self::FIRST_SEASON_YEAR; $year <= $last; $year++) {
+            $seasons[] = self::seasonOfYear($year);
+        }
+
+        return $seasons;
+    }
+
+    /**
+     * Builds the season that starts on 1 May of a year.
+     *
+     * @param int $year Year in which the season starts.
+     *
+     * @return array{name: string, start: string, end: string} The season.
+     */
+    private static function seasonOfYear(int $year): array
+    {
         return [
             'name'  => sprintf('%d/%02d', $year, ($year + 1) % 100),
-            'start' => sprintf('%d-07-01', $year),
-            'end'   => sprintf('%d-06-30', $year + 1),
+            'start' => sprintf('%d-05-01', $year),
+            'end'   => sprintf('%d-04-30', $year + 1),
         ];
     }
 
@@ -211,15 +285,18 @@ final class AdmidioMapper
 
         $types = ChilisGroups::groups();
         foreach ($this->tables['adm_roles'] ?? [] as $role) {
-            if (!isset($categories[(int) $role['rol_cat_id']]) || (int) $role['rol_valid'] !== 1) {
+            // Deactivated roles stay: their memberships are history.
+            if (!isset($categories[(int) $role['rol_cat_id']])) {
                 continue;
             }
-            $name  = trim((string) $role['rol_name']);
-            $group = self::ROLE_GROUPS[$name] ?? null;
+            $name   = trim((string) $role['rol_name']);
+            $mapped = self::ROLE_GROUPS[$name] ?? null;
+            $group  = $mapped ?? ChilisGroups::OTHER;
             $this->groups[(int) $role['rol_id']] = [
-                'name'  => $name,
-                'group' => $group,
-                'type'  => $group === null ? null : $types[$group],
+                'name'   => $name,
+                'group'  => $group,
+                'type'   => $types[$group],
+                'remark' => $mapped === null ? $name : null,
             ];
         }
     }
@@ -250,12 +327,12 @@ final class AdmidioMapper
      *
      * @param int                              $userId  Admidio user id.
      * @param array<string, string>            $data    Field values of the user.
-     * @param array<int, array<string, mixed>> $entries Active role memberships of the user.
-     * @param array{name: string, start: string, end: string} $season The season.
+     * @param array<int, array<string, mixed>> $entries Role memberships of the user with begin and end date.
+     * @param array{name: string, start: string, end: string} $current The current season.
      *
      * @return array<string, mixed> The person of the plan.
      */
-    private function mapPerson(int $userId, array $data, array $entries, array $season): array
+    private function mapPerson(int $userId, array $data, array $entries, array $current): array
     {
         $warnings  = [];
         $roleNames = array_map(static fn (array $entry): string => (string) $entry['role']['name'], $entries);
@@ -278,6 +355,9 @@ final class AdmidioMapper
             if (isset($data[$field])) {
                 $notes[] = $label . ': ' . $data[$field];
             }
+        }
+        if (isset($data['ARCHIVIERT'])) {
+            $notes[] = 'Archiviert am ' . $data['ARCHIVIERT'] . ' (Admidio)';
         }
         if (!$isLegal && isset($data['FIRMA'])) {
             $notes[] = 'Firma: ' . $data['FIRMA'];
@@ -329,42 +409,66 @@ final class AdmidioMapper
         }
         $payload['note'] = $notes === [] ? null : implode("\n", $notes);
 
+        $memberships = $this->mapMemberships($entries, $data, (bool) ($payload['teamMember'] ?? false), $current, $warnings);
+        $today       = $this->today->format('Y-m-d');
+        $active      = array_filter(
+            $memberships,
+            static fn (array $membership): bool => $membership['season'] === $current['name']
+                && ($membership['exitDate'] === null || $membership['exitDate'] >= $today)
+        ) !== [];
+
         return [
             'userId'      => $userId,
             'displayName' => $isLegal ? (string) $company : $data['FIRST_NAME'] . ' ' . $data['LAST_NAME'],
+            'active'      => $active,
             'payload'     => $payload,
             'guardian'    => $guardian,
-            'warnings'    => $warnings,
-            'memberships' => $this->mapMemberships($entries, $data, (bool) ($payload['teamMember'] ?? false), $season, $warnings),
+            'warnings'    => array_values(array_unique($warnings)),
+            'memberships' => $memberships,
         ];
     }
 
     /**
-     * Maps the memberships of a person.
+     * Maps the memberships of a person: every membership of Admidio becomes one
+     * membership per season it overlaps.
      *
-     * @param array<int, array<string, mixed>> $entries    Active role memberships.
+     * Information that Admidio holds without dates (shirt number, functions, the
+     * checkboxes for free members and referees) belongs to the current season.
+     *
+     * @param array<int, array<string, mixed>> $entries    Role memberships with begin and end date.
      * @param array<string, string>            $data       Field values of the user.
      * @param bool                             $teamMember Whether the person is imported as a team member.
-     * @param array{name: string, start: string, end: string} $season The season.
+     * @param array{name: string, start: string, end: string} $current The current season.
      * @param array<int, string>               $warnings   Collects warnings.
      *
      * @return array<int, array<string, mixed>> The memberships.
      */
-    private function mapMemberships(array $entries, array $data, bool $teamMember, array $season, array &$warnings): array
+    private function mapMemberships(array $entries, array $data, bool $teamMember, array $current, array &$warnings): array
     {
         $types       = ChilisGroups::groups();
         $memberships = [];
-        $add         = static function (string $group, ?string $role, ?string $function, ?int $shirt, ?string $exit) use (&$memberships, $types): void {
-            $key = $group . '|' . ($role ?? '');
-            // the same group and role twice (e.g. coach by team leader and by role): keep the first
-            $memberships[$key] ??= [
-                'group'       => $group,
-                'groupType'   => $types[$group],
-                'role'        => $role,
-                'function'    => $function,
-                'shirtNumber' => $shirt,
-                'exitDate'    => $exit,
-            ];
+        $add         = static function (array $season, string $group, ?string $role, ?string $function, ?int $shirt, ?string $exit) use (&$memberships, $types): void {
+            $key = $season['name'] . '|' . $group . '|' . ($role ?? '');
+            if (!isset($memberships[$key])) {
+                $memberships[$key] = [
+                    'season'      => $season['name'],
+                    'group'       => $group,
+                    'groupType'   => $types[$group],
+                    'role'        => $role,
+                    'function'    => $function,
+                    'shirtNumber' => $shirt,
+                    'exitDate'    => $exit,
+                ];
+
+                return;
+            }
+            // The same group twice in a season (e.g. a team leader who is also coach, or a
+            // re-entry): the person stays until the later exit; remarks of «Sonstige» are joined.
+            $existing = &$memberships[$key];
+            $existing['exitDate'] = $existing['exitDate'] === null || $exit === null ? null : max($existing['exitDate'], $exit);
+            if ($function !== null && $function !== $existing['function']) {
+                $existing['function'] = mb_substr(trim(($existing['function'] ?? '') . ', ' . $function, ', '), 0, 100);
+            }
         };
 
         foreach ($entries as $entry) {
@@ -374,30 +478,49 @@ final class AdmidioMapper
                 $warnings[] = 'Zuordnung zu «' . $role['group'] . '» entfällt (kein Teammitglied)';
                 continue;
             }
-            $end  = (string) $entry['end'];
-            $exit = $end !== '9999-12-31' && $end <= $season['end'] ? $end : null;
+            foreach ($this->seasonsOf((string) $entry['begin'], (string) $entry['end']) as $season) {
+                $end       = (string) $entry['end'];
+                $exit      = $end !== '9999-12-31' && $end <= $season['end'] ? $end : null;
+                $isCurrent = $season['name'] === $current['name'];
 
-            if ($isTeam) {
-                $add($role['group'], $entry['leader'] ? 'COACH' : 'PLAYER', null,
-                    $entry['leader'] ? null : $this->shirtNumber($data['TRIKOTNR'] ?? null), $exit);
-                // players and coaches also belong to the groups of the same name
-                $add($entry['leader'] ? 'Coach' : 'Spielerin', null, null, null, $exit);
-                continue;
+                if ($isTeam) {
+                    $add($season, $role['group'], $entry['leader'] ? 'COACH' : 'PLAYER', null,
+                        $entry['leader'] || !$isCurrent ? null : $this->shirtNumber($data['TRIKOTNR'] ?? null), $exit);
+                    // players and coaches also belong to the groups of the same name
+                    $add($season, $entry['leader'] ? 'Coach' : 'Spielerin', null, null, null, $exit);
+                    continue;
+                }
+                $function = $role['remark'] ?? ($isCurrent ? $this->functionText($role['group'], $data) : null);
+                $add($season, $role['group'], null, $function, null, $exit);
             }
-            $add($role['group'], null, $this->functionText($role['group'], $data), null, $exit);
         }
 
         if (($data['AKTIVES_FREIMITGLIED'] ?? '0') === '1') {
-            $add('Freimitglied', null, null, null, null);
+            $add($current, 'Freimitglied', null, null, null, null);
         }
-        foreach (['SCHIEDSRICHTER_KF', 'SCHIEDSRICHTER_GF', 'SCHIEDSRICHTER_OBSERVER'] as $field) {
+        foreach (['SCHIEDSRICHTER_KF' => 'KF', 'SCHIEDSRICHTER_GF' => 'GF', 'SCHIEDSRICHTER_OBSERVER' => 'Observer'] as $field => $label) {
             if (($data[$field] ?? '0') === '1') {
-                $add('Schiedsrichter', null, null, null, null);
-                break;
+                $add($current, ChilisGroups::OTHER, null, 'Schiedsrichter ' . $label, null, null);
             }
         }
 
         return array_values($memberships);
+    }
+
+    /**
+     * Returns the seasons a membership overlaps.
+     *
+     * @param string $begin Begin date (`YYYY-MM-DD`); dates before the first season count from the first season.
+     * @param string $end   End date; `9999-12-31` means open end (up to the last season).
+     *
+     * @return array<int, array{name: string, start: string, end: string}> The seasons, oldest first.
+     */
+    private function seasonsOf(string $begin, string $end): array
+    {
+        return array_values(array_filter(
+            $this->seasonList,
+            static fn (array $season): bool => $begin <= $season['end'] && $end >= $season['start']
+        ));
     }
 
     /**

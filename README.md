@@ -1,6 +1,6 @@
 # Clubadmin
 
-PHP 8 (PDO) JSON-API + Vanilla-JS-Frontend + MySQL 8. Anforderungen: `specifications/Clubadmin.md`.
+PHP 8 (PDO) JSON-API + Vanilla-JS-Frontend + MySQL 8 / MariaDB. Anforderungen: `specifications/Clubadmin.md`.
 
 Umfang von Sprint 1 (siehe `specifications/sprints/sprint1.md`): natürliche Personen und
 Teammitglieder, Adressen, juristische Personen, Saisons, Gruppen mit Ober-/Untergruppen,
@@ -58,6 +58,7 @@ config/              Konfiguration (nicht im Repository)
 database/            Datenbank-Skripte (MySQL 8)
   bootstrap.example.sql      Vorlage für Datenbank und DB-Benutzer (Kopie als root ausführen)
   schema.sql         Datenbankschema (Tabellen, als root ausführen)
+  migrate_uuid_keys.sql  Umstellung einer bestehenden Datenbank auf UUIDv7-Schlüssel (einmalig)
   seed_demo.sql      Demodaten (optional)
 public/              alles, was der Client erreicht
   index.html         Single-Page-Application
@@ -133,7 +134,8 @@ deaktiviert.
 ## Import der Mitglieder aus Admidio
 
 `bin/import_admidio.php` liest ein SQL-Backup der alten Admidio-Datenbank direkt ein (keine
-zweite Datenbank nötig) und legt die **aktuellen** Mitglieder in Clubadmin an. Voraussetzung:
+zweite Datenbank nötig) und legt Personen, Gruppen und Gruppenzuordnungen **mit Verlauf** pro
+Saison in Clubadmin an. Die Regeln stehen in `specifications/admidio.md`. Voraussetzung:
 Schema geladen (siehe Installation) und `config/config.php` vorhanden.
 
 ```
@@ -145,46 +147,64 @@ php bin/import_admidio.php <dump.sql> --dry-run
 php bin/import_admidio.php <dump.sql>
 ```
 
-Optionen: `--date=JJJJ-MM-TT` (Stichtag für «aktuell», Standard heute), `--org=1` (Id der
-Admidio-Organisation). Exit-Code 3 heisst: der Import lief, einzelne Personen mussten aber
-übersprungen werden (siehe Ausgabe). Der Import ist wiederholbar: Saison, Gruppen, Personen
-(Name + Geburtsdatum bzw. E-Mail) und Zuordnungen werden erkannt und nicht doppelt angelegt.
+Optionen: `--date=JJJJ-MM-TT` (Stichtag: bestimmt die aktuelle Saison und wer inaktiv ist, Standard
+heute), `--org=1` (Id der Admidio-Organisation). Exit-Code 3 heisst: der Import lief, einzelne
+Personen mussten aber übersprungen werden (siehe Ausgabe). Der Import ist wiederholbar: Saisons,
+Gruppen, Personen (Name + Geburtsdatum bzw. E-Mail) und Zuordnungen werden erkannt und nicht
+doppelt angelegt. Bestehende Saisons mit anderen Daten (z. B. 1.7.–30.6.) überschneiden sich mit
+den Saisons des Imports und brechen ihn ab: nichts wird gespeichert.
 
 Regeln (`src/Import/AdmidioMapper.php`):
 
-* **Saison:** die Saison, die den Stichtag enthält (1.7.–30.6., z. B. 2026/27); sie wird angelegt.
-* **Gruppen:** Der Import legt die Standardgruppen von Chilis samt Hierarchie an
-  (`chilis/groups.md`, `src/Import/ChilisGroups.php`, `database/seed_groups.sql`): 8 Teams und
-  die Gruppen Aktivmitglied (mit Vorstand, Funktionärin > Spielsekretärin, Spielerin, Coach,
-  Ehrenmitglied, Schiedsrichter), Passivmitglied (Freimitglied, 200er Club), Alumni und Partner
-  (Sponsoren, Persönliche Sponsoren, Gemeinden). Eine Mitgliederart gibt es nicht mehr, es zählen
-  nur Personenart (natürlich/juristisch) und Gruppen.
+* **Saisons:** 2006/07 bis 2026/27, jeweils 1.5. bis 30.4. Angelegt wird nur eine Saison, in der
+  Mitgliedschaften vorhanden sind. Eine Mitgliedschaft in Admidio (Beginn/Ende) wird pro
+  überlappender Saison zu einer Zuordnung; ein Ende innerhalb der Saison wird zum Austrittsdatum.
+  Beginn vor 2006 (z. B. 1900-01-01) zählt ab der ersten Saison.
+* **Gruppen** (`src/Import/ChilisGroups.php`): **Teams** (1. Liga KF, 2. Liga KF (inaktiv),
+  B-Juniorinnen, C-Juniorinnen, NLB, Starters, E-Juniorinnen (inaktiv), U17B, U21B),
+  **Teammitglieder** (Spielerin, Coach), **Mitglieder** (Aktivmitglied mit Ehrenmitglied und
+  Freimitglied, Passivmitglied mit Freimitglied), **Partner** (Sponsor, Persönlicher Sponsor,
+  Gemeinde, Alumni), **Leitung** (Vorstand, Funktionärin mit Spielsekretärin) und **Sonstige**.
+  Die Überschriften der Beschreibung sind Gruppen (die Überschrift ohne Namen heisst
+  «Teammitglieder»), 28 Gruppen insgesamt. Die inaktiven Gruppen werden angelegt, gefüllt und
+  danach auf inaktiv gesetzt.
 * **Rollen → Gruppen** (`ROLE_GROUPS` im Mapper): z. B. «Funktionäre» → Funktionärin,
   «Spielsekretär:innen» → Spielsekretärin, «Trainer:innen» → Coach, «Ehrenmitglieder» →
-  Ehrenmitglied, «Gönner» → 200er Club, «Sponsor» → Sponsoren, «Gemeindepräsidenten» → Gemeinden,
-  «B-/C-Juniorinnen» → Jun B/Jun C, «U17B-Juniorinnen» → U17B. Das Häkchen «beitragsbefreit» ergibt
-  Freimitglied, die Schiedsrichter-Felder ergeben Schiedsrichter. Rollen ohne Gruppe werden mit
-  der Anzahl aktiver Mitgliedschaften gemeldet. Systemrollen (Kategorie «COMMON», z. B.
-  Administrator) sind keine Gruppen.
-* **Zuordnungen:** Übernommen werden Mitgliedschaften, deren Ende noch nicht erreicht ist. Ein
-  Enddatum innerhalb der Saison wird zum Austrittsdatum. In Teams ist der Leiter Coach, sonst
-  Spielerin (mit Trikot-Nr.); Spielerinnen gehören zusätzlich zur Gruppe «Spielerin», Coaches
-  zur Gruppe «Coach». Die Funktion von Vorstand/Funktionärin entsteht aus den angekreuzten Feldern.
+  Ehrenmitglied, «Gönner» → Passivmitglied, «Sponsor» → Sponsor, «Persönliche Sponsoren» →
+  Persönlicher Sponsor, «Gemeindepräsidenten» → Gemeinde, «Starters / Jun E» → E-Juniorinnen,
+  «U17B-Juniorinnen» → U17B. Jede andere Rolle, auch die Systemrollen (Kategorie «COMMON», z. B.
+  Administrator), kommt nach **Sonstige**, der Name der Admidio-Rolle steht als Funktion dabei. Das Häkchen «beitragsbefreit» ergibt Freimitglied, die
+  Schiedsrichter-Felder ergeben Sonstige («Schiedsrichter KF» usw.).
+* **Zuordnungen:** In Teams ist der Leiter Coach, sonst Spielerin; wer in einem Team ist, gehört
+  zusätzlich zur Gruppe «Spielerin» bzw. «Coach». Trikot-Nr., Funktionen von Vorstand/Funktionärin
+  und die Häkchen (Freimitglied, Schiedsrichter) kennt Admidio ohne Datum: sie gelten für die
+  aktuelle Saison.
+* **Inaktive Personen:** Wer in der aktuellen Saison keine aktive Zuordnung hat (Austrittsdatum
+  leer oder noch nicht erreicht), gilt als inaktiv. Das wird aus den Zuordnungen abgeleitet und
+  nicht gespeichert; die Ausgabe nennt die Anzahl. Archivierte Personen werden importiert, ihre
+  Zuordnungen enden am Archivierungsdatum, sie gelten also als inaktiv, und die Notiz hält
+  «Archiviert am …» fest.
 * **Personen:** Mitglieder von «Sponsor», «Persönliche Sponsoren» und «Gemeindepräsidenten» sind
   **immer** juristische Personen (Name = Firma bzw. Sponsorenname, sonst der Name der Person;
   Kontaktperson = das Admidio-Profil; keine Teamzuordnung); auch ein «Gönner» mit Firma wird
   juristische Person. Alle anderen sind natürliche Personen; wer in einem Team oder in
-  «Aktivmitglied» ist und ein Geburtsdatum hat, wird Teammitglied. Nicht gültige oder
-  archivierte Konten werden übersprungen.
+  «Aktivmitglied» ist und ein Geburtsdatum hat, wird Teammitglied. Nicht gültige Konten werden
+  übersprungen. Personen ohne E-Mail-Adresse (Pflichtfeld) erhalten den Platzhalter
+  `change@me.now` (Minderjährige mit Erziehungsberechtigtem behalten keine eigene Adresse).
 * **Eltern:** Bei Minderjährigen wird mit «Vorname Nachname» und E-Mail der Eltern ein
   Erziehungsberechtigter angelegt (Geschwister teilen ihn). Sonst landen die Angaben in der
   Notiz, und die E-Mail der Eltern dient als Kontaktadresse.
 * **Ungültige Werte:** Optionale Werte, die die Validierung nicht bestehen (z. B. falsche
-  AHV-Nummer), werden verworfen, in der Notiz festgehalten und gemeldet. Personen ohne
-  E-Mail-Adresse (Pflichtfeld) werden nicht importiert, sondern in der Ausgabe aufgelistet.
+  AHV-Nummer), werden verworfen, in der Notiz festgehalten und gemeldet. Fehlende
+  E-Mail-Adressen werden durch `change@me.now` ersetzt und gemeldet.
 * Nicht übernommen werden Passwörter, Konten, Mitteilungen, Termine und das Änderungsprotokoll.
 
 ## Migration einer bestehenden Datenbank
+
+Personen und Gruppen haben als Primärschlüssel eine UUIDv7 (`BINARY(16)`, von der Anwendung
+erzeugt; in der API als UUID-Text) und Personen eine optionale, eindeutige Personennummer.
+Bestehende Datenbanken (vor dieser Änderung) einmal umstellen, **nach einem Backup**:
+`mysql -u root -p clubhuesli < database/migrate_uuid_keys.sql`. Neue Installationen brauchen das nicht.
 
 Die Mitgliederart (`person.member_type`) ist entfallen. Bestehende Datenbanken einmal anpassen:
 `mysql -u root -p clubhuesli < database/migrate_remove_member_type.sql`. Die Standardgruppen

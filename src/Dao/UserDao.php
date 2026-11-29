@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Clubhuesli\Dao;
 
 use Clubhuesli\Model\User;
+use Clubhuesli\Uuid;
 use PDO;
 
 /**
@@ -88,10 +89,10 @@ class UserDao
         if ($id === null) {
             $statement = $this->connection()->prepare(
                 'INSERT INTO app_user (person_id, email, password_hash, role, active)'
-                . ' VALUES (:personId, :email, :passwordHash, :role, :active)'
+                . ' VALUES (UNHEX(:personId), :email, :passwordHash, :role, :active)'
             );
             $statement->execute([
-                'personId'     => $user->getPersonId(),
+                'personId'     => $user->getPersonId() === null ? null : Uuid::toHex($user->getPersonId()),
                 'email'        => $user->getEmail(),
                 'passwordHash' => $user->getPasswordHash(),
                 'role'         => $user->getRole()?->value,
@@ -104,11 +105,11 @@ class UserDao
         }
 
         $statement = $this->connection()->prepare(
-            'UPDATE app_user SET person_id = :personId, email = :email, password_hash = :passwordHash,'
+            'UPDATE app_user SET person_id = UNHEX(:personId), email = :email, password_hash = :passwordHash,'
             . ' role = :role, active = :active WHERE id = :id'
         );
         $statement->execute([
-            'personId'     => $user->getPersonId(),
+            'personId'     => $user->getPersonId() === null ? null : Uuid::toHex($user->getPersonId()),
             'email'        => $user->getEmail(),
             'passwordHash' => $user->getPasswordHash(),
             'role'         => $user->getRole()?->value,
@@ -130,7 +131,7 @@ class UserDao
     {
         $user = new User();
         $user->setId((int) $row['id']);
-        $user->setPersonId($row['person_id'] === null ? null : (int) $row['person_id']);
+        $user->setPersonId($row['person_id'] === null ? null : Uuid::fromBinary((string) $row['person_id']));
         $user->setEmail((string) $row['email']);
         $user->setPasswordHash((string) $row['password_hash']);
         $user->setRole((string) $row['role']);

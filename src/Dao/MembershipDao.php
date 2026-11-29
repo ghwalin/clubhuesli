@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Clubhuesli\Dao;
 
 use Clubhuesli\Model\Membership;
+use Clubhuesli\Uuid;
 use PDO;
 
 /**
@@ -56,8 +57,8 @@ class MembershipDao
     /**
      * Returns the direct memberships of several groups, optionally for one season.
      *
-     * @param array<int, int> $groupIds Ids of the groups.
-     * @param int|null        $seasonId Id of the season, or null for all seasons.
+     * @param array<int, string> $groupIds Ids of the groups (UUIDs).
+     * @param int|null           $seasonId Id of the season, or null for all seasons.
      *
      * @return array<int, Membership> The memberships.
      */
@@ -66,9 +67,9 @@ class MembershipDao
         if ($groupIds === []) {
             return [];
         }
-        $placeholders = implode(',', array_fill(0, count($groupIds), '?'));
+        $placeholders = implode(',', array_fill(0, count($groupIds), 'UNHEX(?)'));
         $sql          = "SELECT * FROM membership WHERE group_id IN ($placeholders)";
-        $parameters   = array_values($groupIds);
+        $parameters   = array_map(static fn (string $id): string => Uuid::toHex($id), array_values($groupIds));
         if ($seasonId !== null) {
             $sql         .= ' AND season_id = ?';
             $parameters[] = $seasonId;
@@ -82,14 +83,19 @@ class MembershipDao
     /**
      * Returns the direct memberships of a person in all seasons.
      *
-     * @param int $personId Id of the person.
+     * @param string $personId Id of the person (UUID).
      *
      * @return array<int, Membership> The memberships.
      */
-    public function findByPerson(int $personId): array
+    public function findByPerson(string $personId): array
     {
-        $statement = $this->connection()->prepare('SELECT * FROM membership WHERE person_id = :person ORDER BY id');
-        $statement->execute(['person' => $personId]);
+        if (!Uuid::isValid($personId)) {
+            return [];
+        }
+        $statement = $this->connection()->prepare(
+            'SELECT * FROM membership WHERE person_id = UNHEX(:person) ORDER BY id'
+        );
+        $statement->execute(['person' => Uuid::toHex($personId)]);
 
         return array_map(fn (array $row): Membership => $this->hydrate($row), $statement->fetchAll());
     }
@@ -104,12 +110,12 @@ class MembershipDao
     public function findDuplicate(Membership $membership): ?Membership
     {
         $statement = $this->connection()->prepare(
-            'SELECT * FROM membership WHERE group_id = :group AND person_id = :person'
+            'SELECT * FROM membership WHERE group_id = UNHEX(:group) AND person_id = UNHEX(:person)'
             . ' AND season_id = :season AND role = :role AND id <> :id'
         );
         $statement->execute([
-            'group'  => $membership->getGroupId(),
-            'person' => $membership->getPersonId(),
+            'group'  => Uuid::toHex((string) $membership->getGroupId()),
+            'person' => Uuid::toHex((string) $membership->getPersonId()),
             'season' => $membership->getSeasonId(),
             'role'   => $membership->getRole()->value,
             'id'     => $membership->getId() ?? 0,
@@ -144,8 +150,8 @@ class MembershipDao
     public function save(Membership $membership): int
     {
         $values = [
-            'group'    => $membership->getGroupId(),
-            'person'   => $membership->getPersonId(),
+            'group'    => Uuid::toHex((string) $membership->getGroupId()),
+            'person'   => Uuid::toHex((string) $membership->getPersonId()),
             'season'   => $membership->getSeasonId(),
             'role'     => $membership->getRole()->value,
             'function' => $membership->getFunction(),
@@ -155,12 +161,12 @@ class MembershipDao
         if ($membership->getId() === null) {
             $this->connection()->prepare(
                 'INSERT INTO membership (group_id, person_id, season_id, role, `function`, shirt_number, exit_date)'
-                . ' VALUES (:group, :person, :season, :role, :function, :shirt, :exit)'
+                . ' VALUES (UNHEX(:group), UNHEX(:person), :season, :role, :function, :shirt, :exit)'
             )->execute($values);
             $membership->setId((int) $this->connection()->lastInsertId());
         } else {
             $this->connection()->prepare(
-                'UPDATE membership SET group_id = :group, person_id = :person, season_id = :season, role = :role,'
+                'UPDATE membership SET group_id = UNHEX(:group), person_id = UNHEX(:person), season_id = :season, role = :role,'
                 . ' `function` = :function, shirt_number = :shirt, exit_date = :exit WHERE id = :id'
             )->execute($values + ['id' => $membership->getId()]);
         }
@@ -194,8 +200,8 @@ class MembershipDao
     {
         $membership = new Membership();
         $membership->setId((int) $row['id']);
-        $membership->setGroupId((int) $row['group_id']);
-        $membership->setPersonId((int) $row['person_id']);
+        $membership->setGroupId(Uuid::fromBinary((string) $row['group_id']));
+        $membership->setPersonId(Uuid::fromBinary((string) $row['person_id']));
         $membership->setSeasonId((int) $row['season_id']);
         $membership->setRole((string) $row['role']);
         $membership->setFunction($row['function'] === null ? null : (string) $row['function']);

@@ -215,8 +215,6 @@ export async function renderGroupList(ctx) {
 
     document.getElementById('filter-group-type').innerHTML =
         `<option value="">Alle</option>${options(meta.groupTypes, null, ctx)}`;
-    document.getElementById('filter-group-status').innerHTML =
-        `<option value="">Alle</option>${options(meta.groupStatuses, null, ctx)}`;
     document.getElementById('new-group-type').innerHTML =
         `<option value="">Bitte wählen</option>${options(meta.groupTypes, null, ctx)}`;
 
@@ -224,16 +222,19 @@ export async function renderGroupList(ctx) {
     /** @type {Array<object>} All groups, loaded once; sorting and filtering happen in the browser. */
     let groups = [];
     /** @type {{key: string, direction: 'asc'|'desc'}} Current sort order. */
-    let sort = { key: 'name', direction: 'asc' };
+    let sort = { key: 'groupTypeLabel', direction: 'asc' };
     const collator = new Intl.Collator('de-CH', { sensitivity: 'base', numeric: true });
 
     /** Applies filters and sort order and renders the table or the tree. */
     function renderList() {
+        const all = document.getElementById('group-show-inactive').checked
+            ? groups
+            : groups.filter((group) => group.status === 'ACTIVE');
         const isTree = document.getElementById('group-view').value === 'tree';
         table.hidden = isTree;
         document.getElementById('group-tree').hidden = !isTree;
         if (isTree) {
-            document.getElementById('group-tree').innerHTML = groupTree(groups, {}, ctx);
+            document.getElementById('group-tree').innerHTML = groupTree(all, {}, ctx);
             document.getElementById('group-count').textContent = '';
             return;
         }
@@ -242,30 +243,31 @@ export async function renderGroupList(ctx) {
         table.querySelectorAll('[data-filter]').forEach((input) => {
             filters[input.dataset.filter] = input.value.trim().toLowerCase();
         });
-        const visible = groups.filter((group) => Object.entries(filters).every(([key, needle]) => {
+        const visible = all.filter((group) => Object.entries(filters).every(([key, needle]) => {
             if (needle === '') {
                 return true;
             }
             const value = String(group[key] ?? '').toLowerCase();
-            return key === 'groupType' || key === 'status' ? value === needle : value.includes(needle);
+            return key === 'groupType' ? value === needle : value.includes(needle);
         }));
         const factor = sort.direction === 'asc' ? 1 : -1;
-        visible.sort((a, b) => factor * collator.compare(String(a[sort.key] ?? ''), String(b[sort.key] ?? '')));
+        visible.sort((a, b) => factor * collator.compare(String(a[sort.key] ?? ''), String(b[sort.key] ?? ''))
+            || collator.compare(a.name, b.name));
 
         document.getElementById('group-rows').innerHTML = visible.length === 0
             ? '<tr><td colspan="6" class="hint">Keine Gruppen gefunden.</td></tr>'
             : visible.map((group) => `
             <tr>
-                <td><a href="#/groups/${group.id}">${ctx.escapeHtml(group.name)}</a></td>
                 <td>${ctx.escapeHtml(group.groupTypeLabel)}</td>
+                <td><a href="#/groups/${group.id}">${ctx.escapeHtml(group.name)}</a></td>
                 <td>${group.status === 'ACTIVE' ? 'aktiv' : '<span class="badge badge--minor">inaktiv</span>'}</td>
                 <td>${ctx.escapeHtml(group.parentNames || '–')}</td>
                 <td>${ctx.escapeHtml(group.childNames || '–')}</td>
                 <td class="table__actions"><a class="button button--small" href="#/groups/${group.id}">Öffnen</a></td>
             </tr>`).join('');
-        document.getElementById('group-count').textContent = visible.length === groups.length
-            ? `${groups.length} ${groups.length === 1 ? 'Gruppe' : 'Gruppen'}`
-            : `${visible.length} von ${groups.length} Gruppen`;
+        document.getElementById('group-count').textContent = visible.length === all.length
+            ? `${all.length} ${all.length === 1 ? 'Gruppe' : 'Gruppen'}`
+            : `${visible.length} von ${all.length} Gruppen`;
 
         table.querySelectorAll('[data-sort]').forEach((button) => {
             if (button.dataset.sort === sort.key) {
@@ -285,6 +287,7 @@ export async function renderGroupList(ctx) {
         input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', renderList);
     });
     document.getElementById('group-view').addEventListener('change', renderList);
+    document.getElementById('group-show-inactive').addEventListener('change', renderList);
 
     /**
      * Loads the groups and renders them in the chosen view.
@@ -451,9 +454,9 @@ export async function renderGroupDetail(ctx, id) {
         document.getElementById('child-select').innerHTML = placeholder + options(free(state.group.childIds), null, ctx);
 
         parentList.querySelectorAll('[data-remove-parent]').forEach((button) => button.addEventListener('click', () =>
-            changeLink(() => api.removeChildGroup(Number(button.dataset.removeParent), id))));
+            changeLink(() => api.removeChildGroup(button.dataset.removeParent, id))));
         childList.querySelectorAll('[data-remove-child]').forEach((button) => button.addEventListener('click', () =>
-            changeLink(() => api.removeChildGroup(id, Number(button.dataset.removeChild)))));
+            changeLink(() => api.removeChildGroup(id, button.dataset.removeChild))));
     }
 
     /**
@@ -475,7 +478,7 @@ export async function renderGroupDetail(ctx, id) {
     }
 
     document.getElementById('parent-add').addEventListener('click', () => {
-        const parentId = Number(document.getElementById('parent-select').value);
+        const parentId = document.getElementById('parent-select').value;
         if (!parentId) {
             ctx.setMessage('link-error', 'Bitte eine Obergruppe auswählen');
             return;
@@ -483,7 +486,7 @@ export async function renderGroupDetail(ctx, id) {
         void changeLink(() => api.addChildGroup(parentId, id));
     });
     document.getElementById('child-add').addEventListener('click', () => {
-        const childId = Number(document.getElementById('child-select').value);
+        const childId = document.getElementById('child-select').value;
         if (!childId) {
             ctx.setMessage('link-error', 'Bitte eine Untergruppe auswählen');
             return;
@@ -580,7 +583,7 @@ export async function renderGroupDetail(ctx, id) {
         personLabels.clear();
         persons.forEach((person) => {
             const base = person.email ? `${person.displayName} – ${person.email}` : person.displayName;
-            personLabels.set(personLabels.has(base) ? `${base} (#${person.id})` : base, String(person.id));
+            personLabels.set(personLabels.has(base) ? `${base} (#${person.personNumber ?? person.id.slice(-6)})` : base, String(person.id));
         });
         document.getElementById('assign-person-list').innerHTML =
             Array.from(personLabels.keys()).map((label) => `<option value="${ctx.escapeHtml(label)}"></option>`).join('');
@@ -657,7 +660,7 @@ export async function renderGroupDetail(ctx, id) {
                 await api.createMembership({
                     ...body,
                     groupId: id,
-                    personId: Number(document.getElementById('assign-person').value),
+                    personId: document.getElementById('assign-person').value,
                 });
                 ctx.showToast('Person zugeordnet.');
             }
@@ -737,11 +740,13 @@ export async function renderPersonGroups(ctx, person) {
 
     /** Shows the role field for teams only. */
     function updateRole() {
-        const group = groups.find((item) => item.id === Number(groupSelect.value));
+        const group = groups.find((item) => item.id === groupSelect.value);
         document.getElementById('pa-role-field').hidden = group?.groupType !== 'TEAM';
     }
     groupSelect.addEventListener('change', updateRole);
     updateRole();
+    let lastData = null;
+    document.getElementById('person-show-past').addEventListener('change', () => lastData && render(lastData));
 
     /**
      * Renders the memberships of the person.
@@ -749,32 +754,62 @@ export async function renderPersonGroups(ctx, person) {
      * @param {{memberships: Array<object>, derived: Array<object>}} data Direct and derived memberships.
      */
     function render(data) {
+        lastData = data;
         const rows = document.getElementById('person-group-rows');
         const today = new Date().toISOString().slice(0, 10);
         const period = (start, end) => `${start ? ctx.formatDate(start) : '–'} – ${end ? ctx.formatDate(end) : ''}`;
-        const direct = data.memberships.map((membership) => {
+        const showPast = document.getElementById('person-show-past').checked;
+        const seasonOrder = [...seasons]
+            .sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)))
+            .map((season) => season.id);
+        const year = (date) => date.slice(0, 4);
+        const endOf = (membership) => membership.exitDate ?? membership.seasonEnd ?? '';
+
+        // One entry per group, role and function; consecutive seasons form one interval.
+        const consolidated = new Map();
+        [...data.memberships]
+            .sort((a, b) => String(a.seasonStart).localeCompare(String(b.seasonStart)))
+            .forEach((membership) => {
+                const key = [membership.groupId, membership.role ?? '', membership.function ?? ''].join('|');
+                const entry = consolidated.get(key) ?? { latest: null, intervals: [] };
+                const last = entry.intervals[entry.intervals.length - 1];
+                const consecutive = last
+                    && seasonOrder.indexOf(membership.seasonId) === seasonOrder.indexOf(last.lastMembership.seasonId) + 1;
+                if (consecutive) {
+                    last.lastMembership = membership;
+                } else {
+                    entry.intervals.push({ first: membership, lastMembership: membership });
+                }
+                entry.latest = membership;
+                consolidated.set(key, entry);
+            });
+        const entries = [...consolidated.values()]
+            .filter((entry) => showPast || endOf(entry.latest) >= today)
+            .sort((a, b) => String(b.latest.seasonStart).localeCompare(String(a.latest.seasonStart)));
+
+        const direct = entries.map((entry) => {
+            const membership = entry.latest;
             const id = membership.id;
+            const intervals = entry.intervals
+                .map((interval) => `${year(interval.first.seasonStart)} – ${year(endOf(interval.lastMembership))}`)
+                .join(' / ');
             const actions = membership.exitDate
                 ? `<button type="button" class="button button--small" data-reactivate="${id}">Wieder aufnehmen</button>
                    <button type="button" class="button button--small button--danger" data-delete="${id}">Löschen</button>`
                 : `<button type="button" class="button button--small" data-edit="${id}">Bearbeiten</button>
                    <button type="button" class="button button--small" data-end="${id}">Beenden</button>`;
             return `<tr data-row="${id}">
-            <td>${ctx.escapeHtml(membership.seasonName)}</td>
+            <td>${ctx.escapeHtml(intervals)}</td>
             <td><a href="#/groups/${membership.groupId}">${ctx.escapeHtml(membership.groupName)}</a></td>
             <td data-cell="role">${membership.groupType === 'TEAM' ? ctx.escapeHtml(membership.roleLabel) : '–'}</td>
             <td data-cell="function">${ctx.escapeHtml(membership.function ?? '–')}</td>
             <td>${period(membership.seasonStart, membership.exitDate)}</td>
             <td class="table__actions" data-cell="actions">${actions}</td></tr>`;
         });
-        const derived = data.derived.map((entry) => `<tr>
-            <td>${ctx.escapeHtml(entry.seasonName)}</td>
-            <td><a href="#/groups/${entry.groupId}">${ctx.escapeHtml(entry.groupName)}</a>
-                <span class="badge">über ${ctx.escapeHtml(entry.via.join(', '))}</span></td>
-            <td>–</td><td>–</td>
-            <td>${period(entry.seasonStart, entry.exitDate)}</td><td></td></tr>`);
-        const all = [...direct, ...derived];
-        rows.innerHTML = all.length === 0 ? '<tr><td colspan="6" class="hint">Keiner Gruppe zugeordnet.</td></tr>' : all.join('');
+        // Memberships inherited by a parent group are not shown.
+        rows.innerHTML = direct.length === 0
+            ? '<tr><td colspan="6" class="hint">Keiner Gruppe zugeordnet.</td></tr>'
+            : direct.join('');
 
         /**
          * Sends a change of a membership and reloads the list.
@@ -859,7 +894,7 @@ export async function renderPersonGroups(ctx, person) {
     document.getElementById('person-assign-form').addEventListener('submit', async (event) => {
         event.preventDefault();
         ctx.setMessage('person-groups-error', null);
-        const group = groups.find((item) => item.id === Number(groupSelect.value));
+        const group = groups.find((item) => item.id === groupSelect.value);
         if (!group) {
             return;
         }

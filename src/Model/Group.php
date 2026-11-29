@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Model;
 
+use Clubhuesli\Uuid;
 use Clubhuesli\Validation\ValidationException;
 use Clubhuesli\Validation\Validator;
 
@@ -15,8 +16,8 @@ use Clubhuesli\Validation\Validator;
  */
 class Group
 {
-    /** @var int|null Id, null as long as the group is not stored. */
-    private ?int $id = null;
+    /** @var string|null Id (UUIDv7, canonical text form), null as long as the group is not stored. */
+    private ?string $id = null;
 
     /** @var string|null Unique name. */
     private ?string $name = null;
@@ -30,9 +31,9 @@ class Group
     /**
      * Returns the id.
      *
-     * @return int|null The id, or null when not stored yet.
+     * @return string|null The id (UUIDv7), or null when not stored yet.
      */
-    public function getId(): ?int
+    public function getId(): ?string
     {
         return $this->id;
     }
@@ -40,11 +41,16 @@ class Group
     /**
      * Sets the id.
      *
-     * @param int|null $id The id.
+     * @param string|null $id The id (UUID in canonical text form).
+     *
+     * @throws ValidationException When the id is not a UUID.
      */
-    public function setId(?int $id): void
+    public function setId(?string $id): void
     {
-        $this->id = $id;
+        if ($id !== null && !Uuid::isValid($id)) {
+            throw new ValidationException('id', 'Ungültige Gruppen-Id');
+        }
+        $this->id = $id === null ? null : strtolower($id);
     }
 
     /**

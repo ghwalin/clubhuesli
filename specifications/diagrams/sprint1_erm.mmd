@@ -11,8 +11,9 @@ erDiagram
     CLUB_GROUP ||--o{ GROUP_HIERARCHY : "Untergruppe"
 
     PERSON {
-        int id PK
+        binary16 id PK "UUIDv7"
         string person_type "NATURAL | LEGAL"
+        string person_number "optional, eindeutig, Abgleich Buchhaltung"
         string email "nicht eindeutig"
         string phone
         string street
@@ -24,27 +25,27 @@ erDiagram
         text note
     }
     NATURAL_PERSON {
-        int person_id PK, FK
+        binary16 person_id PK, FK
         string first_name
         string last_name
         date birth_date
     }
     TEAM_MEMBER {
-        int person_id PK, FK
+        binary16 person_id PK, FK
         string ahv_number
         string js_number
         boolean photo_consent
     }
     LEGAL_PERSON {
-        int person_id PK, FK
+        binary16 person_id PK, FK
         string name
         string contact_first_name
         string contact_last_name
         text support
     }
     GUARDIANSHIP {
-        int child_id PK, FK
-        int guardian_id PK, FK
+        binary16 child_id PK, FK
+        binary16 guardian_id PK, FK
     }
     SEASON {
         int id PK
@@ -53,19 +54,19 @@ erDiagram
         date end_date
     }
     CLUB_GROUP {
-        int id PK
+        binary16 id PK "UUIDv7"
         string name "eindeutig"
         string group_type "TEAM | FUNCTIONARY | OTHER"
         string status "ACTIVE | INACTIVE"
     }
     GROUP_HIERARCHY {
-        int parent_id PK, FK
-        int child_id PK, FK
+        binary16 parent_id PK, FK
+        binary16 child_id PK, FK
     }
     MEMBERSHIP {
         int id PK
-        int group_id FK
-        int person_id FK
+        binary16 group_id FK
+        binary16 person_id FK
         int season_id FK
         string role "PLAYER | COACH | MEMBER"
         string function "Freitext, optional"

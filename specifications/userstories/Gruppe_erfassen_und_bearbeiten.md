@@ -49,6 +49,7 @@ assignees: []
 
 | Attribut    | Typ  | Pflicht | Validierung / Regeln                        | Beispiel |
 |-------------|------|---------|---------------------------------------------|----------|
+| ID          | UUIDv7 | automatisch | wird von der Anwendung erzeugt, nicht änderbar | 018f4c7e-3b1a-7c2d-9e4f-0123456789ab |
 | Bezeichnung | Text | ✅      | eindeutig, max. 100 Zeichen                 | NLB      |
 | Gruppenart  | Enum | ✅      | Team / Funktionäre / andere; nachträglich änderbar | Team |
 | Status      | Enum | ✅      | aktiv / inaktiv; Standard bei Neuanlage: aktiv | aktiv |

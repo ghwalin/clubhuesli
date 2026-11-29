@@ -16,6 +16,7 @@ use Clubhuesli\Model\PersonType;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Model\TeamMember;
 use Clubhuesli\Model\User;
+use Clubhuesli\Validation\ValidationException;
 
 /**
  * REST endpoints for the person master data: natural persons, team members and
@@ -36,7 +37,8 @@ final class PersonController
     }
 
     /**
-     * Returns the person list: `GET /api/persons`.
+     * Returns the person list: `GET /api/persons`. Each entry carries `active`,
+     * true when the person has a membership in the current season.
      *
      * @param Request $request Request with the optional query parameters `search` and `personType`.
      *
@@ -49,9 +51,12 @@ final class PersonController
         $user       = $this->requireManager();
         $personType = $this->parsePersonType($request->getQueryParam('personType'));
 
-        $persons = [];
+        $activeIds = array_flip($this->personDao->findActiveIds());
+        $persons   = [];
         foreach ($this->personDao->findAll($request->getQueryParam('search'), $personType) as $person) {
-            $persons[] = $this->serialise($person, $user);
+            $data           = $this->serialise($person, $user);
+            $data['active'] = isset($activeIds[$person->getId()]);
+            $persons[]      = $data;
         }
 
         return Response::ok(['persons' => $persons]);
@@ -71,7 +76,7 @@ final class PersonController
     public function show(Request $request, array $parameters): Response
     {
         $user   = $this->requireManager();
-        $person = $this->loadPerson((int) $parameters['id']);
+        $person = $this->loadPerson((string) $parameters['id']);
 
         return Response::ok(['person' => $this->serialise($person, $user, true)]);
     }
@@ -93,6 +98,7 @@ final class PersonController
         $this->applyGuardians($person, $body);
 
         $person->assertValid();
+        $this->assertPersonNumberFree($person);
         $this->personDao->save($person);
 
         $id = $person->getId();
@@ -115,7 +121,7 @@ final class PersonController
     public function update(Request $request, array $parameters): Response
     {
         $user     = $this->requireManager();
-        $id       = (int) $parameters['id'];
+        $id       = (string) $parameters['id'];
         $existing = $this->loadPerson($id);
 
         $body   = $request->getBody();
@@ -124,6 +130,7 @@ final class PersonController
         $this->applyGuardians($person, $body);
 
         $person->assertValid();
+        $this->assertPersonNumberFree($person);
         $this->personDao->save($person);
 
         return Response::ok(['person' => $this->serialise($this->loadPerson($id), $user, true)]);
@@ -145,7 +152,7 @@ final class PersonController
     public function destroy(Request $request, array $parameters): Response
     {
         $this->requireManager();
-        $id = (int) $parameters['id'];
+        $id = (string) $parameters['id'];
         $this->loadPerson($id);
 
         $this->personDao->delete($id);
@@ -167,7 +174,7 @@ final class PersonController
     public function updateGuardians(Request $request, array $parameters): Response
     {
         $user   = $this->requireManager();
-        $id     = (int) $parameters['id'];
+        $id     = (string) $parameters['id'];
         $person = $this->loadPerson($id);
 
         if (!$person instanceof TeamMember) {
@@ -176,6 +183,7 @@ final class PersonController
 
         $this->applyGuardians($person, $request->getBody());
         $person->assertValid();
+        $this->assertPersonNumberFree($person);
         $this->personDao->save($person);
 
         return Response::ok(['person' => $this->serialise($this->loadPerson($id), $user, true)]);
@@ -214,15 +222,34 @@ final class PersonController
     }
 
     /**
+     * Refuses a person number that belongs to another person.
+     *
+     * @param AbstractPerson $person The person about to be stored.
+     *
+     * @throws ValidationException When the number is taken.
+     */
+    private function assertPersonNumberFree(AbstractPerson $person): void
+    {
+        $number = $person->getPersonNumber();
+        if ($number === null) {
+            return;
+        }
+        $other = $this->personDao->findByPersonNumber($number);
+        if ($other !== null && $other->getId() !== $person->getId()) {
+            throw new ValidationException('personNumber', 'Diese Personennummer ist bereits vergeben');
+        }
+    }
+
+    /**
      * Loads a person or fails.
      *
-     * @param int $id Id of the person.
+     * @param string $id Id of the person (UUID).
      *
      * @return AbstractPerson The person.
      *
      * @throws HttpException When the person does not exist.
      */
-    private function loadPerson(int $id): AbstractPerson
+    private function loadPerson(string $id): AbstractPerson
     {
         $person = $this->personDao->find($id);
         if ($person === null) {
@@ -293,7 +320,7 @@ final class PersonController
 
         $guardians = [];
         foreach ($body['guardianIds'] as $guardianId) {
-            $guardian = $this->personDao->find((int) $guardianId);
+            $guardian = is_string($guardianId) ? $this->personDao->find($guardianId) : null;
             if (!$guardian instanceof NaturalPerson) {
                 throw HttpException::badRequest(
                     'Erziehungsberechtigte müssen erfasste natürliche Personen sein'

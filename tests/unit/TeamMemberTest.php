@@ -16,6 +16,12 @@ use PHPUnit\Framework\TestCase;
  */
 final class TeamMemberTest extends TestCase
 {
+    /** Id of the team member in the tests. */
+    private const MEMBER_ID = '018f4c7e-3b1a-7c2d-9e4f-0123456789ab';
+
+    /** Id of a guardian in the tests. */
+    private const GUARDIAN_ID = '018f4c7e-3b1a-7c2d-9e4f-0123456789ac';
+
     /**
      * Scenario 1: a team member with first name, last name, member type
      * «Aktiv» and birth date is valid.
@@ -97,8 +103,8 @@ final class TeamMemberTest extends TestCase
     public function testGuardianCanBeLinkedToMinor(): void
     {
         $member = $this->member(['birthDate' => $this->yearsAgo(14)]);
-        $member->setId(1);
-        $member->addGuardian($this->guardian(2));
+        $member->setId(self::MEMBER_ID);
+        $member->addGuardian($this->guardian(self::GUARDIAN_ID));
 
         self::assertCount(1, $member->getGuardians());
         self::assertSame([], $member->validate());
@@ -115,7 +121,7 @@ final class TeamMemberTest extends TestCase
         $this->expectException(ValidationException::class);
         $this->expectExceptionMessage('Erziehungsberechtigte können nur bei minderjährigen Teammitgliedern erfasst werden');
 
-        $member->addGuardian($this->guardian(2));
+        $member->addGuardian($this->guardian(self::GUARDIAN_ID));
     }
 
     /**
@@ -124,12 +130,12 @@ final class TeamMemberTest extends TestCase
     public function testGuardianMustNotBeThePersonItself(): void
     {
         $member = $this->member(['birthDate' => $this->yearsAgo(14)]);
-        $member->setId(7);
+        $member->setId(self::MEMBER_ID);
 
         $this->expectException(ValidationException::class);
         $this->expectExceptionMessage('Eine Person kann nicht ihr eigener Erziehungsberechtigter sein');
 
-        $member->addGuardian($this->guardian(7));
+        $member->addGuardian($this->guardian(self::MEMBER_ID));
     }
 
     /**
@@ -139,12 +145,12 @@ final class TeamMemberTest extends TestCase
     public function testMinorWithGuardianNeedsNoEmail(): void
     {
         $member = $this->member(['birthDate' => $this->yearsAgo(14), 'email' => null]);
-        $member->setId(1);
+        $member->setId(self::MEMBER_ID);
 
         self::assertTrue($member->isEmailRequired());
         self::assertNotSame([], $member->validate());
 
-        $member->addGuardian($this->guardian(2));
+        $member->addGuardian($this->guardian(self::GUARDIAN_ID));
 
         self::assertFalse($member->isEmailRequired());
         self::assertSame([], $member->validate());
@@ -183,7 +189,7 @@ final class TeamMemberTest extends TestCase
      *
      * @return NaturalPerson The guardian.
      */
-    private function guardian(int $id): NaturalPerson
+    private function guardian(string $id): NaturalPerson
     {
         $guardian = NaturalPerson::fromArray([
             'firstName'  => 'Peter',

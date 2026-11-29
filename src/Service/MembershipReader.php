@@ -87,7 +87,7 @@ final class MembershipReader
         ?DateTimeImmutable $today = null
     ): array {
         $today    = ($today ?? new DateTimeImmutable('today'))->setTime(0, 0);
-        $groupId  = (int) $group->getId();
+        $groupId  = (string) $group->getId();
         $hierarchy = $this->hierarchy();
         $groups    = $this->groupsById();
         $seasons   = $this->seasonsById();
@@ -107,7 +107,7 @@ final class MembershipReader
                 $rows[] = ['membership' => $membership, 'via' => [], 'exitDate' => $membership->getExitDate()];
                 continue;
             }
-            $derived[(int) $membership->getPersonId()][] = $membership;
+            $derived[(string) $membership->getPersonId()][] = $membership;
         }
         foreach ($derived as $personId => $memberships) {
             if (isset($directPersons[$personId])) {
@@ -149,7 +149,7 @@ final class MembershipReader
             $shown = array_column($members, 'personId');
             $names = [];
             foreach ($all as $membership) {
-                $personId = (int) $membership->getPersonId();
+                $personId = (string) $membership->getPersonId();
                 if ($membership->getSeasonId() === $season->getId() || in_array($personId, $shown, true)) {
                     continue;
                 }
@@ -178,11 +178,11 @@ final class MembershipReader
      * Lists the groups of a person: the direct memberships and the memberships
      * derived from child groups, all seasons.
      *
-     * @param int $personId Id of the person.
+     * @param string $personId Id of the person (UUID).
      *
      * @return array{memberships: array<int, array<string, mixed>>, derived: array<int, array<string, mixed>>}
      */
-    public function groupsOf(int $personId): array
+    public function groupsOf(string $personId): array
     {
         $hierarchy = $this->hierarchy();
         $groups    = $this->groupsById();
@@ -206,7 +206,7 @@ final class MembershipReader
 
         $buckets = [];
         foreach ($direct as $membership) {
-            foreach ($hierarchy->ancestorsOf((int) $membership->getGroupId()) as $ancestorId) {
+            foreach ($hierarchy->ancestorsOf((string) $membership->getGroupId()) as $ancestorId) {
                 $key = $ancestorId . '-' . $membership->getSeasonId();
                 if (isset($directKeys[$key])) {
                     continue;
@@ -283,7 +283,7 @@ final class MembershipReader
         Season $season,
         DateTimeImmutable $today
     ): ?array {
-        $person = $this->personDao->find((int) $membership->getPersonId());
+        $person = $this->personDao->find((string) $membership->getPersonId());
         if ($person === null) {
             return null;
         }
@@ -331,7 +331,7 @@ final class MembershipReader
     {
         $groups = [];
         foreach ($this->groupDao->findAll() as $group) {
-            $groups[(int) $group->getId()] = $group;
+            $groups[(string) $group->getId()] = $group;
         }
 
         return $groups;

@@ -1,6 +1,8 @@
 # People: Classes and Attributes
 ## Allgemeine Person (abstract)
 Wird im Datenmodell als Entität abgebildet mit Beziehungen zu den spezialisierten Tabellen.
+- ID: UUIDv7, im Datenmodell als `BINARY(16)` gespeichert (siehe `Clubadmin.md`), in der Anwendung und API als UUID-Text. Die Anwendung erzeugt sie beim Speichern.
+- Personennummer (optional, max. 20 Zeichen, eindeutig, sofern vorhanden): wird später mit der bestehenden Buchhaltung abgeglichen; aktuell nicht Pflicht.
 - Personenart (natürliche Person oder juristische Person). Eine «Mitgliederart» gibt es nicht mehr: ob jemand Aktivmitglied, Passivmitglied, Freimitglied, Sponsor, … ist, ergibt sich aus den **Gruppen** (siehe `groups.md`).
 - E-Mail
 - Telefonnummer

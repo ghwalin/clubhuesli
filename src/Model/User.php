@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Model;
 
+use Clubhuesli\Uuid;
 use Clubhuesli\Validation\ValidationException;
 use Clubhuesli\Validation\Validator;
 
@@ -21,8 +22,8 @@ final class User
     /** @var int|null Primary key; null until the account is stored. */
     private ?int $id = null;
 
-    /** @var int|null Id of the person behind the account. */
-    private ?int $personId = null;
+    /** @var string|null Id (UUID) of the person behind the account. */
+    private ?string $personId = null;
 
     /** @var string|null Unique login e-mail address. */
     private ?string $email = null;
@@ -64,9 +65,9 @@ final class User
     /**
      * Returns the id of the person behind the account.
      *
-     * @return int|null The person id, or null when the account is not linked.
+     * @return string|null The person id (UUID), or null when the account is not linked.
      */
-    public function getPersonId(): ?int
+    public function getPersonId(): ?string
     {
         return $this->personId;
     }
@@ -74,16 +75,16 @@ final class User
     /**
      * Sets the id of the person behind the account.
      *
-     * @param int|null $personId The person id.
+     * @param string|null $personId The person id (UUID).
      *
-     * @throws ValidationException When the id is not positive.
+     * @throws ValidationException When the id is not a UUID.
      */
-    public function setPersonId(?int $personId): void
+    public function setPersonId(?string $personId): void
     {
-        if ($personId !== null && $personId <= 0) {
+        if ($personId !== null && !Uuid::isValid($personId)) {
             throw new ValidationException('personId', 'Ungültige Personen-Id');
         }
-        $this->personId = $personId;
+        $this->personId = $personId === null ? null : strtolower($personId);
     }
 
     /**

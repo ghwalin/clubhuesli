@@ -726,14 +726,14 @@ final class FeatureContext implements Context
      *
      * @return int The id.
      */
-    private function groupId(string $name): int
+    private function groupId(string $name): string
     {
         $group = $this->groupDao->findByName($name);
         if ($group === null) {
             throw new RuntimeException("Gruppe «{$name}» ist nicht erfasst");
         }
 
-        return (int) $group->getId();
+        return (string) $group->getId();
     }
 
     /**
@@ -817,7 +817,7 @@ final class FeatureContext implements Context
         foreach ($table->getRowsHash() as $field => $value) {
             if ($field === 'guardians') {
                 $payload['guardianIds'] = array_map(
-                    fn (string $name): int => $this->idOf(trim($name)),
+                    fn (string $name): string => $this->idOf(trim($name)),
                     array_filter(explode(',', $value), static fn (string $name): bool => trim($name) !== '')
                 );
                 continue;
@@ -859,11 +859,11 @@ final class FeatureContext implements Context
      *
      * @return int The id.
      */
-    private function idOf(string $name): int
+    private function idOf(string $name): string
     {
         foreach ($this->personDao->findAll() as $person) {
             if ($person->getDisplayName() === $name) {
-                return (int) $person->getId();
+                return (string) $person->getId();
             }
         }
 

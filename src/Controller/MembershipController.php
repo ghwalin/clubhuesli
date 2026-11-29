@@ -62,8 +62,8 @@ final class MembershipController
         $this->requireManager();
         $body = $request->getBody();
 
-        $group  = $this->loadGroup((int) ($body['groupId'] ?? 0));
-        $person = $this->personDao->find((int) ($body['personId'] ?? 0));
+        $group  = $this->loadGroup(is_string($body['groupId'] ?? null) ? $body['groupId'] : '');
+        $person = $this->personDao->find(is_string($body['personId'] ?? null) ? $body['personId'] : '');
         if ($person === null) {
             throw HttpException::notFound('Person nicht gefunden');
         }
@@ -108,8 +108,8 @@ final class MembershipController
     {
         $this->requireManager();
         $existing = $this->loadMembership((int) $parameters['id']);
-        $group    = $this->loadGroup((int) $existing->getGroupId());
-        $person   = $this->personDao->find((int) $existing->getPersonId());
+        $group    = $this->loadGroup((string) $existing->getGroupId());
+        $person   = $this->personDao->find((string) $existing->getPersonId());
         if ($person === null) {
             throw HttpException::notFound('Person nicht gefunden');
         }
@@ -181,7 +181,7 @@ final class MembershipController
     public function ofPerson(Request $request, array $parameters): Response
     {
         $this->requireManager();
-        $personId = (int) $parameters['id'];
+        $personId = (string) $parameters['id'];
         if ($this->personDao->find($personId) === null) {
             throw HttpException::notFound('Person nicht gefunden');
         }
@@ -205,7 +205,7 @@ final class MembershipController
     public function leaveClub(Request $request, array $parameters): Response
     {
         $this->requireManager();
-        $personId = (int) $parameters['id'];
+        $personId = (string) $parameters['id'];
         if ($this->personDao->find($personId) === null) {
             throw HttpException::notFound('Person nicht gefunden');
         }
@@ -308,13 +308,13 @@ final class MembershipController
     /**
      * Loads a group or fails.
      *
-     * @param int $id Id of the group.
+     * @param string $id Id of the group (UUID).
      *
      * @return Group The group.
      *
      * @throws HttpException When the group does not exist.
      */
-    private function loadGroup(int $id): Group
+    private function loadGroup(string $id): Group
     {
         $group = $this->groupDao->find($id);
         if ($group === null) {

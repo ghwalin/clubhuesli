@@ -217,7 +217,9 @@ async function renderPersonList() {
      */
     function renderRows() {
         const filters = currentFilters();
-        const visible = persons.filter((person) => Object.entries(filters).every(([key, needle]) => {
+        const showInactive = document.getElementById('person-show-inactive').checked;
+        const pool = showInactive ? persons : persons.filter((person) => person.active);
+        const visible = pool.filter((person) => Object.entries(filters).every(([key, needle]) => {
             if (needle === '') {
                 return true;
             }
@@ -230,11 +232,11 @@ async function renderPersonList() {
 
         const tbody = document.getElementById('person-rows');
         tbody.innerHTML = visible.length === 0
-            ? '<tr><td colspan="5" class="hint">Keine Personen gefunden.</td></tr>'
+            ? '<tr><td colspan="6" class="hint">Keine Personen gefunden.</td></tr>'
             : visible.map(personRow).join('');
-        document.getElementById('person-count').textContent = visible.length === persons.length
-            ? `${persons.length} ${persons.length === 1 ? 'Person' : 'Personen'}`
-            : `${visible.length} von ${persons.length} Personen`;
+        document.getElementById('person-count').textContent = visible.length === pool.length
+            ? `${pool.length} ${pool.length === 1 ? 'Person' : 'Personen'}`
+            : `${visible.length} von ${pool.length} Personen`;
 
         table.querySelectorAll('[data-sort]').forEach((button) => {
             if (button.dataset.sort === sort.key) {
@@ -252,6 +254,7 @@ async function renderPersonList() {
             renderRows();
         });
     });
+    document.getElementById('person-show-inactive').addEventListener('change', renderRows);
     table.querySelectorAll('[data-filter]').forEach((input) => {
         input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', renderRows);
     });
@@ -287,6 +290,7 @@ function personRow(person) {
                 <a href="#/persons/${person.id}">${escapeHtml(person.displayName)}</a>
                 ${badges.join(' ')}
             </td>
+            <td>${escapeHtml(person.personNumber ?? '–')}</td>
             <td>${person.personType === 'LEGAL' ? 'Juristisch' : 'Natürlich'}</td>
             <td>${person.email ? `<a href="mailto:${escapeHtml(person.email)}">${escapeHtml(person.email)}</a>` : '–'}</td>
             <td>${escapeHtml(person.phone ?? '–')}</td>
@@ -549,6 +553,7 @@ function fillForm(person) {
         support: person.support ?? '',
         ahvNumber: person.ahvNumber ?? '',
         jsNumber: person.jsNumber ?? '',
+        personNumber: person.personNumber ?? '',
         email: person.email ?? '',
         phone: person.phone ?? '',
         street: person.street ?? '',
@@ -593,6 +598,7 @@ function collectForm(personType) {
 
     const payload = {
         personType,
+        personNumber: value('personNumber'),
         email: value('email'),
         phone: value('phone'),
         street: value('street'),
@@ -624,7 +630,7 @@ function collectForm(personType) {
         payload.jsNumber = value('jsNumber');
         payload.photoConsent = document.getElementById('photoConsent').checked;
         payload.guardianIds = Array.from(document.getElementById('guardians').selectedOptions)
-            .map((option) => Number(option.value));
+            .map((option) => option.value);
     }
 
     return payload;
@@ -738,7 +744,7 @@ async function route() {
     }
     if (segments[0] === 'groups') {
         if (segments[1]) {
-            await renderGroupDetail(viewContext, Number(segments[1]));
+            await renderGroupDetail(viewContext, segments[1]);
         } else {
             await renderGroupList(viewContext);
         }
@@ -756,7 +762,7 @@ async function route() {
         return;
     }
     if (segments[1]) {
-        await renderPersonForm({ personType: 'NATURAL', id: Number(segments[1]) });
+        await renderPersonForm({ personType: 'NATURAL', id: segments[1] });
         return;
     }
 

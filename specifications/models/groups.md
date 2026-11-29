@@ -4,6 +4,7 @@ Die Zugehörigkeit zu einer Gruppe erfolgt pro Saison (z.B. Spielerin in Gruppe 
 
 ## Gruppe
 ### Attribute
+- ID (UUIDv7, im Datenmodell `BINARY(16)`, in der Anwendung und API als UUID-Text)
 - Bezeichnung (eindeutig)
 - Gruppenart (Team, Funktionäre, andere; nachträglich änderbar)
 - Status (aktiv/inaktiv)
@@ -19,8 +20,8 @@ Die Zugehörigkeit zu einer Gruppe erfolgt pro Saison (z.B. Spielerin in Gruppe 
 ## Mitgliedschaft
 Zuordnung einer Person zu einer Gruppe für genau eine Saison.
 ### Attribute
-- GruppenID
-- PersonID (natürliche oder juristische Person)
+- GruppenID (UUID)
+- PersonID (UUID; natürliche oder juristische Person)
 - SaisonID
 - Rolle (nur bei Gruppenart Team: Spielerin oder Coach; bei anderen Gruppen nicht relevant)
 - Funktion (Freitext)

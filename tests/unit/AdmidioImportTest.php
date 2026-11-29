@@ -46,26 +46,63 @@ final class AdmidioImportTest extends TestCase
     }
 
     /**
-     * The plan contains the current season and only active memberships; system
-     * roles, archived persons and ended memberships are left out.
+     * The plan contains one season per year with memberships (1 May to 30 April), the
+     * groups of `specifications/admidio.md` and persons with and without active
+     * membership; system roles and invalid accounts are left out.
      */
-    public function testMapperPlansCurrentState(): void
+    public function testMapperPlansSeasonsAndGroups(): void
     {
         $plan = $this->mapper()->plan();
 
-        self::assertSame('2026/27', $plan['season']['name']);
-        self::assertCount(24, $plan['groups'], 'the standard groups of Chilis are always created');
+        self::assertSame('2026/27', $plan['currentSeason']);
+        self::assertCount(8, $plan['seasons'], 'only seasons with memberships');
+        self::assertSame(
+            ['name' => '2019/20', 'start' => '2019-05-01', 'end' => '2020-04-30'],
+            $plan['seasons'][0]
+        );
+        self::assertSame(
+            ['name' => '2026/27', 'start' => '2026-05-01', 'end' => '2027-04-30'],
+            $plan['seasons'][7]
+        );
+        self::assertCount(28, $plan['groups'], 'the groups of the description are always created');
         self::assertSame('TEAM', $plan['groups']['NLB']);
         self::assertSame('FUNCTIONARY', $plan['groups']['Vorstand']);
-        self::assertContains(['Aktivmitglied', 'Vorstand'], $plan['links']);
-        self::assertSame([], $plan['unmapped']);
-        self::assertSame([10, 11, 12, 14, 15], array_keys($plan['persons']));
-        self::assertSame(['archiviert am 2022-04-27'], array_column($plan['skipped'], 'reason'));
+        self::assertSame('OTHER', $plan['groups']['Teams']);
+        self::assertSame('FUNCTIONARY', $plan['groups']['Leitung']);
+        self::assertContains(['Teams', 'NLB'], $plan['links']);
+        self::assertContains(['Teammitglieder', 'Coach'], $plan['links']);
+        self::assertContains(['Mitglieder', 'Passivmitglied'], $plan['links']);
+        self::assertContains(['Partner', 'Alumni'], $plan['links']);
+        self::assertContains(['Leitung', 'Vorstand'], $plan['links']);
+        self::assertContains(['Aktivmitglied', 'Ehrenmitglied'], $plan['links']);
+        self::assertContains(['Passivmitglied', 'Freimitglied'], $plan['links']);
+        self::assertSame(['2. Liga KF', 'E-Juniorinnen'], $plan['inactiveGroups']);
+        self::assertSame(['Administrator' => 1], $plan['unmapped'], 'system roles go to «Sonstige»');
+        self::assertSame([10, 11, 12, 13, 14, 15], array_keys($plan['persons']));
+        self::assertSame(['Vor- oder Nachname fehlt'], array_column($plan['skipped'], 'reason'));
+    }
+
+    /**
+     * Persons without an active membership in the current season are marked inactive;
+     * an archived person keeps the history and leaves on the archive date.
+     */
+    public function testMapperMarksInactivePersonsAndEndsArchivedOnes(): void
+    {
+        $persons = $this->mapper()->plan()['persons'];
+
+        self::assertTrue($persons[10]['active']);
+        self::assertTrue($persons[12]['active'], 'the sponsorship ends only on 2027-01-31');
+        self::assertFalse($persons[13]['active']);
+
+        $archived = $persons[13]['memberships'];
+        self::assertSame(['2019/20', '2020/21', '2021/22'], array_column($archived, 'season'));
+        self::assertSame([null, null, '2022-04-27'], array_column($archived, 'exitDate'));
     }
 
     /**
      * Team leaders become coaches, players get the shirt number; members of a team
-     * or of «Aktivmitglied» with a birth date become team members.
+     * or of «Aktivmitglied» with a birth date become team members. Shirt number and
+     * functions are only known for the current season.
      */
     public function testMapperMapsTeamMembers(): void
     {
@@ -73,24 +110,75 @@ final class AdmidioImportTest extends TestCase
 
         $player = $persons[10];
         self::assertTrue($player['payload']['teamMember']);
-        self::assertSame('PLAYER', $player['memberships'][0]['role']);
-        self::assertSame(7, $player['memberships'][0]['shirtNumber']);
+        $current = $this->inSeason($player['memberships'], '2026/27');
+        self::assertSame('PLAYER', $current[0]['role']);
+        self::assertSame(7, $current[0]['shirtNumber']);
+        self::assertNull($this->inSeason($player['memberships'], '2025/26')[0]['shirtNumber']);
         self::assertSame('Dorfstrasse', $player['payload']['street']);
         self::assertSame('12a', $player['payload']['houseNumber']);
         self::assertSame('CH', $player['payload']['country']);
 
-        $coach = $persons[11];
-        self::assertSame('COACH', $coach['memberships'][0]['role']);
-        self::assertNull($coach['memberships'][0]['shirtNumber']);
+        $coach   = $persons[11];
+        $coachNow = $this->inSeason($coach['memberships'], '2026/27');
+        self::assertSame('COACH', $coachNow[0]['role']);
+        self::assertNull($coachNow[0]['shirtNumber']);
         // a team leader also belongs to the group «Coach», a player to «Spielerin»
-        self::assertSame(['NLB', 'Coach', 'Vorstand'], array_column($coach['memberships'], 'group'));
-        self::assertSame(['NLB', 'Spielerin', 'Aktivmitglied'], array_column($player['memberships'], 'group'));
-        self::assertSame('Kassier', $coach['memberships'][2]['function']);
+        self::assertSame(['NLB', 'Coach', 'Vorstand'], array_column($coachNow, 'group'));
+        self::assertSame(['NLB', 'Spielerin', 'Aktivmitglied'], array_column($this->inSeason($player['memberships'], '2026/27'), 'group'));
+        self::assertSame('Kassier', $coachNow[2]['function']);
+        self::assertNull($this->inSeason($coach['memberships'], '2025/26')[2]['function']);
+    }
+
+    /**
+     * A membership becomes one membership per season it overlaps; roles without a group go
+     * to «Sonstige» with the role name as function; «Gönner» are passive members.
+     */
+    public function testMapperSplitsMembershipsIntoSeasonsAndUsesOtherGroup(): void
+    {
+        $plan    = $this->mapper(false, true)->plan();
+        $persons = $plan['persons'];
+
+        // 2019-01-01 to 2020-06-30: seasons 2018/19, 2019/20 (no exit yet) and 2020/21 (exit inside)
+        $other = array_values(array_filter(
+            $persons[10]['memberships'],
+            static fn (array $membership): bool => $membership['group'] === 'Sonstige'
+        ));
+        self::assertSame(['2018/19', '2019/20', '2020/21'], array_column($other, 'season'));
+        self::assertSame([null, null, '2020-06-30'], array_column($other, 'exitDate'));
+        self::assertSame('Super-Mitglied', $other[0]['function']);
+        self::assertSame(['Administrator' => 2, 'Super-Mitglied' => 1], $plan['unmapped']);
+
+        // the old team «Starters / Jun E» is the inactive group «E-Juniorinnen»
+        $junior = array_values(array_filter(
+            $persons[10]['memberships'],
+            static fn (array $membership): bool => $membership['group'] === 'E-Juniorinnen'
+        ));
+        self::assertSame(['2022/23'], array_column($junior, 'season'));
+        self::assertSame('PLAYER', $junior[0]['role']);
+
+        $passive = array_values(array_filter(
+            $persons[11]['memberships'],
+            static fn (array $membership): bool => $membership['group'] === 'Passivmitglied'
+        ));
+        self::assertSame('2021/22', $passive[0]['season']);
+        self::assertNull($passive[count($passive) - 1]['exitDate']);
+    }
+
+    /**
+     * System roles of Admidio (category COMMON) are assigned to «Sonstige».
+     */
+    public function testSystemRolesGoToOtherGroup(): void
+    {
+        $plan = $this->mapper(false, true)->plan();
+
+        $admin = $plan['persons'][19]['memberships'];
+        self::assertSame('Sonstige', $admin[0]['group']);
+        self::assertSame('Administrator', $admin[0]['function']);
     }
 
     /**
      * A sponsor with a company name becomes a legal person; the end of a
-     * membership inside the season becomes the exit date.
+     * membership inside a season becomes the exit date of that season.
      */
     public function testMapperMapsLegalPersonAndExitDate(): void
     {
@@ -98,7 +186,8 @@ final class AdmidioImportTest extends TestCase
 
         self::assertSame('LEGAL', $persons[12]['payload']['personType']);
         self::assertSame('Jensen AG', $persons[12]['payload']['name']);
-        self::assertSame('2027-01-31', $persons[12]['memberships'][0]['exitDate']);
+        self::assertSame('2027-01-31', $this->inSeason($persons[12]['memberships'], '2026/27')[0]['exitDate']);
+        self::assertNull($this->inSeason($persons[12]['memberships'], '2025/26')[0]['exitDate']);
     }
 
     /**
@@ -113,7 +202,7 @@ final class AdmidioImportTest extends TestCase
         $municipality = $persons[17];
         self::assertSame('LEGAL', $municipality['payload']['personType']);
         self::assertSame('Gerda Gemeinde', $municipality['payload']['name']);
-        self::assertSame(['Gemeinden', 'Aktivmitglied'], array_column($municipality['memberships'], 'group'));
+        self::assertSame(['Gemeinde', 'Aktivmitglied'], array_column($this->inSeason($municipality['memberships'], '2026/27'), 'group'));
         self::assertNotContains('NLB', array_column($municipality['memberships'], 'group'));
 
         $personal = $persons[18];
@@ -153,15 +242,20 @@ final class AdmidioImportTest extends TestCase
 
         $first = $importer->import($plan);
 
-        self::assertSame(1, $first['counts']['seasons']);
-        self::assertSame(24, $first['counts']['groups']);
-        self::assertSame(12, $first['counts']['links']);
+        self::assertSame(8, $first['counts']['seasons']);
+        self::assertSame(28, $first['counts']['groups']);
+        self::assertSame(23, $first['counts']['links']);
+        self::assertSame(2, $first['counts']['groupsInactive']);
         self::assertSame(1, $first['counts']['guardians']);
-        self::assertSame(4, $first['counts']['persons'], 'a minor without e-mail is valid with its guardian');
-        self::assertSame(1, $first['counts']['failed'], 'the person without e-mail address is reported');
-        self::assertSame(9, $first['counts']['memberships']);
-        self::assertCount(1, $season->findAll());
+        self::assertSame(6, $first['counts']['persons'], 'a minor without e-mail is valid with its guardian; nobody is lost for a missing e-mail');
+        self::assertSame(0, $first['counts']['failed']);
+        self::assertSame(1, $first['counts']['personsInactive'], 'the archived person');
+        self::assertCount(8, $season->findAll());
         self::assertNotNull($group->findByName('NLB'));
+        self::assertFalse($group->findByName('2. Liga KF')?->isActive(), 'groups of the history end up inactive');
+        self::assertTrue($group->findByName('NLB')?->isActive());
+        $memberships = $first['counts']['memberships'];
+        self::assertGreaterThan(40, $memberships);
 
         $second = $importer->import($plan);
 
@@ -169,25 +263,55 @@ final class AdmidioImportTest extends TestCase
         self::assertSame(0, $second['counts']['links']);
         self::assertSame(0, $second['counts']['persons']);
         self::assertSame(0, $second['counts']['memberships']);
-        self::assertSame($first['counts']['memberships'], $second['counts']['membershipsExisting']);
+        self::assertSame($memberships, $second['counts']['membershipsExisting']);
         self::assertSame(0, $second['counts']['guardians']);
     }
 
     /**
-     * An invalid AHV number is dropped and kept in the note; a person without
-     * e-mail address is reported and not imported.
+     * A person without e-mail address is imported with the placeholder address and a warning;
+     * a minor with a guardian keeps no address of its own.
      */
-    public function testImportDropsInvalidOptionalValuesAndReportsMissingEmail(): void
+    public function testPersonWithoutEmailGetsPlaceholder(): void
+    {
+        $person   = new InMemoryPersonDao();
+        $importer = new AdmidioImporter($person, new InMemorySeasonDao(), new InMemoryGroupDao(), new InMemoryMembershipDao());
+
+        $plan   = $this->mapper(false, true)->plan();
+        $result = $importer->import($plan);
+
+        self::assertSame(0, $result['counts']['failed']);
+        self::assertFalse($plan['persons'][19]['active']);
+        $byName = static fn (string $last, string $name) => array_values(array_filter(
+            $person->findAll($last),
+            static fn ($p): bool => $p->getDisplayName() === $name
+        ));
+
+        $archived = $byName('Archiv', 'Alt Archiv');
+        self::assertCount(1, $archived);
+        self::assertSame('change@me.now', $archived[0]->getEmail());
+        self::assertStringContainsString('Archiviert am 2021-04-30', (string) $archived[0]->getNote());
+
+        $active = $byName('Mail', 'Ohne Mail');
+        self::assertSame('change@me.now', $active[0]->getEmail(), 'active persons get the placeholder, too');
+        self::assertNotEmpty(array_filter(
+            $result['warnings'],
+            static fn (string $line): bool => str_contains($line, 'change@me.now')
+        ));
+
+        $minor = $byName('Muster', 'Mia Muster');
+        self::assertNull($minor[0]->getEmail(), 'a minor with a guardian needs no address of its own');
+    }
+
+    /**
+     * An invalid AHV number is dropped and kept in the note.
+     */
+    public function testImportDropsInvalidOptionalValues(): void
     {
         $person   = new InMemoryPersonDao();
         $importer = new AdmidioImporter($person, new InMemorySeasonDao(), new InMemoryGroupDao(), new InMemoryMembershipDao());
 
         $result = $importer->import($this->mapper()->plan());
 
-        self::assertCount(1, array_filter(
-            $result['failures'],
-            static fn (string $line): bool => str_contains($line, 'E-Mail-Adresse')
-        ));
         self::assertNotEmpty(array_filter(
             $result['warnings'],
             static fn (string $line): bool => str_contains($line, 'AHV-Nummer')
@@ -201,13 +325,30 @@ final class AdmidioImportTest extends TestCase
     }
 
     /**
+     * Returns the memberships of a plan person that belong to a season.
+     *
+     * @param array<int, array<string, mixed>> $memberships Memberships of the plan.
+     * @param string                           $season      Name of the season.
+     *
+     * @return array<int, array<string, mixed>> The memberships of the season, in plan order.
+     */
+    private function inSeason(array $memberships, string $season): array
+    {
+        return array_values(array_filter(
+            $memberships,
+            static fn (array $membership): bool => $membership['season'] === $season
+        ));
+    }
+
+    /**
      * Builds a mapper for a small synthetic dump.
      *
      * @param bool $withSponsors Whether to add a municipality president and a personal sponsor.
+     * @param bool $withOther    Whether to add history: an unknown role, an old team, a «Gönner».
      *
      * @return AdmidioMapper The mapper.
      */
-    private function mapper(bool $withSponsors = false): AdmidioMapper
+    private function mapper(bool $withSponsors = false, bool $withOther = false): AdmidioMapper
     {
         $fields = [
             1 => ['LAST_NAME', 1, 'Nachname'], 2 => ['FIRST_NAME', 1, 'Vorname'], 3 => ['STREET', 1, 'Strasse'],
@@ -282,6 +423,22 @@ final class AdmidioImportTest extends TestCase
             );
         }
 
+        $extraRoles = [];
+        if ($withOther) {
+            // 19: archived person without e-mail address; she was administrator and active member.
+            $set(19, ['FIRST_NAME' => 'Alt', 'LAST_NAME' => 'Archiv', 'BIRTHDAY' => '1995-02-02', 'ARCHIVIERT' => '2021-04-30']);
+            $users[] = ['usr_id' => 19, 'usr_valid' => 1];
+            array_push(
+                $members,
+                ['mem_rol_id' => 1, 'mem_usr_id' => 19, 'mem_begin' => '2019-06-01', 'mem_end' => '9999-12-31', 'mem_leader' => 0],
+                ['mem_rol_id' => 2, 'mem_usr_id' => 19, 'mem_begin' => '2019-06-01', 'mem_end' => '9999-12-31', 'mem_leader' => 0],
+                ['mem_rol_id' => 40, 'mem_usr_id' => 10, 'mem_begin' => '2019-01-01', 'mem_end' => '2020-06-30', 'mem_leader' => 0],
+                ['mem_rol_id' => 23, 'mem_usr_id' => 10, 'mem_begin' => '2022-05-01', 'mem_end' => '2023-04-30', 'mem_leader' => 0],
+                ['mem_rol_id' => 24, 'mem_usr_id' => 11, 'mem_begin' => '2021-05-01', 'mem_end' => '9999-12-31', 'mem_leader' => 0],
+            );
+            $extraRoles = [$role(23, 7, 'Starters / Jun E'), $role(24, 5, 'Gönner'), $role(40, 5, 'Super-Mitglied')];
+        }
+
         return new AdmidioMapper([
             'adm_users'       => $users,
             'adm_user_data'   => $data,
@@ -295,7 +452,7 @@ final class AdmidioImportTest extends TestCase
             'adm_roles'       => [
                 $role(1, 4, 'Administrator'), $role(9, 7, 'NLB'), $role(2, 25, 'Aktivmitglied'),
                 $role(3, 25, 'Vorstand'), $role(30, 5, 'Sponsor'), $role(32, 5, 'Gemeindepräsidenten'),
-                $role(33, 5, 'Persönliche Sponsoren'),
+                $role(33, 5, 'Persönliche Sponsoren'), ...$extraRoles,
             ],
         ], new DateTimeImmutable(self::TODAY));
     }

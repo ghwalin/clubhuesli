@@ -382,12 +382,12 @@ final class GroupApiTest extends TestCase
      */
     public function testGroupHierarchyWalksDiamond(): void
     {
-        $hierarchy = new GroupHierarchy([[1, 2], [1, 3], [2, 4], [3, 4]]);
+        $hierarchy = new GroupHierarchy([['g1', 'g2'], ['g1', 'g3'], ['g2', 'g4'], ['g3', 'g4']]);
 
-        self::assertEqualsCanonicalizing([2, 3, 4], $hierarchy->descendantsOf(1));
-        self::assertEqualsCanonicalizing([1, 2, 3], $hierarchy->ancestorsOf(4));
-        self::assertTrue($hierarchy->wouldCreateCycle(4, 1));
-        self::assertFalse($hierarchy->wouldCreateCycle(1, 4));
+        self::assertEqualsCanonicalizing(['g2', 'g3', 'g4'], $hierarchy->descendantsOf('g1'));
+        self::assertEqualsCanonicalizing(['g1', 'g2', 'g3'], $hierarchy->ancestorsOf('g4'));
+        self::assertTrue($hierarchy->wouldCreateCycle('g4', 'g1'));
+        self::assertFalse($hierarchy->wouldCreateCycle('g1', 'g4'));
     }
 
     // ------------------------------------------------------------- memberships
@@ -873,7 +873,7 @@ final class GroupApiTest extends TestCase
      *
      * @return int The id.
      */
-    private function createGroup(string $name, string $type): int
+    private function createGroup(string $name, string $type): string
     {
         $response = $this->send('POST', '/groups', ['name' => $name, 'groupType' => $type]);
         self::assertSame(201, $response->getStatus());
@@ -890,7 +890,7 @@ final class GroupApiTest extends TestCase
      *
      * @return Response The response.
      */
-    private function deactivate(int $id, string $name, string $type): Response
+    private function deactivate(string $id, string $name, string $type): Response
     {
         return $this->send('PUT', "/groups/{$id}", ['name' => $name, 'groupType' => $type, 'status' => 'INACTIVE']);
     }
@@ -901,7 +901,7 @@ final class GroupApiTest extends TestCase
      * @param int $parent Id of the parent group.
      * @param int $child  Id of the child group.
      */
-    private function link(int $parent, int $child): void
+    private function link(string $parent, string $child): void
     {
         self::assertSame(200, $this->send('POST', "/groups/{$parent}/children", ['childId' => $child])->getStatus());
     }
@@ -914,7 +914,7 @@ final class GroupApiTest extends TestCase
      *
      * @return int The id.
      */
-    private function createNaturalPerson(string $first, string $last): int
+    private function createNaturalPerson(string $first, string $last): string
     {
         $response = $this->send('POST', '/persons', [
             'personType' => 'NATURAL', 'firstName' => $first,
@@ -933,7 +933,7 @@ final class GroupApiTest extends TestCase
      *
      * @return int The id.
      */
-    private function createTeamMember(string $first, string $last): int
+    private function createTeamMember(string $first, string $last): string
     {
         $response = $this->send('POST', '/persons', [
             'personType' => 'NATURAL', 'teamMember' => true, 'firstName' => $first,
@@ -952,7 +952,7 @@ final class GroupApiTest extends TestCase
      *
      * @return int The id.
      */
-    private function createLegalPerson(string $name): int
+    private function createLegalPerson(string $name): string
     {
         $response = $this->send('POST', '/persons', [
             'personType' => 'LEGAL', 'name' => $name,
@@ -973,7 +973,7 @@ final class GroupApiTest extends TestCase
      *
      * @return int The id of the membership.
      */
-    private function assign(int $group, int $person, int $season, array $extra = []): int
+    private function assign(string $group, string $person, int $season, array $extra = []): int
     {
         $response = $this->send('POST', '/memberships', $extra + [
             'groupId' => $group, 'personId' => $person, 'seasonId' => $season,
@@ -991,7 +991,7 @@ final class GroupApiTest extends TestCase
      *
      * @return int The id of the membership.
      */
-    private function findMembershipId(int $group, int $person): int
+    private function findMembershipId(string $group, string $person): int
     {
         foreach ($this->members($group, $this->currentSeason, true)['members'] as $member) {
             if ($member['personId'] === $person && $member['membershipId'] !== null) {
@@ -1010,7 +1010,7 @@ final class GroupApiTest extends TestCase
      *
      * @return array<string, mixed> The payload.
      */
-    private function members(int $group, ?int $season = null, bool $includeFormer = false): array
+    private function members(string $group, ?int $season = null, bool $includeFormer = false): array
     {
         $query = [];
         if ($season !== null) {

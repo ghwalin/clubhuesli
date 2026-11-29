@@ -6,20 +6,18 @@ namespace Clubhuesli\Tests\Fake;
 
 use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Model\Group;
+use Clubhuesli\Uuid;
 
 /**
  * Group DAO keeping its data in memory, used by the tests.
  */
 final class InMemoryGroupDao extends GroupDao
 {
-    /** @var array<int, Group> Stored groups, keyed by id. */
+    /** @var array<string, Group> Stored groups, keyed by id. */
     private array $groups = [];
 
-    /** @var array<int, array{0: int, 1: int}> Parent/child links. */
+    /** @var array<int, array{0: string, 1: string}> Parent/child links. */
     private array $links = [];
-
-    /** @var int Id handed out to the next group. */
-    private int $nextId = 1;
 
     /**
      * {@inheritDoc}
@@ -35,7 +33,7 @@ final class InMemoryGroupDao extends GroupDao
     /**
      * {@inheritDoc}
      */
-    public function find(int $id): ?Group
+    public function find(string $id): ?Group
     {
         return $this->groups[$id] ?? null;
     }
@@ -57,9 +55,9 @@ final class InMemoryGroupDao extends GroupDao
     /**
      * {@inheritDoc}
      */
-    public function save(Group $group): int
+    public function save(Group $group): string
     {
-        $id = $group->getId() ?? $this->nextId++;
+        $id = $group->getId() ?? Uuid::generate();
         $group->setId($id);
         $this->groups[$id] = $group;
 
@@ -77,7 +75,7 @@ final class InMemoryGroupDao extends GroupDao
     /**
      * {@inheritDoc}
      */
-    public function addLink(int $parentId, int $childId): void
+    public function addLink(string $parentId, string $childId): void
     {
         $this->links[] = [$parentId, $childId];
     }
@@ -85,7 +83,7 @@ final class InMemoryGroupDao extends GroupDao
     /**
      * {@inheritDoc}
      */
-    public function removeLink(int $parentId, int $childId): bool
+    public function removeLink(string $parentId, string $childId): bool
     {
         $before      = count($this->links);
         $this->links = array_values(array_filter(

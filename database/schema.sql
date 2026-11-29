@@ -1,9 +1,12 @@
--- Clubadmin schema, sprint 1 (MySQL 8, utf8mb4)
+-- Clubadmin schema, sprint 1 (MariaDB, utf8mb4)
 -- Scope: persons (natural / team member / legal), addresses, guardianships,
 --        seasons, groups with their hierarchy and group memberships
 --        plus a minimal user table for the login stub (roles admin and office).
 -- Inheritance is mapped table-per-type: the common table `person` holds the
 -- attributes of AbstractPerson, the specialised tables share its primary key.
+-- Primary keys of persons and groups are UUIDv7 values stored as BINARY(16).
+-- The application generates them (src/Uuid.php); seasons, memberships and
+-- accounts keep their auto-increment integer keys.
 -- Run this with an administrative connection, after database/bootstrap.sql:
 --
 --   mysql -u root -p clubhuesli < database/schema.sql
@@ -17,8 +20,9 @@ USE clubhuesli;
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS person
 (
-    id               INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id               BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
     person_type      ENUM ('NATURAL','LEGAL')                                      NOT NULL,
+    person_number    VARCHAR(20) NULL COMMENT 'matched with the accounting later; optional, unique when set',
     email            VARCHAR(190) NULL COMMENT 'not unique: families share an address',
     phone            VARCHAR(40) NULL,
     street           VARCHAR(150) NULL,
@@ -30,6 +34,7 @@ CREATE TABLE IF NOT EXISTS person
     note             TEXT NULL,
     created_at       TIMESTAMP                                 NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at       TIMESTAMP                                 NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_person_number (person_number),
     INDEX idx_person_email (email),
     INDEX idx_person_type (person_type)
 ) ENGINE = InnoDB;
@@ -39,7 +44,7 @@ CREATE TABLE IF NOT EXISTS person
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS natural_person
 (
-    person_id  INT UNSIGNED PRIMARY KEY,
+    person_id  BINARY(16) PRIMARY KEY,
     first_name VARCHAR(50) NOT NULL,
     last_name  VARCHAR(50) NOT NULL,
     birth_date DATE NULL COMMENT 'mandatory for team members and helpers',
@@ -52,7 +57,7 @@ CREATE TABLE IF NOT EXISTS natural_person
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS team_member
 (
-    person_id     INT UNSIGNED PRIMARY KEY,
+    person_id     BINARY(16) PRIMARY KEY,
     ahv_number    VARCHAR(16) NULL COMMENT 'format 756.XXXX.XXXX.XX',
     js_number     VARCHAR(30) NULL,
     photo_consent TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'minors only, default no',
@@ -64,7 +69,7 @@ CREATE TABLE IF NOT EXISTS team_member
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS legal_person
 (
-    person_id          INT UNSIGNED PRIMARY KEY,
+    person_id          BINARY(16) PRIMARY KEY,
     name               VARCHAR(200) NOT NULL,
     contact_first_name VARCHAR(50)  NOT NULL,
     contact_last_name  VARCHAR(50)  NOT NULL,
@@ -78,8 +83,8 @@ CREATE TABLE IF NOT EXISTS legal_person
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS guardianship
 (
-    child_id    INT UNSIGNED NOT NULL,
-    guardian_id INT UNSIGNED NOT NULL,
+    child_id    BINARY(16) NOT NULL,
+    guardian_id BINARY(16) NOT NULL,
     PRIMARY KEY (child_id, guardian_id),
     CONSTRAINT fk_guardianship_child FOREIGN KEY (child_id) REFERENCES team_member (person_id) ON DELETE CASCADE,
     CONSTRAINT fk_guardianship_guardian FOREIGN KEY (guardian_id) REFERENCES natural_person (person_id) ON DELETE CASCADE,
@@ -93,7 +98,7 @@ CREATE TABLE IF NOT EXISTS guardianship
 CREATE TABLE IF NOT EXISTS app_user
 (
     id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    person_id     INT UNSIGNED NULL COMMENT 'optional link to the person behind the account',
+    person_id     BINARY(16) NULL COMMENT 'optional link to the person behind the account',
     email         VARCHAR(190)                 NOT NULL UNIQUE COMMENT 'login e-mail, unique',
     password_hash VARCHAR(255)                 NOT NULL,
     role          ENUM ('admin','office')      NOT NULL,
@@ -122,7 +127,7 @@ CREATE TABLE IF NOT EXISTS season
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS club_group
 (
-    id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id         BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
     name       VARCHAR(100)                            NOT NULL UNIQUE,
     group_type ENUM ('TEAM','FUNCTIONARY','OTHER')     NOT NULL,
     status     ENUM ('ACTIVE','INACTIVE')              NOT NULL DEFAULT 'ACTIVE',
@@ -136,8 +141,8 @@ CREATE TABLE IF NOT EXISTS club_group
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS group_hierarchy
 (
-    parent_id INT UNSIGNED NOT NULL,
-    child_id  INT UNSIGNED NOT NULL,
+    parent_id BINARY(16) NOT NULL,
+    child_id  BINARY(16) NOT NULL,
     PRIMARY KEY (parent_id, child_id),
     CONSTRAINT fk_group_hierarchy_parent FOREIGN KEY (parent_id) REFERENCES club_group (id) ON DELETE RESTRICT,
     CONSTRAINT fk_group_hierarchy_child FOREIGN KEY (child_id) REFERENCES club_group (id) ON DELETE RESTRICT,
@@ -154,8 +159,8 @@ CREATE TABLE IF NOT EXISTS group_hierarchy
 CREATE TABLE IF NOT EXISTS membership
 (
     id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    group_id     INT UNSIGNED                         NOT NULL,
-    person_id    INT UNSIGNED                         NOT NULL,
+    group_id     BINARY(16)                           NOT NULL,
+    person_id    BINARY(16)                           NOT NULL,
     season_id    INT UNSIGNED                         NOT NULL,
     role         ENUM ('PLAYER','COACH','MEMBER')     NOT NULL DEFAULT 'MEMBER',
     `function`   VARCHAR(100) NULL COMMENT 'free text, e.g. head coach',

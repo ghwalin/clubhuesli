@@ -9,6 +9,7 @@ use Clubhuesli\Model\LegalPerson;
 use Clubhuesli\Model\NaturalPerson;
 use Clubhuesli\Model\PersonType;
 use Clubhuesli\Model\TeamMember;
+use Clubhuesli\Uuid;
 use PDO;
 use RuntimeException;
 
@@ -23,7 +24,7 @@ class PersonDao
 {
     /** Columns of a person including every specialisation. */
     private const SELECT_COLUMNS = '
-        p.id, p.person_type, p.email, p.phone, p.street, p.house_number,
+        p.id, p.person_type, p.person_number, p.email, p.phone, p.street, p.house_number,
         p.address_addition, p.zip, p.city, p.country, p.note,
         n.first_name, n.last_name, n.birth_date,
         t.person_id AS team_member_id, t.ahv_number, t.js_number, t.photo_consent,
@@ -69,7 +70,7 @@ class PersonDao
      * Guardianships are not loaded for the list; use {@see find()} for the
      * details of a single person.
      *
-     * @param string|null     $search     Text matched against name, organisation and e-mail.
+     * @param string|null     $search     Text matched against name, organisation, e-mail and person number.
      * @param PersonType|null $personType Restriction to natural or legal persons.
      *
      * @return array<int, AbstractPerson> The persons found.
@@ -87,8 +88,8 @@ class PersonDao
         if ($search !== null && trim($search) !== '') {
             // Native prepared statements do not allow a named placeholder twice.
             $conditions[] = '(n.first_name LIKE :search1 OR n.last_name LIKE :search2'
-                . ' OR l.name LIKE :search3 OR p.email LIKE :search4)';
-            foreach (['search1', 'search2', 'search3', 'search4'] as $placeholder) {
+                . ' OR l.name LIKE :search3 OR p.email LIKE :search4 OR p.person_number LIKE :search5)';
+            foreach (['search1', 'search2', 'search3', 'search4', 'search5'] as $placeholder) {
                 $parameters[$placeholder] = '%' . trim($search) . '%';
             }
         }
@@ -109,18 +110,38 @@ class PersonDao
     }
 
     /**
+     * Returns the ids of the active persons: those with a membership in a
+     * group during the season that contains today.
+     *
+     * @return array<int, string> The ids (UUIDs).
+     */
+    public function findActiveIds(): array
+    {
+        $statement = $this->connection()->query(
+            'SELECT DISTINCT m.person_id FROM membership m'
+            . ' JOIN season s ON s.id = m.season_id'
+            . ' WHERE CURDATE() BETWEEN s.start_date AND s.end_date'
+        );
+
+        return array_map(static fn (string $binary): string => Uuid::fromBinary($binary), $statement->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /**
      * Returns a single person including its guardianships.
      *
-     * @param int $id Id of the person.
+     * @param string $id Id of the person (UUID).
      *
-     * @return AbstractPerson|null The person, or null when unknown.
+     * @return AbstractPerson|null The person, or null when unknown or when the id is no UUID.
      */
-    public function find(int $id): ?AbstractPerson
+    public function find(string $id): ?AbstractPerson
     {
+        if (!Uuid::isValid($id)) {
+            return null;
+        }
         $statement = $this->connection()->prepare(
-            'SELECT ' . self::SELECT_COLUMNS . self::FROM_JOINS . ' WHERE p.id = :id'
+            'SELECT ' . self::SELECT_COLUMNS . self::FROM_JOINS . ' WHERE p.id = UNHEX(:id)'
         );
-        $statement->execute(['id' => $id]);
+        $statement->execute(['id' => Uuid::toHex($id)]);
         $row = $statement->fetch();
         if ($row === false) {
             return null;
@@ -137,20 +158,38 @@ class PersonDao
     }
 
     /**
+     * Finds a person by its person number.
+     *
+     * @param string $personNumber The person number.
+     *
+     * @return AbstractPerson|null The person, or null when no person has this number.
+     */
+    public function findByPersonNumber(string $personNumber): ?AbstractPerson
+    {
+        $statement = $this->connection()->prepare(
+            'SELECT ' . self::SELECT_COLUMNS . self::FROM_JOINS . ' WHERE p.person_number = :number'
+        );
+        $statement->execute(['number' => $personNumber]);
+        $row = $statement->fetch();
+
+        return $row === false ? null : $this->hydrate($row);
+    }
+
+    /**
      * Returns the persons holding custody of a team member.
      *
-     * @param int $childId Id of the team member.
+     * @param string $childId Id of the team member (UUID).
      *
      * @return array<int, NaturalPerson> The guardians.
      */
-    public function findGuardiansOf(int $childId): array
+    public function findGuardiansOf(string $childId): array
     {
         $statement = $this->connection()->prepare(
             'SELECT ' . self::SELECT_COLUMNS . self::FROM_JOINS
-            . ' JOIN guardianship g ON g.guardian_id = p.id WHERE g.child_id = :childId'
+            . ' JOIN guardianship g ON g.guardian_id = p.id WHERE g.child_id = UNHEX(:childId)'
             . ' ORDER BY n.last_name, n.first_name'
         );
-        $statement->execute(['childId' => $childId]);
+        $statement->execute(['childId' => Uuid::toHex($childId)]);
 
         $guardians = [];
         foreach ($statement->fetchAll() as $row) {
@@ -166,24 +205,24 @@ class PersonDao
     /**
      * Returns the children a natural person holds custody of.
      *
-     * @param int $guardianId Id of the guardian.
+     * @param string $guardianId Id of the guardian (UUID).
      *
-     * @return array<int, array{id: int, displayName: string}> Id and name of each child.
+     * @return array<int, array{id: string, displayName: string}> Id and name of each child.
      */
-    public function findChildrenOf(int $guardianId): array
+    public function findChildrenOf(string $guardianId): array
     {
         $statement = $this->connection()->prepare(
             'SELECT p.id, n.first_name, n.last_name FROM guardianship g'
             . ' JOIN person p ON p.id = g.child_id'
             . ' JOIN natural_person n ON n.person_id = p.id'
-            . ' WHERE g.guardian_id = :guardianId ORDER BY n.last_name, n.first_name'
+            . ' WHERE g.guardian_id = UNHEX(:guardianId) ORDER BY n.last_name, n.first_name'
         );
-        $statement->execute(['guardianId' => $guardianId]);
+        $statement->execute(['guardianId' => Uuid::toHex($guardianId)]);
 
         $children = [];
         foreach ($statement->fetchAll() as $row) {
             $children[] = [
-                'id'          => (int) $row['id'],
+                'id'          => Uuid::fromBinary($row['id']),
                 'displayName' => trim($row['first_name'] . ' ' . $row['last_name']),
             ];
         }
@@ -194,14 +233,17 @@ class PersonDao
     /**
      * Returns the person type stored for an id.
      *
-     * @param int $id Id of the person.
+     * @param string $id Id of the person (UUID).
      *
      * @return PersonType|null The person type, or null when the id is unknown.
      */
-    public function findPersonType(int $id): ?PersonType
+    public function findPersonType(string $id): ?PersonType
     {
-        $statement = $this->connection()->prepare('SELECT person_type FROM person WHERE id = :id');
-        $statement->execute(['id' => $id]);
+        if (!Uuid::isValid($id)) {
+            return null;
+        }
+        $statement = $this->connection()->prepare('SELECT person_type FROM person WHERE id = UNHEX(:id)');
+        $statement->execute(['id' => Uuid::toHex($id)]);
         $value = $statement->fetchColumn();
 
         return is_string($value) ? PersonType::from($value) : null;
@@ -213,11 +255,11 @@ class PersonDao
      *
      * @param AbstractPerson $person The person to store.
      *
-     * @return int The id of the stored person.
+     * @return string The id (UUIDv7) of the stored person.
      *
      * @throws RuntimeException When the person type of an existing record would change.
      */
-    public function save(AbstractPerson $person): int
+    public function save(AbstractPerson $person): string
     {
         // Join a transaction of the caller (e.g. the import) instead of starting a nested one.
         $ownTransaction = !$this->connection()->inTransaction();
@@ -227,7 +269,8 @@ class PersonDao
         try {
             $id = $person->getId();
             if ($id === null) {
-                $id = $this->insertPerson($person);
+                $id = Uuid::generate();
+                $this->insertPerson($person, $id);
                 $person->setId($id);
             } else {
                 $this->updatePerson($person, $id);
@@ -256,14 +299,17 @@ class PersonDao
      * Deletes a person. Specialised rows and guardianships are removed by the
      * cascading foreign keys.
      *
-     * @param int $id Id of the person.
+     * @param string $id Id of the person (UUID).
      *
      * @return bool True when a person was deleted.
      */
-    public function delete(int $id): bool
+    public function delete(string $id): bool
     {
-        $statement = $this->connection()->prepare('DELETE FROM person WHERE id = :id');
-        $statement->execute(['id' => $id]);
+        if (!Uuid::isValid($id)) {
+            return false;
+        }
+        $statement = $this->connection()->prepare('DELETE FROM person WHERE id = UNHEX(:id)');
+        $statement->execute(['id' => Uuid::toHex($id)]);
 
         return $statement->rowCount() > 0;
     }
@@ -272,19 +318,20 @@ class PersonDao
      * Inserts the row of the general person.
      *
      * @param AbstractPerson $person The person to insert.
-     *
-     * @return int The generated id.
+     * @param string         $id     The new id (UUIDv7).
      */
-    private function insertPerson(AbstractPerson $person): int
+    private function insertPerson(AbstractPerson $person, string $id): void
     {
         $statement = $this->connection()->prepare(
-            'INSERT INTO person (person_type, email, phone, street, house_number,'
+            'INSERT INTO person (id, person_type, person_number, email, phone, street, house_number,'
             . ' address_addition, zip, city, country, note)'
-            . ' VALUES (:personType, :email, :phone, :street, :houseNumber,'
+            . ' VALUES (UNHEX(:id), :personType, :personNumber, :email, :phone, :street, :houseNumber,'
             . ' :addressAddition, :zip, :city, :country, :note)'
         );
         $statement->execute([
+            'id'              => Uuid::toHex($id),
             'personType'      => $person->getPersonType()->value,
+            'personNumber'    => $person->getPersonNumber(),
             'email'           => $person->getEmail(),
             'phone'           => $person->getPhone(),
             'street'          => $person->getStreet(),
@@ -295,19 +342,17 @@ class PersonDao
             'country'         => $person->getCountry(),
             'note'            => $person->getNote(),
         ]);
-
-        return (int) $this->connection()->lastInsertId();
     }
 
     /**
      * Updates the row of the general person.
      *
      * @param AbstractPerson $person The person to update.
-     * @param int            $id     Id of the person.
+     * @param string         $id     Id of the person (UUID).
      *
      * @throws RuntimeException When the stored person type differs.
      */
-    private function updatePerson(AbstractPerson $person, int $id): void
+    private function updatePerson(AbstractPerson $person, string $id): void
     {
         $storedType = $this->findPersonType($id);
         if ($storedType !== null && $storedType !== $person->getPersonType()) {
@@ -315,11 +360,12 @@ class PersonDao
         }
 
         $statement = $this->connection()->prepare(
-            'UPDATE person SET email = :email, phone = :phone,'
+            'UPDATE person SET person_number = :personNumber, email = :email, phone = :phone,'
             . ' street = :street, house_number = :houseNumber, address_addition = :addressAddition,'
-            . ' zip = :zip, city = :city, country = :country, note = :note WHERE id = :id'
+            . ' zip = :zip, city = :city, country = :country, note = :note WHERE id = UNHEX(:id)'
         );
         $statement->execute([
+            'personNumber'    => $person->getPersonNumber(),
             'email'           => $person->getEmail(),
             'phone'           => $person->getPhone(),
             'street'          => $person->getStreet(),
@@ -329,7 +375,7 @@ class PersonDao
             'city'            => $person->getCity(),
             'country'         => $person->getCountry(),
             'note'            => $person->getNote(),
-            'id'              => $id,
+            'id'              => Uuid::toHex($id),
         ]);
     }
 
@@ -338,18 +384,18 @@ class PersonDao
      * member including its guardianships.
      *
      * @param NaturalPerson $person The person to store.
-     * @param int           $id     Id of the person.
+     * @param string        $id     Id of the person (UUID).
      */
-    private function saveNaturalPerson(NaturalPerson $person, int $id): void
+    private function saveNaturalPerson(NaturalPerson $person, string $id): void
     {
         $statement = $this->connection()->prepare(
             'INSERT INTO natural_person (person_id, first_name, last_name, birth_date)'
-            . ' VALUES (:id, :firstName, :lastName, :birthDate)'
+            . ' VALUES (UNHEX(:id), :firstName, :lastName, :birthDate)'
             . ' ON DUPLICATE KEY UPDATE first_name = VALUES(first_name), last_name = VALUES(last_name),'
             . ' birth_date = VALUES(birth_date)'
         );
         $statement->execute([
-            'id'        => $id,
+            'id'        => Uuid::toHex($id),
             'firstName' => $person->getFirstName(),
             'lastName'  => $person->getLastName(),
             'birthDate' => $person->getBirthDate()?->format('Y-m-d'),
@@ -358,19 +404,19 @@ class PersonDao
         if (!$person instanceof TeamMember) {
             // The person is no longer a team member: drop the specialised row,
             // its guardianships are removed by the cascading foreign key.
-            $this->connection()->prepare('DELETE FROM team_member WHERE person_id = :id')->execute(['id' => $id]);
+            $this->connection()->prepare('DELETE FROM team_member WHERE person_id = UNHEX(:id)')->execute(['id' => Uuid::toHex($id)]);
 
             return;
         }
 
         $statement = $this->connection()->prepare(
             'INSERT INTO team_member (person_id, ahv_number, js_number, photo_consent)'
-            . ' VALUES (:id, :ahvNumber, :jsNumber, :photoConsent)'
+            . ' VALUES (UNHEX(:id), :ahvNumber, :jsNumber, :photoConsent)'
             . ' ON DUPLICATE KEY UPDATE ahv_number = VALUES(ahv_number), js_number = VALUES(js_number),'
             . ' photo_consent = VALUES(photo_consent)'
         );
         $statement->execute([
-            'id'           => $id,
+            'id'           => Uuid::toHex($id),
             'ahvNumber'    => $person->getAhvNumber(),
             'jsNumber'     => $person->getJsNumber(),
             'photoConsent' => $person->hasPhotoConsent() ? 1 : 0,
@@ -383,18 +429,18 @@ class PersonDao
      * Writes the row of a legal person.
      *
      * @param LegalPerson $person The person to store.
-     * @param int         $id     Id of the person.
+     * @param string      $id     Id of the person (UUID).
      */
-    private function saveLegalPerson(LegalPerson $person, int $id): void
+    private function saveLegalPerson(LegalPerson $person, string $id): void
     {
         $statement = $this->connection()->prepare(
             'INSERT INTO legal_person (person_id, name, contact_first_name, contact_last_name, support)'
-            . ' VALUES (:id, :name, :contactFirstName, :contactLastName, :support)'
+            . ' VALUES (UNHEX(:id), :name, :contactFirstName, :contactLastName, :support)'
             . ' ON DUPLICATE KEY UPDATE name = VALUES(name), contact_first_name = VALUES(contact_first_name),'
             . ' contact_last_name = VALUES(contact_last_name), support = VALUES(support)'
         );
         $statement->execute([
-            'id'               => $id,
+            'id'               => Uuid::toHex($id),
             'name'             => $person->getName(),
             'contactFirstName' => $person->getContactFirstName(),
             'contactLastName'  => $person->getContactLastName(),
@@ -405,22 +451,22 @@ class PersonDao
     /**
      * Replaces the guardianships of a team member.
      *
-     * @param int             $childId     Id of the team member.
-     * @param array<int, int> $guardianIds Ids of the guardians.
+     * @param string               $childId     Id of the team member (UUID).
+     * @param array<int, string>   $guardianIds Ids of the guardians (UUIDs).
      */
-    private function replaceGuardianships(int $childId, array $guardianIds): void
+    private function replaceGuardianships(string $childId, array $guardianIds): void
     {
-        $delete = $this->connection()->prepare('DELETE FROM guardianship WHERE child_id = :childId');
-        $delete->execute(['childId' => $childId]);
+        $delete = $this->connection()->prepare('DELETE FROM guardianship WHERE child_id = UNHEX(:childId)');
+        $delete->execute(['childId' => Uuid::toHex($childId)]);
 
         if ($guardianIds === []) {
             return;
         }
         $insert = $this->connection()->prepare(
-            'INSERT INTO guardianship (child_id, guardian_id) VALUES (:childId, :guardianId)'
+            'INSERT INTO guardianship (child_id, guardian_id) VALUES (UNHEX(:childId), UNHEX(:guardianId))'
         );
         foreach ($guardianIds as $guardianId) {
-            $insert->execute(['childId' => $childId, 'guardianId' => (int) $guardianId]);
+            $insert->execute(['childId' => Uuid::toHex($childId), 'guardianId' => Uuid::toHex((string) $guardianId)]);
         }
     }
 
@@ -471,7 +517,8 @@ class PersonDao
      */
     private function hydrateCommon(AbstractPerson $person, array $row): void
     {
-        $person->setId((int) $row['id']);
+        $person->setId(Uuid::fromBinary((string) $row['id']));
+        $person->setPersonNumber(self::asString($row['person_number'] ?? null));
         $person->setCountry(self::asString($row['country'] ?? null));
         $person->setEmail(self::asString($row['email'] ?? null));
         $person->setPhone(self::asString($row['phone'] ?? null));

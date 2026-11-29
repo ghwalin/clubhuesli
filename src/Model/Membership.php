@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Model;
 
+use Clubhuesli\Uuid;
 use Clubhuesli\Validation\ValidationException;
 use Clubhuesli\Validation\Validator;
 use DateTimeImmutable;
@@ -23,10 +24,10 @@ class Membership
     private ?int $id = null;
 
     /** @var int|null Id of the group. */
-    private ?int $groupId = null;
+    private ?string $groupId = null;
 
     /** @var int|null Id of the person. */
-    private ?int $personId = null;
+    private ?string $personId = null;
 
     /** @var int|null Id of the season. */
     private ?int $seasonId = null;
@@ -66,9 +67,9 @@ class Membership
     /**
      * Returns the group id.
      *
-     * @return int|null The id of the group.
+     * @return string|null The id of the group (UUID).
      */
-    public function getGroupId(): ?int
+    public function getGroupId(): ?string
     {
         return $this->groupId;
     }
@@ -76,19 +77,24 @@ class Membership
     /**
      * Sets the group id.
      *
-     * @param int|null $groupId The id of the group.
+     * @param string|null $groupId The id of the group (UUID).
+     *
+     * @throws ValidationException When the id is not a UUID.
      */
-    public function setGroupId(?int $groupId): void
+    public function setGroupId(?string $groupId): void
     {
-        $this->groupId = $groupId;
+        if ($groupId !== null && !Uuid::isValid($groupId)) {
+            throw new ValidationException('groupId', 'Ungültige Gruppen-Id');
+        }
+        $this->groupId = $groupId === null ? null : strtolower($groupId);
     }
 
     /**
      * Returns the person id.
      *
-     * @return int|null The id of the person.
+     * @return string|null The id of the person (UUID).
      */
-    public function getPersonId(): ?int
+    public function getPersonId(): ?string
     {
         return $this->personId;
     }
@@ -96,11 +102,16 @@ class Membership
     /**
      * Sets the person id.
      *
-     * @param int|null $personId The id of the person.
+     * @param string|null $personId The id of the person (UUID).
+     *
+     * @throws ValidationException When the id is not a UUID.
      */
-    public function setPersonId(?int $personId): void
+    public function setPersonId(?string $personId): void
     {
-        $this->personId = $personId;
+        if ($personId !== null && !Uuid::isValid($personId)) {
+            throw new ValidationException('personId', 'Ungültige Personen-Id');
+        }
+        $this->personId = $personId === null ? null : strtolower($personId);
     }
 
     /**

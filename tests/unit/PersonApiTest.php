@@ -9,6 +9,7 @@ use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Session;
 use Clubhuesli\Tests\Fake\InMemoryPersonDao;
 use Clubhuesli\Tests\Fake\InMemoryUserDao;
+use Clubhuesli\Uuid;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
@@ -197,6 +198,54 @@ final class PersonApiTest extends TestCase
 
         self::assertSame(422, $response->getStatus());
         self::assertStringContainsString('minderjährigen Teammitgliedern', $response->getData()['error']);
+    }
+
+    /**
+     * A new person gets a UUIDv7 as id.
+     */
+    public function testCreatedPersonHasUuidV7Id(): void
+    {
+        $id = $this->post('/persons', $this->teamMemberPayload())->getData()['person']['id'];
+
+        self::assertTrue(Uuid::isValid($id));
+        self::assertSame('7', $id[14]);
+    }
+
+    /**
+     * The person number is optional, stored when given and unique.
+     */
+    public function testPersonNumberIsOptionalAndUnique(): void
+    {
+        $without = $this->post('/persons', $this->teamMemberPayload());
+        self::assertSame(201, $without->getStatus());
+        self::assertNull($without->getData()['person']['personNumber']);
+
+        $first = $this->post('/persons', $this->teamMemberPayload(['personNumber' => ' 10023 ']));
+        self::assertSame(201, $first->getStatus());
+        self::assertSame('10023', $first->getData()['person']['personNumber']);
+
+        $second = $this->post('/persons', $this->teamMemberPayload(['personNumber' => '10023']));
+        self::assertSame(422, $second->getStatus());
+        self::assertStringContainsString('bereits vergeben', $second->getData()['error']);
+
+        $own = $this->kernel->handle(Request::create(
+            'PUT',
+            '/persons/' . $first->getData()['person']['id'],
+            $this->teamMemberPayload(['personNumber' => '10023', 'note' => 'unverändert gültig'])
+        ));
+        self::assertSame(200, $own->getStatus());
+    }
+
+    /**
+     * Invalid person numbers and ids are refused.
+     */
+    public function testInvalidPersonNumberAndUnknownIds(): void
+    {
+        $invalid = $this->post('/persons', $this->teamMemberPayload(['personNumber' => 'a b']));
+        self::assertSame(422, $invalid->getStatus());
+
+        self::assertSame(404, $this->kernel->handle(Request::create('GET', '/persons/42'))->getStatus());
+        self::assertSame(404, $this->kernel->handle(Request::create('GET', '/persons/' . Uuid::generate()))->getStatus());
     }
 
     /**

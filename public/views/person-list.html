@@ -6,12 +6,17 @@
         </div>
     </header>
 
+    <label class="switch">
+        <input type="checkbox" id="person-show-inactive"> Inaktive Personen anzeigen
+    </label>
+
     <p class="form-error" id="person-list-error" hidden></p>
 
     <table class="table" id="person-table">
         <thead>
             <tr>
                 <th><button type="button" class="table__sort" data-sort="displayName">Name</button></th>
+                <th><button type="button" class="table__sort" data-sort="personNumber">Nr.</button></th>
                 <th><button type="button" class="table__sort" data-sort="personType">Personenart</button></th>
                 <th><button type="button" class="table__sort" data-sort="email">E-Mail</button></th>
                 <th><button type="button" class="table__sort" data-sort="phone">Telefon</button></th>
@@ -19,6 +24,7 @@
             </tr>
             <tr class="table__filters">
                 <th data-label="Name"><input type="search" data-filter="displayName" placeholder="Filtern" aria-label="Name filtern"></th>
+                <th data-label="Nr."><input type="search" data-filter="personNumber" placeholder="Filtern" aria-label="Personennummer filtern"></th>
                 <th data-label="Personenart">
                     <select data-filter="personType" aria-label="Personenart filtern">
                         <option value="">Alle</option>

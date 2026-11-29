@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Clubhuesli\Dao;
 
 use Clubhuesli\Model\Group;
+use Clubhuesli\Uuid;
 use PDO;
 
 /**
@@ -52,14 +53,17 @@ class GroupDao
     /**
      * Finds a group by id.
      *
-     * @param int $id Id of the group.
+     * @param string $id Id of the group (UUID).
      *
-     * @return Group|null The group, or null when it does not exist.
+     * @return Group|null The group, or null when it does not exist or the id is no UUID.
      */
-    public function find(int $id): ?Group
+    public function find(string $id): ?Group
     {
-        $statement = $this->connection()->prepare('SELECT * FROM club_group WHERE id = :id');
-        $statement->execute(['id' => $id]);
+        if (!Uuid::isValid($id)) {
+            return null;
+        }
+        $statement = $this->connection()->prepare('SELECT * FROM club_group WHERE id = UNHEX(:id)');
+        $statement->execute(['id' => Uuid::toHex($id)]);
         $row = $statement->fetch();
 
         return $row === false ? null : $this->hydrate($row);
@@ -86,9 +90,9 @@ class GroupDao
      *
      * @param Group $group The group; receives its id when inserted.
      *
-     * @return int The id of the group.
+     * @return string The id (UUIDv7) of the group.
      */
-    public function save(Group $group): int
+    public function save(Group $group): string
     {
         $values = [
             'name'   => $group->getName(),
@@ -96,30 +100,37 @@ class GroupDao
             'status' => $group->getStatus()->value,
         ];
         if ($group->getId() === null) {
+            $id = Uuid::generate();
             $this->connection()
-                ->prepare('INSERT INTO club_group (name, group_type, status) VALUES (:name, :type, :status)')
-                ->execute($values);
-            $group->setId((int) $this->connection()->lastInsertId());
+                ->prepare(
+                    'INSERT INTO club_group (id, name, group_type, status)'
+                    . ' VALUES (UNHEX(:id), :name, :type, :status)'
+                )
+                ->execute($values + ['id' => Uuid::toHex($id)]);
+            $group->setId($id);
         } else {
             $this->connection()
-                ->prepare('UPDATE club_group SET name = :name, group_type = :type, status = :status WHERE id = :id')
-                ->execute($values + ['id' => $group->getId()]);
+                ->prepare(
+                    'UPDATE club_group SET name = :name, group_type = :type, status = :status'
+                    . ' WHERE id = UNHEX(:id)'
+                )
+                ->execute($values + ['id' => Uuid::toHex((string) $group->getId())]);
         }
 
-        return (int) $group->getId();
+        return (string) $group->getId();
     }
 
     /**
      * Returns all parent/child links.
      *
-     * @return array<int, array{0: int, 1: int}> Pairs of parent id and child id.
+     * @return array<int, array{0: string, 1: string}> Pairs of parent id and child id (UUIDs).
      */
     public function findLinks(): array
     {
         $rows = $this->connection()->query('SELECT parent_id, child_id FROM group_hierarchy')->fetchAll();
 
         return array_map(
-            static fn (array $row): array => [(int) $row['parent_id'], (int) $row['child_id']],
+            static fn (array $row): array => [Uuid::fromBinary((string) $row['parent_id']), Uuid::fromBinary((string) $row['child_id'])],
             $rows
         );
     }
@@ -127,29 +138,32 @@ class GroupDao
     /**
      * Links a child group to a parent group.
      *
-     * @param int $parentId Id of the parent group.
-     * @param int $childId  Id of the child group.
+     * @param string $parentId Id of the parent group (UUID).
+     * @param string $childId  Id of the child group (UUID).
      */
-    public function addLink(int $parentId, int $childId): void
+    public function addLink(string $parentId, string $childId): void
     {
         $this->connection()
-            ->prepare('INSERT INTO group_hierarchy (parent_id, child_id) VALUES (:parent, :child)')
-            ->execute(['parent' => $parentId, 'child' => $childId]);
+            ->prepare('INSERT INTO group_hierarchy (parent_id, child_id) VALUES (UNHEX(:parent), UNHEX(:child))')
+            ->execute(['parent' => Uuid::toHex($parentId), 'child' => Uuid::toHex($childId)]);
     }
 
     /**
      * Removes the link between a parent and a child group.
      *
-     * @param int $parentId Id of the parent group.
-     * @param int $childId  Id of the child group.
+     * @param string $parentId Id of the parent group (UUID).
+     * @param string $childId  Id of the child group (UUID).
      *
      * @return bool True when a link was removed.
      */
-    public function removeLink(int $parentId, int $childId): bool
+    public function removeLink(string $parentId, string $childId): bool
     {
+        if (!Uuid::isValid($parentId) || !Uuid::isValid($childId)) {
+            return false;
+        }
         $statement = $this->connection()
-            ->prepare('DELETE FROM group_hierarchy WHERE parent_id = :parent AND child_id = :child');
-        $statement->execute(['parent' => $parentId, 'child' => $childId]);
+            ->prepare('DELETE FROM group_hierarchy WHERE parent_id = UNHEX(:parent) AND child_id = UNHEX(:child)');
+        $statement->execute(['parent' => Uuid::toHex($parentId), 'child' => Uuid::toHex($childId)]);
 
         return $statement->rowCount() > 0;
     }
@@ -164,7 +178,7 @@ class GroupDao
     protected function hydrate(array $row): Group
     {
         $group = new Group();
-        $group->setId((int) $row['id']);
+        $group->setId(Uuid::fromBinary((string) $row['id']));
         $group->setName((string) $row['name']);
         $group->setGroupType((string) $row['group_type']);
         $group->setStatus((string) $row['status']);

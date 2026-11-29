@@ -41,7 +41,7 @@ final class InMemoryMembershipDao extends MembershipDao
     /**
      * {@inheritDoc}
      */
-    public function findByPerson(int $personId): array
+    public function findByPerson(string $personId): array
     {
         return array_values(array_filter(
             $this->memberships,

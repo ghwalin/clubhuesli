@@ -181,6 +181,33 @@ final class Validator
     }
 
     /**
+     * Checks a person number (key to the accounting): up to 20 letters, digits,
+     * dots, slashes or hyphens.
+     *
+     * @param string|null $value Raw value.
+     * @param string      $field Field name used in the error.
+     *
+     * @return string|null The trimmed number or null when empty.
+     *
+     * @throws ValidationException When the format is invalid.
+     */
+    public static function optionalPersonNumber(?string $value, string $field = 'personNumber'): ?string
+    {
+        $value = self::trimToNull($value);
+        if ($value === null) {
+            return null;
+        }
+        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9.\/-]{0,19}$/', $value) !== 1) {
+            throw new ValidationException(
+                $field,
+                'Bitte gültige Personennummer eingeben (max. 20 Zeichen: Buchstaben, Ziffern, . / -)'
+            );
+        }
+
+        return $value;
+    }
+
+    /**
      * Checks a Swiss social security number: format `756.XXXX.XXXX.XX` with a
      * valid EAN-13 check digit.
      *

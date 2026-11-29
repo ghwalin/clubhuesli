@@ -65,6 +65,13 @@
                 <legend>Kontaktdaten</legend>
 
                 <div class="field">
+                    <label for="personNumber">Personennummer</label>
+                    <input type="text" id="personNumber" name="personNumber" maxlength="20" autocomplete="off">
+                    <p class="hint">Zum Abgleich mit der Buchhaltung, optional.</p>
+                    <p class="field-error" data-error-for="personNumber"></p>
+                </div>
+
+                <div class="field">
                     <label for="email">E-Mail <span data-when="emailRequired">*</span></label>
                     <input type="email" id="email" name="email" maxlength="190">
                     <p class="hint" id="email-hint"></p>
@@ -75,6 +82,10 @@
                     <input type="text" id="phone" name="phone" placeholder="+41 79 876 54 32">
                     <p class="field-error" data-error-for="phone"></p>
                 </div>
+                <p class="hint">
+                    Die Postadresse ist optional. Wird sie erfasst, müssen Strasse, PLZ und Ort
+                    vollständig sein.
+                </p>
                 <div class="field-row">
                     <div class="field field--grow">
                         <label for="street">Strasse</label>
@@ -110,10 +121,6 @@
                     <p class="hint">ISO-Ländercode, Standard CH.</p>
                     <p class="field-error" data-error-for="country"></p>
                 </div>
-                <p class="hint">
-                    Die Postadresse ist optional. Wird sie erfasst, müssen Strasse, PLZ und Ort
-                    vollständig sein.
-                </p>
             </fieldset>
         </div>
 

@@ -18,6 +18,7 @@ assignees: []
 - Verwandte Stories: Adressen verwalten, Natürliche Personen verwalten
 - Grundlage: `specifications/models/people.md`. Eine juristische Person erbt **nicht** von der natürlichen Person, implementiert aber wie diese die Allgemeine Person (Personenart, E-Mail, Telefon, Adresse (optional), Notiz).
 - Eintritts- und Austrittsdatum gibt es bei der Person nicht mehr. Die Zugehörigkeit zum Verein ergibt sich aus den Gruppenmitgliedschaften pro Saison (z. B. Gruppe «Sponsoren» in der Saison 2026/27, siehe `specifications/models/groups.md`). Ein Austritt während der Saison wird an der Gruppenmitgliedschaft mit dem Attribut «Ausgetreten» erfasst.
+- Jede Person hat eine **ID** (UUIDv7, wird von der Anwendung erzeugt) und optional eine **Personennummer** für den späteren Abgleich mit der Buchhaltung (siehe `specifications/models/people.md`).
 - Pro juristische Person wird genau eine Kontaktperson mit Vor- und Nachname erfasst. E-Mail und Telefon sind die der juristischen Person.
 - **Entscheid:** Die Kontaktperson ist kein eigener Datensatz und wird **nicht** mit natürlichen Personen verknüpft. Ist ein Mitglied gleichzeitig Kontaktperson, wird es doppelt erfasst. Diese seltene Redundanz wird bewusst in Kauf genommen.
 
@@ -55,6 +56,10 @@ assignees: []
     - **Gegeben** eine juristische Person ist gespeichert
     - **Wenn** ich sie lösche und die Sicherheitsabfrage bestätige
     - **Dann** werden die juristische Person, ihre Kontaktperson und ihre Gruppenzuordnungen entfernt
+- [ ] **Szenario 7a:** Personennummer erfassen
+    - **Gegeben** ich erfasse oder bearbeite eine juristische Person
+    - **Wenn** ich eine Personennummer eingeben (oder leer lassen) und speichere
+    - **Dann** wird sie gespeichert; eine bereits vergebene Nummer wird mit «Diese Personennummer ist bereits vergeben» abgelehnt
 - [ ] **Szenario 8:** Unterstützung und Notiz erfassen
     - **Gegeben** ich bearbeite eine juristische Person
     - **Wenn** ich im Feld «Unterstützung» beschreibe, wie sie den Club unterstützt (z. B. «Trikotsponsoring 2026–2028»), ein Notizfeld ausfülle und speichere
@@ -68,6 +73,8 @@ assignees: []
 |-------------------|---------------------------|---------|-----------------------------------------|-----------------|
 | Name              | Text                      | ✅      | 2 – 200 Zeichen                         | Jensen AG       |
 | Personenart       | Auswahl                   | ✅      | juristische Person (fest)                           | juristische Person |
+| ID                | UUIDv7                    | automatisch | wird von der Anwendung erzeugt, nicht änderbar | 018f4c7e-3b1a-7c2d-9e4f-0123456789ab |
+| Personennummer    | Text                      | ❌      | max. 20 Zeichen; eindeutig              | 20045           |
 | Adresse           | siehe «Adressen verwalten» | ❌      | optional; wenn erfasst: Strasse, PLZ, Ort | Dorfstrasse 12, 8000 Zürich |
 | E-Mail            | E-Mail                    | ✅      | gültiges Format                         | info@jensen.ch  |
 | Telefon           | Text                      | ❌      | internationales Format                  | +41 44 123 45 67 |

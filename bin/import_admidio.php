@@ -1,6 +1,7 @@
 <?php
 /**
- * Imports the current members from a backup of the old Admidio database.
+ * Imports persons, groups and memberships (with history, per season) from a backup
+ * of the old Admidio database; rules: specifications/admidio.md.
  *
  * Reads the SQL dump directly (no second database needed), maps the data to
  * Clubadmin (see src/Import/AdmidioMapper.php for the rules) and writes it
@@ -12,7 +13,7 @@
  *
  *   --dry-run     does everything in a transaction and rolls it back at the end
  *   --plan-only   only prints what would be imported; needs no database
- *   --date        reference day for «current» (default: today)
+ *   --date        reference day: decides the current season and who is inactive (default: today)
  *   --org         id of the Admidio organisation to import (default: 1)
  */
 
@@ -70,16 +71,20 @@ $summary = static function (array $plan): void {
         $members     += count($person['memberships']);
     }
     ksort($kinds);
-    echo "Saison:       {$plan['season']['name']} ({$plan['season']['start']} bis {$plan['season']['end']})\n";
-    echo 'Gruppen:      ' . count($plan['groups']) . ' (Standardgruppen von Chilis, siehe chilis/groups.md)' . "\n";
-    echo 'Personen:     ' . count($plan['persons']) . "\n";
+    $seasons = $plan['seasons'];
+    $range   = $seasons === [] ? '–' : $seasons[0]['name'] . ' bis ' . $seasons[count($seasons) - 1]['name'];
+    echo 'Saisons:      ' . count($seasons) . " ({$range}, jeweils 1.5. bis 30.4., aktuell {$plan['currentSeason']})\n";
+    echo 'Gruppen:      ' . count($plan['groups']) . ' (siehe specifications/admidio.md; inaktiv: '
+        . implode(', ', $plan['inactiveGroups']) . ")\n";
+    $inactive = count(array_filter($plan['persons'], static fn (array $person): bool => !$person['active']));
+    echo 'Personen:     ' . count($plan['persons']) . " ({$inactive} ohne aktive Mitgliedschaft = inaktiv)\n";
     foreach ($kinds as $kind => $count) {
         echo "  {$count} × {$kind}\n";
     }
     echo "Zuordnungen:  {$members}\n";
     echo 'Übersprungen: ' . count($plan['skipped']) . "\n";
     foreach ($plan['unmapped'] as $role => $count) {
-        echo "  Admidio-Rolle «{$role}» hat keine Gruppe: {$count} aktive Mitgliedschaft(en) nicht importiert\n";
+        echo "  Admidio-Rolle «{$role}» passt zu keiner Gruppe: {$count} Mitgliedschaft(en) kommen nach «Sonstige»\n";
     }
 };
 

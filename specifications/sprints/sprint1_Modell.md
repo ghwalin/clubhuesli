@@ -29,10 +29,13 @@ Alle Attribute sind `private` (Zugriff über Getter/Setter, Validierung im Sette
 
 Vererbung als *Table-per-Type*: gemeinsame Tabelle `person`, die spezialisierten Tabellen teilen sich den Primärschlüssel (1:0..1).
 
+Primärschlüssel von `PERSON` und `CLUB_GROUP` sind **UUIDv7** in binärer Form (`BINARY(16)`), von der Anwendung erzeugt; alle Fremdschlüssel darauf (`person_id`, `child_id`, `guardian_id`, `group_id`, `parent_id`) sind ebenfalls `BINARY(16)`. In der Anwendung und in der JSON-API erscheinen sie als UUID-Text (`018f4c7e-3b1a-7c2d-9e4f-0123456789ab`). Saison, Mitgliedschaft und Konto behalten ganzzahlige Schlüssel. `PERSON.person_number` ist die optionale Personennummer für den Abgleich mit der Buchhaltung.
+
 Constraints:
 * `GUARDIANSHIP.child_id <> guardian_id`
 * `ON DELETE CASCADE` auf allen `person_id`- und `GUARDIANSHIP`-Fremdschlüsseln, auch bei `MEMBERSHIP.person_id` (Szenario «Person löschen»)
 * `SEASON.name` und `CLUB_GROUP.name` eindeutig
+* `PERSON.person_number` eindeutig, sofern vorhanden (mehrere Personen ohne Nummer sind erlaubt)
 * `GROUP_HIERARCHY.parent_id <> child_id`; Zyklenfreiheit wird in der Anwendung geprüft
 * `MEMBERSHIP`: eindeutig über (`group_id`, `person_id`, `season_id`, `role`); `role` ist bei Nicht-Team-Gruppen `MEMBER` (kein NULL, damit die Eindeutigkeit greift)
 * `MEMBERSHIP.season_id` und `group_id` mit `ON DELETE RESTRICT` (Saison löschen nur ohne Mitgliedschaften; Gruppen werden nicht gelöscht)

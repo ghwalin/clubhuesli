@@ -14,6 +14,11 @@ Bezeichner und Kommentare in English
 ## Frontend
 * HTML, Javascript, CSS
 
+## Datenbank
+* MariaDB
+* Primary Key bei Personen/Gruppen ist eine UUIDv7 (binäre Form) 
+* Personen haben eine Personennummer, die später mit der existierenden Buchhaltung abgeglichen wird. Aktuell optional.
+
 ## Authentifikation
 * Personen mit Chilis-Konto: OAuth2.0 mit Microsoft Identity Platform (Azure AD B2C)
 * Andere Personen: Passkey (primär), E-Mail/Telefon und Passwort (backup)

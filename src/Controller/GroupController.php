@@ -83,7 +83,7 @@ final class GroupController
                 || ($status !== null && $group->getStatus() !== $status)) {
                 continue;
             }
-            $groups[] = $this->serialise($group, $hierarchy->parentsOf((int) $group->getId()), $hierarchy->childrenOf((int) $group->getId()));
+            $groups[] = $this->serialise($group, $hierarchy->parentsOf((string) $group->getId()), $hierarchy->childrenOf((string) $group->getId()));
         }
 
         return Response::ok(['groups' => $groups]);
@@ -103,7 +103,7 @@ final class GroupController
     {
         $this->requireManager();
 
-        return Response::ok(['group' => $this->serialiseWithLinks($this->load((int) $parameters['id']))]);
+        return Response::ok(['group' => $this->serialiseWithLinks($this->load((string) $parameters['id']))]);
     }
 
     /**
@@ -143,7 +143,7 @@ final class GroupController
     public function update(Request $request, array $parameters): Response
     {
         $this->requireManager();
-        $existing = $this->load((int) $parameters['id']);
+        $existing = $this->load((string) $parameters['id']);
 
         $body = $request->getBody();
         if (!array_key_exists('status', $body)) {
@@ -176,8 +176,8 @@ final class GroupController
     public function addChild(Request $request, array $parameters): Response
     {
         $this->requireManager();
-        $parent = $this->load((int) $parameters['id']);
-        $child  = $this->load((int) ($request->getBody()['childId'] ?? 0));
+        $parent = $this->load((string) $parameters['id']);
+        $child  = $this->load($this->idFrom($request->getBody()['childId'] ?? null));
         $this->link($parent, $child);
 
         return Response::ok(['group' => $this->serialiseWithLinks($parent)]);
@@ -197,8 +197,8 @@ final class GroupController
     public function addParent(Request $request, array $parameters): Response
     {
         $this->requireManager();
-        $child  = $this->load((int) $parameters['id']);
-        $parent = $this->load((int) ($request->getBody()['parentId'] ?? 0));
+        $child  = $this->load((string) $parameters['id']);
+        $parent = $this->load($this->idFrom($request->getBody()['parentId'] ?? null));
         $this->link($parent, $child);
 
         return Response::ok(['group' => $this->serialiseWithLinks($child)]);
@@ -220,9 +220,9 @@ final class GroupController
     public function removeChild(Request $request, array $parameters): Response
     {
         $this->requireManager();
-        $parent = $this->load((int) $parameters['id']);
-        $child  = $this->load((int) $parameters['childId']);
-        if (!$this->groupDao->removeLink((int) $parent->getId(), (int) $child->getId())) {
+        $parent = $this->load((string) $parameters['id']);
+        $child  = $this->load((string) $parameters['childId']);
+        if (!$this->groupDao->removeLink((string) $parent->getId(), (string) $child->getId())) {
             throw HttpException::notFound('Die Zuordnung existiert nicht');
         }
 
@@ -243,7 +243,7 @@ final class GroupController
     public function members(Request $request, array $parameters): Response
     {
         $this->requireManager();
-        $group = $this->load((int) $parameters['id']);
+        $group = $this->load((string) $parameters['id']);
 
         $seasonParam = $request->getQueryParam('seasonId');
         $season      = $seasonParam === null || $seasonParam === ''
@@ -279,8 +279,8 @@ final class GroupController
      */
     private function link(Group $parent, Group $child): void
     {
-        $parentId  = (int) $parent->getId();
-        $childId   = (int) $child->getId();
+        $parentId  = (string) $parent->getId();
+        $childId   = (string) $child->getId();
         $hierarchy = $this->reader->hierarchy();
 
         if ($parentId === $childId) {
@@ -308,7 +308,7 @@ final class GroupController
      */
     private function assertCanBeDeactivated(Group $group): void
     {
-        $groupId = (int) $group->getId();
+        $groupId = (string) $group->getId();
         $today   = new DateTimeImmutable('today');
 
         $seasons = [];
@@ -346,15 +346,27 @@ final class GroupController
     }
 
     /**
+     * Reads an id from a request payload; anything but a string counts as unknown.
+     *
+     * @param mixed $value Raw value from the payload.
+     *
+     * @return string The value, or an empty string.
+     */
+    private function idFrom(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
+    }
+
+    /**
      * Loads a group or fails.
      *
-     * @param int $id Id of the group.
+     * @param string $id Id of the group (UUID).
      *
      * @return Group The group.
      *
      * @throws HttpException When the group does not exist.
      */
-    private function load(int $id): Group
+    private function load(string $id): Group
     {
         $group = $this->groupDao->find($id);
         if ($group === null) {
@@ -374,7 +386,7 @@ final class GroupController
     private function serialiseWithLinks(Group $group): array
     {
         $hierarchy = $this->reader->hierarchy();
-        $id        = (int) $group->getId();
+        $id        = (string) $group->getId();
 
         return $this->serialise($group, $hierarchy->parentsOf($id), $hierarchy->childrenOf($id));
     }
@@ -383,8 +395,8 @@ final class GroupController
      * Serialises a group with its direct parents and children.
      *
      * @param Group           $group     The group.
-     * @param array<int, int> $parentIds Ids of the parents.
-     * @param array<int, int> $childIds  Ids of the children.
+     * @param array<int, string> $parentIds Ids of the parents.
+     * @param array<int, string> $childIds  Ids of the children.
      *
      * @return array<string, mixed> The payload.
      */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Model;
 
+use Clubhuesli\Uuid;
 use Clubhuesli\Validation\ValidationException;
 use Clubhuesli\Validation\Validator;
 
@@ -18,8 +19,11 @@ use Clubhuesli\Validation\Validator;
  */
 abstract class AbstractPerson
 {
-    /** @var int|null Primary key; null until the person is stored. */
-    private ?int $id = null;
+    /** @var string|null Primary key (UUIDv7, canonical text form); null until the person is stored. */
+    private ?string $id = null;
+
+    /** @var string|null Person number used to match the accounting; optional for now. */
+    private ?string $personNumber = null;
 
     /** @var string|null Contact e-mail address; not unique. */
     private ?string $email = null;
@@ -72,9 +76,9 @@ abstract class AbstractPerson
     /**
      * Returns the primary key.
      *
-     * @return int|null The id, or null when not stored yet.
+     * @return string|null The id (UUIDv7), or null when not stored yet.
      */
-    public function getId(): ?int
+    public function getId(): ?string
     {
         return $this->id;
     }
@@ -82,16 +86,39 @@ abstract class AbstractPerson
     /**
      * Sets the primary key.
      *
-     * @param int|null $id The id.
+     * @param string|null $id The id (UUID in canonical text form).
      *
-     * @throws ValidationException When the id is not positive.
+     * @throws ValidationException When the id is not a UUID.
      */
-    public function setId(?int $id): void
+    public function setId(?string $id): void
     {
-        if ($id !== null && $id <= 0) {
+        if ($id !== null && !Uuid::isValid($id)) {
             throw new ValidationException('id', 'Ungültige Personen-Id');
         }
-        $this->id = $id;
+        $this->id = $id === null ? null : strtolower($id);
+    }
+
+    /**
+     * Returns the person number.
+     *
+     * @return string|null The number, or null when none is assigned.
+     */
+    public function getPersonNumber(): ?string
+    {
+        return $this->personNumber;
+    }
+
+    /**
+     * Sets the person number. It is matched with the existing accounting later
+     * and is optional for now; uniqueness is checked by the controller.
+     *
+     * @param string|null $personNumber The number.
+     *
+     * @throws ValidationException When the format is invalid.
+     */
+    public function setPersonNumber(?string $personNumber): void
+    {
+        $this->personNumber = Validator::optionalPersonNumber($personNumber);
     }
 
     /**
@@ -333,6 +360,7 @@ abstract class AbstractPerson
     {
         // The country is set before the postal code so that the Swiss rule applies.
         $this->setCountry(self::readString($data, 'country'));
+        $this->setPersonNumber(self::readString($data, 'personNumber'));
         $this->setEmail(self::readString($data, 'email'));
         $this->setPhone(self::readString($data, 'phone'));
         $this->setStreet(self::readString($data, 'street'));
@@ -390,6 +418,7 @@ abstract class AbstractPerson
             'personType'      => $this->getPersonType()->value,
             'personTypeLabel' => $this->getPersonType()->label(),
             'displayName'     => $this->getDisplayName(),
+            'personNumber'    => $this->getPersonNumber(),
             'email'           => $this->getEmail(),
             'phone'           => $this->getPhone(),
             'street'          => $this->getStreet(),

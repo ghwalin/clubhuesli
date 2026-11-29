@@ -28,7 +28,7 @@ class TeamMember extends NaturalPerson
     /** @var bool Consent to publish photos; only for minors, default no. */
     private bool $photoConsent = false;
 
-    /** @var array<int, NaturalPerson> Persons holding custody, keyed by their id. */
+    /** @var array<string, NaturalPerson> Persons holding custody, keyed by their id. */
     private array $guardians = [];
 
     /**
@@ -133,7 +133,7 @@ class TeamMember extends NaturalPerson
     /**
      * Returns the persons holding custody.
      *
-     * @return array<int, NaturalPerson> The guardians, keyed by their id.
+     * @return array<string, NaturalPerson> The guardians, keyed by their id.
      */
     public function getGuardians(): array
     {
@@ -143,7 +143,7 @@ class TeamMember extends NaturalPerson
     /**
      * Replaces the persons holding custody.
      *
-     * @param array<int, NaturalPerson> $guardians The guardians.
+     * @param array<string, NaturalPerson> $guardians The guardians.
      *
      * @throws ValidationException When a guardian is not allowed.
      */
@@ -184,9 +184,9 @@ class TeamMember extends NaturalPerson
     /**
      * Removes the link to a person holding custody.
      *
-     * @param int $guardianId Id of the guardian.
+     * @param string $guardianId Id of the guardian.
      */
-    public function removeGuardian(int $guardianId): void
+    public function removeGuardian(string $guardianId): void
     {
         unset($this->guardians[$guardianId]);
     }
