@@ -14,13 +14,13 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-- Grundlage: `specifications/models/groups.md` (Teams sind Gruppen der Art «Team»; Mitgliedschaft mit Saison, Rolle, Funktion, optionaler Shirtnummer und optionalem Austrittsdatum)
+- Grundlage: `../../models/groups.md` (Teams sind Gruppen der Art «Team»; Mitgliedschaft mit Saison, Rolle, Funktion, optionaler Shirtnummer und optionalem Austrittsdatum)
 - Abhängig von Epic: Stammdaten verwalten (natürliche Personen bzw. Teammitglieder)
 - Berechtigt: Rollen Admin und Geschäftsstelle
 
 ## 📏 Grundregeln (gelten für alle Sub-Stories)
 
-1. Nur **natürliche Personen** können Mitglied eines Teams sein, und zwar nur **Teammitglieder** (`specifications/models/people.md`).
+1. Nur **natürliche Personen** können Mitglied eines Teams sein, und zwar nur **Teammitglieder** (`../../models/people.md`).
 2. Die Teamzugehörigkeit wird **pro Saison** erfasst (z. B. Spielerin im Team «NLB» in der Saison 2026/27). Eine Saison hat eine Bezeichnung sowie ein Start- und Enddatum.
 3. Jede Teamzugehörigkeit hat eine **Saison**, eine **Rolle** (Spielerin oder Coach), optional eine **Funktion im Team** als Freitext (z. B. Headcoach, Assistenzcoach, Torhüterin, Captain) und – nur bei Spielerinnen – optional eine **Shirtnummer**.
    Verlässt die Person das Team während der Saison, wird das Datum im Attribut **«Ausgetreten»** erfasst; die Mitgliedschaft bleibt erhalten.

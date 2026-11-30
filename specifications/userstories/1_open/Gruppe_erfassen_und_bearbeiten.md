@@ -15,7 +15,7 @@ assignees: []
 ## 🧭 Kontext & Hintergrund
 
 - Epic: Gruppen verwalten (Grundregeln siehe dort)
-- Grundlage: `specifications/models/groups.md`
+- Grundlage: `../../models/groups.md`
 - Verwandte Stories: Ober- und Untergruppen zuordnen, Gruppe deaktivieren und reaktivieren
 
 ## ✅ Akzeptanzkriterien

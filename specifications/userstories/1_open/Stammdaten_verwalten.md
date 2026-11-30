@@ -14,7 +14,7 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-- Grundlage: `specifications/models/people.md`
+- Grundlage: `../../models/people.md`
 - Berechtigt: Rollen Admin und Geschäftsstelle
 
 ## 🧩 Zugehörige User Stories

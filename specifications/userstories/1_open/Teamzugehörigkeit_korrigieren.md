@@ -54,4 +54,4 @@ assignees: []
 
 ## ❓ Offene Fragen
 
-- Was passiert beim Löschen mit bereits erfassten Teilnahmen (Offen/Zusage/Absage) der Person an Anlässen dieses Teams (siehe `specifications/models/teamplan.md`)?
+- Was passiert beim Löschen mit bereits erfassten Teilnahmen (Offen/Zusage/Absage) der Person an Anlässen dieses Teams (siehe `../../models/teamplan.md`)?

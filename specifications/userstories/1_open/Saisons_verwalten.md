@@ -15,7 +15,7 @@ assignees: []
 ## 🧭 Kontext & Hintergrund
 
 - Epic: Teammitglieder verwalten (Grundregeln siehe dort)
-- Grundlage: `specifications/models/groups.md` (Saison: Bezeichnung, Startdatum, Enddatum)
+- Grundlage: `../../models/groups.md` (Saison: Bezeichnung, Startdatum, Enddatum)
 - Die Saison mit heutigem Datum zwischen Start- und Enddatum ist die **aktuelle Saison**.
 
 ## ✅ Akzeptanzkriterien

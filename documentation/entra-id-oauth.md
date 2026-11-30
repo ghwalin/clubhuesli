@@ -1,7 +1,7 @@
 # Einrichtung: Anmeldung mit Microsoft Entra ID (OAuth 2.0 / OpenID Connect)
 
 Diese Anleitung beschreibt, wie die Schaltfläche «Mit Microsoft anmelden» eingerichtet wird.
-Anforderungen: siehe `specifications/userstories/Benutzer_authentifizieren.md`.
+Anforderungen: siehe `../specifications/userstories/2_doing/Benutzer_authentifizieren.md`.
 
 ## Ablauf
 

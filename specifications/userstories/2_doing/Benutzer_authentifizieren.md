@@ -113,7 +113,7 @@ Nicht alle Personen im Club haben dasselbe Konto. Personen mit einem Konto der O
 
 ## 🛠️ Technische Hinweise
 
-- **Organisationskonto:** OAuth 2.0 / OpenID Connect mit Microsoft Entra ID (Single-Tenant), Authorization Code Flow mit PKCE. Zuordnung zur Person über die E-Mail-Adresse (Vergleich ohne Beachtung der Gross-/Kleinschreibung) aus dem Claim `email` bzw. `preferred_username`/`upn`; die `externalId` (`oid`) wird beim ersten Login gespeichert. Einrichtung: siehe `documentation/entra-id-oauth.md`.
+- **Organisationskonto:** OAuth 2.0 / OpenID Connect mit Microsoft Entra ID (Single-Tenant), Authorization Code Flow mit PKCE. Zuordnung zur Person über die E-Mail-Adresse (Vergleich ohne Beachtung der Gross-/Kleinschreibung) aus dem Claim `email` bzw. `preferred_username`/`upn`; die `externalId` (`oid`) wird beim ersten Login gespeichert. Einrichtung: siehe `../../../documentation/entra-id-oauth.md`.
 - **Passkey:** WebAuthn (FIDO2). Challenge serverseitig erzeugen, einmalig verwenden und kurz befristen. `signCount` prüfen.
 - **Passwort:** Hashing mit Argon2id oder bcrypt, Mindestlänge und Prüfung gegen häufige Passwörter. Fehlermeldungen ohne Hinweis auf die Existenz des Kontos.
 - **Tokens:** JWT als Access-Token, 2 Minuten gültig, signiert. Claims: `sub` (Konto), Rollen, `exp`. Refresh-Token 30 Tage gültig.

@@ -17,7 +17,7 @@ assignees: []
 - Epic: Gruppenzuordnungen verwalten (Grundregeln siehe dort)
 - In Gruppen der Art «Team» können nur natürliche Personen Mitglied sein (Teammitglieder). In allen anderen Gruppen sind natürliche und juristische Personen erlaubt.
 - Für Gruppen der Art «Team» gilt zusätzlich die Story «Mitglied einem Team zuordnen» (Rolle, Shirtnummer, nur aktive Teammitglieder).
-- Grundlage: `specifications/models/groups.md` (Mitgliedschaft: Gruppe, Person, Saison, Funktion)
+- Grundlage: `../../models/groups.md` (Mitgliedschaft: Gruppe, Person, Saison, Funktion)
 
 ## ✅ Akzeptanzkriterien
 

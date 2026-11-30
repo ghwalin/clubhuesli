@@ -56,4 +56,4 @@ assignees: []
 
 ## ❓ Offene Fragen
 
-- Was passiert beim Löschen mit abhängigen Daten (z. B. Teilnahmen an Anlässen des Teams, siehe `specifications/models/teamplan.md`)?
+- Was passiert beim Löschen mit abhängigen Daten (z. B. Teilnahmen an Anlässen des Teams, siehe `../../models/teamplan.md`)?

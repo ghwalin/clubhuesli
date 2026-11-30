@@ -16,16 +16,16 @@ assignees: []
 
 - Epic: Stammdaten verwalten
 - Verwandte Stories: Adressen verwalten, Juristische Personen verwalten, Mitglied einem Team zuordnen
-- Grundlage: `specifications/models/people.md`. Die natürliche Person implementiert die Allgemeine Person (Personenart, E-Mail, Telefon, Adresse (optional), Notiz). Ob jemand Aktiv-, Passiv- oder Ehrenmitglied, Spielerin, Coach oder Funktionärin ist, ergibt sich aus den **Gruppen** (es gibt keine Mitgliederart). Natürliche Personen sind z. B. Spielerinnen, Coaches, Erziehungsberechtigte, Helfer und Funktionärinnen.
-- Spielerinnen und Coaches sind **Teammitglieder** (Spezialisierung der natürlichen Person) mit AHV-Nummer, J+S-Nummer und Einwilligung Foto (nur Minderjährige). Die «Anzahl Helfereinsätze pro Saison» wird später behandelt (siehe `specifications/models/helpers.md`).
+- Grundlage: `../../models/people.md`. Die natürliche Person implementiert die Allgemeine Person (Personenart, E-Mail, Telefon, Adresse (optional), Notiz). Ob jemand Aktiv-, Passiv- oder Ehrenmitglied, Spielerin, Coach oder Funktionärin ist, ergibt sich aus den **Gruppen** (es gibt keine Mitgliederart). Natürliche Personen sind z. B. Spielerinnen, Coaches, Erziehungsberechtigte, Helfer und Funktionärinnen.
+- Spielerinnen und Coaches sind **Teammitglieder** (Spezialisierung der natürlichen Person) mit AHV-Nummer, J+S-Nummer und Einwilligung Foto (nur Minderjährige). Die «Anzahl Helfereinsätze pro Saison» wird später behandelt (siehe `../../models/helpers.md`).
   - Ist eine Person Spielerin **und** Coach, gibt es nur **einen** Datensatz; die Rolle (Spielerin/Coach) wird pro Gruppenmitgliedschaft festgelegt (siehe «Mitglied einem Team zuordnen»).
   - Die Shirtnummer gehört zur Teammitgliedschaft, nicht zur Person.
-- Eintritts- und Austrittsdatum gibt es bei der Person nicht mehr. Die Zugehörigkeit zum Verein ergibt sich aus den Gruppenmitgliedschaften pro Saison (siehe `specifications/models/groups.md`). Ein Austritt während der Saison wird an der Gruppenmitgliedschaft mit dem Attribut «Ausgetreten» erfasst.
-- Das **Geburtsdatum** ist ein Attribut der natürlichen Person. Es ist Pflicht für Teammitglieder und für Helfer (Prüfung des Mindestalters einer Einsatzart, siehe `specifications/models/helpers.md`), für alle anderen Personen optional.
+- Eintritts- und Austrittsdatum gibt es bei der Person nicht mehr. Die Zugehörigkeit zum Verein ergibt sich aus den Gruppenmitgliedschaften pro Saison (siehe `../../models/groups.md`). Ein Austritt während der Saison wird an der Gruppenmitgliedschaft mit dem Attribut «Ausgetreten» erfasst.
+- Das **Geburtsdatum** ist ein Attribut der natürlichen Person. Es ist Pflicht für Teammitglieder und für Helfer (Prüfung des Mindestalters einer Einsatzart, siehe `../../models/helpers.md`), für alle anderen Personen optional.
 - **Austritt aus dem Verein:** Alle Gruppenmitgliedschaften der Person enden auf Ende der aktuellen Saison.
 - Minderjährig sein können nur Teammitglieder und einzelne Helfer (z. B. Geschwister, die mithelfen). Erziehungsberechtigte werden nur bei **minderjährigen Teammitgliedern** erfasst (n:n – ein Kind kann mehrere Erziehungsberechtigte haben, ein Elternteil mehrere Kinder). Bei minderjährigen Helfern wird das Geburtsdatum erfasst, aber keine Erziehungsberechtigten.
 - Die Einwilligung Foto wird nur bei minderjährigen Teammitgliedern erfasst; bei Helfern ist sie nicht relevant.
-- Jede Person hat eine **ID** (UUIDv7, wird von der Anwendung erzeugt, nicht erfasst) und optional eine **Personennummer**, die später mit der bestehenden Buchhaltung abgeglichen wird (siehe `specifications/Clubadmin.md`, Datenbank).
+- Jede Person hat eine **ID** (UUIDv7, wird von der Anwendung erzeugt, nicht erfasst) und optional eine **Personennummer**, die später mit der bestehenden Buchhaltung abgeglichen wird (siehe `../../Clubadmin.md`, Datenbank).
 
 ## ✅ Akzeptanzkriterien
 
@@ -131,7 +131,7 @@ assignees: []
 
 ## 🛠️ Technische Hinweise
 
-- Klassen gemäss `specifications/models/people.md`: `AbstractPerson` (abstrakt), `NaturalPerson` und `TeamMember` (erbt von `NaturalPerson`). Die bisherigen Klassen `ActivePlayer` und `Coach` entfallen.
+- Klassen gemäss `../../models/people.md`: `AbstractPerson` (abstrakt), `NaturalPerson` und `TeamMember` (erbt von `NaturalPerson`). Die bisherigen Klassen `ActivePlayer` und `Coach` entfallen.
 - Die ID ist eine UUIDv7 (`Uuid::generate()`), in der Datenbank `BINARY(16)`, in Anwendung und API UUID-Text. Die Personennummer ist ein Attribut von `AbstractPerson`; die Eindeutigkeit prüft der `PersonController` vor dem Speichern.
 - Das Geburtsdatum ist ein Attribut von `NaturalPerson`; die Pflicht für Teammitglieder wird in `TeamMember` geprüft, die Pflicht für Helfer beim Zuteilen zu einem Einsatz.
 - Die Einwilligung Foto ist ein Attribut von `TeamMember`.

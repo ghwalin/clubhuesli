@@ -14,7 +14,7 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-- Grundlage: `specifications/models/groups.md` (Gruppe: Bezeichnung, Gruppenart, Status, Obergruppen, Untergruppen)
+- Grundlage: `../../models/groups.md` (Gruppe: Bezeichnung, Gruppenart, Status, Obergruppen, Untergruppen)
 - Berechtigt: Rollen Admin und Geschäftsstelle (Gruppen erstellen, bearbeiten)
 - Die Zuordnung von Personen zu Gruppen ist Thema des Epics «Teammitglieder verwalten».
 

@@ -16,9 +16,9 @@ assignees: []
 
 - Epic: Stammdaten verwalten
 - Verwandte Stories: Adressen verwalten, Natürliche Personen verwalten
-- Grundlage: `specifications/models/people.md`. Eine juristische Person erbt **nicht** von der natürlichen Person, implementiert aber wie diese die Allgemeine Person (Personenart, E-Mail, Telefon, Adresse (optional), Notiz).
-- Eintritts- und Austrittsdatum gibt es bei der Person nicht mehr. Die Zugehörigkeit zum Verein ergibt sich aus den Gruppenmitgliedschaften pro Saison (z. B. Gruppe «Sponsoren» in der Saison 2026/27, siehe `specifications/models/groups.md`). Ein Austritt während der Saison wird an der Gruppenmitgliedschaft mit dem Attribut «Ausgetreten» erfasst.
-- Jede Person hat eine **ID** (UUIDv7, wird von der Anwendung erzeugt) und optional eine **Personennummer** für den späteren Abgleich mit der Buchhaltung (siehe `specifications/models/people.md`).
+- Grundlage: `../../models/people.md`. Eine juristische Person erbt **nicht** von der natürlichen Person, implementiert aber wie diese die Allgemeine Person (Personenart, E-Mail, Telefon, Adresse (optional), Notiz).
+- Eintritts- und Austrittsdatum gibt es bei der Person nicht mehr. Die Zugehörigkeit zum Verein ergibt sich aus den Gruppenmitgliedschaften pro Saison (z. B. Gruppe «Sponsoren» in der Saison 2026/27, siehe `../../models/groups.md`). Ein Austritt während der Saison wird an der Gruppenmitgliedschaft mit dem Attribut «Ausgetreten» erfasst.
+- Jede Person hat eine **ID** (UUIDv7, wird von der Anwendung erzeugt) und optional eine **Personennummer** für den späteren Abgleich mit der Buchhaltung (siehe `../../models/people.md`).
 - Pro juristische Person wird genau eine Kontaktperson mit Vor- und Nachname erfasst. E-Mail und Telefon sind die der juristischen Person.
 - **Entscheid:** Die Kontaktperson ist kein eigener Datensatz und wird **nicht** mit natürlichen Personen verknüpft. Ist ein Mitglied gleichzeitig Kontaktperson, wird es doppelt erfasst. Diese seltene Redundanz wird bewusst in Kauf genommen.
 
@@ -87,7 +87,7 @@ assignees: []
 
 ## 🛠️ Technische Hinweise
 
-- Klasse `LegalPerson` implementiert `AbstractPerson` (siehe `specifications/models/people.md`); Vor- und Nachname, Geburtsdatum, AHV-Nummer usw. gibt es dort nicht.
+- Klasse `LegalPerson` implementiert `AbstractPerson` (siehe `../../models/people.md`); Vor- und Nachname, Geburtsdatum, AHV-Nummer usw. gibt es dort nicht.
 - Die Kontaktperson besteht nur aus Vor- und Nachname und wird als Attribute von `LegalPerson` geführt (keine eigene Tabelle/Klasse).
 
 ## ❓ Offene Fragen

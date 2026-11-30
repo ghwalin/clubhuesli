@@ -16,7 +16,7 @@ assignees: []
 
 - Epic: Teammitglieder verwalten (Grundregeln siehe dort)
 - Spielerinnen und Coaches sind **Teammitglieder** mit **einem** Personen-Datensatz. Die Rolle (Spielerin/Coach) wird pro Mitgliedschaft festgelegt.
-- Grundlage: `specifications/models/groups.md` (Mitgliedschaft: Gruppe, Person, Saison, Rolle, Funktion, Shirtnummer, Ausgetreten)
+- Grundlage: `../../models/groups.md` (Mitgliedschaft: Gruppe, Person, Saison, Rolle, Funktion, Shirtnummer, Ausgetreten)
 - Verwandte Stories: Saisons verwalten, Austritt aus einem Team erfassen, Natürliche Personen verwalten
 
 ## ✅ Akzeptanzkriterien

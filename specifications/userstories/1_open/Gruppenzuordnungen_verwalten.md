@@ -14,7 +14,7 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-- Grundlage: `specifications/models/groups.md` (Mitgliedschaft), `specifications/models/people.md`
+- Grundlage: `../../models/groups.md` (Mitgliedschaft), `specifications/models/people.md`
 - Abhängig von den Epics «Stammdaten verwalten» (Personen) und «Gruppen verwalten» (Gruppen, Hierarchie) sowie von der Story «Saisons verwalten»
 - Berechtigt: Rollen Admin und Geschäftsstelle
 - Das Epic «Teammitglieder verwalten» regelt die **Spezialfälle für Gruppen der Art «Team»** (nur aktive Teammitglieder, Rolle Spielerin/Coach, Shirtnummer, Austritt). Die Regeln hier gelten für **alle** Gruppenarten; bei Teams gelten zusätzlich die Regeln des Team-Epics.

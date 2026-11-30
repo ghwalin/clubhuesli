@@ -16,7 +16,7 @@ assignees: []
 
 - Epic: Gruppen verwalten (Grundregeln 2–5)
 - Mehrfachvererbung (Raute) ist erlaubt, solange kein Zyklus entsteht.
-- Grundlage: `specifications/models/groups.md` (Beziehungen: Gruppen können Gruppen enthalten, n:n; Mitgliedschaft transitiv)
+- Grundlage: `../../models/groups.md` (Beziehungen: Gruppen können Gruppen enthalten, n:n; Mitgliedschaft transitiv)
 - Verwandte Stories: Gruppenhierarchie anzeigen, Mitglied einem Team zuordnen
 
 ## ✅ Akzeptanzkriterien

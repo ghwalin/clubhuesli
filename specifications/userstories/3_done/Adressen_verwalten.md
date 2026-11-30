@@ -16,7 +16,7 @@ assignees: []
 
 - Epic: Stammdaten verwalten
 - Verwandte Stories: Natürliche Personen verwalten, Juristische Personen verwalten
-- Adresse, E-Mail und Telefon sind Attribute der Allgemeinen Person (`specifications/models/people.md`) und gelten für natürliche und juristische Personen. Kontaktpersonen von juristischen Personen haben nur E-Mail und Telefon (siehe «Juristische Personen verwalten»).
+- Adresse, E-Mail und Telefon sind Attribute der Allgemeinen Person (`../../models/people.md`) und gelten für natürliche und juristische Personen. Kontaktpersonen von juristischen Personen haben nur E-Mail und Telefon (siehe «Juristische Personen verwalten»).
 - Die Postadresse ist **optional**. Wird sie erfasst, müssen Strasse, PLZ und Ort vollständig sein.
 - Familien nutzen oft eine gemeinsame E-Mail-Adresse – die E-Mail ist deshalb **nicht** eindeutig.
 
