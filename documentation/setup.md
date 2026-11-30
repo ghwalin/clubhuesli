@@ -1,0 +1,65 @@
+# Installation
+
+## Voraussetzungen
+* PHP 8.3 mit den Erweiterungen `mbstring` und `pdo_mysql`
+* MySQL 8
+* Composer (nur für die Tests; die Applikation selbst läuft auch ohne, siehe `src/autoload.php`)
+
+## Schritte
+1. `database/bootstrap.sql` aus `database/bootstrap.example.sql` kopieren und in der Kopie
+   das Passwort des DB-Benutzers setzen (`IDENTIFIED BY 'change-me'`, zweimal). Die Kopie ist
+   von git ausgeschlossen, das Beispiel enthält keine echten Passwörter. Danach die Kopie
+   ausführen; das Skript verwirft eine bestehende Datenbank `clubhuesli` samt Daten:
+   ```
+   cp database/bootstrap.example.sql database/bootstrap.sql
+   mysql -u root -p < database/bootstrap.sql
+   ```
+2. `config/config.php` aus `config/config.example.php` kopieren und anpassen. Alternativ
+   `config/config.local.php` anlegen, die `config/config.php` überschreibt:
+   ```php
+   <?php return ['db' => ['pass' => '...'], 'debug' => true];
+   ```
+   Beide Dateien sind von git ausgeschlossen.
+3. Schema laden. Das gehört wie Schritt 1 dem Server-Administrator: der DB-Benutzer der
+   Applikation hat keine `CREATE TABLE`-Rechte, `bin/install.php` legt deshalb keine Tabellen
+   an.
+   ```
+   mysql -u root -p clubhuesli < database/schema.sql
+   ```
+   Das Skript ist wiederholbar (`CREATE TABLE IF NOT EXISTS`): eine bestehende Datenbank von
+   früher bekommt so die neuen Tabellen `season`, `club_group`, `group_hierarchy` und
+   `membership`.
+   Optional die Demodaten: `mysql -u root -p clubhuesli < database/seed_demo.sql`
+4. Ersten Admin anlegen (braucht `config/config.php` und das geladene Schema):
+   ```
+   php bin/install.php admin@example.org 'Passwort1234'
+   ```
+   Eine weitere Rolle: `php bin/install.php office@example.org 'Passwort1234' office`
+5. Webroot auf `public/` setzen (bzw. `http://localhost/clubhuesli/public/`). `config/`, `src/`,
+   `database/`, `bin/` und `tests/` nicht öffentlich ausliefern. Für Apache liegt eine
+   `public/.htaccess` bereit (Rewrite auf `api/index.php` bzw. `index.html`).
+
+## Entwicklungsserver ohne Apache
+```
+php -S localhost:8000 -t public bin/dev_router.php
+```
+
+## Tests
+```
+composer install
+composer test     # PHPUnit: Modelle, Validierung und JSON-API (ohne Datenbank)
+composer behat    # Behat: Akzeptanzkriterien der Sprint-1-User-Stories
+```
+Beide Suiten laufen ohne Datenbank: die API-Tests und die Behat-Szenarien verwenden die
+In-Memory-DAOs aus `tests/unit/Fake/`.
+
+## Migration einer bestehenden Datenbank
+
+Personen und Gruppen haben als Primärschlüssel eine UUIDv7 (`BINARY(16)`, von der Anwendung
+erzeugt; in der API als UUID-Text) und Personen eine optionale, eindeutige Personennummer.
+Bestehende Datenbanken (vor dieser Änderung) einmal umstellen, **nach einem Backup**:
+`mysql -u root -p clubhuesli < database/migrate_uuid_keys.sql`. Neue Installationen brauchen das nicht.
+
+Die Mitgliederart (`person.member_type`) ist entfallen. Bestehende Datenbanken einmal anpassen:
+`mysql -u root -p clubhuesli < database/migrate_remove_member_type.sql`. Die Standardgruppen
+(optional): `mysql -u root -p clubhuesli < database/seed_groups.sql`.

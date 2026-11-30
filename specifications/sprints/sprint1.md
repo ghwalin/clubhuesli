@@ -1,6 +1,6 @@
 # Sprint 1
 ## Dauer
-20.11.2026 - 20.12.2026
+20.11.2026 - 7.12.2026
 
 ## User Stories
 * Natürliche_Personen_verwalten.md (ohne die unten zurückgestellten Szenarien; inkl. Szenarien 8, 8a, 8b: Austritt aus dem Verein)

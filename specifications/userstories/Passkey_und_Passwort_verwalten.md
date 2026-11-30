@@ -1,0 +1,115 @@
+---
+name: Passkey und Passwort verwalten
+about: Passkeys und Passwort für das eigene Konto einrichten, ändern und zurücksetzen
+title: "[Story] Passkey_und_Passwort_verwalten"
+labels: ["user-story", "needs-refinement"]
+assignees: []
+---
+## 📖 User Story
+
+**Als** Person ohne Organisationskonto (z. B. Spielerin, Eltern, Helfer)
+**möchte ich** meine Anmeldemethoden (Passkey, Passwort) selbst einrichten, ändern und zurücksetzen können,
+**damit** ich mich sicher anmelden kann und nicht auf die Geschäftsstelle angewiesen bin, wenn ich ein Gerät wechsle oder mein Passwort vergesse.
+
+## 🧭 Kontext & Hintergrund
+
+Personen ohne Chilis-Konto melden sich primär per Passkey an, Passwort ist der Backup-Weg (siehe [Story] Benutzer_authentifizieren). Damit das funktioniert, braucht es einen Weg, das Konto erstmals einzurichten, weitere Passkeys für neue Geräte hinzuzufügen und den Zugang bei Verlust wiederherzustellen. Personen mit Chilis-Konto verwalten ihre Zugangsdaten bei Microsoft, nicht hier.
+
+- Epic: Benutzerverwaltung & Berechtigungen
+- Verwandte Stories:
+  - [Story] Benutzer_authentifizieren
+  - [Story] Benutzerrollen_zuweisen
+  - [Story] Natürliche_Personen_verwalten
+
+## ✅ Akzeptanzkriterien
+
+- [ ] **Szenario 1:** Konto per Einladung aktivieren
+    - **Gegeben** die Geschäftsstelle hat mir eine Einladung an meine hinterlegte E-Mail-Adresse oder Telefonnummer gesendet,
+    - **Wenn** ich den Einladungslink öffne und einen Passkey oder ein Passwort festlege,
+    - **Dann** ist mein Konto aktiv und ich bin angemeldet.
+
+- [ ] **Szenario 2:** Einladungslink ungültig
+    - **Gegeben** ein Einladungslink ist abgelaufen oder wurde bereits verwendet,
+    - **Wenn** ich ihn öffne,
+    - **Dann** wird die Aktivierung abgelehnt und ich erhalte den Hinweis, eine neue Einladung bei der Geschäftsstelle anzufordern.
+
+- [ ] **Szenario 3:** Passkey hinzufügen
+    - **Gegeben** ich bin angemeldet,
+    - **Wenn** ich in meinem Profil «Passkey hinzufügen» wähle, die Prüfung auf dem Gerät bestätige und optional eine Bezeichnung vergebe,
+    - **Dann** erscheint der Passkey in meiner Liste und ich kann mich damit anmelden.
+
+- [ ] **Szenario 4:** Passkey entfernen
+    - **Gegeben** ich habe mehrere Anmeldemethoden eingerichtet,
+    - **Wenn** ich einen Passkey entferne,
+    - **Dann** kann er nicht mehr zur Anmeldung verwendet werden.
+
+- [ ] **Szenario 5:** Letzte Anmeldemethode schützen
+    - **Gegeben** ich habe nur noch eine Anmeldemethode,
+    - **Wenn** ich sie entfernen möchte,
+    - **Dann** wird das verhindert und ich erhalte einen Hinweis.
+
+- [ ] **Szenario 6:** Passwort setzen oder ändern
+    - **Gegeben** ich bin angemeldet,
+    - **Wenn** ich ein neues Passwort eingebe, das die Regeln erfüllt (und bei einer Änderung das aktuelle Passwort bestätige),
+    - **Dann** wird das Passwort gespeichert und alle anderen Sitzungen werden beendet.
+
+- [ ] **Szenario 7:** Schwaches Passwort
+    - **Gegeben** ich setze ein Passwort,
+    - **Wenn** es zu kurz ist oder zu den häufig verwendeten Passwörtern gehört,
+    - **Dann** wird es abgelehnt und der Grund wird erklärt.
+
+- [ ] **Szenario 8:** Zugang zurücksetzen
+    - **Gegeben** ich kann mich nicht mehr anmelden,
+    - **Wenn** ich «Zugang vergessen» wähle und meine E-Mail-Adresse oder Telefonnummer eingebe,
+    - **Dann** erhalte ich (falls das Konto existiert) einen zeitlich begrenzten Link bzw. Code, mit dem ich ein neues Passwort oder einen neuen Passkey einrichten kann. Die Antwort ist in jedem Fall dieselbe, damit nicht erkennbar ist, ob das Konto existiert.
+
+- [ ] **Szenario 9:** Benachrichtigung bei Änderungen
+    - **Gegeben** an meinen Anmeldemethoden wurde etwas geändert (Passkey hinzugefügt/entfernt, Passwort geändert oder zurückgesetzt),
+    - **Wenn** die Änderung gespeichert wird,
+    - **Dann** erhalte ich eine Benachrichtigung an meine hinterlegte E-Mail-Adresse oder Telefonnummer.
+
+- [ ] **Szenario 10:** Chilis-Konto
+    - **Gegeben** ich melde mich mit meinem Chilis-Konto an,
+    - **Wenn** ich mein Profil öffne,
+    - **Dann** werden keine Funktionen für Passkey und Passwort angeboten, sondern ein Hinweis, dass die Zugangsdaten bei Microsoft verwaltet werden.
+
+## 🗂️ Datenanforderungen / Attribute
+
+Verwendet die Entitäten `account` und `passkey` aus [Story] Benutzer_authentifizieren. Zusätzlich:
+
+**Einladung / Zurücksetzen (`account_token`)**
+
+| Attribut | Typ | Pflicht | Beschreibung |
+|---|---|---|---|
+| `id` | UUID | ja | |
+| `accountId` | UUID | ja | Referenz auf das Konto |
+| `zweck` | Enum (`einladung`, `zuruecksetzen`) | ja | |
+| `tokenHash` | String | ja | Nur der Hash wird gespeichert |
+| `gueltigBis` | DateTime | ja | Einladung z. B. 7 Tage, Zurücksetzen z. B. 30 Minuten |
+| `verwendetAm` | DateTime | nein | Einmalige Verwendung |
+| `erstelltVon` | UUID | nein | Bei Einladung: Mitarbeitende der Geschäftsstelle |
+
+## 🛠️ Technische Hinweise
+
+- **Passwortregeln:** Mindestlänge 12 Zeichen, keine Zusammensetzungsregeln, Abgleich mit Liste häufiger/geleakter Passwörter. Hashing mit Argon2id oder bcrypt.
+- **Passkeys:** WebAuthn-Registrierung mit serverseitiger Challenge. Pro Konto mehrere Passkeys erlaubt, `credentialId` global eindeutig.
+- **Tokens:** Zufällig (mind. 128 Bit), nur als Hash speichern, einmalig verwendbar, kurz befristet.
+- **Sensible Aktionen:** Hinzufügen/Entfernen von Methoden und Passwortänderung nur mit frischer Authentifizierung (Re-Authentication).
+- **Sitzungen beenden:** Nach Passwortänderung oder Reset alle Refresh-Tokens des Kontos widerrufen.
+- **Rate-Limiting:** Für «Zugang vergessen» pro Konto und IP, damit kein Spam über SMS/E-Mail möglich ist.
+- **API (Vorschlag):**
+  - `POST /accounts/{id}/invitations`: Einladung versenden (Geschäftsstelle)
+  - `POST /auth/activate`: Konto per Einladungstoken aktivieren
+  - `GET /me/credentials`: Anmeldemethoden auflisten
+  - `POST /me/passkeys/options`, `POST /me/passkeys`: Passkey registrieren
+  - `DELETE /me/passkeys/{id}`
+  - `PUT /me/password`
+  - `POST /auth/recovery`, `POST /auth/recovery/complete`
+
+## ❓ Offene Fragen
+
+- [ ] Wer löst die Einladung aus: automatisch beim Erfassen der Person oder manuell durch die Geschäftsstelle?
+- [ ] Wie werden Minderjährige ohne eigene E-Mail/Telefon eingeladen (Kontakt der Eltern)?
+- [ ] Wird der SMS-Versand für Zurücksetzen und Benachrichtigungen unterstützt, und wer trägt die Kosten?
+- [ ] Soll die Geschäftsstelle einen Zugang für eine Person zurücksetzen können (Support-Fall)?
+- [ ] Soll ein Passwort überhaupt Pflicht als Backup sein, oder reichen zwei Passkeys?
