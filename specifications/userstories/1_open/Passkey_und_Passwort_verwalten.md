@@ -5,6 +5,8 @@ title: "[Story] Passkey_und_Passwort_verwalten"
 labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
+> **Hinweis (Sprint 2):** Die Szenarien 3 (Passkey hinzufügen), 6 (Passwort setzen oder ändern), 7 (Passwort-Regeln) und 10 (Chilis-Konto) werden mit [Story] Eigenes_Profil_bearbeiten umgesetzt. Hier bleiben Einladung (1, 2), Zugang zurücksetzen (8) und Benachrichtigungen (9); Passkey entfernen und letzte Methode schützen (4, 5) liegen bei beiden.
+
 ## 📖 User Story
 
 **Als** Person ohne Organisationskonto (z. B. Spielerin, Eltern, Helfer)

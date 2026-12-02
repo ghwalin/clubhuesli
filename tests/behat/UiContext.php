@@ -30,13 +30,16 @@ use RuntimeException;
  */
 final class UiContext extends MinkContext
 {
+    /** @var string|null Id of the virtual passkey device of the browser (shared by all scenarios of a run). */
+    private static ?string $authenticatorId = null;
+
     /** @var ApiKernel|null API used to prepare data directly in the test schema. */
     private ?ApiKernel $kernel = null;
 
     /** Tables in the order in which they can be emptied without breaking foreign keys. */
     private const TABLES = [
         'membership', 'group_hierarchy', 'club_group', 'guardianship', 'team_member',
-        'natural_person', 'legal_person', 'person_role', 'person', 'season',
+        'natural_person', 'legal_person', 'person_role', 'passkey', 'person', 'season',
     ];
 
     /**
@@ -85,6 +88,54 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Gives the browser a virtual passkey device (Chrome DevTools «WebAuthn» domain), so that
+     * creating and using a passkey works without a person touching a security key.
+     */
+    #[Given('a virtual passkey device is available')]
+    public function aVirtualPasskeyDeviceIsAvailable(): void
+    {
+        $this->visit('/');
+        $driver = $this->getSession()->getDriver();
+        $page   = (new \ReflectionProperty($driver, 'page'))->getValue($driver);
+        $page->send('WebAuthn.enable', ['enableUI' => false]);
+        // Chrome allows one internal authenticator per browser: add it once and only clear its passkeys later.
+        if (self::$authenticatorId !== null) {
+            $page->send('WebAuthn.clearCredentials', ['authenticatorId' => self::$authenticatorId]);
+
+            return;
+        }
+        $result = $page->send('WebAuthn.addVirtualAuthenticator', ['options' => [
+            'protocol'                    => 'ctap2',
+            'transport'                   => 'internal',
+            'hasResidentKey'              => true,
+            'hasUserVerification'         => true,
+            'isUserVerified'              => true,
+            'automaticPresenceSimulation' => true,
+        ]]);
+        self::$authenticatorId = (string) $result['authenticatorId'];
+    }
+
+    /**
+     * Logs out through the button in the header.
+     */
+    #[When('I log out')]
+    public function iLogOut(): void
+    {
+        $this->pressButton('Abmelden');
+        $this->iShouldEventuallySee('Chilis-Konto');
+    }
+
+    /**
+     * Opens the page «Mein Profil».
+     */
+    #[When('I open my profile')]
+    public function iOpenMyProfile(): void
+    {
+        $this->visit('/#/profile');
+        $this->iShouldEventuallySee('Passkeys');
+    }
+
+    /**
      * Opens the application and waits until the login form has been rendered.
      */
     #[Given('I am on the login page')]
@@ -129,6 +180,7 @@ final class UiContext extends MinkContext
     public function iAmLoggedInWith(string $email, string $password): void
     {
         $this->iAmOnTheLoginPage();
+        $this->pressButton('E-Mail');
         $this->fillField('E-Mail', $email);
         $this->pressButton('Weiter');
         $this->iShouldEventuallySee('Passwort');

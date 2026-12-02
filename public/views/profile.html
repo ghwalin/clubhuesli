@@ -1,0 +1,111 @@
+<section class="card">
+    <header class="card__header">
+        <h1>Mein Profil</h1>
+    </header>
+
+    <p class="form-error" id="profile-error" hidden></p>
+
+    <dl class="profile-facts">
+        <dt>Name</dt>
+        <dd id="profile-name"></dd>
+        <dt>Rollen</dt>
+        <dd id="profile-roles"></dd>
+    </dl>
+    <p class="hint">Name und Rollen werden von der Geschäftsstelle bzw. von einem Admin gepflegt.</p>
+
+    <p class="hint" id="profile-microsoft" hidden>
+        Du meldest dich mit dem <strong>Chilis-Konto</strong> an. Deine Zugangsdaten (E-Mail-Adresse, Passwort,
+        Passkey) werden bei Microsoft verwaltet und können hier nicht geändert werden.
+    </p>
+    <p class="hint" id="profile-email-readonly" hidden></p>
+</section>
+
+<div id="profile-credentials">
+    <section class="card">
+        <header class="card__header">
+            <h2>E-Mail-Adresse</h2>
+        </header>
+        <form id="profile-email-form" novalidate>
+            <p class="form-error" id="profile-email-error" hidden></p>
+            <div class="field">
+                <label for="profile-email">Neue E-Mail-Adresse</label>
+                <input type="email" id="profile-email" name="email" autocomplete="email" required>
+                <p class="field-error" data-error-for="email"></p>
+            </div>
+            <div class="field">
+                <label for="profile-email-password">Aktuelles Passwort (zur Bestätigung)</label>
+                <input type="password" id="profile-email-password" name="currentPassword" autocomplete="current-password">
+                <p class="field-error" data-error-for="currentPassword"></p>
+            </div>
+            <p class="hint">Diese Adresse brauchst du für die Anmeldung. Sie darf auch einer anderen Person gehören (z. B. in der Familie), wenn sich die Namen unterscheiden.</p>
+            <div class="actions">
+                <button type="submit" class="button button--primary">E-Mail-Adresse speichern</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="card">
+        <header class="card__header">
+            <h2>Passwort</h2>
+        </header>
+        <form id="profile-password-form" novalidate>
+            <p class="form-error" id="profile-password-error" hidden></p>
+            <p class="hint" id="profile-password-state"></p>
+            <div class="field">
+                <label for="profile-current-password">Aktuelles Passwort</label>
+                <input type="password" id="profile-current-password" name="currentPassword" autocomplete="current-password">
+                <p class="field-error" data-error-for="currentPassword"></p>
+            </div>
+            <div class="field">
+                <label for="profile-new-password">Neues Passwort</label>
+                <input type="password" id="profile-new-password" name="newPassword" autocomplete="new-password">
+                <p class="hint">Mindestens 8 Zeichen.</p>
+                <p class="field-error" data-error-for="newPassword"></p>
+            </div>
+            <div class="field">
+                <label for="profile-repeat-password">Neues Passwort wiederholen</label>
+                <input type="password" id="profile-repeat-password" name="newPasswordRepeat" autocomplete="new-password">
+                <p class="field-error" data-error-for="newPasswordRepeat"></p>
+            </div>
+            <div class="actions">
+                <button type="submit" class="button button--primary">Passwort ändern</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="card">
+        <header class="card__header">
+            <h2>Passkeys</h2>
+        </header>
+        <p class="hint">
+            Mit einem Passkey meldest du dich ohne Passwort an: Du bestätigst nur auf deinem Gerät
+            (Fingerabdruck, Gesichtserkennung, PIN oder Sicherheitsschlüssel).
+        </p>
+        <p class="form-error" id="profile-passkey-error" hidden></p>
+        <p class="hint" id="profile-passkey-unsupported" hidden>
+            Dieser Browser oder diese Verbindung unterstützt keine Passkeys (HTTPS ist nötig). Du kannst
+            Passwort und E-Mail-Adresse trotzdem ändern.
+        </p>
+        <table class="table" id="profile-passkey-table">
+            <thead>
+                <tr>
+                    <th>Bezeichnung</th>
+                    <th>Angelegt</th>
+                    <th>Zuletzt verwendet</th>
+                    <th class="table__actions">Aktionen</th>
+                </tr>
+            </thead>
+            <tbody id="profile-passkeys"></tbody>
+        </table>
+        <form id="profile-passkey-form" novalidate>
+            <div class="field">
+                <label for="profile-passkey-label">Bezeichnung (optional)</label>
+                <input type="text" id="profile-passkey-label" name="label" maxlength="50" placeholder="z. B. iPhone von Anna">
+                <p class="field-error" data-error-for="label"></p>
+            </div>
+            <div class="actions">
+                <button type="submit" class="button button--primary" id="profile-passkey-add">Passkey hinzufügen</button>
+            </div>
+        </form>
+    </section>
+</div>

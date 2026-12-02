@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 4, 4a, 5, 10 und 11, umgesetzt (ohne eigenen Test) Szenario 9 (`tests/behat/features/login.feature`, `tests/behat/ui/login.feature`, `tests/unit/MicrosoftOAuthTest.php`). Offen: Szenario 3 (Passkey, zurückgestellt), Szenario 6 (Sperre nach Fehlversuchen) sowie 7 und 8 (Refresh-Token: heute gilt eine PHP-Session).
+> **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 3, 4, 4a, 5, 10 und 11, umgesetzt (ohne eigenen Test) Szenario 9 (`tests/behat/features/login.feature`, `tests/behat/ui/login.feature`, `tests/unit/MicrosoftOAuthTest.php`, Passkey: `tests/unit/ProfileApiTest.php`, `tests/unit/WebAuthnTest.php`, `tests/behat/ui/profil.feature`). Offen: Szenario 6 (Sperre nach Fehlversuchen) sowie 7 und 8 (Refresh-Token: heute gilt eine PHP-Session).
 
 ## 📖 User Story
 
@@ -34,6 +34,7 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
 - Verwandte Stories:
   - [Story] Natürliche_Personen_verwalten (Zuordnung Konto ↔ Person)
   - [Story] Passkey_und_Passwort_verwalten (Registrierung, Zurücksetzen)
+  - [Story] Eigenes_Profil_bearbeiten (E-Mail-Adresse, Passwort und Passkeys selbst ändern)
   - [Story] Benutzerrollen_zuweisen
 
 ## ✅ Akzeptanzkriterien
@@ -48,7 +49,7 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
     - **Wenn** die E-Mail-Adresse aus Entra ID bei keinem Konto im System hinterlegt ist, bei mehreren Konten gleichzeitig hinterlegt ist, oder das Konto bereits mit einem anderen Microsoft-Konto verknüpft ist,
     - **Dann** werde ich nicht angemeldet und erhalte den Hinweis, mich an die Geschäftsstelle zu wenden.
 
-- [ ] **Szenario 3:** Anmeldung mit Passkey (zurückgestellt, siehe `sprints/sprint2.md`)
+- [x] **Szenario 3:** Anmeldung mit Passkey
     - **Gegeben** ich habe einen Passkey für mein Konto registriert,
     - **Wenn** ich «Mit Passkey anmelden» wähle und die Prüfung auf meinem Gerät bestätige (Biometrie, PIN oder Sicherheitsschlüssel),
     - **Dann** bin ich angemeldet, ohne E-Mail-Adresse und Passwort einzugeben.
@@ -114,19 +115,22 @@ Es gibt keine eigene Tabelle `account`. Das Konto besteht aus Spalten der Tabell
 
 Regel: Zwei Konten dürfen nicht dieselbe E-Mail-Adresse **und** denselben Namen haben (die Anmeldung könnte sie nicht unterscheiden). Wird die Kombination vergeben, lehnt das System die Rollenzuweisung ab; die Geschäftsstelle macht die Namen unterscheidbar (z. B. «Peter Muster jun.»).
 
-**Noch nicht umgesetzt:** `failedAttempts`, `lockedUntil`, `lastLoginAt` (Szenario 6), Passkey (`passkey`) und Refresh-Token (`refresh_token`) (Szenarien 3, 7, 8).
+**Passkey (Tabelle `passkey`)**, umgesetzt: `id`, `person_id`, `credential_id` (eindeutig), `public_key` (PEM), `sign_count`, `label`, `created_at`, `last_used_at` (siehe [Story] Eigenes_Profil_bearbeiten). Zusätzlich `person.credentials_changed_at`: Zeitpunkt der letzten Änderung der Zugangsdaten; ältere Sitzungen enden.
+
+**Noch nicht umgesetzt:** `failedAttempts`, `lockedUntil`, `lastLoginAt` (Szenario 6) und Refresh-Token (`refresh_token`, Szenarien 7, 8).
 
 ## 🛠️ Technische Hinweise
 
 - **Organisationskonto:** OAuth 2.0 / OpenID Connect mit Microsoft Entra ID (Single-Tenant), Authorization Code Flow mit PKCE, `state` und `nonce`; das ID-Token wird vollständig geprüft (Signatur gegen JWKS, `iss`, `aud`, `exp`, `nonce`). Zuordnung über die `oid`; vor dem ersten Login über die E-Mail-Adresse (Claim `email`, `preferred_username` oder `upn`, ohne Beachtung der Gross-/Kleinschreibung), aber nur, wenn genau ein Konto sie hat und noch keine andere `oid` verknüpft ist. Die Redirect-URI liegt ausserhalb von `/api` (`/auth/microsoft/callback`). Einrichtung: siehe `../../../documentation/entra-id-oauth.md`.
 - **Mehrstufige Anmeldung:** `POST /auth/identify` sagt dem Formular nur den nächsten Schritt (`name` oder `password`); geprüft wird alles in `POST /auth/login` (E-Mail-Adresse, bei gemeinsamer Adresse Vor- und Nachname, Passwort). So kann ein Client keinen Schritt überspringen, und der Server verrät nichts über vorhandene Adressen (gleiche Antwort und Rechenaufwand bei unbekannten Konten).
-- **Passkey (später):** WebAuthn (FIDO2). Challenge serverseitig erzeugen, einmalig verwenden und kurz befristen. `signCount` prüfen. Die Person wird durch den Passkey erkannt (discoverable credential).
+- **Passkey:** WebAuthn (FIDO2). Die Challenge wird serverseitig erzeugt (einmalig, 5 Minuten), Challenge, Origin, RP-ID, Anwesenheit und Signatur werden geprüft und der Zähler (`signCount`) muss wachsen (sofern er verwendet wird). Die Person wird durch den Passkey erkannt (discoverable credential), `userHandle` und Passkey müssen zur selben Person gehören. Konfiguration `webauthn.rp_id`/`origin` oder abgeleitet vom Host der Anfrage; WebAuthn braucht HTTPS (oder `localhost`).
 - **Passwort:** Hashing mit bcrypt (`PASSWORD_DEFAULT`), Mindestlänge 8 Zeichen. Fehlermeldungen ohne Hinweis auf die Existenz des Kontos.
 - **Sitzung (Stand Sprint 2):** PHP-Session mit Cookie (`HttpOnly`, `SameSite=Lax`). Die Rollen werden bei jedem Request aus der Datenbank gelesen. JWT-Access-Token (2 Minuten) mit Refresh-Token (30 Tage, rotierend, im LocalStorage) bleiben als spätere Variante vorgesehen (Szenarien 7 und 8); dann gelten Content-Security-Policy, kein Inline-Script und das Widerrufen der Token-Familie bei Wiederverwendung.
 - **API:**
   - `GET /auth/microsoft/login`, `GET /auth/microsoft/callback`
   - `POST /auth/identify`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`
-  - später: `POST /auth/passkey/options`, `POST /auth/passkey/verify`, `POST /auth/refresh`
+  - `POST /auth/passkey/options`, `POST /auth/passkey/verify`
+  - später: `POST /auth/refresh`
 - **Berechtigung:** Rollenprüfung im Backend bei jedem Request, nicht nur im UI (Person hat mindestens eine passende Rolle).
 - **Transport:** Ausschliesslich HTTPS (ausser `localhost`). Rate-Limiting pro Konto und IP folgt mit Szenario 6.
 - **Protokollierung:** Anmeldungen, Fehlversuche und Sperren loggen, ohne Passwörter oder Tokens (noch offen).

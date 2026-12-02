@@ -21,6 +21,8 @@ final class AccountApiTest extends TestCase
 {
     private InMemoryUserDao $userDao;
 
+    private InMemoryPersonDao $personDao;
+
     private ApiKernel $kernel;
 
     /** @var string Id of a natural person that has no account. */
@@ -31,11 +33,11 @@ final class AccountApiTest extends TestCase
      */
     protected function setUp(): void
     {
-        $personDao    = new InMemoryPersonDao();
-        $this->userDao = new InMemoryUserDao();
-        $session      = new Session($this->userDao);
+        $this->personDao = new InMemoryPersonDao();
+        $this->userDao   = new InMemoryUserDao();
+        $session         = new Session($this->userDao);
         $session->login($this->userDao->getUser());
-        $this->kernel = new ApiKernel($personDao, $this->userDao, $session);
+        $this->kernel = new ApiKernel($this->personDao, $this->userDao, $session);
 
         $created        = $this->kernel->handle(Request::create('POST', '/persons', [
             'personType' => 'NATURAL', 'firstName' => 'Anna', 'lastName' => 'Muster', 'email' => 'anna@muster.ch',
@@ -118,24 +120,25 @@ final class AccountApiTest extends TestCase
 
     public function testTheLastActiveAdminCannotBeDemotedOrDeactivated(): void
     {
-        // The account of the logged-in admin is the only admin that exists.
-        $self = $this->userDao->getUser();
-        $this->put(['roles' => ['admin'], 'password' => 'geheim1234']);
-        $this->userDao->save($self);
-
         // Two admins: the person may be demoted again.
+        $this->put(['roles' => ['admin'], 'password' => 'geheim1234']);
         self::assertSame(200, $this->put(['roles' => ['office']])->getStatus());
 
-        // Make the person the only active admin by deactivating the other one.
+        // The person becomes the only active admin (the initial admin is removed).
         $this->put(['roles' => ['admin']]);
-        $self->setActive(false);
-        $this->userDao->save($self);
+        $this->userDao->remove((string) $this->userDao->getUser()->getId());
 
-        $demote = $this->put(['roles' => ['office']]);
+        $session = new Session($this->userDao);
+        $session->login($this->userDao->find($this->personId));
+        $kernel = new ApiKernel($this->personDao, $this->userDao, $session);
+        $personId = $this->personId;
+        $put      = static fn (array $body): Response => $kernel->handle(Request::create('PUT', '/persons/' . $personId . '/account', $body));
+
+        $demote = $put(['roles' => ['office']]);
         self::assertSame(422, $demote->getStatus());
         self::assertSame('Es muss mindestens ein aktiver Admin bleiben', $demote->getData()['error']);
-        self::assertSame(422, $this->put(['roles' => ['admin'], 'active' => false])->getStatus());
-        self::assertSame(422, $this->put(['roles' => []])->getStatus());
+        self::assertSame(422, $put(['roles' => ['admin'], 'active' => false])->getStatus());
+        self::assertSame(422, $put(['roles' => []])->getStatus());
         self::assertSame([Role::ADMIN], $this->userDao->find($this->personId)?->getRoles());
     }
 

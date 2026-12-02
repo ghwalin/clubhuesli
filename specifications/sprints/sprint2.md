@@ -8,6 +8,8 @@
   * Anmeldung mit E-Mail-Adresse, bei gemeinsamer Adresse mit Name, und Passwort (mehrstufig)
 * [Benutzerrollen_zuweisen](../userstories/2_doing/Benutzerrollen_zuweisen.md)
   * Rollen Admin und Geschäftsstelle; eine Person kann mehrere Rollen haben; nur Admins sehen und ändern Rollen
+* [Eigenes_Profil_bearbeiten](../userstories/2_doing/Eigenes_Profil_bearbeiten.md)
+  * E-Mail-Adresse ändern, Passwort ändern, Passkey anlegen (jede angemeldete Person, nur das eigene Profil)
 
 ## Entscheide
 * **Jede natürliche Person ist ein potenzieller Benutzer.** Es gibt keine Tabelle `app_user`; das Konto besteht aus den Spalten `password_hash`, `active` und `external_id` der Tabelle `person` und den Rollen in `person_role`. Eine Person ohne Rolle hat kein Konto.
@@ -22,9 +24,11 @@ Siehe [sprint2_Modell.md](sprint2_Modell.md) (Änderungen gegenüber [Sprint 1](
 ## Übernommen aus Sprint 1
 Offene Szenarien, die von den Benutzerrollen abhängen (siehe Umsetzungsstand in [sprint1.md](sprint1.md)): die Rollen Coach und Spielerin für Gruppe erfassen (5), Person einer Gruppe zuordnen (12), Gruppenzuordnung löschen (7) und Teammitglieder anzeigen (5).
 
+## Abhängigkeit
+Ein Passkey nützt nur, wenn man sich damit anmelden kann: Mit «Eigenes Profil bearbeiten» (Passkey anlegen) ist auch die **Anmeldung mit Passkey** (Szenario 3 von Benutzer_authentifizieren) Teil des Sprints; beides ist umgesetzt.
+
 ## Zurückgestellt (späterer Sprint)
-* Passwort und Passkey verwalten
-* Passkey erstellen und Anmeldung mit Passkey
+* Passkey_und_Passwort_verwalten: Einladung, «Zugang vergessen», Benachrichtigungen (das Passwort ändern und den Passkey anlegen übernimmt «Eigenes Profil bearbeiten»)
 * Sperre nach Fehlversuchen, Refresh-Token
 
 ## Offene Punkte

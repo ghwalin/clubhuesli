@@ -121,6 +121,88 @@ export const api = {
     },
 
     /**
+     * Returns the profile of the logged-in person.
+     *
+     * @returns {Promise<{profile: object}>} The profile.
+     */
+    async profile() {
+        return request('me/profile');
+    },
+
+    /**
+     * Changes the own e-mail address.
+     *
+     * @param {string} email New address.
+     * @param {string} currentPassword Current password for confirmation.
+     * @returns {Promise<{profile: object}>} The profile.
+     */
+    async changeEmail(email, currentPassword) {
+        return request('me/email', { method: 'PUT', body: { email, currentPassword } });
+    },
+
+    /**
+     * Changes the own password.
+     *
+     * @param {string} currentPassword Current password.
+     * @param {string} newPassword New password.
+     * @param {string} newPasswordRepeat New password again.
+     * @returns {Promise<{profile: object}>} The profile.
+     */
+    async changePassword(currentPassword, newPassword, newPasswordRepeat) {
+        return request('me/password', { method: 'PUT', body: { currentPassword, newPassword, newPasswordRepeat } });
+    },
+
+    /**
+     * Starts the registration of a passkey.
+     *
+     * @returns {Promise<{options: object}>} Options for the device.
+     */
+    async passkeyOptions() {
+        return request('me/passkeys/options', { method: 'POST' });
+    },
+
+    /**
+     * Stores the passkey the device created.
+     *
+     * @param {object} credential Answer of the device.
+     * @param {string} label Optional name of the passkey.
+     * @returns {Promise<{profile: object}>} The profile.
+     */
+    async addPasskey(credential, label) {
+        return request('me/passkeys', { method: 'POST', body: { credential, label } });
+    },
+
+    /**
+     * Removes a passkey.
+     *
+     * @param {string} id Id of the passkey.
+     * @returns {Promise<{profile: object}>} The profile.
+     */
+    async removePasskey(id) {
+        return request(`me/passkeys/${id}`, { method: 'DELETE' });
+    },
+
+    /**
+     * Starts a sign-in with a passkey.
+     *
+     * @returns {Promise<{options: object}>} Options for the device.
+     */
+    async passkeyLoginOptions() {
+        return request('auth/passkey/options', { method: 'POST' });
+    },
+
+    /**
+     * Completes the sign-in with the answer of the device.
+     *
+     * @param {object} credential Answer of the device.
+     * @returns {Promise<object>} The logged-in account.
+     */
+    async passkeyLogin(credential) {
+        const payload = await request('auth/passkey/verify', { method: 'POST', body: { credential } });
+        return payload.user;
+    },
+
+    /**
      * Logs the current account out.
      *
      * @returns {Promise<void>}

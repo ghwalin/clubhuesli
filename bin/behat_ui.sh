@@ -21,7 +21,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-CLUBHUESLI_ENV=behat php -S 127.0.0.1:8081 -t public bin/dev_router.php >/dev/null 2>&1 &
+CLUBHUESLI_ENV=behat php -S localhost:8081 -t public bin/dev_router.php >/dev/null 2>&1 &
 pids+=($!)
 
 "$CHROME" --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage \

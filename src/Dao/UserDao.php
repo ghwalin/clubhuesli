@@ -16,7 +16,7 @@ use PDO;
 class UserDao
 {
     /** Columns and joins that make up an account. */
-    private const SELECT = 'SELECT HEX(p.id) AS id, p.email, p.password_hash, p.active, p.external_id,'
+    private const SELECT = 'SELECT HEX(p.id) AS id, p.email, p.password_hash, p.active, p.external_id, p.credentials_changed_at,'
         . ' n.first_name, n.last_name,'
         . ' (SELECT GROUP_CONCAT(r.role) FROM person_role r WHERE r.person_id = p.id) AS roles'
         . ' FROM person p JOIN natural_person n ON n.person_id = p.id';
@@ -156,12 +156,13 @@ class UserDao
         try {
             $statement = $this->connection()->prepare(
                 'UPDATE person SET password_hash = :passwordHash, active = :active,'
-                . ' external_id = :externalId WHERE id = UNHEX(:id)'
+                . ' external_id = :externalId, credentials_changed_at = :changedAt WHERE id = UNHEX(:id)'
             );
             $statement->execute([
                 'passwordHash' => $user->getPasswordHash(),
                 'active'       => $user->isActive() ? 1 : 0,
                 'externalId'   => $user->getExternalId(),
+                'changedAt'    => $user->getCredentialsChangedAt(),
                 'id'           => Uuid::toHex($id),
             ]);
 
@@ -180,6 +181,39 @@ class UserDao
                 $this->connection()->rollBack();
             }
             throw $exception;
+        }
+    }
+
+    /**
+     * Changes the e-mail address of the person behind an account.
+     *
+     * @param User   $user  The account.
+     * @param string $email The new e-mail address (not unique, but not together with the same name as another account).
+     *
+     * @throws ValidationException When the combination of address and name is taken.
+     */
+    public function changeEmail(User $user, string $email): void
+    {
+        $this->assertEmailAndNameFree($user, $email);
+        $statement = $this->connection()->prepare('UPDATE person SET email = :email WHERE id = UNHEX(:id)');
+        $statement->execute(['email' => $email, 'id' => Uuid::toHex((string) $user->getId())]);
+        $user->setEmail($email);
+    }
+
+    /**
+     * Makes sure that no other account has the same e-mail address and name.
+     *
+     * @param User   $user  The account.
+     * @param string $email The e-mail address to check.
+     *
+     * @throws ValidationException When another account has the combination.
+     */
+    protected function assertEmailAndNameFree(User $user, string $email): void
+    {
+        foreach ($this->findByEmail($email) as $other) {
+            if ($other->getId() !== $user->getId() && $other->hasName((string) $user->getFirstName(), (string) $user->getLastName())) {
+                throw new ValidationException('email', 'Diese Kombination aus E-Mail-Adresse und Name hat bereits ein Konto');
+            }
         }
     }
 
@@ -217,6 +251,7 @@ class UserDao
         $user->setRoles($row['roles'] === null ? [] : explode(',', (string) $row['roles']));
         $user->setActive((int) $row['active'] === 1);
         $user->setExternalId($row['external_id'] === null ? null : (string) $row['external_id']);
+        $user->setCredentialsChangedAt($row['credentials_changed_at'] === null ? null : (int) $row['credentials_changed_at']);
 
         return $user;
     }

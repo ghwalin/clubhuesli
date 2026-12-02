@@ -10,12 +10,15 @@ use Clubhuesli\Controller\AuthController;
 use Clubhuesli\Controller\GroupController;
 use Clubhuesli\Controller\MembershipController;
 use Clubhuesli\Controller\PersonController;
+use Clubhuesli\Controller\ProfileController;
 use Clubhuesli\Controller\SeasonController;
 use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\MembershipDao;
+use Clubhuesli\Dao\PasskeyDao;
 use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\SeasonDao;
 use Clubhuesli\Dao\UserDao;
+use Clubhuesli\Auth\WebAuthn;
 use Clubhuesli\Service\MembershipReader;
 use Clubhuesli\Validation\ValidationException;
 use PDOException;
@@ -42,6 +45,8 @@ final class ApiKernel
      * @param SeasonDao|null $seasonDao Data access for seasons.
      * @param GroupDao|null  $groupDao  Data access for groups.
      * @param MembershipDao|null $membershipDao Data access for group memberships.
+     * @param PasskeyDao|null $passkeyDao Data access for passkeys.
+     * @param WebAuthn|null $webAuthn WebAuthn relying party (derived from the request when null).
      */
     public function __construct(
         ?PersonDao $personDao = null,
@@ -50,6 +55,8 @@ final class ApiKernel
         ?SeasonDao $seasonDao = null,
         ?GroupDao $groupDao = null,
         ?MembershipDao $membershipDao = null,
+        ?PasskeyDao $passkeyDao = null,
+        ?WebAuthn $webAuthn = null,
     ) {
         $personDao     = $personDao ?? new PersonDao();
         $userDao       = $userDao ?? new UserDao();
@@ -59,7 +66,11 @@ final class ApiKernel
         $membershipDao = $membershipDao ?? new MembershipDao();
         $reader        = new MembershipReader($groupDao, $seasonDao, $membershipDao, $personDao);
 
-        $auth        = new AuthController($userDao, $session);
+        $passkeyDao  = $passkeyDao ?? new PasskeyDao();
+        $webAuthn    = $webAuthn ?? WebAuthn::fromEnvironment($_SERVER, (array) Config::get('webauthn', []));
+
+        $auth        = new AuthController($userDao, $session, null, $passkeyDao, $webAuthn);
+        $profile     = new ProfileController($userDao, $passkeyDao, $session, $webAuthn);
         $persons     = new PersonController($personDao, $session);
         $accounts    = new AccountController($personDao, $userDao, $session);
         $seasons     = new SeasonController($seasonDao, $membershipDao, $session);
@@ -69,6 +80,14 @@ final class ApiKernel
         $this->router = new Router();
 
         $this->router->add('POST', '/auth/login', static fn (Request $r): Response => $auth->login($r));
+        $this->router->add('POST', '/auth/passkey/options', static fn (): Response => $auth->passkeyOptions());
+        $this->router->add('POST', '/auth/passkey/verify', static fn (Request $r): Response => $auth->passkeyLogin($r));
+        $this->router->add('GET', '/me/profile', static fn (): Response => $profile->show());
+        $this->router->add('PUT', '/me/email', static fn (Request $r): Response => $profile->changeEmail($r));
+        $this->router->add('PUT', '/me/password', static fn (Request $r): Response => $profile->changePassword($r));
+        $this->router->add('POST', '/me/passkeys/options', static fn (): Response => $profile->passkeyOptions());
+        $this->router->add('POST', '/me/passkeys', static fn (Request $r): Response => $profile->addPasskey($r));
+        $this->router->add('DELETE', '/me/passkeys/{id}', static fn (Request $r, array $p): Response => $profile->removePasskey($r, $p));
         $this->router->add('POST', '/auth/identify', static fn (Request $r): Response => $auth->identify($r));
         $this->router->add('POST', '/auth/logout', static fn (): Response => $auth->logout());
         $this->router->add('GET', '/auth/me', static fn (): Response => $auth->me());

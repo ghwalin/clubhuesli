@@ -1,0 +1,162 @@
+/**
+ * «Mein Profil»: the logged-in person changes the e-mail address and the password
+ * and manages the passkeys. Only the own data is shown; the API has no person id.
+ */
+
+import { api, ApiError } from './api.js';
+import { createPasskey, passkeysSupported } from './webauthn.js';
+
+/**
+ * Renders the profile page.
+ *
+ * @param {{showView: Function, setMessage: Function, showToast: Function, escapeHtml: Function, formatDate: Function}} ctx Application helpers.
+ * @param {{onEmailChanged: Function}} hooks Called with the new account data after the e-mail address changed.
+ * @returns {Promise<void>}
+ */
+export async function renderProfile(ctx, hooks) {
+    await ctx.showView('profile');
+
+    /**
+     * Removes the field messages of a form.
+     *
+     * @param {HTMLElement} scope The form.
+     */
+    const clearErrors = (scope) => scope.querySelectorAll('[data-error-for]').forEach((element) => {
+        element.textContent = '';
+    });
+
+    /**
+     * Shows the errors of the API at the fields and in the message of a form.
+     *
+     * @param {unknown} error The error.
+     * @param {HTMLElement} form The form.
+     * @param {string} messageId Id of the message element of the form.
+     */
+    const showError = (error, form, messageId) => {
+        if (!(error instanceof ApiError)) {
+            ctx.setMessage(messageId, 'Speichern fehlgeschlagen');
+            return;
+        }
+        let shownAtField = false;
+        error.errors.forEach(({ field, message }) => {
+            const element = form.querySelector(`[data-error-for="${field}"]`);
+            if (element) {
+                element.textContent = message;
+                shownAtField = true;
+            }
+        });
+        ctx.setMessage(messageId, shownAtField ? null : error.message);
+    };
+
+    /**
+     * Fills the page from the profile.
+     *
+     * @param {object} profile The profile of the API.
+     */
+    const fill = (profile) => {
+        document.getElementById('profile-name').textContent = profile.displayName;
+        document.getElementById('profile-roles').textContent = profile.roleLabels.join(', ') || '–';
+        document.getElementById('profile-email').value = profile.email ?? '';
+        document.getElementById('profile-microsoft').hidden = !profile.microsoftLinked;
+        document.getElementById('profile-credentials').hidden = profile.microsoftLinked;
+        const readonly = document.getElementById('profile-email-readonly');
+        readonly.hidden = !profile.microsoftLinked;
+        readonly.textContent = profile.microsoftLinked ? `E-Mail-Adresse: ${profile.email}` : '';
+        document.getElementById('profile-password-state').textContent = profile.hasPassword
+            ? ''
+            : 'Es ist noch kein Passwort gesetzt. Die Anmeldung läuft über Passkey.';
+        document.getElementById('profile-passkey-table').hidden = profile.passkeys.length === 0;
+        document.getElementById('profile-passkeys').innerHTML = profile.passkeys.map((passkey) => `<tr>
+            <td data-label="Bezeichnung">${ctx.escapeHtml(passkey.label ?? 'Passkey')}</td>
+            <td data-label="Angelegt">${ctx.escapeHtml(passkey.createdAt.slice(0, 10))}</td>
+            <td data-label="Zuletzt verwendet">${passkey.lastUsedAt ? ctx.escapeHtml(passkey.lastUsedAt.slice(0, 10)) : '–'}</td>
+            <td class="table__actions"><button type="button" class="button button--small button--danger" data-remove="${passkey.id}">Entfernen</button></td>
+        </tr>`).join('');
+        document.querySelectorAll('#profile-passkeys [data-remove]').forEach((button) => button.addEventListener('click', async () => {
+            ctx.setMessage('profile-passkey-error', null);
+            try {
+                fill((await api.removePasskey(button.dataset.remove)).profile);
+                ctx.showToast('Passkey entfernt.');
+            } catch (error) {
+                ctx.setMessage('profile-passkey-error', error instanceof ApiError ? error.message : 'Entfernen fehlgeschlagen');
+            }
+        }));
+    };
+
+    try {
+        fill((await api.profile()).profile);
+    } catch (error) {
+        ctx.setMessage('profile-error', error instanceof ApiError ? error.message : 'Profil konnte nicht geladen werden');
+        return;
+    }
+
+    const emailForm = document.getElementById('profile-email-form');
+    emailForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        clearErrors(emailForm);
+        ctx.setMessage('profile-email-error', null);
+        try {
+            const { profile } = await api.changeEmail(
+                document.getElementById('profile-email').value.trim(),
+                document.getElementById('profile-email-password').value,
+            );
+            document.getElementById('profile-email-password').value = '';
+            fill(profile);
+            hooks.onEmailChanged(profile.email);
+            ctx.showToast('E-Mail-Adresse gespeichert.');
+        } catch (error) {
+            showError(error, emailForm, 'profile-email-error');
+        }
+    });
+
+    const passwordForm = document.getElementById('profile-password-form');
+    passwordForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        clearErrors(passwordForm);
+        ctx.setMessage('profile-password-error', null);
+        try {
+            fill((await api.changePassword(
+                document.getElementById('profile-current-password').value,
+                document.getElementById('profile-new-password').value,
+                document.getElementById('profile-repeat-password').value,
+            )).profile);
+            passwordForm.reset();
+            ctx.showToast('Passwort geändert. Andere Sitzungen wurden beendet.');
+        } catch (error) {
+            showError(error, passwordForm, 'profile-password-error');
+        }
+    });
+
+    const passkeyForm = document.getElementById('profile-passkey-form');
+    const supported = passkeysSupported();
+    document.getElementById('profile-passkey-unsupported').hidden = supported;
+    passkeyForm.hidden = !supported;
+    passkeyForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        clearErrors(passkeyForm);
+        ctx.setMessage('profile-passkey-error', null);
+        let answer;
+        try {
+            const { options } = await api.passkeyOptions();
+            answer = await createPasskey(options);
+        } catch (error) {
+            const message = error instanceof ApiError
+                ? error.message
+                : (error?.name === 'InvalidStateError'
+                    ? 'Auf diesem Gerät besteht bereits ein Passkey für dein Konto.'
+                    : 'Der Passkey wurde nicht angelegt (abgebrochen oder fehlgeschlagen). Bitte versuche es erneut.');
+            ctx.setMessage('profile-passkey-error', message);
+            return;
+        }
+        try {
+            fill((await api.addPasskey(answer, document.getElementById('profile-passkey-label').value.trim())).profile);
+            passkeyForm.reset();
+            ctx.showToast('Passkey hinzugefügt.');
+        } catch (error) {
+            showError(error, passkeyForm, 'profile-passkey-error');
+            if (error instanceof ApiError && error.errors.some((item) => item.field === 'credential')) {
+                ctx.setMessage('profile-passkey-error', error.message);
+            }
+        }
+    });
+}

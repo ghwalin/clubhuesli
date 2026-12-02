@@ -21,8 +21,14 @@ final class Session
     /** Key under which the account id is kept in the session. */
     private const USER_KEY = 'user_id';
 
+    /** Key under which the login time (ms since 1970) is kept in the session. */
+    private const AUTH_KEY = 'auth_time';
+
     /** @var User|null Account of the current request, loaded on demand. */
     private ?User $currentUser = null;
+
+    /** @var int|null Time of the login of this session in milliseconds since 1970. */
+    private ?int $authTime = null;
 
     /**
      * @param UserDao $userDao Data access for accounts.
@@ -59,9 +65,27 @@ final class Session
     public function login(User $user): void
     {
         $this->start();
+        $this->authTime = (int) floor(microtime(true) * 1000);
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_regenerate_id(true);
             $_SESSION[self::USER_KEY] = $user->getId();
+            $_SESSION[self::AUTH_KEY] = $this->authTime;
+        }
+        $this->currentUser = $user;
+    }
+
+    /**
+     * Keeps this session valid after the credentials of the account changed:
+     * all older sessions of the account end, this one continues.
+     *
+     * @param User $user The account whose credentials were just changed (see {@see User::touchCredentials()}).
+     */
+    public function keepAfterCredentialChange(User $user): void
+    {
+        $this->authTime = $user->getCredentialsChangedAt() ?? (int) floor(microtime(true) * 1000);
+        $this->start();
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $_SESSION[self::AUTH_KEY] = $this->authTime;
         }
         $this->currentUser = $user;
     }
@@ -105,6 +129,7 @@ final class Session
             session_destroy();
         }
         $this->currentUser = null;
+        $this->authTime    = null;
     }
 
     /**
@@ -114,16 +139,28 @@ final class Session
      */
     public function getCurrentUser(): ?User
     {
-        if ($this->currentUser !== null) {
-            return $this->currentUser;
+        $id = $this->currentUser?->getId();
+        if ($id === null) {
+            $this->start();
+            $stored = $_SESSION[self::USER_KEY] ?? null;
+            $id     = is_string($stored) ? $stored : null;
         }
-        $this->start();
-        $id = $_SESSION[self::USER_KEY] ?? null;
-        if (!is_string($id)) {
+        if ($id === null) {
             return null;
         }
+        $authTime = $this->authTime ?? (is_int($_SESSION[self::AUTH_KEY] ?? null) ? $_SESSION[self::AUTH_KEY] : 0);
+
+        // The account is read again: a deactivated account or changed credentials end the session.
         $user = $this->userDao->find($id);
         if ($user === null || !$user->isActive()) {
+            $this->currentUser = null;
+
+            return null;
+        }
+        $changed = $user->getCredentialsChangedAt();
+        if ($changed !== null && $changed > $authTime) {
+            $this->currentUser = null;
+
             return null;
         }
         $this->currentUser = $user;

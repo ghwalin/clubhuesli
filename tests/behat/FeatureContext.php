@@ -14,8 +14,11 @@ use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Response;
 use Clubhuesli\Http\Session;
 use Clubhuesli\Model\Role;
+use Clubhuesli\Auth\WebAuthn;
+use Clubhuesli\Tests\Fake\FakeAuthenticator;
 use Clubhuesli\Tests\Fake\InMemoryGroupDao;
 use Clubhuesli\Tests\Fake\InMemoryMembershipDao;
+use Clubhuesli\Tests\Fake\InMemoryPasskeyDao;
 use Clubhuesli\Tests\Fake\InMemoryPersonDao;
 use Clubhuesli\Tests\Fake\InMemorySeasonDao;
 use Clubhuesli\Tests\Fake\InMemoryUserDao;
@@ -42,6 +45,15 @@ final class FeatureContext implements Context
     /** @var InMemoryMembershipDao Data access for group memberships. */
     private InMemoryMembershipDao $membershipDao;
 
+    /** @var InMemoryPasskeyDao Passkeys of the scenario. */
+    private InMemoryPasskeyDao $passkeyDao;
+
+    /** @var FakeAuthenticator The device of the person in the scenario. */
+    private FakeAuthenticator $device;
+
+    /** @var Session|null Second session of the logged-in account (to see that a password change ends it). */
+    private ?Session $otherSession = null;
+
     /** @var InMemoryUserDao Accounts of the scenario. */
     private InMemoryUserDao $userDao;
 
@@ -67,6 +79,9 @@ final class FeatureContext implements Context
     public function theTestEnvironmentIsSetUp(): void
     {
         $this->personDao     = new InMemoryPersonDao();
+        $this->passkeyDao    = new InMemoryPasskeyDao();
+        $this->device        = new FakeAuthenticator();
+        $this->otherSession  = null;
         $this->seasonDao     = new InMemorySeasonDao();
         $this->groupDao      = new InMemoryGroupDao();
         $this->membershipDao = new InMemoryMembershipDao();
@@ -345,6 +360,253 @@ final class FeatureContext implements Context
         }
 
         throw new RuntimeException("«{$name}» kann sich unerwartet anmelden");
+    }
+
+    // ---------------------------------------------------------------------
+    // Own profile (Eigenes_Profil_bearbeiten)
+    // ---------------------------------------------------------------------
+
+    /**
+     * Opens the own profile.
+     */
+    #[When('/^ich mein Profil öffne$/')]
+    public function iOpenMyProfile(): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/me/profile'));
+    }
+
+    /**
+     * Checks a value of the profile.
+     *
+     * @param string $field Field of the profile.
+     * @param string $value Expected value.
+     */
+    #[Then('/^zeigt das Profil als (Name|E-Mail-Adresse|Rollen) "([^"]*)"$/')]
+    public function theProfileShows(string $field, string $value): void
+    {
+        $profile = $this->responseData()['profile'] ?? [];
+        $actual  = match ($field) {
+            'Name'           => (string) ($profile['displayName'] ?? ''),
+            'E-Mail-Adresse' => (string) ($profile['email'] ?? ''),
+            default          => implode(', ', $profile['roleLabels'] ?? []),
+        };
+        if ($actual !== $value) {
+            throw new RuntimeException("Profil, {$field}: erwartet «{$value}», erhalten «{$actual}»");
+        }
+    }
+
+    /**
+     * Changes the own e-mail address.
+     *
+     * @param string $email    New address.
+     * @param string $password Current password.
+     */
+    #[When('/^ich meine E-Mail-Adresse auf "([^"]*)" ändere und mit dem Passwort "([^"]*)" bestätige$/')]
+    public function iChangeMyEmail(string $email, string $password): void
+    {
+        $this->response = $this->kernel->handle(Request::create('PUT', '/me/email', ['email' => $email, 'currentPassword' => $password]));
+    }
+
+    /**
+     * Changes the own password.
+     *
+     * @param string      $current Current password.
+     * @param string      $new     New password.
+     * @param string|null $repeat  Repetition; the new password when not given.
+     */
+    #[When('/^ich mein Passwort von "(?P<current>[^"]*)" auf "(?P<new>[^"]*)"(?: mit der Wiederholung "(?P<repeat>[^"]*)")? ändere$/')]
+    public function iChangeMyPassword(string $current, string $new, ?string $repeat = null): void
+    {
+        $this->response = $this->kernel->handle(Request::create('PUT', '/me/password', [
+            'currentPassword' => $current, 'newPassword' => $new, 'newPasswordRepeat' => $repeat ?? $new,
+        ]));
+    }
+
+    /**
+     * Logs in with the account in a new, separate session.
+     *
+     * @param string $email    E-mail address.
+     * @param string $password Password.
+     */
+    #[Then('/^kann ich mich mit "([^"]*)" und "([^"]*)" anmelden$/')]
+    public function iCanLogInWith(string $email, string $password): void
+    {
+        $this->thePersonCanLogIn('', $email, $password);
+    }
+
+    /**
+     * Checks that a login is refused.
+     *
+     * @param string $email    E-mail address.
+     * @param string $password Password.
+     */
+    #[Then('/^kann ich mich mit "([^"]*)" und "([^"]*)" nicht anmelden$/')]
+    public function iCannotLogInWith(string $email, string $password): void
+    {
+        $this->thePersonCannotLogIn('', $email, $password);
+    }
+
+    /**
+     * Opens a second session of the same account.
+     */
+    #[Given('/^ich bin zusätzlich in einer zweiten Sitzung angemeldet$/')]
+    public function iAmLoggedInInASecondSession(): void
+    {
+        $this->otherSession = new Session($this->userDao);
+        $this->otherSession->login($this->userDao->getUser());
+        usleep(2000);
+    }
+
+    /**
+     * Checks whether the second session is still valid.
+     *
+     * @param string $state «beendet» or «aktiv».
+     */
+    #[Then('/^ist die zweite Sitzung (beendet|aktiv)$/')]
+    public function theSecondSessionIs(string $state): void
+    {
+        $active = $this->otherSession?->getCurrentUser() !== null;
+        if ($active !== ($state === 'aktiv')) {
+            throw new RuntimeException('Die zweite Sitzung ist ' . ($active ? 'aktiv' : 'beendet') . ", erwartet {$state}");
+        }
+    }
+
+    /**
+     * Checks whether the first session is still valid.
+     */
+    #[Then('/^bleibt meine Sitzung aktiv$/')]
+    public function myOwnSessionStaysActive(): void
+    {
+        $this->iOpenMyProfile();
+        if ($this->response()->getStatus() !== 200) {
+            throw new RuntimeException('Die eigene Sitzung ist beendet');
+        }
+    }
+
+    /**
+     * Links the account of the scenario to a Chilis-Konto (Microsoft).
+     */
+    #[Given('/^mein Konto ist mit einem Chilis-Konto verknüpft$/')]
+    public function myAccountIsLinkedToMicrosoft(): void
+    {
+        $user = $this->userDao->getUser();
+        $user->setExternalId('oid-' . bin2hex(random_bytes(4)));
+        $this->userDao->save($user);
+    }
+
+    /**
+     * Creates a passkey on the device of the scenario.
+     *
+     * @param string|null $label Optional name.
+     */
+    #[When('/^ich einen Passkey(?: mit der Bezeichnung "(?P<label>[^"]*)")? hinzufüge$/')]
+    public function iAddAPasskey(?string $label = null): void
+    {
+        $options = $this->kernel->handle(Request::create('POST', '/me/passkeys/options'));
+        if ($options->getStatus() !== 200) {
+            $this->response = $options;
+
+            return;
+        }
+        $body = ['credential' => $this->device->register($options->getData()['options'])];
+        if ($label !== null) {
+            $body['label'] = $label;
+        }
+        $this->response = $this->kernel->handle(Request::create('POST', '/me/passkeys', $body));
+    }
+
+    /**
+     * The device aborts: nothing reaches the server (or the answer is invalid).
+     */
+    #[When('/^ich einen Passkey hinzufügen will und die Prüfung auf dem Gerät fehlschlägt$/')]
+    public function theDeviceCheckFails(): void
+    {
+        $options = $this->kernel->handle(Request::create('POST', '/me/passkeys/options'))->getData()['options'];
+        $this->response = $this->kernel->handle(Request::create('POST', '/me/passkeys', [
+            'credential' => $this->device->register($options, 'https://fremd.example'),
+        ]));
+    }
+
+    /**
+     * Tries to add the passkey of the device a second time.
+     */
+    #[When('/^ich denselben Passkey nochmals hinzufüge$/')]
+    public function iAddTheSamePasskeyAgain(): void
+    {
+        $this->iAddAPasskey();
+    }
+
+    /**
+     * Checks the number of passkeys in the profile.
+     *
+     * @param int $count Expected number.
+     */
+    #[Then('/^enthält meine Passkey-Liste (\d+) (?:Eintrag|Einträge)$/')]
+    public function myPasskeyListHasEntries(int $count): void
+    {
+        $this->iOpenMyProfile();
+        $actual = count($this->responseData()['profile']['passkeys'] ?? []);
+        if ($actual !== $count) {
+            throw new RuntimeException("Passkey-Liste: erwartet {$count}, erhalten {$actual}");
+        }
+    }
+
+    /**
+     * Checks the label of the first passkey.
+     *
+     * @param string $label Expected label.
+     */
+    #[Then('/^trägt der Passkey die Bezeichnung "([^"]*)"$/')]
+    public function thePasskeyHasTheLabel(string $label): void
+    {
+        $this->iOpenMyProfile();
+        $actual = $this->responseData()['profile']['passkeys'][0]['label'] ?? null;
+        if ($actual !== $label) {
+            throw new RuntimeException("Bezeichnung: erwartet «{$label}», erhalten «{$actual}»");
+        }
+    }
+
+    /**
+     * Removes the first passkey.
+     */
+    #[When('/^ich den Passkey entferne$/')]
+    public function iRemoveThePasskey(): void
+    {
+        $this->iOpenMyProfile();
+        $id             = $this->responseData()['profile']['passkeys'][0]['id'] ?? '';
+        $this->response = $this->kernel->handle(Request::create('DELETE', '/me/passkeys/' . $id));
+    }
+
+    /**
+     * Signs in with the passkey in a new session.
+     *
+     * @param string $name Expected display name of the person.
+     */
+    #[Then('/^kann ich mich mit dem Passkey als "([^"]*)" anmelden$/')]
+    public function iCanLogInWithThePasskey(string $name): void
+    {
+        $session = new Session($this->userDao);
+        $kernel  = $this->buildKernel($this->userDao, $session);
+        $options = $kernel->handle(Request::create('POST', '/auth/passkey/options'))->getData()['options'];
+        $login   = $kernel->handle(Request::create('POST', '/auth/passkey/verify', ['credential' => $this->device->sign($options)]));
+        if ($login->getStatus() !== 200 || ($login->getData()['user']['displayName'] ?? '') !== $name) {
+            throw new RuntimeException('Die Anmeldung mit dem Passkey ist fehlgeschlagen: ' . json_encode($login->getData(), JSON_UNESCAPED_UNICODE));
+        }
+    }
+
+    /**
+     * Checks that the passkey cannot be used any more.
+     */
+    #[Then('/^kann ich mich mit dem Passkey nicht mehr anmelden$/')]
+    public function iCannotLogInWithThePasskey(): void
+    {
+        try {
+            $this->iCanLogInWithThePasskey((string) $this->userDao->getUser()->getDisplayName());
+        } catch (RuntimeException) {
+            return;
+        }
+
+        throw new RuntimeException('Der Passkey funktioniert noch');
     }
 
     /**
@@ -654,7 +916,9 @@ final class FeatureContext implements Context
             $session,
             $this->seasonDao,
             $this->groupDao,
-            $this->membershipDao
+            $this->membershipDao,
+            $this->passkeyDao,
+            new WebAuthn('localhost', 'http://localhost')
         );
     }
 

@@ -26,6 +26,7 @@ In Sprint 2 sind die Rollen **Admin** und **Geschäftsstelle** umgesetzt. Coach,
 - Verwandte Stories:
   - [Story] Benutzer_authentifizieren
   - [Story] Passkey_und_Passwort_verwalten
+  - [Story] Eigenes_Profil_bearbeiten
   - [Story] Mitglied_einem_Team_zuordnen
   - [Story] Teammitglieder_verwalten
 

@@ -51,6 +51,11 @@ Rolle hat kein Konto. Team-/Kinder-Bezug ergibt sich aus
 Gruppenzuordnung und Eltern-Kind-Beziehung; «für ein Kind handeln» ist eine Berechtigungsprüfung auf
 Basis der Erziehungsberechtigung und kein eigenes Konto.
 
+Das eigene Profil (`/api/me/...`, Seite «Mein Profil») bearbeitet jede angemeldete Person selbst: E-Mail-Adresse und Passwort
+ändern (mit dem aktuellen Passwort bestätigt; eine Passwortänderung beendet die anderen Sitzungen) und Passkeys
+(WebAuthn, `src/Auth/WebAuthn.php`) anlegen und entfernen; Personen mit Chilis-Konto verwalten ihre Zugangsdaten bei
+Microsoft. Die Anmeldung mit Passkey braucht keine E-Mail-Adresse.
+
 Rollen weist nur ein Admin zu: im Personenformular gibt es für ihn den Tab «Rollen»
 (`PUT /api/persons/{id}/account`; Rollen, aktiv, Passwort, Microsoft-Verknüpfung lösen; ohne Rolle
 wird das Konto entfernt). Berechtigt ist, wer mindestens eine passende Rolle hat. Die Geschäftsstelle sieht den Tab nicht, das Backend antwortet ihr mit `403`.

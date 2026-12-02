@@ -121,50 +121,77 @@ a {
     border: 0;
 }
 
-/* Login: «Chilis-Konto» and «E-Mail» side by side, stacked on a narrow screen. */
+/* Login: one fieldset per way to log in, explanation left, button right. */
 .card--login {
-    width: min(780px, 100%);
+    width: min(960px, 100%);
     margin: 2rem auto;
 }
 
-.login-grid {
+.login-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2rem;
-    align-items: start;
+    grid-template-columns: 11rem 1fr;
+    gap: var(--space);
+    align-items: center;
 }
 
-.login-option {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-
-.login-option form .actions {
-    margin-top: 0.75rem;
-}
-
-.login-option h2 {
+.login-row .hint {
     margin: 0;
-    font-size: 1.1rem;
 }
 
-.login-option + .login-option {
-    padding-left: 2rem;
-    border-left: 1px solid var(--color-border, #d9d9d9);
+/* Round «i» button that opens an explanation. */
+.info-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.3rem;
+    height: 1.3rem;
+    margin-left: 0.4rem;
+    padding: 0;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    font: italic 700 0.8rem/1 serif;
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+.info-button[aria-expanded="true"] {
+    background: var(--color-border, #d9d9d9);
+}
+
+.info-panel {
+    margin-top: var(--space);
+    padding: 0.75rem 1rem;
+    border-left: 3px solid var(--color-border, #d9d9d9);
+}
+
+.info-panel h3 {
+    margin: 0.5rem 0 0.2rem;
+    font-size: 1rem;
+}
+
+.info-panel p,
+.info-panel ol {
+    margin: 0 0 0.5rem;
+}
+
+/* All sign-in buttons are equally wide and never wrap. */
+.login-row .actions .button {
+    display: block;
+    width: 100%;
+    white-space: nowrap;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.login-option form {
+    margin-top: var(--space);
 }
 
 @media (max-width: 640px) {
-    .login-grid {
+    .login-row {
         grid-template-columns: 1fr;
-        gap: 1.5rem;
-    }
-
-    .login-option + .login-option {
-        padding-left: 0;
-        padding-top: 1.5rem;
-        border-left: 0;
-        border-top: 1px solid var(--color-border, #d9d9d9);
     }
 }
 
@@ -621,4 +648,26 @@ textarea:focus {
     background: var(--color-surface, #fff);
     color: inherit;
     border-bottom: 1px solid var(--color-surface, #fff);
+}
+
+/* --- Own profile ---------------------------------------------------------- */
+
+.profile-facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.35rem 1.5rem;
+    margin: 0 0 0.75rem;
+}
+
+.profile-facts dt {
+    color: var(--color-muted);
+}
+
+.profile-facts dd {
+    margin: 0;
+}
+
+#profile-credentials .card,
+#profile-credentials > .card {
+    margin-top: var(--space, 1rem);
 }

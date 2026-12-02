@@ -46,6 +46,11 @@ final class Config
                         'redirect_uri'  => '',
                     ],
                 ],
+                'webauthn' => [
+                    'rp_id'   => '',
+                    'origin'  => '',
+                    'rp_name' => 'Clubadmin',
+                ],
                 'debug'     => false,
                 'mail_from' => 'club@example.org',
             ];

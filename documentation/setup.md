@@ -42,6 +42,9 @@
    DB-Administrator): `mysql -u root -p clubhuesli < database/migrate_app_user_to_person.sql`.
    Danach Namen von Konten ohne Person («Benutzer …») korrigieren und
    `database/migrate_person_roles.sql` ausführen (mehrere Rollen pro Person: Tabelle `person_role`).
+   Für das eigene Profil (Passkeys, Sitzungen beenden) zusätzlich `database/migrate_profile.sql`.
+   Passkeys brauchen HTTPS (oder `localhost`); `webauthn.rp_id` und `webauthn.origin` in `config/config.php` legen
+   Domain und Adresse fest, sonst werden sie vom Host der Anfrage abgeleitet.
 5. Webroot auf `public/` setzen (bzw. `http://localhost/clubhuesli/public/`). `config/`, `src/`,
    `database/`, `bin/` und `tests/` nicht öffentlich ausliefern. Für Apache liegt eine
    `public/.htaccess` bereit (Rewrite auf `api/index.php` bzw. `index.html`).

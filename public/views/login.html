@@ -1,54 +1,95 @@
 <section class="card card--login">
-    <h1>Anmelden</h1>
+    <h1>Anmelden mit ...</h1>
 
     <p class="form-error" id="login-external-error" hidden></p>
+    <p class="form-error" id="login-error" hidden></p>
 
-    <div class="login-grid">
-        <div class="login-option" id="login-option-chilis">
-            <h2>Chilis-Konto</h2>
+    <fieldset class="login-option" id="login-option-chilis">
+        <legend>Chilis-Konto</legend>
+        <div class="login-row">
             <div class="actions">
-                <a class="button button--primary" id="login-microsoft" href="auth/microsoft/login">Mit Chilis-Konto anmelden</a>
+                <a class="button button--primary" id="login-microsoft" href="auth/microsoft/login">@chilis-Konto</a>
             </div>
             <p class="hint">
-                Für alle mit einer E-Mail-Adresse <strong>@chilis.ch</strong>. Die Anmeldung läuft über
-                Microsoft, ein Passwort ist hier nicht nötig.
+                Für alle mit einer <strong>@chilis.ch</strong> E-Mail-Adresse. <br>
+                Die Anmeldung läuft über Microsoft.
             </p>
         </div>
+    </fieldset>
 
-        <div class="login-option" id="login-option-email">
-            <h2>E-Mail</h2>
-            <form id="login-form" novalidate>
-                <p class="form-error" id="login-error" hidden></p>
-
-                <div class="field" id="login-step-email">
-                    <label for="login-email" class="visually-hidden">E-Mail</label>
-                    <input type="email" id="login-email" name="email" autocomplete="username" required>
-                </div>
-
-                <div id="login-step-name" hidden>
-                    <p class="hint">Diese E-Mail-Adresse wird von mehreren Personen verwendet. Bitte gib deinen Namen ein.</p>
-                    <div class="field">
-                        <label for="login-first-name">Vorname</label>
-                        <input type="text" id="login-first-name" name="firstName" autocomplete="given-name">
-                    </div>
-                    <div class="field">
-                        <label for="login-last-name">Nachname</label>
-                        <input type="text" id="login-last-name" name="lastName" autocomplete="family-name">
-                    </div>
-                </div>
-
-                <div class="field" id="login-step-password" hidden>
-                    <label for="login-password">Passwort</label>
-                    <input type="password" id="login-password" name="password" autocomplete="current-password">
-                </div>
-
-                <div class="actions">
-                    <button type="submit" class="button button--primary" id="login-submit">Weiter</button>
-                    <button type="button" class="button" id="login-back" hidden>Zurück</button>
-                </div>
-            </form>
-
-            <p class="hint">Für alle anderen: mit E-Mail-Adresse und Passwort. Der Passkey folgt später.</p>
+    <fieldset class="login-option" id="login-option-passkey">
+        <legend>Passkey</legend>
+        <div class="login-row">
+            <div class="actions">
+                <button type="button" class="button button--primary" id="login-passkey">Passkey</button>
+            </div>
+            <p class="hint">
+                Anmeldung mit Fingerabdruck, Gesichtserkennung oder Gerätecode, ohne Passwort und ohne E-Mail-Adresse.
+                <br>Nur wenn du vorher einen Passkey im Profil angelegt hast.
+                <span id="login-passkey-unsupported" hidden>Dieser Browser unterstützt keine Passkeys.</span>
+                <button type="button" class="info-button" id="login-passkey-info-toggle"
+                        aria-expanded="false" aria-controls="login-passkey-info"
+                        aria-label="Was ist ein Passkey?" title="Was ist ein Passkey?">i</button>
+            </p>
         </div>
-    </div>
+        <div class="info-panel" id="login-passkey-info" hidden>
+            <h3>Was ist ein Passkey?</h3>
+            <p>
+                Ein Passkey ersetzt dein Passwort. Statt etwas einzutippen, bestätigst du die Anmeldung auf deinem
+                Gerät, so wie du dein Handy entsperrst: mit Fingerabdruck, Gesichtserkennung oder Gerätecode.
+            </p>
+            <h3>Warum ist das sicher?</h3>
+            <p>
+                Es gibt kein Passwort, das jemand erraten, abschauen oder in einer gefälschten E-Mail entlocken kann.
+                Dein Fingerabdruck oder Gesicht bleibt auf deinem Gerät und wird nie an uns geschickt. Ein Passkey
+                funktioniert ausserdem nur auf dieser Webseite.
+            </p>
+            <h3>So legst du einen Passkey an</h3>
+            <ol>
+                <li>Melde dich einmal mit E-Mail oder Chilis-Konto an.</li>
+                <li>Öffne oben «Mein Profil».</li>
+                <li>Klicke bei «Passkeys» auf «Passkey hinzufügen» und bestätige auf deinem Gerät.</li>
+            </ol>
+            <p>Danach genügt hier ein Klick auf «Passkey». Du kannst auf jedem Gerät einen eigenen Passkey anlegen.</p>
+        </div>
+    </fieldset>
+
+    <fieldset class="login-option" id="login-option-email">
+        <legend>E-Mail</legend>
+        <div class="login-row">
+            <div class="actions" id="login-email-start">
+                <button type="button" class="button button--primary" id="login-email-open">E-Mail</button>
+            </div>
+            <p class="hint">Für alle anderen: Anmeldung mit deiner registrierten E-Mail-Adresse</p>
+        </div>
+
+        <form id="login-form" novalidate hidden>
+            <div class="field" id="login-step-email">
+                <label for="login-email" class="visually-hidden">E-Mail</label>
+                <input type="email" id="login-email" name="email" autocomplete="username" required>
+            </div>
+
+            <div id="login-step-name" hidden>
+                <p class="hint">Diese E-Mail-Adresse wird von mehreren Personen verwendet. Bitte gib deinen Namen ein.</p>
+                <div class="field">
+                    <label for="login-first-name">Vorname</label>
+                    <input type="text" id="login-first-name" name="firstName" autocomplete="given-name">
+                </div>
+                <div class="field">
+                    <label for="login-last-name">Nachname</label>
+                    <input type="text" id="login-last-name" name="lastName" autocomplete="family-name">
+                </div>
+            </div>
+
+            <div class="field" id="login-step-password" hidden>
+                <label for="login-password">Passwort</label>
+                <input type="password" id="login-password" name="password" autocomplete="current-password">
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="button button--primary" id="login-submit">Weiter</button>
+                <button type="button" class="button" id="login-back">Zurück</button>
+            </div>
+        </form>
+    </fieldset>
 </section>

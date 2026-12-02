@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Clubhuesli\Controller;
 
 use Clubhuesli\Auth\MicrosoftOAuth;
+use Clubhuesli\Auth\WebAuthn;
 use Clubhuesli\Config;
+use Clubhuesli\Dao\PasskeyDao;
 use Clubhuesli\Dao\UserDao;
 use Clubhuesli\Http\HttpException;
 use Clubhuesli\Http\Request;
@@ -30,8 +32,13 @@ final class AuthController
         private readonly UserDao $userDao,
         private readonly Session $session,
         private readonly ?MicrosoftOAuth $microsoft = null,
+        private readonly ?PasskeyDao $passkeyDao = null,
+        private readonly ?WebAuthn $webAuthn = null,
     ) {
     }
+
+    /** Key under which the challenge of a passkey sign-in is kept in the session. */
+    private const PASSKEY_KEY = 'webauthn_login';
 
     /** Hash that is checked when no account matches, so that the response time does not reveal it. */
     private const DUMMY_HASH = '$2y$10$TkDgPCgtTo4PIrqCA6PIGewjdj53GvqBrdea3sCBmWMJBFzNkdxJq';
@@ -175,6 +182,83 @@ final class AuthController
         }
 
         return Response::ok(['next' => count($this->userDao->findByEmail($email)) > 1 ? 'name' : 'password']);
+    }
+
+    /**
+     * Starts a sign-in with a passkey: `POST /api/auth/passkey/options`.
+     *
+     * The device offers its passkeys for this site; no e-mail address is needed.
+     *
+     * @return Response The options for `navigator.credentials.get()`.
+     */
+    public function passkeyOptions(): Response
+    {
+        $challenge = WebAuthn::newChallenge();
+        $this->session->put(self::PASSKEY_KEY, ['challenge' => $challenge, 'until' => time() + 300]);
+
+        return Response::ok(['options' => $this->relyingParty()->requestOptions($challenge)]);
+    }
+
+    /**
+     * Completes the sign-in with a passkey: `POST /api/auth/passkey/verify`.
+     *
+     * @param Request $request Request with `credential` (the answer of the device).
+     *
+     * @return Response The logged-in account.
+     *
+     * @throws HttpException When the passkey is unknown or invalid or the account is inactive.
+     */
+    public function passkeyLogin(Request $request): Response
+    {
+        $pending    = $this->session->pull(self::PASSKEY_KEY);
+        $credential = $request->getBody()['credential'] ?? null;
+        $failure    = HttpException::unauthorized('Die Anmeldung mit dem Passkey ist fehlgeschlagen');
+        if (!is_array($pending) || ($pending['until'] ?? 0) < time() || !is_array($credential)) {
+            throw $failure;
+        }
+
+        try {
+            $passkey = ($this->passkeyDao ?? new PasskeyDao())->findByCredentialId(WebAuthn::credentialId($credential));
+            if ($passkey === null) {
+                throw $failure;
+            }
+            $handle = WebAuthn::userHandle($credential);
+            if ($handle !== null && $handle !== $passkey['personId']) {
+                throw $failure;
+            }
+            $signCount = $this->relyingParty()->verifyAssertion(
+                $credential,
+                (string) $pending['challenge'],
+                (string) $passkey['publicKey'],
+                (int) $passkey['signCount']
+            );
+        } catch (\RuntimeException) {
+            throw $failure;
+        }
+
+        $user = $this->userDao->find((string) $passkey['personId']);
+        if ($user === null) {
+            throw $failure;
+        }
+        if (!$user->isActive()) {
+            throw HttpException::forbidden('Dieses Konto ist deaktiviert');
+        }
+        ($this->passkeyDao ?? new PasskeyDao())->markUsed((string) $passkey['id'], $signCount);
+        $this->session->login($user);
+
+        return Response::ok(['user' => $user->toArray()]);
+    }
+
+    /**
+     * Returns the WebAuthn relying party of this request.
+     *
+     * @return WebAuthn The relying party.
+     */
+    private function relyingParty(): WebAuthn
+    {
+        $config = Config::get('webauthn', []);
+
+        return $this->webAuthn ?? WebAuthn::fromEnvironment($_SERVER, is_array($config) ? $config : []);
     }
 
     /**

@@ -1,0 +1,280 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Clubhuesli\Controller;
+
+use Clubhuesli\Auth\MicrosoftOAuth;
+use Clubhuesli\Auth\WebAuthn;
+use Clubhuesli\Dao\PasskeyDao;
+use Clubhuesli\Dao\UserDao;
+use Clubhuesli\Http\HttpException;
+use Clubhuesli\Http\Request;
+use Clubhuesli\Http\Response;
+use Clubhuesli\Http\Session;
+use Clubhuesli\Model\Role;
+use Clubhuesli\Model\User;
+use Clubhuesli\Validation\ValidationException;
+use RuntimeException;
+
+/**
+ * The own profile of the logged-in person: `/api/me/...`.
+ *
+ * There is no person id in any path: the endpoints always work with the person
+ * of the session. Persons that sign in with the Chilis-Konto (Microsoft) manage
+ * their credentials at Microsoft, so they cannot change password or passkeys here.
+ */
+final class ProfileController
+{
+    /** Key under which the challenge of a passkey registration is kept in the session. */
+    private const CHALLENGE_KEY = 'webauthn_register';
+
+    /** Seconds a challenge stays valid. */
+    private const CHALLENGE_LIFETIME = 300;
+
+    /**
+     * @param UserDao    $userDao    Data access for accounts.
+     * @param PasskeyDao $passkeyDao Data access for passkeys.
+     * @param Session    $session    Session of the current request.
+     * @param WebAuthn   $webAuthn   WebAuthn relying party.
+     */
+    public function __construct(
+        private readonly UserDao $userDao,
+        private readonly PasskeyDao $passkeyDao,
+        private readonly Session $session,
+        private readonly WebAuthn $webAuthn,
+    ) {
+    }
+
+    /**
+     * Returns the profile: `GET /api/me/profile`.
+     *
+     * @return Response The profile.
+     *
+     * @throws HttpException When nobody is logged in.
+     */
+    public function show(): Response
+    {
+        return Response::ok($this->profile($this->session->requireUser()));
+    }
+
+    /**
+     * Changes the e-mail address: `PUT /api/me/email`.
+     *
+     * @param Request $request Request with `email` and `currentPassword`.
+     *
+     * @return Response The profile.
+     *
+     * @throws HttpException       When nobody is logged in or the account is managed at Microsoft.
+     * @throws ValidationException When the password is wrong or the address is not valid or taken.
+     */
+    public function changeEmail(Request $request): Response
+    {
+        $user = $this->requireOwnCredentials();
+        $this->assertCurrentPassword($user, $request->getBody()['currentPassword'] ?? null);
+
+        $email = $request->getBody()['email'] ?? null;
+        if (!is_string($email) || trim($email) === '') {
+            throw new ValidationException('email', 'Bitte E-Mail-Adresse eingeben');
+        }
+        $candidate = clone $user;
+        $candidate->setEmail($email); // validates and normalises
+        $this->userDao->changeEmail($user, (string) $candidate->getEmail());
+
+        return Response::ok($this->profile($user));
+    }
+
+    /**
+     * Changes the password: `PUT /api/me/password`.
+     *
+     * The other sessions of the person end; the current one continues.
+     *
+     * @param Request $request Request with `currentPassword`, `newPassword` and `newPasswordRepeat`.
+     *
+     * @return Response The profile.
+     *
+     * @throws HttpException       When nobody is logged in or the account is managed at Microsoft.
+     * @throws ValidationException When a rule is violated.
+     */
+    public function changePassword(Request $request): Response
+    {
+        $user = $this->requireOwnCredentials();
+        $body = $request->getBody();
+        $this->assertCurrentPassword($user, $body['currentPassword'] ?? null);
+
+        $new = is_string($body['newPassword'] ?? null) ? $body['newPassword'] : '';
+        if ($new !== ($body['newPasswordRepeat'] ?? null)) {
+            throw new ValidationException('newPasswordRepeat', 'Die Passwörter stimmen nicht überein');
+        }
+        if ($user->verifyPassword($new)) {
+            throw new ValidationException('newPassword', 'Das neue Passwort muss sich vom aktuellen unterscheiden');
+        }
+        try {
+            $user->setPassword($new);
+        } catch (ValidationException $exception) {
+            throw new ValidationException('newPassword', $exception->getMessage());
+        }
+        $user->touchCredentials();
+        $this->userDao->save($user);
+        $this->session->keepAfterCredentialChange($user);
+
+        return Response::ok($this->profile($user));
+    }
+
+    /**
+     * Starts the registration of a passkey: `POST /api/me/passkeys/options`.
+     *
+     * @return Response The options for `navigator.credentials.create()`.
+     *
+     * @throws HttpException When nobody is logged in or the account is managed at Microsoft.
+     */
+    public function passkeyOptions(): Response
+    {
+        $user      = $this->requireOwnCredentials();
+        $challenge = WebAuthn::newChallenge();
+        $this->session->put(self::CHALLENGE_KEY, ['challenge' => $challenge, 'until' => time() + self::CHALLENGE_LIFETIME]);
+
+        $excluded = array_map(
+            static fn (array $passkey): string => MicrosoftOAuth::base64Url((string) $passkey['credentialId']),
+            $this->passkeyDao->findByPerson((string) $user->getId())
+        );
+
+        return Response::ok(['options' => $this->webAuthn->creationOptions(
+            $challenge,
+            (string) $user->getId(),
+            (string) $user->getEmail(),
+            $user->getDisplayName(),
+            $excluded
+        )]);
+    }
+
+    /**
+     * Stores a new passkey: `POST /api/me/passkeys`.
+     *
+     * @param Request $request Request with `credential` (the answer of the device) and an optional `label`.
+     *
+     * @return Response The profile.
+     *
+     * @throws HttpException       When nobody is logged in or the account is managed at Microsoft.
+     * @throws ValidationException When the answer of the device is not valid.
+     */
+    public function addPasskey(Request $request): Response
+    {
+        $user      = $this->requireOwnCredentials();
+        $pending   = $this->session->pull(self::CHALLENGE_KEY);
+        $body      = $request->getBody();
+        $credential = is_array($body['credential'] ?? null) ? $body['credential'] : [];
+        if (!is_array($pending) || ($pending['until'] ?? 0) < time()) {
+            throw new ValidationException('credential', 'Die Anfrage ist abgelaufen, bitte erneut versuchen');
+        }
+
+        $label = isset($body['label']) && is_string($body['label']) ? trim($body['label']) : '';
+        if (mb_strlen($label) > 50) {
+            throw new ValidationException('label', 'Die Bezeichnung darf höchstens 50 Zeichen lang sein');
+        }
+
+        try {
+            $verified = $this->webAuthn->verifyRegistration($credential, (string) $pending['challenge']);
+        } catch (RuntimeException) {
+            throw new ValidationException('credential', 'Der Passkey konnte nicht geprüft werden');
+        }
+        if ($this->passkeyDao->findByCredentialId($verified['credentialId']) !== null) {
+            throw new ValidationException('credential', 'Dieser Passkey ist bereits registriert');
+        }
+        $this->passkeyDao->add((string) $user->getId(), $verified['credentialId'], $verified['publicKey'], $verified['signCount'], $label === '' ? null : $label);
+
+        return Response::created($this->profile($user));
+    }
+
+    /**
+     * Removes a passkey: `DELETE /api/me/passkeys/{id}`.
+     *
+     * @param Request               $request    The request.
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response The profile.
+     *
+     * @throws HttpException       When nobody is logged in or the passkey is not one of the person.
+     * @throws ValidationException When it is the last way to log in.
+     */
+    public function removePasskey(Request $request, array $parameters): Response
+    {
+        $user      = $this->requireOwnCredentials();
+        $passkeys  = $this->passkeyDao->findByPerson((string) $user->getId());
+        $remaining = ($user->getPasswordHash() !== null ? 1 : 0) + count($passkeys) - 1;
+        $owned     = array_filter($passkeys, static fn (array $passkey): bool => $passkey['id'] === strtolower((string) $parameters['id']));
+        if ($owned === []) {
+            throw HttpException::notFound('Passkey nicht gefunden');
+        }
+        if ($remaining < 1) {
+            throw new ValidationException('passkey', 'Die letzte Anmeldemethode kann nicht entfernt werden');
+        }
+        $this->passkeyDao->delete((string) $parameters['id'], (string) $user->getId());
+
+        return Response::ok($this->profile($user));
+    }
+
+    /**
+     * Returns the logged-in account and refuses accounts managed at Microsoft.
+     *
+     * @return User The account.
+     *
+     * @throws HttpException When nobody is logged in or a Microsoft account is linked.
+     */
+    private function requireOwnCredentials(): User
+    {
+        $user = $this->session->requireUser();
+        if ($user->isMicrosoftAccount()) {
+            throw HttpException::forbidden('Deine Zugangsdaten werden bei Microsoft verwaltet');
+        }
+
+        return $user;
+    }
+
+    /**
+     * Checks the current password (fresh authentication for sensitive changes).
+     *
+     * @param User  $user     The account.
+     * @param mixed $password The password sent by the client.
+     *
+     * @throws ValidationException When there is no password or it is wrong.
+     */
+    private function assertCurrentPassword(User $user, mixed $password): void
+    {
+        if ($user->getPasswordHash() === null) {
+            throw new ValidationException('currentPassword', 'Für diese Änderung ist ein Passwort nötig; es ist noch keines gesetzt');
+        }
+        if (!is_string($password) || !$user->verifyPassword($password)) {
+            throw new ValidationException('currentPassword', 'Das aktuelle Passwort ist falsch');
+        }
+    }
+
+    /**
+     * Builds the profile for the API (never the password hash).
+     *
+     * @param User $user The account.
+     *
+     * @return array<string, mixed> The profile.
+     */
+    private function profile(User $user): array
+    {
+        $passkeys = array_map(static fn (array $passkey): array => [
+            'id'         => $passkey['id'],
+            'label'      => $passkey['label'],
+            'createdAt'  => $passkey['createdAt'],
+            'lastUsedAt' => $passkey['lastUsedAt'],
+        ], $this->passkeyDao->findByPerson((string) $user->getId()));
+
+        return ['profile' => [
+            'firstName'       => $user->getFirstName(),
+            'lastName'        => $user->getLastName(),
+            'displayName'     => $user->getDisplayName(),
+            'email'           => $user->getEmail(),
+            'roles'           => array_map(static fn (Role $role): string => $role->value, $user->getRoles()),
+            'roleLabels'      => array_map(static fn (Role $role): string => $role->label(), $user->getRoles()),
+            'hasPassword'     => $user->getPasswordHash() !== null,
+            'microsoftLinked' => $user->isMicrosoftAccount(),
+            'passkeys'        => $passkeys,
+        ]];
+    }
+}

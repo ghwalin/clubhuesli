@@ -6,6 +6,8 @@
 
 import { api, ApiError } from './api.js';
 import { renderPersonRoles } from './roles.js';
+import { renderProfile } from './profile.js';
+import { passkeysSupported, usePasskey } from './webauthn.js';
 import {
     renderGroupDetail,
     renderGroupList,
@@ -176,6 +178,35 @@ async function renderLogin() {
         window.history.replaceState(null, '', window.location.pathname + window.location.hash);
     }
 
+    // Sign-in with a passkey: the device offers its passkeys, no e-mail address is needed.
+    const infoToggle = document.getElementById('login-passkey-info-toggle');
+    infoToggle.addEventListener('click', () => {
+        const panel = document.getElementById('login-passkey-info');
+        panel.hidden = !panel.hidden;
+        infoToggle.setAttribute('aria-expanded', String(!panel.hidden));
+    });
+
+    const passkeyButton = document.getElementById('login-passkey');
+    if (!passkeysSupported()) {
+        passkeyButton.disabled = true;
+        document.getElementById('login-passkey-unsupported').hidden = false;
+    }
+    document.getElementById('login-passkey').addEventListener('click', async () => {
+        setMessage('login-error', null);
+        try {
+            const { options } = await api.passkeyLoginOptions();
+            state.user = await api.passkeyLogin(await usePasskey(options));
+            await ensureMeta();
+            renderTopbar();
+            navigate('#/persons');
+            await route();
+        } catch (error) {
+            setMessage('login-error', error instanceof ApiError
+                ? error.message
+                : 'Die Anmeldung mit dem Passkey wurde abgebrochen oder ist fehlgeschlagen.');
+        }
+    });
+
     const form = document.getElementById('login-form');
     const show = (id, visible) => { document.getElementById(id).hidden = !visible; };
     /** Step of the login: 1 e-mail address, 2 name (shared address only), 3 password. */
@@ -194,13 +225,27 @@ async function renderLogin() {
         document.getElementById('login-email').readOnly = next !== 'email';
         show('login-step-name', next === 'name');
         show('login-step-password', next === 'password');
-        show('login-back', next !== 'email');
         document.getElementById('login-submit').textContent = next === 'password' ? 'Anmelden' : 'Weiter';
         const focus = { email: 'login-email', name: 'login-first-name', password: 'login-password' }[next];
         document.getElementById(focus).focus();
     };
 
+    // The e-mail form only shows once «E-Mail» has been chosen as the way to log in.
+    const openEmail = (open) => {
+        show('login-form', open);
+        show('login-email-start', !open);
+        setMessage('login-error', null);
+        if (open) {
+            goTo('email');
+        }
+    };
+    document.getElementById('login-email-open').addEventListener('click', () => openEmail(true));
+
     document.getElementById('login-back').addEventListener('click', () => {
+        if (step === 'email') {
+            openEmail(false);
+            return;
+        }
         goTo(step === 'password' && needsName ? 'name' : 'email');
     });
 
@@ -806,6 +851,15 @@ async function route() {
 
     const segments = window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
 
+    if (segments[0] === 'profile') {
+        await renderProfile(viewContext, {
+            onEmailChanged: (email) => {
+                state.user = { ...state.user, email };
+                renderTopbar();
+            },
+        });
+        return;
+    }
     if (segments[0] === 'seasons') {
         await renderSeasons(viewContext);
         return;

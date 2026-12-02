@@ -23,6 +23,8 @@ return [
             'redirect_uri'  => 'https://clubadmin.example.org/auth/microsoft/callback',
         ],
     ],
+    // Passkeys (optional): fester Domainname und Adresse; sonst vom Host der Anfrage abgeleitet
+    // 'webauthn' => ['rp_id' => 'clubadmin.example.org', 'origin' => 'https://clubadmin.example.org', 'rp_name' => 'Clubadmin'],
     'debug'     => false,
     'mail_from' => 'club@example.org',
 ];

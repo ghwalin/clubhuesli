@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS person
     password_hash    VARCHAR(255) NULL COMMENT 'NULL = no password login (e.g. Microsoft only)',
     active           TINYINT(1)                                NOT NULL DEFAULT 1 COMMENT 'account active; only relevant when the person has a role (table person_role)',
     external_id      VARCHAR(64) NULL COMMENT 'object id (oid) of the Microsoft account, set on the first Microsoft login',
+    credentials_changed_at BIGINT UNSIGNED NULL COMMENT 'ms since 1970 of the last change of password or passkeys; older sessions are ended',
     created_at       TIMESTAMP                                 NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at       TIMESTAMP                                 NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY uq_person_number (person_number),
@@ -55,6 +56,24 @@ CREATE TABLE IF NOT EXISTS person_role
     PRIMARY KEY (person_id, role),
     CONSTRAINT fk_person_role_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
 ) ENGINE = InnoDB COMMENT 'roles of a person (several possible); a person without a role has no account';
+
+-- ---------------------------------------------------------------------------
+-- Passkeys (WebAuthn) of a person
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS passkey
+(
+    id            BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
+    person_id     BINARY(16)       NOT NULL,
+    credential_id VARBINARY(1023)  NOT NULL COMMENT 'WebAuthn credential id',
+    public_key    TEXT             NOT NULL COMMENT 'public key in PEM format',
+    sign_count    INT UNSIGNED     NOT NULL DEFAULT 0,
+    label         VARCHAR(50) NULL COMMENT 'e.g. iPhone von Anna',
+    created_at    TIMESTAMP        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_used_at  TIMESTAMP NULL,
+    UNIQUE KEY uq_passkey_credential (credential_id),
+    INDEX idx_passkey_person (person_id),
+    CONSTRAINT fk_passkey_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------------
 -- NaturalPerson (1:0..1 with person)

@@ -75,6 +75,16 @@ final class InMemoryUserDao extends UserDao
     }
 
     /**
+     * Removes an account without any checks (test setup).
+     *
+     * @param string $id Id of the account.
+     */
+    public function remove(string $id): void
+    {
+        unset($this->users[strtolower($id)]);
+    }
+
+    /**
      * Returns the first account of this DAO (the object itself, as used for the session).
      *
      * @return User The account.
@@ -132,6 +142,18 @@ final class InMemoryUserDao extends UserDao
             return;
         }
         $this->users[(string) $user->getId()] = clone $user;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function changeEmail(User $user, string $email): void
+    {
+        $this->assertEmailAndNameFree($user, $email);
+        $user->setEmail($email);
+        if (isset($this->users[(string) $user->getId()])) {
+            $this->users[(string) $user->getId()]->setEmail($email);
+        }
     }
 
     /**

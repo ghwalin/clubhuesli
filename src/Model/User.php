@@ -47,6 +47,9 @@ final class User
     /** @var string|null Object id (oid) of the linked Microsoft account. */
     private ?string $externalId = null;
 
+    /** @var int|null Milliseconds since 1970 of the last change of password or passkeys; older sessions are ended. */
+    private ?int $credentialsChangedAt = null;
+
     /**
      * Creates the (not yet existing) account of a stored natural person.
      *
@@ -389,6 +392,50 @@ final class User
     public function setExternalId(?string $externalId): void
     {
         $this->externalId = Validator::trimToNull($externalId);
+    }
+
+    /**
+     * Returns the time of the last change of the credentials.
+     *
+     * @return int|null Milliseconds since 1970, or null when they never changed.
+     */
+    public function getCredentialsChangedAt(): ?int
+    {
+        return $this->credentialsChangedAt;
+    }
+
+    /**
+     * Sets the time of the last change of the credentials.
+     *
+     * @param int|null $milliseconds Milliseconds since 1970.
+     */
+    public function setCredentialsChangedAt(?int $milliseconds): void
+    {
+        $this->credentialsChangedAt = $milliseconds;
+    }
+
+    /**
+     * Remembers that the credentials (password, passkeys) changed just now.
+     * Sessions that started before are no longer valid.
+     *
+     * @return int The time in milliseconds.
+     */
+    public function touchCredentials(): int
+    {
+        $this->credentialsChangedAt = (int) floor(microtime(true) * 1000);
+
+        return $this->credentialsChangedAt;
+    }
+
+    /**
+     * Tells whether the account is managed at Microsoft (Chilis-Konto): it has a
+     * linked Microsoft account and no password or passkey of its own.
+     *
+     * @return bool True when a Microsoft account is linked.
+     */
+    public function isMicrosoftAccount(): bool
+    {
+        return $this->externalId !== null;
     }
 
     /**

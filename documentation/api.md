@@ -10,6 +10,14 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | POST    | `/api/auth/logout`           | Abmelden                                        |
 | GET     | `/api/auth/me`               | Angemeldetes Konto                              |
 | GET     | `/api/meta`                  | Personenarten für die Formulare |
+| POST    | `/api/auth/passkey/options`  | Anmeldung mit Passkey starten (Challenge) |
+| POST    | `/api/auth/passkey/verify`   | Anmeldung mit Passkey abschliessen (`credential`) |
+| GET     | `/api/me/profile`            | Eigenes Profil (Name, E-Mail, Rollen, Passkeys) |
+| PUT     | `/api/me/email`              | Eigene E-Mail-Adresse ändern (`email`, `currentPassword`) |
+| PUT     | `/api/me/password`           | Eigenes Passwort ändern (`currentPassword`, `newPassword`, `newPasswordRepeat`); beendet die anderen Sitzungen |
+| POST    | `/api/me/passkeys/options`   | Passkey anlegen: Challenge und Optionen |
+| POST    | `/api/me/passkeys`           | Passkey speichern (`credential`, `label`) |
+| DELETE  | `/api/me/passkeys/{id}`      | Passkey entfernen (nie die letzte Anmeldemethode) |
 | GET     | `/api/persons`               | Personenliste (`search`, `personType`)          |
 | GET     | `/api/persons/{id}/account`  | Konto/Rolle einer natürlichen Person, **nur Admin** |
 | PUT     | `/api/persons/{id}/account`  | Rollen zuweisen (`roles`: Liste aus `admin`, `office`; eine leere Liste entfernt das Konto; dazu `active`, `password`, `unlinkMicrosoft`), **nur Admin** |
