@@ -8,3 +8,5 @@ config/config.local.php
 .phpunit.result.cache
 /config/nginx.example.conf
 /chilis/
+/database/migrate_app_user_to_person.sql
+/database/migrate_person_roles.sql

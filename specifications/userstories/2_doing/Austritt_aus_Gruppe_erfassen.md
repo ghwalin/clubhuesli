@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status:** Umgesetzt und getestet (`tests/behat/features/gruppenzuordnung.feature`). Szenario 8: Der E-Mail-Versand selbst folgt mit der E-Mail-Story; umgesetzt und getestet ist die Empfängerliste (Ehemalige gehören nicht mehr zu den aktuellen Mitgliedern).
+> **Status:** Umgesetzt und getestet (`../../../tests/behat/features/gruppenzuordnung.feature`). Szenario 8: Der E-Mail-Versand selbst folgt mit der E-Mail-Story; umgesetzt und getestet ist die Empfängerliste (Ehemalige gehören nicht mehr zu den aktuellen Mitgliedern).
 
 ## 📖 User Story
 
