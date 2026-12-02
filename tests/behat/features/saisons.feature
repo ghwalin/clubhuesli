@@ -23,3 +23,15 @@ Funktionalität: Saisons verwalten
     Angenommen die Saison "2026/27" von 2026-07-01 bis 2027-06-30 ist erfasst
     Wenn ich die Saison "2026/27" von 2030-07-01 bis 2031-06-30 erfasse
     Dann wird nicht gespeichert und ich sehe die Meldung "Diese Saison existiert bereits"
+
+  Szenario: Szenario 5 – Saison mit Mitgliedschaften löschen
+    Angenommen die Saison "2025/26" von 2025-07-01 bis 2026-06-30 ist erfasst
+    Und die Gruppe "Funktionäre" der Art FUNCTIONARY ist erfasst
+    Und die Person ist erfasst:
+      | personType | NATURAL        |
+      | firstName  | Anna           |
+      | lastName   | Muster         |
+      | email      | anna@muster.ch |
+    Und "Anna Muster" ist in der Saison "2025/26" der Gruppe "Funktionäre" zugeordnet
+    Wenn ich die Saison "2025/26" löschen will
+    Dann wird nicht gespeichert und ich sehe die Meldung "Die Saison wird noch verwendet"
