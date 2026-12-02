@@ -164,11 +164,11 @@ async function renderLogin() {
 
     // The Microsoft sign-in comes back with `?login_error=<reason>` when it failed.
     const reasons = {
-        microsoft_unknown: 'Dein Microsoft-Konto ist keiner Person zugeordnet. Bitte wende dich an die Geschäftsstelle.',
+        microsoft_unknown: 'Dein Chilis-Konto ist keiner Person zugeordnet. Bitte wende dich an die Geschäftsstelle.',
         microsoft_inactive: 'Dieses Konto ist deaktiviert. Bitte wende dich an die Geschäftsstelle.',
-        microsoft_cancelled: 'Die Anmeldung bei Microsoft wurde abgebrochen.',
-        microsoft_failed: 'Die Anmeldung bei Microsoft ist fehlgeschlagen. Bitte versuche es erneut.',
-        microsoft_not_configured: 'Die Anmeldung mit Microsoft ist nicht eingerichtet.',
+        microsoft_cancelled: 'Die Anmeldung mit dem Chilis-Konto wurde abgebrochen.',
+        microsoft_failed: 'Die Anmeldung mit dem Chilis-Konto ist fehlgeschlagen. Bitte versuche es erneut.',
+        microsoft_not_configured: 'Die Anmeldung mit dem Chilis-Konto ist nicht eingerichtet.',
     };
     const params = new URLSearchParams(window.location.search);
     if (params.has('login_error')) {

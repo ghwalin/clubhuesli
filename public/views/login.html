@@ -1,46 +1,54 @@
-<section class="card card--narrow">
+<section class="card card--login">
     <h1>Anmelden</h1>
-    <p class="hint">
-        Mit dem Microsoft-Konto des Clubs oder mit E-Mail-Adresse und Passwort anmelden.
-        Der Passkey folgt in einem späteren Sprint.
-    </p>
 
     <p class="form-error" id="login-external-error" hidden></p>
 
-    <div class="actions">
-        <a class="button button--primary" id="login-microsoft" href="auth/microsoft/login">Mit Microsoft anmelden</a>
+    <div class="login-grid">
+        <div class="login-option" id="login-option-chilis">
+            <h2>Chilis-Konto</h2>
+            <div class="actions">
+                <a class="button button--primary" id="login-microsoft" href="auth/microsoft/login">Mit Chilis-Konto anmelden</a>
+            </div>
+            <p class="hint">
+                Für alle mit einer E-Mail-Adresse <strong>@chilis.ch</strong>. Die Anmeldung läuft über
+                Microsoft, ein Passwort ist hier nicht nötig.
+            </p>
+        </div>
+
+        <div class="login-option" id="login-option-email">
+            <h2>E-Mail</h2>
+            <form id="login-form" novalidate>
+                <p class="form-error" id="login-error" hidden></p>
+
+                <div class="field" id="login-step-email">
+                    <label for="login-email" class="visually-hidden">E-Mail</label>
+                    <input type="email" id="login-email" name="email" autocomplete="username" required>
+                </div>
+
+                <div id="login-step-name" hidden>
+                    <p class="hint">Diese E-Mail-Adresse wird von mehreren Personen verwendet. Bitte gib deinen Namen ein.</p>
+                    <div class="field">
+                        <label for="login-first-name">Vorname</label>
+                        <input type="text" id="login-first-name" name="firstName" autocomplete="given-name">
+                    </div>
+                    <div class="field">
+                        <label for="login-last-name">Nachname</label>
+                        <input type="text" id="login-last-name" name="lastName" autocomplete="family-name">
+                    </div>
+                </div>
+
+                <div class="field" id="login-step-password" hidden>
+                    <label for="login-password">Passwort</label>
+                    <input type="password" id="login-password" name="password" autocomplete="current-password">
+                </div>
+
+                <div class="actions">
+                    <button type="submit" class="button button--primary" id="login-submit">Weiter</button>
+                    <button type="button" class="button" id="login-back" hidden>Zurück</button>
+                </div>
+            </form>
+
+            <p class="hint">Für alle anderen: mit E-Mail-Adresse und Passwort. Der Passkey folgt später.</p>
+        </div>
     </div>
-
-    <p class="hint">oder</p>
-
-    <form id="login-form" novalidate>
-        <p class="form-error" id="login-error" hidden></p>
-
-        <div class="field" id="login-step-email">
-            <label for="login-email">E-Mail</label>
-            <input type="email" id="login-email" name="email" autocomplete="username" required>
-        </div>
-
-        <div id="login-step-name" hidden>
-            <p class="hint">Diese E-Mail-Adresse wird von mehreren Personen verwendet. Bitte gib deinen Namen ein.</p>
-            <div class="field">
-                <label for="login-first-name">Vorname</label>
-                <input type="text" id="login-first-name" name="firstName" autocomplete="given-name">
-            </div>
-            <div class="field">
-                <label for="login-last-name">Nachname</label>
-                <input type="text" id="login-last-name" name="lastName" autocomplete="family-name">
-            </div>
-        </div>
-
-        <div class="field" id="login-step-password" hidden>
-            <label for="login-password">Passwort</label>
-            <input type="password" id="login-password" name="password" autocomplete="current-password">
-        </div>
-
-        <div class="actions">
-            <button type="submit" class="button button--primary" id="login-submit">Weiter</button>
-            <button type="button" class="button" id="login-back" hidden>Zurück</button>
-        </div>
-    </form>
 </section>

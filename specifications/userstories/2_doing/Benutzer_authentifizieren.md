@@ -22,11 +22,11 @@ Nicht alle Personen im Club haben dasselbe Konto. Personen mit einem Konto der O
 
 Die Anmeldung läuft in Schritten:
 
-1. Entweder **«Mit Microsoft anmelden»** oder die E-Mail-Adresse eingeben.
+1. Entweder **«Mit Chilis-Konto anmelden»** (für alle mit einer E-Mail-Adresse @chilis.ch, Anmeldung über Microsoft) oder die E-Mail-Adresse eingeben. Beide Möglichkeiten stehen auf der Anmeldeseite nebeneinander.
 2. Wird die E-Mail-Adresse von mehreren Konten verwendet, wird zusätzlich der **Name** (Vor- und Nachname) verlangt.
 3. **Passwort** eingeben.
 
-Die Schritte 2 und 3 entfallen bei «Mit Microsoft anmelden». Der Passkey (später) funktioniert ähnlich wie Microsoft: Die Person wird durch den Passkey erkannt und gibt weder E-Mail-Adresse noch Passwort ein.
+Die Schritte 2 und 3 entfallen bei «Mit Chilis-Konto anmelden». Der Passkey (später) funktioniert ähnlich wie Microsoft: Die Person wird durch den Passkey erkannt und gibt weder E-Mail-Adresse noch Passwort ein.
 
 Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und für Kinder, die das selbst tun, gibt es **kein gemeinsames Konto**: Jede Person meldet sich als sie selbst an. Wer für wen handeln darf, ergibt sich aus der Erziehungsberechtigung (nur bei Minderjährigen) und wird pro Funktion geprüft (z. B. Zusage zum Training: die Person selbst oder ein Elternteil; Helfereinsatz: nur in eigenem Namen).
 
@@ -40,7 +40,7 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
 
 - [x] **Szenario 1:** Anmeldung mit Organisationskonto
     - **Gegeben** ich habe ein Chilis-Konto und bin dem System als Person mit Konto bekannt,
-    - **Wenn** ich auf der Anmeldeseite die Schaltfläche «Mit Microsoft anmelden» (Entra ID, OAuth 2.0) wähle und mich beim Identitätsanbieter erfolgreich authentifiziere,
+    - **Wenn** ich auf der Anmeldeseite die Schaltfläche «Mit Chilis-Konto anmelden» (Entra ID, OAuth 2.0) wähle und mich beim Identitätsanbieter erfolgreich authentifiziere,
     - **Dann** bin ich angemeldet und sehe die Funktionen meiner Rollen. Beim ersten Login wird das Microsoft-Konto über die E-Mail-Adresse zugeordnet (nur wenn genau ein Konto sie hat) und die Objekt-ID (`oid`) gespeichert; danach gilt die `oid` als Schlüssel, auch wenn sich die E-Mail-Adresse ändert.
 
 - [x] **Szenario 2:** Organisationskonto ohne Zuordnung
