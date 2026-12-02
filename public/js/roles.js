@@ -1,0 +1,94 @@
+/**
+ * Tab «Rollen» of the person form: assigns the roles of a person (admins only).
+ */
+
+import { api, ApiError } from './api.js';
+
+/**
+ * Renders the roles tab for a stored natural person (several roles possible).
+ *
+ * @param {{setMessage: Function, showToast: Function, escapeHtml: Function}} ctx Application helpers.
+ * @param {object} person The stored person.
+ * @returns {Promise<void>}
+ */
+export async function renderPersonRoles(ctx, person) {
+    const host = document.createElement('div');
+    host.innerHTML = await (await fetch(new URL('views/person-roles.html', document.baseURI), { cache: 'no-cache' })).text();
+    document.getElementById('panel-roles').appendChild(host);
+
+    const rolesHost = document.getElementById('account-roles');
+    const details = document.getElementById('account-details');
+    const form = document.getElementById('person-roles-form');
+
+    /**
+     * Fills the form from the account.
+     *
+     * @param {{account: object, roles: Array<{value: string, label: string}>}} data Account and roles from the API.
+     */
+    const fill = (data) => {
+        const { account, availableRoles } = data;
+        rolesHost.innerHTML = availableRoles.map((role) => `<label class="switch">
+                <input type="checkbox" id="account-role-${role.value}" name="roles" value="${role.value}"
+                    ${account.roles.includes(role.value) ? 'checked' : ''}> ${ctx.escapeHtml(role.label)}
+            </label>`).join('<br>');
+        rolesHost.querySelectorAll('input').forEach((box) => box.addEventListener('change', showDetails));
+        document.getElementById('account-active').checked = account.active;
+        document.getElementById('account-password').value = '';
+        document.getElementById('account-unlink').checked = false;
+        document.getElementById('account-microsoft').hidden = !account.microsoftLinked;
+        document.getElementById('account-password-hint').textContent = account.roles.length === 0
+            ? ''
+            : (account.hasPassword
+                ? 'Ein Passwort ist gesetzt. Leer lassen, um es nicht zu ändern (mindestens 8 Zeichen).'
+                : 'Kein Passwort gesetzt: Anmeldung nur mit Microsoft. Mindestens 8 Zeichen.');
+        document.getElementById('account-email-hint').textContent = person.email
+            ? `Anmeldung mit der E-Mail-Adresse ${person.email}.`
+            : 'Ohne E-Mail-Adresse bei der Person kann kein Konto angelegt werden.';
+        showDetails();
+    };
+
+    /** The roles that are ticked. */
+    const selectedRoles = () => Array.from(rolesHost.querySelectorAll('input:checked')).map((box) => box.value);
+
+    /** Shows the account settings only when at least one role is selected. */
+    const showDetails = () => {
+        details.hidden = selectedRoles().length === 0;
+    };
+
+    try {
+        fill(await api.personAccount(person.id));
+    } catch (error) {
+        ctx.setMessage('person-roles-error', error instanceof ApiError ? error.message : 'Rollen konnten nicht geladen werden');
+        form.hidden = true;
+        return;
+    }
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        ctx.setMessage('person-roles-error', null);
+        form.querySelectorAll('[data-error-for]').forEach((element) => {
+            element.textContent = '';
+        });
+        try {
+            fill(await api.updatePersonAccount(person.id, {
+                roles: selectedRoles(),
+                active: document.getElementById('account-active').checked,
+                password: document.getElementById('account-password').value,
+                unlinkMicrosoft: document.getElementById('account-unlink').checked,
+            }));
+            ctx.showToast('Rollen gespeichert.');
+        } catch (error) {
+            if (!(error instanceof ApiError)) {
+                ctx.setMessage('person-roles-error', 'Speichern fehlgeschlagen');
+                return;
+            }
+            ctx.setMessage('person-roles-error', error.message);
+            error.errors.forEach(({ field, message }) => {
+                const element = form.querySelector(`[data-error-for="${field}"]`);
+                if (element) {
+                    element.textContent = message;
+                }
+            });
+        }
+    });
+}

@@ -6,6 +6,8 @@ labels: ["epic"]
 assignees: []
 ---
 
+> **Status:** Offen: Natürliche Personen (Szenarien 3a/3b zurückgestellt). Juristische Personen und Adressen sind umgesetzt.
+
 ## 📖 EPIC: Stammdaten verwalten
 
 **Als** Geschäftsführer
@@ -20,15 +22,15 @@ assignees: []
 ## 🧩 Zugehörige User Stories
 
 - [ ] Natürliche Personen verwalten
-- [ ] Juristische Personen verwalten (inkl. Kontaktperson)
-- [ ] Adressen verwalten
+- [x] Juristische Personen verwalten (inkl. Kontaktperson)
+- [x] Adressen verwalten
 
 ## ✅ Epic ist abgeschlossen, wenn
 
 - [ ] alle zugehörigen User Stories erledigt sind
-- [ ] natürliche und juristische Personen erfasst, bearbeitet und gelöscht werden können
-- [ ] beim Austritt aus dem Verein alle Gruppenmitgliedschaften einer Person auf Ende der aktuellen Saison enden
-- [ ] nur die Rollen Admin und Geschäftsstelle Stammdaten ändern können
+- [x] natürliche und juristische Personen erfasst, bearbeitet und gelöscht werden können
+- [x] beim Austritt aus dem Verein alle Gruppenmitgliedschaften einer Person auf Ende der aktuellen Saison enden
+- [x] nur die Rollen Admin und Geschäftsstelle Stammdaten ändern können
 - [ ] beim E-Mail-Versand an eine Gruppe nur Personen berücksichtigt werden, die in der aktuellen Saison Mitglied dieser Gruppe und nicht ausgetreten sind
 
 ## 🚫 Nicht im Umfang (Out of Scope)

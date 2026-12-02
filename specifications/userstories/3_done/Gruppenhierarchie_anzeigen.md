@@ -6,6 +6,8 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
+> **Status:** Umgesetzt und getestet (`tests/behat/features/gruppen.feature`, `tests/behat/ui/gruppen.feature`). Die Baumansicht ist zusätzlich im Browser getestet.
+
 ## 📖 User Story
 
 **Als** Geschäftsführer
@@ -19,19 +21,19 @@ assignees: []
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Gruppenliste
+- [x] **Szenario 1:** Gruppenliste
     - **Gegeben** es existieren mehrere Gruppen
     - **Wenn** ich die Gruppenübersicht öffne
     - **Dann** sehe ich pro Gruppe Bezeichnung, Gruppenart, Status sowie die direkten Ober- und Untergruppen
-- [ ] **Szenario 2:** Baumansicht
+- [x] **Szenario 2:** Baumansicht
     - **Gegeben** «Funktionärin» hat die Untergruppen «Geschäftsführerin» und «Webmaster»
     - **Wenn** ich die Baumansicht wähle
     - **Dann** werden die Untergruppen unter «Funktionärin» eingerückt dargestellt; Gruppen mit mehreren Obergruppen erscheinen unter jeder davon
-- [ ] **Szenario 3:** Filter
+- [x] **Szenario 3:** Filter
     - **Gegeben** es gibt Gruppen verschiedener Arten und Status
     - **Wenn** ich nach Gruppenart «Team» und Status «aktiv» filtere
     - **Dann** sehe ich nur die passenden Gruppen
-- [ ] **Szenario 4:** Gruppen ohne Beziehung
+- [x] **Szenario 4:** Gruppen ohne Beziehung
     - **Gegeben** die Gruppe «Förderverein» hat weder Ober- noch Untergruppen
     - **Wenn** ich die Baumansicht öffne
     - **Dann** erscheint sie als Wurzelgruppe

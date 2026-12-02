@@ -42,6 +42,9 @@ final class FeatureContext implements Context
     /** @var InMemoryMembershipDao Data access for group memberships. */
     private InMemoryMembershipDao $membershipDao;
 
+    /** @var InMemoryUserDao Accounts of the scenario. */
+    private InMemoryUserDao $userDao;
+
     /** @var ApiKernel The API under test. */
     private ApiKernel $kernel;
 
@@ -68,6 +71,7 @@ final class FeatureContext implements Context
         $this->groupDao      = new InMemoryGroupDao();
         $this->membershipDao = new InMemoryMembershipDao();
         $userDao             = new InMemoryUserDao();
+        $this->userDao       = $userDao;
         $this->kernel        = $this->buildKernel($userDao, new Session($userDao));
         $this->response      = null;
     }
@@ -88,7 +92,8 @@ final class FeatureContext implements Context
         $session = new Session($userDao);
         $session->login($userDao->getUser());
 
-        $this->kernel = $this->buildKernel($userDao, $session);
+        $this->userDao = $userDao;
+        $this->kernel  = $this->buildKernel($userDao, $session);
     }
 
     /**
@@ -97,8 +102,9 @@ final class FeatureContext implements Context
     #[Given('/^ich bin nicht angemeldet$/')]
     public function iAmNotLoggedIn(): void
     {
-        $userDao      = new InMemoryUserDao();
-        $this->kernel = $this->buildKernel($userDao, new Session($userDao));
+        $userDao       = new InMemoryUserDao();
+        $this->userDao = $userDao;
+        $this->kernel  = $this->buildKernel($userDao, new Session($userDao));
     }
 
     /**
@@ -130,6 +136,215 @@ final class FeatureContext implements Context
         if ($actual !== $role) {
             throw new RuntimeException("Erwartete Rolle «{$role}», erhalten «{$actual}»");
         }
+    }
+
+    /**
+     * Creates accounts of persons who share an e-mail address (a family).
+     *
+     * @param string    $email Shared e-mail address.
+     * @param TableNode $table Persons (firstName, lastName, password).
+     */
+    #[Given('/^die Personen teilen sich die E-Mail-Adresse "([^"]*)" und haben ein Konto:$/')]
+    public function thePersonsShareAnEmailAddress(string $email, TableNode $table): void
+    {
+        foreach ($table->getHash() as $row) {
+            $this->userDao->add($email, $row['password'], Role::OFFICE, $row['firstName'], $row['lastName']);
+        }
+    }
+
+    /**
+     * Step 1 of the login: asks for the next step.
+     *
+     * @param string $email E-mail address.
+     */
+    #[When('/^ich im ersten Schritt die E-Mail-Adresse "([^"]*)" eingebe$/')]
+    public function iEnterTheEmailAddress(string $email): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/auth/identify', ['email' => $email]));
+    }
+
+    /**
+     * Checks the next step of the login.
+     *
+     * @param string $step «Name» or «Passwort».
+     */
+    #[Then('/^werde ich nach dem (Namen|Passwort) gefragt$/')]
+    public function iAmAskedFor(string $step): void
+    {
+        $expected = $step === 'Namen' ? 'name' : 'password';
+        $actual   = $this->responseData()['next'] ?? null;
+        if ($actual !== $expected) {
+            throw new RuntimeException("Nächster Schritt: erwartet «{$expected}», erhalten «{$actual}»");
+        }
+    }
+
+    /**
+     * Logs in with e-mail address, name and password (shared address).
+     *
+     * @param string $email     E-mail address.
+     * @param string $firstName First name.
+     * @param string $lastName  Last name.
+     * @param string $password  Password.
+     */
+    #[When('/^ich mich mit "([^"]*)", dem Namen "([^"]*)" "([^"]*)" und "([^"]*)" anmelde$/')]
+    public function iLogInWithTheName(string $email, string $firstName, string $lastName, string $password): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/auth/login', [
+            'email' => $email, 'firstName' => $firstName, 'lastName' => $lastName, 'password' => $password,
+        ]));
+    }
+
+    /**
+     * Checks the name of the logged-in account.
+     *
+     * @param string $name Expected display name.
+     */
+    #[Then('/^bin ich als "([^"]*)" angemeldet$/')]
+    public function iAmLoggedInAsName(string $name): void
+    {
+        if ($this->response()->getStatus() !== 200) {
+            throw new RuntimeException('Die Anmeldung ist fehlgeschlagen');
+        }
+        $actual = (string) ($this->responseData()['user']['displayName'] ?? '');
+        if ($actual !== $name) {
+            throw new RuntimeException("Erwartet angemeldet als «{$name}», erhalten «{$actual}»");
+        }
+    }
+
+    /**
+     * Loads the account of a person.
+     *
+     * @param string $name Display name of the person.
+     */
+    #[When('/^ich die Rolle von "([^"]*)" abrufe$/')]
+    public function iLoadTheRoleOf(string $name): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/persons/' . $this->idOf($name) . '/account'));
+    }
+
+    /**
+     * Assigns one or two roles, optionally with a password.
+     *
+     * @param string      $name     Display name of the person.
+     * @param string      $first    German label of the first role.
+     * @param string|null $second  German label of the second role, if any.
+     * @param string|null $password Password, if any.
+     */
+    #[When('/^ich "(?P<name>[^"]*)" die Rollen? (?P<first>Admin|Geschäftsstelle)(?: und (?P<second>Admin|Geschäftsstelle))? gebe(?: mit dem Passwort "(?P<password>[^"]*)")?$/')]
+    public function iAssignTheRoles(string $name, string $first, ?string $second = null, ?string $password = null): void
+    {
+        $labels = array_filter([$first, $second]);
+        $this->response = $this->kernel->handle(Request::create('PUT', '/persons/' . $this->idOf($name) . '/account', [
+            'roles'    => array_map(static fn (string $label): string => $label === 'Admin' ? 'admin' : 'office', $labels),
+            'password' => $password ?? '',
+        ]));
+    }
+
+    /**
+     * Removes one role and keeps the others.
+     *
+     * @param string $name Display name of the person.
+     * @param string $role German label of the role to remove.
+     */
+    #[When('/^ich "([^"]*)" die Rolle (Admin|Geschäftsstelle) entziehe$/')]
+    public function iRemoveTheRole(string $name, string $role): void
+    {
+        $current = $this->kernel->handle(Request::create('GET', '/persons/' . $this->idOf($name) . '/account'))->getData();
+        $remove  = $role === 'Admin' ? 'admin' : 'office';
+        $this->response = $this->kernel->handle(Request::create('PUT', '/persons/' . $this->idOf($name) . '/account', [
+            'roles' => array_values(array_diff($current['account']['roles'] ?? [], [$remove])),
+        ]));
+    }
+
+    /**
+     * Changes the active flag of an account.
+     *
+     * @param string $name  Display name of the person.
+     * @param string $state «aktiv» or «inaktiv».
+     */
+    #[When('/^ich das Konto von "([^"]*)" auf (aktiv|inaktiv) setze$/')]
+    public function iSetTheAccountState(string $name, string $state): void
+    {
+        $current        = $this->kernel->handle(Request::create('GET', '/persons/' . $this->idOf($name) . '/account'))->getData();
+        $this->response = $this->kernel->handle(Request::create('PUT', '/persons/' . $this->idOf($name) . '/account', [
+            'roles'  => $current['account']['roles'] ?? [],
+            'active' => $state === 'aktiv',
+        ]));
+    }
+
+    /**
+     * Removes the account of a person.
+     *
+     * @param string $name Display name of the person.
+     */
+    #[When('/^ich das Konto von "([^"]*)" entferne$/')]
+    public function iRemoveTheAccount(string $name): void
+    {
+        $this->response = $this->kernel->handle(Request::create('PUT', '/persons/' . $this->idOf($name) . '/account', ['roles' => []]));
+    }
+
+    /**
+     * Checks the roles of a person.
+     *
+     * @param string $name  Display name of the person.
+     * @param string $roles «keine», one label or labels joined with « und ».
+     */
+    #[Then('/^hat "([^"]*)" die Rollen? (keine|(?:Admin|Geschäftsstelle)(?: und (?:Admin|Geschäftsstelle))?)$/')]
+    public function thePersonHasTheRoles(string $name, string $roles): void
+    {
+        $data     = $this->kernel->handle(Request::create('GET', '/persons/' . $this->idOf($name) . '/account'))->getData();
+        $actual   = $data['account']['roleLabels'] ?? [];
+        $expected = $roles === 'keine' ? [] : explode(' und ', $roles);
+        sort($actual);
+        sort($expected);
+        if ($actual !== $expected) {
+            throw new RuntimeException(sprintf(
+                'Rollen von «%s»: erwartet «%s», erhalten «%s»',
+                $name,
+                implode(' und ', $expected) ?: 'keine',
+                implode(' und ', $actual) ?: 'keine'
+            ));
+        }
+    }
+
+    /**
+     * Tries a password login of an account in a new session.
+     *
+     * @param string $name     Display name (for the message).
+     * @param string $email    E-mail address.
+     * @param string $password Password.
+     */
+    #[Then('/^kann sich "([^"]*)" mit "([^"]*)" und "([^"]*)" anmelden$/')]
+    public function thePersonCanLogIn(string $name, string $email, string $password): void
+    {
+        $firstName = explode(' ', $name, 2)[0];
+        $lastName  = explode(' ', $name, 2)[1] ?? '';
+        $kernel    = $this->buildKernel($this->userDao, new Session($this->userDao));
+        $response  = $kernel->handle(Request::create('POST', '/auth/login', [
+            'email' => $email, 'password' => $password, 'firstName' => $firstName, 'lastName' => $lastName,
+        ]));
+        if ($response->getStatus() !== 200) {
+            throw new RuntimeException("«{$name}» kann sich nicht anmelden: " . json_encode($response->getData(), JSON_UNESCAPED_UNICODE));
+        }
+    }
+
+    /**
+     * Checks that a login is refused.
+     *
+     * @param string $name     Display name (for the message).
+     * @param string $email    E-mail address.
+     * @param string $password Password.
+     */
+    #[Then('/^kann sich "([^"]*)" mit "([^"]*)" und "([^"]*)" nicht anmelden$/')]
+    public function thePersonCannotLogIn(string $name, string $email, string $password): void
+    {
+        try {
+            $this->thePersonCanLogIn($name, $email, $password);
+        } catch (RuntimeException) {
+            return;
+        }
+
+        throw new RuntimeException("«{$name}» kann sich unerwartet anmelden");
     }
 
     /**

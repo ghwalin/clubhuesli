@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Clubhuesli\Http;
 
 use Clubhuesli\Config;
+use Clubhuesli\Controller\AccountController;
 use Clubhuesli\Controller\AuthController;
 use Clubhuesli\Controller\GroupController;
 use Clubhuesli\Controller\MembershipController;
@@ -60,6 +61,7 @@ final class ApiKernel
 
         $auth        = new AuthController($userDao, $session);
         $persons     = new PersonController($personDao, $session);
+        $accounts    = new AccountController($personDao, $userDao, $session);
         $seasons     = new SeasonController($seasonDao, $membershipDao, $session);
         $groups      = new GroupController($groupDao, $seasonDao, $membershipDao, $reader, $session);
         $memberships = new MembershipController($groupDao, $seasonDao, $membershipDao, $personDao, $reader, $session);
@@ -67,8 +69,11 @@ final class ApiKernel
         $this->router = new Router();
 
         $this->router->add('POST', '/auth/login', static fn (Request $r): Response => $auth->login($r));
+        $this->router->add('POST', '/auth/identify', static fn (Request $r): Response => $auth->identify($r));
         $this->router->add('POST', '/auth/logout', static fn (): Response => $auth->logout());
         $this->router->add('GET', '/auth/me', static fn (): Response => $auth->me());
+        $this->router->add('GET', '/auth/microsoft/login', static fn (): Response => $auth->microsoftLogin());
+        $this->router->add('GET', '/auth/microsoft/callback', static fn (Request $r): Response => $auth->microsoftCallback($r));
 
         $this->router->add('GET', '/meta', static fn (): Response => $persons->meta());
 
@@ -85,6 +90,16 @@ final class ApiKernel
             'PUT',
             '/persons/{id}/guardians',
             static fn (Request $r, array $p): Response => $persons->updateGuardians($r, $p)
+        );
+        $this->router->add(
+            'GET',
+            '/persons/{id}/account',
+            static fn (Request $r, array $p): Response => $accounts->show($r, $p)
+        );
+        $this->router->add(
+            'PUT',
+            '/persons/{id}/account',
+            static fn (Request $r, array $p): Response => $accounts->update($r, $p)
         );
         $this->router->add(
             'GET',

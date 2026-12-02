@@ -98,7 +98,7 @@ Implementierte Endpunkte:
 | `POST /auth/logout` | Refresh-Token-Familie widerrufen |
 | `GET /me` | Geschützt (Bearer-Token), `401` ohne gültiges Token |
 
-Beim ersten Login wird für die Person automatisch ein Konto angelegt (Rolle `member`, falls in `user_role` nichts hinterlegt ist). Die Entra-ID-`oid` wird am Konto gespeichert; weicht sie später ab, wird die Anmeldung abgelehnt.
+Es wird kein Konto automatisch angelegt: Die Person muss ein Konto (Rolle) haben, also mindestens eine Rolle in der Tabelle `person_role`. Beim ersten Login wird die Entra-ID-`oid` in `person.external_id` gespeichert; danach gilt die `oid` als Schlüssel, und ein anderes Microsoft-Konto kann dieses Konto nicht übernehmen.
 
 Abgeleitete Endpunkte (v2.0):
 

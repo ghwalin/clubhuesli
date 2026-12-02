@@ -6,6 +6,8 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
+> **Status:** Umgesetzt und getestet (`tests/behat/features/saisons.feature`).
+
 ## 📖 User Story
 
 **Als** Geschäftsführer
@@ -20,23 +22,23 @@ assignees: []
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Saison anlegen
+- [x] **Szenario 1:** Saison anlegen
     - **Gegeben** ich bin mit der Rolle Admin oder Geschäftsstelle angemeldet
     - **Wenn** ich die Saison «2026/27» mit Startdatum 01.07.2026 und Enddatum 30.06.2027 erfasse und speichere
     - **Dann** ist die Saison gespeichert und kann bei Team- und Gruppenzuordnungen ausgewählt werden
-- [ ] **Szenario 2:** Enddatum vor Startdatum
+- [x] **Szenario 2:** Enddatum vor Startdatum
     - **Gegeben** ich erfasse eine Saison
     - **Wenn** das Enddatum vor dem Startdatum liegt
     - **Dann** wird nicht gespeichert und ich sehe die Meldung «Enddatum darf nicht vor dem Startdatum liegen»
-- [ ] **Szenario 3:** Überschneidende Saisons
+- [x] **Szenario 3:** Überschneidende Saisons
     - **Gegeben** die Saison «2026/27» dauert vom 01.07.2026 bis 30.06.2027
     - **Wenn** ich eine Saison mit Startdatum 01.06.2027 erfasse
     - **Dann** wird nicht gespeichert und ich sehe die Meldung «Die Saison überschneidet sich mit der Saison 2026/27»
-- [ ] **Szenario 4:** Doppelte Bezeichnung
+- [x] **Szenario 4:** Doppelte Bezeichnung
     - **Gegeben** die Saison «2026/27» existiert
     - **Wenn** ich eine weitere Saison «2026/27» erfasse
     - **Dann** wird nicht gespeichert und ich sehe die Meldung «Diese Saison existiert bereits»
-- [ ] **Szenario 5:** Saison mit Mitgliedschaften löschen
+- [x] **Szenario 5:** Saison mit Mitgliedschaften löschen
     - **Gegeben** der Saison «2025/26» sind Gruppenmitgliedschaften zugeordnet
     - **Wenn** ich die Saison löschen will
     - **Dann** wird das Löschen mit der Meldung «Die Saison wird noch verwendet» abgelehnt

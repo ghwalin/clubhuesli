@@ -6,6 +6,8 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
+> **Status:** Umgesetzt und getestet (`tests/behat/features/adressen.feature`).
+
 ## 📖 User Story
 
 **Als** Geschäftsführer
@@ -22,35 +24,35 @@ assignees: []
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Adresse einer natürlichen Person erfassen
+- [x] **Szenario 1:** Adresse einer natürlichen Person erfassen
     - **Gegeben** ich erfasse oder bearbeite eine natürliche Person (ausser einem minderjährigen Teammitglied)
     - **Wenn** ich Strasse, PLZ, Ort und E-Mail eingebe und speichere
     - **Dann** sind die Adressen gespeichert und die Person erhält E-Mails, die an ihre Gruppen gesendet werden
-- [ ] **Szenario 2:** Minderjähriges Teammitglied ohne eigene E-Mail
+- [x] **Szenario 2:** Minderjähriges Teammitglied ohne eigene E-Mail
     - **Gegeben** ein Teammitglied ist laut Geburtsdatum minderjährig und ist mit mindestens einem Erziehungsberechtigten verknüpft
     - **Wenn** ich es ohne eigene E-Mail-Adresse speichere
     - **Dann** wird gespeichert, und E-Mails an seine Gruppen gehen an die Erziehungsberechtigten
-- [ ] **Szenario 3:** Adresse einer juristischen Person erfassen
+- [x] **Szenario 3:** Adresse einer juristischen Person erfassen
     - **Gegeben** ich erfasse oder bearbeite eine juristische Person
     - **Wenn** ich Strasse, PLZ und Ort eingebe und speichere
     - **Dann** ist die Postadresse gespeichert; die E-Mail-Kommunikation läuft über die Kontaktpersonen
-- [ ] **Szenario 4:** Ungültige E-Mail-Adresse
+- [x] **Szenario 4:** Ungültige E-Mail-Adresse
     - **Gegeben** ich erfasse eine Adresse
     - **Wenn** ich eine E-Mail-Adresse ohne gültiges Format (z. B. «anna@») eingebe
     - **Dann** wird nicht gespeichert und ich sehe die Meldung «Bitte gültige E-Mail-Adresse eingeben»
-- [ ] **Szenario 5:** Gemeinsame E-Mail-Adresse
+- [x] **Szenario 5:** Gemeinsame E-Mail-Adresse
     - **Gegeben** eine Person mit der E-Mail «familie.muster@example.ch» ist gespeichert
     - **Wenn** ich eine zweite Person mit derselben E-Mail-Adresse speichere
     - **Dann** wird auch die zweite Person gespeichert
-- [ ] **Szenario 6:** Ungültige Schweizer PLZ
+- [x] **Szenario 6:** Ungültige Schweizer PLZ
     - **Gegeben** als Land ist «Schweiz» gewählt
     - **Wenn** ich eine PLZ eingebe, die nicht aus genau 4 Ziffern besteht
     - **Dann** wird nicht gespeichert und ich sehe die Meldung «Bitte gültige PLZ eingeben»
-- [ ] **Szenario 7:** Person ohne Postadresse
+- [x] **Szenario 7:** Person ohne Postadresse
     - **Gegeben** ich erfasse eine Person, deren Postadresse nicht bekannt ist
     - **Wenn** ich alle Adressfelder leer lasse und speichere
     - **Dann** wird die Person gespeichert; sie wird beim Postversand nicht berücksichtigt
-- [ ] **Szenario 8:** Unvollständige Postadresse
+- [x] **Szenario 8:** Unvollständige Postadresse
     - **Gegeben** ich erfasse eine Postadresse
     - **Wenn** ich nur die Strasse eingebe und PLZ oder Ort leer lasse
     - **Dann** wird nicht gespeichert und ich sehe die Meldung «Bitte Adresse vollständig erfassen (Strasse, PLZ, Ort)»

@@ -6,6 +6,8 @@ labels: ["epic"]
 assignees: []
 ---
 
+> **Status:** Offen: Gruppe erfassen und bearbeiten (Szenario 5, Coach/Spielerin). Die übrigen Stories sind umgesetzt.
+
 ## 📖 EPIC: Gruppen verwalten
 
 **Als** Geschäftsführer
@@ -29,15 +31,15 @@ assignees: []
 ## 🧩 Zugehörige User Stories
 
 - [ ] Gruppe erfassen und bearbeiten
-- [ ] Gruppe deaktivieren und reaktivieren
-- [ ] Ober- und Untergruppen zuordnen
-- [ ] Gruppenhierarchie anzeigen
+- [x] Gruppe deaktivieren und reaktivieren
+- [x] Ober- und Untergruppen zuordnen
+- [x] Gruppenhierarchie anzeigen
 
 ## ✅ Epic ist abgeschlossen, wenn
 
 - [ ] alle zugehörigen User Stories erledigt sind
 - [ ] die Grundregeln 1–5 in allen Stories eingehalten werden
-- [ ] nur die Rollen Admin und Geschäftsstelle Gruppen ändern können
+- [x] nur die Rollen Admin und Geschäftsstelle Gruppen ändern können
 
 ## 🚫 Nicht im Umfang (Out of Scope)
 

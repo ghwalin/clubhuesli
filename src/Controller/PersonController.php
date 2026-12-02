@@ -369,7 +369,7 @@ final class PersonController
     {
         $data = $person->toArray();
 
-        if (array_key_exists('ahvNumber', $data) && $user->getRole()?->maySeeAhvNumber() !== true) {
+        if (array_key_exists('ahvNumber', $data) && !$user->maySeeAhvNumber()) {
             unset($data['ahvNumber']);
         }
         if ($withDetail && $person instanceof NaturalPerson && $person->getId() !== null) {

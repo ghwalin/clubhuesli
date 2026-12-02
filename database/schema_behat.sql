@@ -1,12 +1,14 @@
 -- Clubadmin schema, sprint 1 (MariaDB, utf8mb4)
 -- Scope: persons (natural / team member / legal), addresses, guardianships,
 --        seasons, groups with their hierarchy and group memberships
---        plus a minimal user table for the login stub (roles admin and office).
+--        (accounts: columns of `person` and the table `person_role`).
 -- Inheritance is mapped table-per-type: the common table `person` holds the
 -- attributes of AbstractPerson, the specialised tables share its primary key.
 -- Primary keys of persons and groups are UUIDv7 values stored as BINARY(16).
--- The application generates them (src/Uuid.php); seasons, memberships and
--- accounts keep their auto-increment integer keys.
+-- The application generates them (src/Uuid.php); seasons and memberships keep
+-- their auto-increment integer keys. Every person can be a user: the account
+-- (password, Microsoft id) lives in the columns of `person`, the roles in `person_role`
+-- (a person may have several roles; no role = no account).
 -- Run this with an administrative connection, after database/bootstrap.sql:
 --
 --   mysql -u root -p clubhuesli < database/schema.sql
@@ -32,12 +34,27 @@ CREATE TABLE IF NOT EXISTS person
     city             VARCHAR(100) NULL,
     country          CHAR(2)                                   NOT NULL DEFAULT 'CH',
     note             TEXT NULL,
+    password_hash    VARCHAR(255) NULL COMMENT 'NULL = no password login (e.g. Microsoft only)',
+    active           TINYINT(1)                                NOT NULL DEFAULT 1 COMMENT 'account active; only relevant when the person has a role (table person_role)',
+    external_id      VARCHAR(64) NULL COMMENT 'object id (oid) of the Microsoft account, set on the first Microsoft login',
     created_at       TIMESTAMP                                 NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at       TIMESTAMP                                 NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY uq_person_number (person_number),
+    UNIQUE KEY uq_person_external_id (external_id),
     INDEX idx_person_email (email),
     INDEX idx_person_type (person_type)
 ) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- Roles of a person (accounts): several roles per person are possible
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS person_role
+(
+    person_id BINARY(16)              NOT NULL,
+    role      ENUM ('admin','office') NOT NULL,
+    PRIMARY KEY (person_id, role),
+    CONSTRAINT fk_person_role_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
+) ENGINE = InnoDB COMMENT 'roles of a person (several possible); a person without a role has no account';
 
 -- ---------------------------------------------------------------------------
 -- NaturalPerson (1:0..1 with person)
@@ -89,22 +106,6 @@ CREATE TABLE IF NOT EXISTS guardianship
     CONSTRAINT fk_guardianship_child FOREIGN KEY (child_id) REFERENCES team_member (person_id) ON DELETE CASCADE,
     CONSTRAINT fk_guardianship_guardian FOREIGN KEY (guardian_id) REFERENCES natural_person (person_id) ON DELETE CASCADE,
     CONSTRAINT chk_guardianship_not_self CHECK (child_id <> guardian_id)
-) ENGINE = InnoDB;
-
--- ---------------------------------------------------------------------------
--- Login stub (sprint 1): e-mail + password, roles admin and office.
--- Replaced later by OAuth2 / passkey authentication with JWT.
--- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS app_user
-(
-    id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    person_id     BINARY(16) NULL COMMENT 'optional link to the person behind the account',
-    email         VARCHAR(190)                 NOT NULL UNIQUE COMMENT 'login e-mail, unique',
-    password_hash VARCHAR(255)                 NOT NULL,
-    role          ENUM ('admin','office')      NOT NULL,
-    active        TINYINT(1)                   NOT NULL DEFAULT 1,
-    created_at    TIMESTAMP                    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_app_user_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE SET NULL
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------------

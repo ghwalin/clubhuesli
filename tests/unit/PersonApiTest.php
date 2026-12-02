@@ -82,7 +82,7 @@ final class PersonApiTest extends TestCase
         ]));
 
         self::assertSame(200, $response->getStatus());
-        self::assertSame('admin', $response->getData()['user']['role']);
+        self::assertSame(['admin'], $response->getData()['user']['roles']);
     }
 
     /**

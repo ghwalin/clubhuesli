@@ -13,6 +13,13 @@ declare(strict_types=1);
 $publicDir = dirname(__DIR__) . '/public';
 $path      = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 
+if (preg_match('#^/auth/microsoft/(login|callback)$#', $path) === 1) {
+    $_SERVER['PATH_INFO'] = $path;
+    require $publicDir . '/api/index.php';
+
+    return true;
+}
+
 if (str_starts_with($path, '/api')) {
     $_SERVER['PATH_INFO'] = substr($path, 4) ?: '/';
     require $publicDir . '/api/index.php';

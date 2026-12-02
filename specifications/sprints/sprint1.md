@@ -39,3 +39,14 @@ Einschränkungen in Sprint 1:
 
 ## Offene Punkte
 * Berechtigungskonzept (AHV-Nummer nur für Admin und Geschäftsstelle sichtbar) als eigene Story planen.
+
+## Umsetzungsstand (Stand 02.12.2026)
+Alle Stories sind umgesetzt und mit Behat getestet; die Dateien liegen in `userstories/3_done`, ausser den folgenden mit offenen Szenarien (in `userstories/1_open`):
+
+* Natürliche_Personen_verwalten: Szenarien 3a und 3b (Helfer; zurückgestellt, siehe oben)
+* Gruppe_erfassen_und_bearbeiten: Szenario 5 (Coach/Spielerin ohne Berechtigung)
+* Person_einer_Gruppe_zuordnen: Szenario 12 (dito)
+* Gruppenzuordnung_loeschen: Szenario 7 (dito)
+* Teammitglieder_anzeigen: Szenario 5 (Coach sieht nur eigene Teams)
+
+Diese vier Szenarien brauchen die Benutzerrollen Coach und Spielerin (Sprint 2, [Benutzerrollen_zuweisen](../userstories/2_doing/Benutzerrollen_zuweisen.md)); die Behat-Szenarien sind mit `@nicht-umgesetzt` markiert und werden nicht ausgeführt. Der E-Mail-Versand (Austritt aus Team und Gruppe, jeweils Szenario 6 bzw. 8) ist als Empfängerliste umgesetzt; der Versand folgt mit einer eigenen Story.

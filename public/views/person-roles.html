@@ -1,0 +1,48 @@
+<section class="card" id="person-roles-card">
+    <header class="card__header">
+        <h2>Rollen und Konto</h2>
+    </header>
+    <p class="hint">
+        Mit einer Rolle kann sich die Person anmelden: mit Microsoft oder mit E-Mail-Adresse,
+        bei einer gemeinsamen Adresse zusätzlich mit dem Namen, und Passwort. Nur Admins sehen und ändern Rollen.
+    </p>
+    <p class="form-error" id="person-roles-error" hidden></p>
+
+    <form id="person-roles-form" novalidate>
+        <fieldset class="field">
+            <legend>Rollen</legend>
+            <div id="account-roles"></div>
+            <p class="hint">Eine Person kann mehrere Rollen haben. Ohne Rolle hat sie kein Konto.</p>
+            <p class="hint" id="account-email-hint"></p>
+            <p class="field-error" data-error-for="roles"></p>
+        </fieldset>
+
+        <div id="account-details">
+            <div class="field field--checkbox">
+                <label>
+                    <input type="checkbox" id="account-active" name="active" checked>
+                    Konto aktiv (Anmeldung erlaubt)
+                </label>
+            </div>
+
+            <div class="field">
+                <label for="account-password">Passwort</label>
+                <input type="password" id="account-password" name="password" autocomplete="new-password">
+                <p class="hint" id="account-password-hint"></p>
+                <p class="field-error" data-error-for="password"></p>
+            </div>
+
+            <div class="field field--checkbox" id="account-microsoft" hidden>
+                <label>
+                    <input type="checkbox" id="account-unlink" name="unlinkMicrosoft">
+                    Verknüpfung mit dem Microsoft-Konto lösen
+                </label>
+                <p class="hint">Das Konto ist mit einem Microsoft-Konto verknüpft. Nach dem Lösen wird beim nächsten Microsoft-Login wieder per E-Mail-Adresse zugeordnet.</p>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button type="submit" class="button button--primary">Rollen speichern</button>
+        </div>
+    </form>
+</section>

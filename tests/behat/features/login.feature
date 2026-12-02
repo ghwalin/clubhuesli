@@ -32,3 +32,52 @@ Funktionalität: Minimaler Login für Admin und Geschäftsstelle
       | lastName   | Muster          |
       | email      | peter@muster.ch |
     Dann wird die Anfrage abgewiesen
+
+  Szenario: Anmeldung in drei Schritten – eindeutige E-Mail-Adresse braucht keinen Namen
+    Angenommen die Testumgebung ist aufgesetzt
+    Wenn ich im ersten Schritt die E-Mail-Adresse "admin@example.org" eingebe
+    Dann werde ich nach dem Passwort gefragt
+
+  Szenario: Unbekannte E-Mail-Adresse verrät nichts und wird nach dem Passwort abgewiesen
+    Angenommen die Testumgebung ist aufgesetzt
+    Wenn ich im ersten Schritt die E-Mail-Adresse "unbekannt@example.org" eingebe
+    Dann werde ich nach dem Passwort gefragt
+    Wenn ich mich mit "unbekannt@example.org" und "geheim1234" anmelde
+    Dann sehe ich die Meldung "E-Mail-Adresse oder Passwort ist falsch"
+
+  Szenario: Gemeinsame E-Mail-Adresse einer Familie verlangt den Namen
+    Angenommen die Testumgebung ist aufgesetzt
+    Und die Personen teilen sich die E-Mail-Adresse "familie@muster.ch" und haben ein Konto:
+      | firstName | lastName | password   |
+      | Peter     | Muster   | vater12345 |
+      | Anna      | Muster   | mutter1234 |
+      | Lea       | Muster   | tochter123 |
+    Wenn ich im ersten Schritt die E-Mail-Adresse "familie@muster.ch" eingebe
+    Dann werde ich nach dem Namen gefragt
+
+  Szenario: Anmeldung mit gemeinsamer E-Mail-Adresse, Name und Passwort
+    Angenommen die Testumgebung ist aufgesetzt
+    Und die Personen teilen sich die E-Mail-Adresse "familie@muster.ch" und haben ein Konto:
+      | firstName | lastName | password   |
+      | Peter     | Muster   | vater12345 |
+      | Lea       | Muster   | tochter123 |
+    Wenn ich mich mit "familie@muster.ch", dem Namen "lea" "MUSTER" und "tochter123" anmelde
+    Dann bin ich als "Lea Muster" angemeldet
+
+  Szenario: Gemeinsame E-Mail-Adresse mit dem Passwort einer anderen Person
+    Angenommen die Testumgebung ist aufgesetzt
+    Und die Personen teilen sich die E-Mail-Adresse "familie@muster.ch" und haben ein Konto:
+      | firstName | lastName | password   |
+      | Peter     | Muster   | vater12345 |
+      | Lea       | Muster   | tochter123 |
+    Wenn ich mich mit "familie@muster.ch", dem Namen "Lea" "Muster" und "vater12345" anmelde
+    Dann sehe ich die Meldung "E-Mail-Adresse oder Passwort ist falsch"
+
+  Szenario: Gemeinsame E-Mail-Adresse ohne Namen kann sich nicht anmelden
+    Angenommen die Testumgebung ist aufgesetzt
+    Und die Personen teilen sich die E-Mail-Adresse "familie@muster.ch" und haben ein Konto:
+      | firstName | lastName | password   |
+      | Peter     | Muster   | vater12345 |
+      | Lea       | Muster   | tochter123 |
+    Wenn ich mich mit "familie@muster.ch" und "vater12345" anmelde
+    Dann sehe ich die Meldung "E-Mail-Adresse oder Passwort ist falsch"

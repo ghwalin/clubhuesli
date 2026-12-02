@@ -67,6 +67,34 @@ final class Session
     }
 
     /**
+     * Keeps a value in the session (e.g. the state of a sign-in attempt).
+     *
+     * @param string $key   Key.
+     * @param mixed  $value Value.
+     */
+    public function put(string $key, mixed $value): void
+    {
+        $this->start();
+        $_SESSION[$key] = $value;
+    }
+
+    /**
+     * Returns a value of the session and removes it.
+     *
+     * @param string $key Key.
+     *
+     * @return mixed The value, or null when there is none.
+     */
+    public function pull(string $key): mixed
+    {
+        $this->start();
+        $value = $_SESSION[$key] ?? null;
+        unset($_SESSION[$key]);
+
+        return $value;
+    }
+
+    /**
      * Ends the session.
      */
     public function logout(): void
@@ -91,10 +119,10 @@ final class Session
         }
         $this->start();
         $id = $_SESSION[self::USER_KEY] ?? null;
-        if (!is_int($id) && !is_string($id)) {
+        if (!is_string($id)) {
             return null;
         }
-        $user = $this->userDao->find((int) $id);
+        $user = $this->userDao->find($id);
         if ($user === null || !$user->isActive()) {
             return null;
         }
@@ -132,7 +160,7 @@ final class Session
     public function requireRole(array $roles): User
     {
         $user = $this->requireUser();
-        if (!in_array($user->getRole(), $roles, true)) {
+        if (!$user->hasAnyRole($roles)) {
             throw HttpException::forbidden();
         }
 

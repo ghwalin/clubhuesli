@@ -5,15 +5,30 @@ title: "[Story] Benutzer_authentifizieren"
 labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
+
+> **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 4, 4a, 5, 10 und 11, umgesetzt (ohne eigenen Test) Szenario 9 (`tests/behat/features/login.feature`, `tests/behat/ui/login.feature`, `tests/unit/MicrosoftOAuthTest.php`). Offen: Szenario 3 (Passkey, zurückgestellt), Szenario 6 (Sperre nach Fehlversuchen) sowie 7 und 8 (Refresh-Token: heute gilt eine PHP-Session).
+
 ## 📖 User Story
 
 **Als** Person mit einem Benutzerkonto (Admin, Coach, Spielerin, Eltern/Helfer, Geschäftsstelle)
-**möchte ich** mich auf eine für mich passende Art anmelden können (Organisationskonto, Passkey oder E-Mail/Telefon und Passwort),
+**möchte ich** mich auf eine für mich passende Art anmelden können (Organisationskonto, Passkey oder E-Mail-Adresse und Passwort),
 **damit** ich sicher auf meine Daten und Funktionen zugreifen kann und andere Personen keinen Zugriff darauf haben.
 
 ## 🧭 Kontext & Hintergrund
 
-Nicht alle Personen im Club haben dasselbe Konto. Personen mit einem Konto der Organisation (Chilis) melden sich über Microsoft an. Alle anderen (z. B. Spielerinnen, Eltern, Freunde) brauchen eine Alternative, die ohne Organisationskonto funktioniert. Primär ist dafür der Passkey vorgesehen, Passwort ist der Backup-Weg. Nach der Authentifizierung ermittelt das System die Rolle der Person und schränkt Daten und Funktionen entsprechend ein.
+Nicht alle Personen im Club haben dasselbe Konto. Personen mit einem Konto der Organisation (Chilis) melden sich über Microsoft an. Alle anderen (z. B. Spielerinnen, Eltern, Freunde) brauchen eine Alternative, die ohne Organisationskonto funktioniert. Primär ist dafür der Passkey vorgesehen, Passwort ist der Backup-Weg. Nach der Authentifizierung ermittelt das System die Rollen der Person und schränkt Daten und Funktionen entsprechend ein.
+
+**Jede natürliche Person ist ein potenzieller Benutzer.** Es gibt keine eigene Benutzertabelle: Das Konto ist Teil der Person (Passwort, Microsoft-Verknüpfung, Status) und entsteht, sobald ihr mindestens eine Rolle zugewiesen wird (siehe [Story] Benutzerrollen_zuweisen). Die E-Mail-Adresse einer Person ist nicht eindeutig, weil Familien sich eine Adresse teilen (Vater, Mutter und Kinder können dieselbe Adresse haben). Eine Anmeldung wird deshalb durch E-Mail-Adresse **und** Name bestimmt, sobald die Adresse nicht eindeutig ist.
+
+Die Anmeldung läuft in Schritten:
+
+1. Entweder **«Mit Microsoft anmelden»** oder die E-Mail-Adresse eingeben.
+2. Wird die E-Mail-Adresse von mehreren Konten verwendet, wird zusätzlich der **Name** (Vor- und Nachname) verlangt.
+3. **Passwort** eingeben.
+
+Die Schritte 2 und 3 entfallen bei «Mit Microsoft anmelden». Der Passkey (später) funktioniert ähnlich wie Microsoft: Die Person wird durch den Passkey erkannt und gibt weder E-Mail-Adresse noch Passwort ein.
+
+Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und für Kinder, die das selbst tun, gibt es **kein gemeinsames Konto**: Jede Person meldet sich als sie selbst an. Wer für wen handeln darf, ergibt sich aus der Erziehungsberechtigung (nur bei Minderjährigen) und wird pro Funktion geprüft (z. B. Zusage zum Training: die Person selbst oder ein Elternteil; Helfereinsatz: nur in eigenem Namen).
 
 - Epic: Benutzerverwaltung & Berechtigungen
 - Verwandte Stories:
@@ -23,30 +38,35 @@ Nicht alle Personen im Club haben dasselbe Konto. Personen mit einem Konto der O
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Anmeldung mit Organisationskonto
-    - **Gegeben** ich habe ein Chilis-Konto und bin dem System als Person bekannt,
+- [x] **Szenario 1:** Anmeldung mit Organisationskonto
+    - **Gegeben** ich habe ein Chilis-Konto und bin dem System als Person mit Konto bekannt,
     - **Wenn** ich auf der Anmeldeseite die Schaltfläche «Mit Microsoft anmelden» (Entra ID, OAuth 2.0) wähle und mich beim Identitätsanbieter erfolgreich authentifiziere,
-    - **Dann** wird die E-Mail-Adresse aus Entra ID mit der E-Mail-Adresse im Profil meiner Person abgeglichen, ich bin angemeldet und sehe die Funktionen meiner Rolle.
+    - **Dann** bin ich angemeldet und sehe die Funktionen meiner Rollen. Beim ersten Login wird das Microsoft-Konto über die E-Mail-Adresse zugeordnet (nur wenn genau ein Konto sie hat) und die Objekt-ID (`oid`) gespeichert; danach gilt die `oid` als Schlüssel, auch wenn sich die E-Mail-Adresse ändert.
 
-- [ ] **Szenario 2:** Organisationskonto ohne Zuordnung
+- [x] **Szenario 2:** Organisationskonto ohne Zuordnung
     - **Gegeben** ich authentifiziere mich erfolgreich bei Microsoft,
-    - **Wenn** die E-Mail-Adresse aus Entra ID bei keiner Person im System hinterlegt ist (oder bei mehreren),
+    - **Wenn** die E-Mail-Adresse aus Entra ID bei keinem Konto im System hinterlegt ist, bei mehreren Konten gleichzeitig hinterlegt ist, oder das Konto bereits mit einem anderen Microsoft-Konto verknüpft ist,
     - **Dann** werde ich nicht angemeldet und erhalte den Hinweis, mich an die Geschäftsstelle zu wenden.
 
-- [ ] **Szenario 3:** Anmeldung mit Passkey
+- [ ] **Szenario 3:** Anmeldung mit Passkey (zurückgestellt, siehe `sprints/sprint2.md`)
     - **Gegeben** ich habe einen Passkey für mein Konto registriert,
     - **Wenn** ich «Mit Passkey anmelden» wähle und die Prüfung auf meinem Gerät bestätige (Biometrie, PIN oder Sicherheitsschlüssel),
-    - **Dann** bin ich angemeldet, ohne ein Passwort einzugeben.
+    - **Dann** bin ich angemeldet, ohne E-Mail-Adresse und Passwort einzugeben.
 
-- [ ] **Szenario 4:** Anmeldung mit Benutzername und Passwort
-    - **Gegeben** ich habe ein Konto mit Passwort,
-    - **Wenn** ich meine E-Mail-Adresse oder Telefonnummer und das richtige Passwort eingebe,
-    - **Dann** bin ich angemeldet.
+- [x] **Szenario 4:** Anmeldung mit E-Mail-Adresse und Passwort
+    - **Gegeben** ich habe ein Konto mit Passwort und meine E-Mail-Adresse wird von keinem anderen Konto verwendet,
+    - **Wenn** ich im ersten Schritt meine E-Mail-Adresse und im letzten Schritt das richtige Passwort eingebe,
+    - **Dann** bin ich angemeldet; der Schritt «Name» entfällt.
 
-- [ ] **Szenario 5:** Falsche Zugangsdaten
+- [x] **Szenario 4a:** Gemeinsame E-Mail-Adresse
+    - **Gegeben** mehrere Personen (z. B. eine Familie) haben ein Konto mit derselben E-Mail-Adresse,
+    - **Wenn** ich die E-Mail-Adresse eingebe,
+    - **Dann** werde ich zusätzlich nach meinem Namen gefragt (Gross-/Kleinschreibung egal) und melde mich mit Name und meinem eigenen Passwort an. Das Passwort einer anderen Person funktioniert nicht.
+
+- [x] **Szenario 5:** Falsche Zugangsdaten
     - **Gegeben** ich bin auf der Anmeldeseite,
-    - **Wenn** ich ungültige Zugangsdaten eingebe,
-    - **Dann** erscheint eine allgemeine Fehlermeldung («Benutzername oder Passwort falsch»), die nicht verrät, ob das Konto existiert.
+    - **Wenn** ich ungültige Zugangsdaten eingebe (unbekannte E-Mail-Adresse, falscher Name oder falsches Passwort),
+    - **Dann** erscheint dieselbe allgemeine Fehlermeldung («E-Mail-Adresse oder Passwort ist falsch»), die nicht verrät, ob das Konto existiert. Auch die Frage nach dem Namen verrät nichts: Eine unbekannte Adresse wird wie eine eindeutige behandelt und erst beim Passwort abgewiesen.
 
 - [ ] **Szenario 6:** Schutz vor wiederholten Fehlversuchen
     - **Gegeben** es gab mehrere fehlgeschlagene Anmeldeversuche für dasselbe Konto,
@@ -63,78 +83,62 @@ Nicht alle Personen im Club haben dasselbe Konto. Personen mit einem Konto der O
     - **Wenn** ich eine Funktion nutze,
     - **Dann** werde ich zur Anmeldeseite geleitet und nach der Anmeldung zur ursprünglichen Seite zurückgeführt.
 
-- [ ] **Szenario 9:** Abmelden
+- [x] **Szenario 9:** Abmelden
     - **Gegeben** ich bin angemeldet,
     - **Wenn** ich auf «Abmelden» klicke,
-    - **Dann** wird mein Refresh-Token ungültig gemacht und lokal gelöscht, und ich sehe die Anmeldeseite.
+    - **Dann** wird meine Sitzung beendet und ich sehe die Anmeldeseite. (Mit Refresh-Tokens: wird das Refresh-Token ungültig gemacht und lokal gelöscht.)
 
-- [ ] **Szenario 10:** Geschützte Bereiche
+- [x] **Szenario 10:** Geschützte Bereiche
     - **Gegeben** ich bin nicht angemeldet,
     - **Wenn** ich eine geschützte Seite oder API aufrufe,
     - **Dann** werde ich zur Anmeldung geleitet bzw. die API antwortet mit `401 Unauthorized`.
 
+- [x] **Szenario 11:** Gesperrtes Konto
+    - **Gegeben** das Konto einer Person ist auf «inaktiv» gesetzt,
+    - **Wenn** sie sich anmeldet (Passwort oder Microsoft),
+    - **Dann** wird sie nicht angemeldet und erhält den Hinweis, dass das Konto deaktiviert ist bzw. sich an die Geschäftsstelle zu wenden.
+
 ## 🗂️ Datenanforderungen / Attribute
 
-**Benutzerkonto (`account`)**
+Es gibt keine eigene Tabelle `account`. Das Konto besteht aus Spalten der Tabelle `person` (nur natürliche Personen) und der Tabelle `person_role` (siehe [Story] Benutzerrollen_zuweisen). Eine Person ohne Rolle hat kein Konto.
+
+**Konto (Spalten von `person`)**
 
 | Attribut | Typ | Pflicht | Beschreibung |
 |---|---|---|---|
-| `id` | UUID | ja | Eindeutige ID (vom System vergeben) |
-| `personId` | UUID | ja | Referenz auf die natürliche Person |
-| `username` | String | bedingt | E-Mail oder Telefonnummer; nur bei Passwort-Anmeldung |
-| `passwordHash` | String | bedingt | Gehasht (Argon2id oder bcrypt), nie im Klartext |
-| `externalId` | String | nein | Objekt-ID (`oid`) des Microsoft-Kontos; wird beim ersten Entra-ID-Login gesetzt |
-| `status` | Enum (`aktiv`, `gesperrt`) | ja | Default: `aktiv` |
-| `failedAttempts` | Integer | ja | Zähler Fehlversuche |
-| `lockedUntil` | DateTime | nein | Ende der Sperre |
-| `lastLoginAt` | DateTime | nein | Vom System gesetzt |
+| `id` | UUID | ja | Die ID der Person ist die ID des Kontos |
+| `email` | String | ja (für ein Konto) | E-Mail-Adresse der Person; **nicht eindeutig**. Zusammen mit Vor- und Nachname identifiziert sie das Konto |
+| `passwordHash` | String | nein | Gehasht (bcrypt), nie im Klartext; leer = nur Microsoft/Passkey. Mindestlänge 8 Zeichen |
+| `externalId` | String | nein | Objekt-ID (`oid`) des Microsoft-Kontos; eindeutig; wird beim ersten Entra-ID-Login gesetzt, die Admins können die Verknüpfung lösen |
+| `active` | Boolean | ja | Default: ja; «nein» sperrt die Anmeldung |
 
-**Passkey (`passkey`)**
+Regel: Zwei Konten dürfen nicht dieselbe E-Mail-Adresse **und** denselben Namen haben (die Anmeldung könnte sie nicht unterscheiden). Wird die Kombination vergeben, lehnt das System die Rollenzuweisung ab; die Geschäftsstelle macht die Namen unterscheidbar (z. B. «Peter Muster jun.»).
 
-| Attribut | Typ | Pflicht | Beschreibung |
-|---|---|---|---|
-| `id` | UUID | ja | |
-| `accountId` | UUID | ja | Referenz auf das Konto |
-| `credentialId` | Binary | ja | WebAuthn Credential ID (eindeutig) |
-| `publicKey` | Binary | ja | Öffentlicher Schlüssel |
-| `signCount` | Integer | ja | Zähler zur Erkennung von Klonen |
-| `bezeichnung` | String (max. 50) | nein | z. B. «iPhone von Anna» |
-| `erstelltAm` | DateTime | ja | |
-
-**Refresh-Token (`refresh_token`)**
-
-| Attribut | Typ | Pflicht | Beschreibung |
-|---|---|---|---|
-| `id` | UUID | ja | |
-| `accountId` | UUID | ja | |
-| `tokenHash` | String | ja | Nur der Hash wird gespeichert |
-| `gueltigBis` | DateTime | ja | 30 Tage ab Ausstellung |
-| `widerrufenAm` | DateTime | nein | Gesetzt bei Abmeldung |
+**Noch nicht umgesetzt:** `failedAttempts`, `lockedUntil`, `lastLoginAt` (Szenario 6), Passkey (`passkey`) und Refresh-Token (`refresh_token`) (Szenarien 3, 7, 8).
 
 ## 🛠️ Technische Hinweise
 
-- **Organisationskonto:** OAuth 2.0 / OpenID Connect mit Microsoft Entra ID (Single-Tenant), Authorization Code Flow mit PKCE. Zuordnung zur Person über die E-Mail-Adresse (Vergleich ohne Beachtung der Gross-/Kleinschreibung) aus dem Claim `email` bzw. `preferred_username`/`upn`; die `externalId` (`oid`) wird beim ersten Login gespeichert. Einrichtung: siehe `../../../documentation/entra-id-oauth.md`.
-- **Passkey:** WebAuthn (FIDO2). Challenge serverseitig erzeugen, einmalig verwenden und kurz befristen. `signCount` prüfen.
-- **Passwort:** Hashing mit Argon2id oder bcrypt, Mindestlänge und Prüfung gegen häufige Passwörter. Fehlermeldungen ohne Hinweis auf die Existenz des Kontos.
-- **Tokens:** JWT als Access-Token, 2 Minuten gültig, signiert. Claims: `sub` (Konto), Rollen, `exp`. Refresh-Token 30 Tage gültig.
-- **Refresh-Token im LocalStorage:** Anfällig für XSS. Strikte Content-Security-Policy, kein Inline-Script, Eingaben escapen. Refresh-Token bei jeder Verwendung rotieren und bei Wiederverwendung die ganze Token-Familie widerrufen.
-- **API (Vorschlag):**
+- **Organisationskonto:** OAuth 2.0 / OpenID Connect mit Microsoft Entra ID (Single-Tenant), Authorization Code Flow mit PKCE, `state` und `nonce`; das ID-Token wird vollständig geprüft (Signatur gegen JWKS, `iss`, `aud`, `exp`, `nonce`). Zuordnung über die `oid`; vor dem ersten Login über die E-Mail-Adresse (Claim `email`, `preferred_username` oder `upn`, ohne Beachtung der Gross-/Kleinschreibung), aber nur, wenn genau ein Konto sie hat und noch keine andere `oid` verknüpft ist. Die Redirect-URI liegt ausserhalb von `/api` (`/auth/microsoft/callback`). Einrichtung: siehe `../../../documentation/entra-id-oauth.md`.
+- **Mehrstufige Anmeldung:** `POST /auth/identify` sagt dem Formular nur den nächsten Schritt (`name` oder `password`); geprüft wird alles in `POST /auth/login` (E-Mail-Adresse, bei gemeinsamer Adresse Vor- und Nachname, Passwort). So kann ein Client keinen Schritt überspringen, und der Server verrät nichts über vorhandene Adressen (gleiche Antwort und Rechenaufwand bei unbekannten Konten).
+- **Passkey (später):** WebAuthn (FIDO2). Challenge serverseitig erzeugen, einmalig verwenden und kurz befristen. `signCount` prüfen. Die Person wird durch den Passkey erkannt (discoverable credential).
+- **Passwort:** Hashing mit bcrypt (`PASSWORD_DEFAULT`), Mindestlänge 8 Zeichen. Fehlermeldungen ohne Hinweis auf die Existenz des Kontos.
+- **Sitzung (Stand Sprint 2):** PHP-Session mit Cookie (`HttpOnly`, `SameSite=Lax`). Die Rollen werden bei jedem Request aus der Datenbank gelesen. JWT-Access-Token (2 Minuten) mit Refresh-Token (30 Tage, rotierend, im LocalStorage) bleiben als spätere Variante vorgesehen (Szenarien 7 und 8); dann gelten Content-Security-Policy, kein Inline-Script und das Widerrufen der Token-Familie bei Wiederverwendung.
+- **API:**
   - `GET /auth/microsoft/login`, `GET /auth/microsoft/callback`
-  - `POST /auth/passkey/options`, `POST /auth/passkey/verify`
-  - `POST /auth/login`: Benutzername/Passwort
-  - `POST /auth/refresh`
-  - `POST /auth/logout`
-- **Berechtigung:** Rollenprüfung (Admin, Coach, Spielerin, Eltern/Helfer, Geschäftsstelle) im Backend bei jedem Request, nicht nur im UI.
-- **Transport:** Ausschliesslich HTTPS. Brute-Force-Schutz mit Rate-Limiting pro Konto und IP.
-- **Protokollierung:** Anmeldungen, Fehlversuche und Sperren loggen, ohne Passwörter oder Tokens.
+  - `POST /auth/identify`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`
+  - später: `POST /auth/passkey/options`, `POST /auth/passkey/verify`, `POST /auth/refresh`
+- **Berechtigung:** Rollenprüfung im Backend bei jedem Request, nicht nur im UI (Person hat mindestens eine passende Rolle).
+- **Transport:** Ausschliesslich HTTPS (ausser `localhost`). Rate-Limiting pro Konto und IP folgt mit Szenario 6.
+- **Protokollierung:** Anmeldungen, Fehlversuche und Sperren loggen, ohne Passwörter oder Tokens (noch offen).
 
 ## ❓ Offene Fragen
 
-- [ ] Was passiert, wenn sich die E-Mail-Adresse einer Person ändert (Entra ID oder Profil)? Nach dem ersten Login wäre die `externalId` der stabilere Schlüssel.
-- [ ] Wie werden Passkeys und Passwörter erstmals eingerichtet (Einladungslink, Registrierung durch die Geschäftsstelle)?
+- [x] Was passiert, wenn sich die E-Mail-Adresse einer Person ändert? → Nach dem ersten Microsoft-Login gilt die `externalId` (`oid`) als Schlüssel. Für die Passwort-Anmeldung gilt die neue E-Mail-Adresse der Person.
+- [ ] Wie werden Passkeys und Passwörter erstmals eingerichtet (Einladungslink, Registrierung durch die Geschäftsstelle)? (Heute setzt ein Admin das Passwort im Tab «Rollen».)
 - [ ] Wie läuft «Passwort vergessen» für Telefonnummern ab (SMS) und wer bezahlt den Versand?
 - [ ] Nach wie vielen Fehlversuchen und für wie lange wird gesperrt?
 - [ ] Soll für Admin und Geschäftsstelle eine Zwei-Faktor-Authentifizierung Pflicht sein?
-- [ ] Darf ein Konto mehrere Anmeldearten parallel haben (z. B. Passkey und Passwort)?
-- [ ] Wie melden sich Minderjährige ohne eigene E-Mail/Telefon an (Anmeldung über Eltern)?
+- [x] Darf ein Konto mehrere Anmeldearten parallel haben (z. B. Passkey und Passwort)? → Ja: Passwort und Microsoft sind parallel möglich.
+- [ ] Wie melden sich Minderjährige ohne eigene E-Mail/Telefon an? (Heute: gar nicht, sie brauchen eine eigene E-Mail-Adresse für ein Konto; Eltern handeln für sie.)
 - [ ] Soll der Refresh-Token im LocalStorage bleiben oder in ein HttpOnly-Cookie wechseln?
+- [ ] Wie wird die Berechtigung «für eine andere Person handeln» (Eltern ↔ Kind) technisch geprüft? (Vorschlag: eine zentrale Prüfung «darf Person A für Person B handeln?» auf Basis der Erziehungsberechtigung, pro Funktion konfigurierbar.)

@@ -38,6 +38,14 @@ final class Config
                     'user' => 'clubhuesli_behat',
                     'pass' => '',
                 ],
+                'oauth' => [
+                    'microsoft' => [
+                        'tenant_id'     => '',
+                        'client_id'     => '',
+                        'client_secret' => '',
+                        'redirect_uri'  => '',
+                    ],
+                ],
                 'debug'     => false,
                 'mail_from' => 'club@example.org',
             ];

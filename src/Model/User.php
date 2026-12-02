@@ -9,88 +9,125 @@ use Clubhuesli\Validation\ValidationException;
 use Clubhuesli\Validation\Validator;
 
 /**
- * An account of the login stub: login e-mail, password hash and one role.
+ * The account of a person: every natural person can be a user.
  *
- * The login e-mail is unique – unlike the contact e-mail of a person. Full
- * authentication (OAuth 2.0 / passkey with JWT) replaces this class later.
+ * The account is not a record of its own. Its id is the id of the person.
+ * Password hash, active flag and Microsoft object id are columns of the table
+ * `person`, the roles are rows of `person_role`: a person may have several
+ * roles, and a person without a role has no account. The e-mail address is the one of the person and therefore
+ * not unique (families share an address): a login is identified by e-mail
+ * address plus first and last name, see `AuthController`.
  */
 final class User
 {
     /** Minimum length of a password. */
     public const MIN_PASSWORD_LENGTH = 8;
 
-    /** @var int|null Primary key; null until the account is stored. */
-    private ?int $id = null;
-
     /** @var string|null Id (UUID) of the person behind the account. */
-    private ?string $personId = null;
+    private ?string $id = null;
 
-    /** @var string|null Unique login e-mail address. */
+    /** @var string|null E-mail address of the person (not unique). */
     private ?string $email = null;
 
-    /** @var string|null Hash of the password. */
+    /** @var string|null First name of the person. */
+    private ?string $firstName = null;
+
+    /** @var string|null Last name of the person. */
+    private ?string $lastName = null;
+
+    /** @var string|null Hash of the password; null when only Microsoft or passkey login is possible. */
     private ?string $passwordHash = null;
 
-    /** @var Role|null Role of the account. */
-    private ?Role $role = null;
+    /** @var array<int, Role> Roles of the account, in the order of the enum; empty = the person has no account. */
+    private array $roles = [];
 
     /** @var bool Whether the account may log in. */
     private bool $active = true;
 
+    /** @var string|null Object id (oid) of the linked Microsoft account. */
+    private ?string $externalId = null;
+
     /**
-     * Returns the primary key.
+     * Creates the (not yet existing) account of a stored natural person.
      *
-     * @return int|null The id, or null when not stored yet.
+     * @param NaturalPerson $person The person; it must be stored.
+     *
+     * @return self The account without role and password.
      */
-    public function getId(): ?int
+    public static function forPerson(NaturalPerson $person): self
+    {
+        $user = new self();
+        $user->setId($person->getId());
+        if ($person->getEmail() !== null) {
+            $user->setEmail($person->getEmail());
+        }
+        $user->setFirstName($person->getFirstName());
+        $user->setLastName($person->getLastName());
+
+        return $user;
+    }
+
+    /**
+     * Removes the account: roles, password and the link to a Microsoft account are cleared.
+     * The person stays as it is.
+     */
+    public function removeAccount(): void
+    {
+        $this->roles        = [];
+        $this->passwordHash = null;
+        $this->externalId   = null;
+        $this->active       = true;
+    }
+
+    /**
+     * Tells whether the person has an account, i.e. at least one role.
+     *
+     * @return bool True when a role is set.
+     */
+    public function hasAccount(): bool
+    {
+        return $this->roles !== [];
+    }
+
+    /**
+     * Returns the id of the account, which is the id of the person.
+     *
+     * @return string|null The id (UUID), or null for an account that is not linked to a stored person.
+     */
+    public function getId(): ?string
     {
         return $this->id;
     }
 
     /**
-     * Sets the primary key.
-     *
-     * @param int|null $id The id.
-     *
-     * @throws ValidationException When the id is not positive.
-     */
-    public function setId(?int $id): void
-    {
-        if ($id !== null && $id <= 0) {
-            throw new ValidationException('id', 'Ungültige Benutzer-Id');
-        }
-        $this->id = $id;
-    }
-
-    /**
-     * Returns the id of the person behind the account.
-     *
-     * @return string|null The person id (UUID), or null when the account is not linked.
-     */
-    public function getPersonId(): ?string
-    {
-        return $this->personId;
-    }
-
-    /**
      * Sets the id of the person behind the account.
      *
-     * @param string|null $personId The person id (UUID).
+     * @param string|null $id The id (UUID).
      *
      * @throws ValidationException When the id is not a UUID.
      */
-    public function setPersonId(?string $personId): void
+    public function setId(?string $id): void
     {
-        if ($personId !== null && !Uuid::isValid($personId)) {
-            throw new ValidationException('personId', 'Ungültige Personen-Id');
+        if ($id !== null && !Uuid::isValid($id)) {
+            throw new ValidationException('id', 'Ungültige Benutzer-Id');
         }
-        $this->personId = $personId === null ? null : strtolower($personId);
+        $this->id = $id === null ? null : strtolower($id);
     }
 
     /**
-     * Returns the login e-mail address.
+     * Returns the id of the person behind the account (same as the id of the account).
      *
-     * @return string|null The address, or null when not set yet.
+     * @return string|null The person id (UUID).
+     */
+    public function getPersonId(): ?string
+    {
+        return $this->id;
+    }
+
+    /**
+     * Returns the e-mail address of the person.
+     *
+     * @return string|null The address in lower case.
      */
     public function getEmail(): ?string
     {
@@ -98,7 +135,7 @@ final class User
     }
 
     /**
-     * Sets the login e-mail address.
+     * Sets the e-mail address.
      *
      * @param string|null $email The address.
      *
@@ -114,9 +151,75 @@ final class User
     }
 
     /**
+     * Returns the first name of the person.
+     *
+     * @return string|null The first name.
+     */
+    public function getFirstName(): ?string
+    {
+        return $this->firstName;
+    }
+
+    /**
+     * Sets the first name of the person.
+     *
+     * @param string|null $firstName The first name.
+     */
+    public function setFirstName(?string $firstName): void
+    {
+        $this->firstName = Validator::trimToNull($firstName);
+    }
+
+    /**
+     * Returns the last name of the person.
+     *
+     * @return string|null The last name.
+     */
+    public function getLastName(): ?string
+    {
+        return $this->lastName;
+    }
+
+    /**
+     * Sets the last name of the person.
+     *
+     * @param string|null $lastName The last name.
+     */
+    public function setLastName(?string $lastName): void
+    {
+        $this->lastName = Validator::trimToNull($lastName);
+    }
+
+    /**
+     * Tells whether first and last name equal the given ones (ignoring case and surrounding blanks).
+     *
+     * @param string $firstName First name to compare.
+     * @param string $lastName  Last name to compare.
+     *
+     * @return bool True when both names match.
+     */
+    public function hasName(string $firstName, string $lastName): bool
+    {
+        $normalise = static fn (?string $text): string => mb_strtolower(trim((string) $text));
+
+        return $normalise($this->firstName) === $normalise($firstName)
+            && $normalise($this->lastName) === $normalise($lastName);
+    }
+
+    /**
+     * Returns the full name of the person.
+     *
+     * @return string «First Last».
+     */
+    public function getDisplayName(): string
+    {
+        return trim($this->firstName . ' ' . $this->lastName);
+    }
+
+    /**
      * Returns the password hash.
      *
-     * @return string|null The hash, or null when not set yet.
+     * @return string|null The hash, or null when the account has no password.
      */
     public function getPasswordHash(): ?string
     {
@@ -124,23 +227,17 @@ final class User
     }
 
     /**
-     * Sets the password hash as read from the database.
+     * Sets the password hash (used when loading an account).
      *
-     * @param string|null $passwordHash The hash.
-     *
-     * @throws ValidationException When the hash is empty.
+     * @param string|null $passwordHash The hash, null for an account without password.
      */
     public function setPasswordHash(?string $passwordHash): void
     {
-        $passwordHash = Validator::trimToNull($passwordHash);
-        if ($passwordHash === null) {
-            throw new ValidationException('passwordHash', 'Passwort fehlt');
-        }
-        $this->passwordHash = $passwordHash;
+        $this->passwordHash = Validator::trimToNull($passwordHash);
     }
 
     /**
-     * Hashes and stores a clear-text password.
+     * Hashes and stores a new password.
      *
      * @param string $password The clear-text password.
      *
@@ -160,9 +257,9 @@ final class User
     /**
      * Checks a clear-text password against the stored hash.
      *
-     * @param string $password The clear-text password.
+     * @param string $password The password to check.
      *
-     * @return bool True when the password matches.
+     * @return bool True when it matches; always false for an account without password.
      */
     public function verifyPassword(string $password): bool
     {
@@ -172,37 +269,92 @@ final class User
     }
 
     /**
-     * Returns the role of the account.
+     * Returns the roles.
      *
-     * @return Role|null The role, or null when not set yet.
+     * @return array<int, Role> The roles in the order of the enum; empty when the person has no account.
      */
-    public function getRole(): ?Role
+    public function getRoles(): array
     {
-        return $this->role;
+        return $this->roles;
     }
 
     /**
-     * Sets the role of the account.
+     * Sets the roles; duplicates are ignored, an empty list means no account.
      *
-     * @param Role|string|null $role The role or its name.
+     * @param array<int, Role|string> $roles The roles or their values (`admin`, `office`).
      *
-     * @throws ValidationException When the role is unknown.
+     * @throws ValidationException When a role is unknown.
      */
-    public function setRole(Role|string|null $role): void
+    public function setRoles(array $roles): void
     {
-        if (is_string($role)) {
-            $role = Role::tryFrom(strtolower(trim($role)));
+        $selected = [];
+        foreach ($roles as $role) {
+            $resolved = $role instanceof Role ? $role : Role::tryFrom(strtolower(trim((string) $role)));
+            if ($resolved === null) {
+                throw new ValidationException('roles', 'Bitte gültige Rollen wählen (admin oder office)');
+            }
+            $selected[$resolved->value] = $resolved;
         }
-        if ($role === null) {
-            throw new ValidationException('role', 'Bitte gültige Rolle wählen (admin oder office)');
+        $this->roles = array_values(array_filter(
+            Role::cases(),
+            static fn (Role $case): bool => isset($selected[$case->value])
+        ));
+    }
+
+    /**
+     * Tells whether the account has a role.
+     *
+     * @param Role $role The role.
+     *
+     * @return bool True when the role is assigned.
+     */
+    public function hasRole(Role $role): bool
+    {
+        return in_array($role, $this->roles, true);
+    }
+
+    /**
+     * Tells whether the account has at least one of the roles.
+     *
+     * @param array<int, Role> $roles The roles.
+     *
+     * @return bool True when one of them is assigned.
+     */
+    public function hasAnyRole(array $roles): bool
+    {
+        foreach ($roles as $role) {
+            if ($this->hasRole($role)) {
+                return true;
+            }
         }
-        $this->role = $role;
+
+        return false;
+    }
+
+    /**
+     * Tells whether one of the roles may manage persons.
+     *
+     * @return bool True when allowed.
+     */
+    public function mayManagePersons(): bool
+    {
+        return array_filter($this->roles, static fn (Role $role): bool => $role->mayManagePersons()) !== [];
+    }
+
+    /**
+     * Tells whether one of the roles may see the AHV number.
+     *
+     * @return bool True when allowed.
+     */
+    public function maySeeAhvNumber(): bool
+    {
+        return array_filter($this->roles, static fn (Role $role): bool => $role->maySeeAhvNumber()) !== [];
     }
 
     /**
      * Tells whether the account may log in.
      *
-     * @return bool True when the account is active.
+     * @return bool True when active.
      */
     public function isActive(): bool
     {
@@ -212,7 +364,7 @@ final class User
     /**
      * Activates or deactivates the account.
      *
-     * @param bool $active True to allow logging in.
+     * @param bool $active The new state.
      */
     public function setActive(bool $active): void
     {
@@ -220,19 +372,41 @@ final class User
     }
 
     /**
-     * Returns the account for the JSON API; the password hash is never exposed.
+     * Returns the object id of the linked Microsoft account.
      *
-     * @return array<string, mixed> The attributes.
+     * @return string|null The `oid`, or null when no Microsoft account is linked yet.
+     */
+    public function getExternalId(): ?string
+    {
+        return $this->externalId;
+    }
+
+    /**
+     * Links a Microsoft account.
+     *
+     * @param string|null $externalId The `oid` of the account.
+     */
+    public function setExternalId(?string $externalId): void
+    {
+        $this->externalId = Validator::trimToNull($externalId);
+    }
+
+    /**
+     * Returns the account as data for the API (never the password hash).
+     *
+     * @return array<string, mixed> The data.
      */
     public function toArray(): array
     {
         return [
-            'id'        => $this->getId(),
-            'personId'  => $this->getPersonId(),
-            'email'     => $this->getEmail(),
-            'role'      => $this->getRole()?->value,
-            'roleLabel' => $this->getRole()?->label(),
-            'active'    => $this->isActive(),
+            'id'          => $this->getId(),
+            'personId'    => $this->getPersonId(),
+            'email'       => $this->getEmail(),
+            'displayName' => $this->getDisplayName(),
+            'roles'       => array_map(static fn (Role $role): string => $role->value, $this->roles),
+            'roleLabels'  => array_map(static fn (Role $role): string => $role->label(), $this->roles),
+            'roleLabel'   => implode(', ', array_map(static fn (Role $role): string => $role->label(), $this->roles)),
+            'active'      => $this->isActive(),
         ];
     }
 }

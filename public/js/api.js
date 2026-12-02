@@ -96,14 +96,27 @@ async function request(path, options = {}) {
 
 export const api = {
     /**
-     * Logs in with e-mail address and password.
+     * Asks which login step follows the e-mail address.
+     *
+     * @param {string} email E-mail address entered in step 1.
+     * @returns {Promise<'name'|'password'>} `name` when several accounts share the address, otherwise `password`.
+     */
+    async identify(email) {
+        const payload = await request('auth/identify', { method: 'POST', body: { email } });
+        return payload.next;
+    },
+
+    /**
+     * Logs in with e-mail address, name (only for a shared address) and password.
      *
      * @param {string} email Login e-mail address.
      * @param {string} password Password.
+     * @param {string} [firstName] First name, for an address shared by several accounts.
+     * @param {string} [lastName] Last name, for an address shared by several accounts.
      * @returns {Promise<object>} The logged-in account.
      */
-    async login(email, password) {
-        const payload = await request('auth/login', { method: 'POST', body: { email, password } });
+    async login(email, password, firstName = '', lastName = '') {
+        const payload = await request('auth/login', { method: 'POST', body: { email, password, firstName, lastName } });
         return payload.user;
     },
 
@@ -162,6 +175,27 @@ export const api = {
     async person(id) {
         const payload = await request(`persons/${id}`);
         return payload.person;
+    },
+
+    /**
+     * Returns the account (role, state) of a person; admins only.
+     *
+     * @param {string} id Id of the person.
+     * @returns {Promise<{account: object, roles: Array<{value: string, label: string}>}>} The account and the available roles.
+     */
+    async personAccount(id) {
+        return request(`persons/${id}/account`);
+    },
+
+    /**
+     * Sets or removes the role of a person; admins only.
+     *
+     * @param {string} id Id of the person.
+     * @param {{role: string|null, active: boolean, password: string, unlinkMicrosoft: boolean}} data The account data.
+     * @returns {Promise<{account: object, roles: Array<{value: string, label: string}>}>} The saved account.
+     */
+    async updatePersonAccount(id, data) {
+        return request(`persons/${id}/account`, { method: 'PUT', body: data });
     },
 
     /**

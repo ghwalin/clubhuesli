@@ -6,6 +6,8 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
+> **Status:** Umgesetzt bis auf Szenario 7 (Berechtigung für Coach/Spielerin): Die Benutzerrollen Coach und Spielerin gibt es noch nicht (Behat-Tag `@nicht-umgesetzt`). Die Warnung (Szenarien 1 und 3) ist im Browser getestet: `tests/behat/ui/gruppen.feature`, das Löschen in `tests/behat/features/gruppenzuordnung.feature`.
+
 ## 📖 User Story
 
 **Als** Geschäftsführer
@@ -20,27 +22,27 @@ assignees: []
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Löschen mit Warnung
+- [x] **Szenario 1:** Löschen mit Warnung
     - **Gegeben** Anna Muster wurde irrtümlich der Gruppe «Funktionäre» für 2026/27 zugeordnet
     - **Wenn** ich «Zuordnung löschen» wähle
     - **Dann** erscheint die Warnung «Zuordnungen sollten nur gelöscht werden, wenn sie fehlerhaft erfasst wurden. Bei einem regulären Abgang bitte stattdessen den Austritt erfassen. Wirklich löschen?» mit den Optionen «Abbrechen» und «Löschen»
-- [ ] **Szenario 2:** Löschen bestätigen
+- [x] **Szenario 2:** Löschen bestätigen
     - **Gegeben** die Warnung wird angezeigt
     - **Wenn** ich «Löschen» bestätige
     - **Dann** ist die Zuordnung entfernt und erscheint weder in der Mitgliederliste der Gruppe noch in der Gruppenhistorie der Person; die Personendaten bleiben erhalten
-- [ ] **Szenario 3:** Löschen abbrechen
+- [x] **Szenario 3:** Löschen abbrechen
     - **Gegeben** die Warnung wird angezeigt
     - **Wenn** ich «Abbrechen» wähle
     - **Dann** bleibt die Zuordnung unverändert
-- [ ] **Szenario 4:** Auswirkung auf Obergruppen
+- [x] **Szenario 4:** Auswirkung auf Obergruppen
     - **Gegeben** Anna Muster gehört nur über die Untergruppe «Geschäftsführerin» zu «Funktionärin»
     - **Wenn** ich die Zuordnung zu «Geschäftsführerin» lösche
     - **Dann** gehört sie in dieser Saison auch nicht mehr zu «Funktionärin»
-- [ ] **Szenario 5:** Obergruppe bleibt bei weiterer Zuordnung
+- [x] **Szenario 5:** Obergruppe bleibt bei weiterer Zuordnung
     - **Gegeben** Anna Muster gehört über «Geschäftsführerin» und «Webmaster» zu «Funktionärin»
     - **Wenn** ich die Zuordnung zu «Geschäftsführerin» lösche
     - **Dann** gehört sie weiterhin zu «Funktionärin» (über «Webmaster»)
-- [ ] **Szenario 6:** Vergangene Saison und inaktive Gruppe
+- [x] **Szenario 6:** Vergangene Saison und inaktive Gruppe
     - **Gegeben** eine Zuordnung betrifft eine frühere Saison oder eine inaktive Gruppe
     - **Wenn** ich sie lösche und bestätige
     - **Dann** wird sie ebenfalls entfernt

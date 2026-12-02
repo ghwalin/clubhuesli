@@ -135,9 +135,11 @@ final class Request
             $path = is_string($path) ? $path : '/';
             // Cut everything up to and including the API root, so the app also
             // works in a subdirectory such as /clubhuesli/public/api/persons.
+            // The redirect address registered at Microsoft lives outside /api
+            // (`/auth/microsoft/callback`).
             $pathInfo = preg_match('#^.*?/api(/.*)?$#', $path, $matches) === 1
                 ? ($matches[1] ?? '/')
-                : $path;
+                : (preg_match('#(/auth/microsoft/(?:login|callback))$#', $path, $matches) === 1 ? $matches[1] : $path);
             $pathInfo = preg_replace('#^/index\.php#', '', $pathInfo) ?? $pathInfo;
         }
 

@@ -75,7 +75,7 @@ Personen ohne Chilis-Konto melden sich primär per Passkey an, Passwort ist der 
 
 ## 🗂️ Datenanforderungen / Attribute
 
-Verwendet die Entitäten `account` und `passkey` aus [Story] Benutzer_authentifizieren. Zusätzlich:
+Verwendet das Konto einer Person (Spalten von `person`, es gibt keine Tabelle `account` mehr) und die Entität `passkey` aus [Story] Benutzer_authentifizieren; `accountId` ist die ID der Person. Zusätzlich:
 
 **Einladung / Zurücksetzen (`account_token`)**
 

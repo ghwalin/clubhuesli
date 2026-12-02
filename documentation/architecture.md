@@ -44,8 +44,23 @@ deaktiviert.
 
 ## Rollen
 admin (alles) · office/Geschäftsstelle (Personen, Gruppen, Zuordnung, Helfer) · coach (Termine + An-/Abmeldungen seiner Teams; Coach = Gruppenrolle mit `is_coach`) · communication (E-Mail an Gruppen) · member (eigene/Kinder-Anmeldungen, Helfer eintragen).
-Benutzer werden über eine Person verknüpft; Team-/Kinder-Bezug ergibt sich aus Gruppenzuordnung und Eltern-Kind-Beziehung.
+Jede natürliche Person ist ein potenzieller Benutzer: das Konto ist keine eigene Tabelle, sondern
+besteht aus den Spalten `password_hash`, `active` und `external_id` (Microsoft-`oid`) der
+Tabelle `person` und den Rollen in `person_role` (eine Person kann mehrere Rollen haben). Eine Person ohne
+Rolle hat kein Konto. Team-/Kinder-Bezug ergibt sich aus
+Gruppenzuordnung und Eltern-Kind-Beziehung; «für ein Kind handeln» ist eine Berechtigungsprüfung auf
+Basis der Erziehungsberechtigung und kein eigenes Konto.
 
-In Sprint 1 sind nur admin und office implementiert (`src/Model/Role.php`). Der Login ist ein
-Stub mit E-Mail/Passwort und PHP-Session; OAuth 2.0 (Microsoft Identity Platform), Passkey
-und JWT folgen in einem späteren Sprint (siehe `entra-id-oauth.md`).
+Rollen weist nur ein Admin zu: im Personenformular gibt es für ihn den Tab «Rollen»
+(`PUT /api/persons/{id}/account`; Rollen, aktiv, Passwort, Microsoft-Verknüpfung lösen; ohne Rolle
+wird das Konto entfernt). Berechtigt ist, wer mindestens eine passende Rolle hat. Die Geschäftsstelle sieht den Tab nicht, das Backend antwortet ihr mit `403`.
+Der letzte aktive Admin kann nicht entfernt, herabgestuft oder gesperrt werden.
+
+Anmeldung in Schritten: **Microsoft** oder **E-Mail-Adresse** (1), **Name** nur wenn die Adresse von
+mehreren Konten verwendet wird (2, Familien) und **Passwort** (3). `POST /api/auth/identify` sagt
+dem Formular nur den nächsten Schritt (eine unbekannte Adresse wird wie eine eindeutige behandelt,
+damit nichts über vorhandene Adressen verraten wird); geprüft wird alles in `POST /api/auth/login`.
+E-Mail-Adresse und Name dürfen bei zwei Konten nicht gleichzeitig übereinstimmen. Microsoft ordnet
+über die `oid`, vor dem ersten Login über die E-Mail-Adresse, aber nur wenn genau ein Konto sie hat.
+Implementiert sind admin und office (`src/Model/Role.php`); Passkey und JWT folgen später
+(siehe `entra-id-oauth.md`).

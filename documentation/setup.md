@@ -32,9 +32,16 @@
    Optional die Demodaten: `mysql -u root -p clubhuesli < database/seed_demo.sql`
 4. Ersten Admin anlegen (braucht `config/config.php` und das geladene Schema):
    ```
-   php bin/install.php admin@example.org 'Passwort1234'
+   php bin/install.php admin@example.org Vorname Nachname 'Passwort1234'
    ```
-   Eine weitere Rolle: `php bin/install.php office@example.org 'Passwort1234' office`
+   Das Konto gehört zu einer natürlichen Person (sie wird angelegt, falls es sie noch nicht gibt).
+   Eine weitere Rolle: `php bin/install.php office@example.org Vorname Nachname 'Passwort1234' office`
+   (mehrere Rollen kommagetrennt: `admin,office`).
+
+   Eine bestehende Datenbank mit der früheren Tabelle `app_user` einmalig umstellen (als
+   DB-Administrator): `mysql -u root -p clubhuesli < database/migrate_app_user_to_person.sql`.
+   Danach Namen von Konten ohne Person («Benutzer …») korrigieren und
+   `database/migrate_person_roles.sql` ausführen (mehrere Rollen pro Person: Tabelle `person_role`).
 5. Webroot auf `public/` setzen (bzw. `http://localhost/clubhuesli/public/`). `config/`, `src/`,
    `database/`, `bin/` und `tests/` nicht öffentlich ausliefern. Für Apache liegt eine
    `public/.htaccess` bereit (Rewrite auf `api/index.php` bzw. `index.html`).

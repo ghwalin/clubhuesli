@@ -6,6 +6,8 @@ labels: ["epic"]
 assignees: []
 ---
 
+> **Status:** Offen: Person einer Gruppe zuordnen (Szenario 12) und Gruppenzuordnung löschen (Szenario 7), beide wegen der fehlenden Rollen Coach/Spielerin. Austritt und Anzeigen sind umgesetzt.
+
 ## 📖 EPIC: Gruppenzuordnungen verwalten
 
 **Als** Geschäftsführer
@@ -33,17 +35,17 @@ assignees: []
 ## 🧩 Zugehörige User Stories
 
 - [ ] Person einer Gruppe zuordnen
-- [ ] Austritt aus einer Gruppe erfassen
+- [x] Austritt aus einer Gruppe erfassen
 - [ ] Gruppenzuordnung löschen
-- [ ] Gruppenmitglieder anzeigen
+- [x] Gruppenmitglieder anzeigen
 
 ## ✅ Epic ist abgeschlossen, wenn
 
 - [ ] alle zugehörigen User Stories erledigt sind
 - [ ] die Grundregeln 1–8 in allen Stories eingehalten werden
-- [ ] nur die Rollen Admin und Geschäftsstelle Zuordnungen ändern können
-- [ ] natürliche und juristische Personen Gruppen zugeordnet werden können (Teams: nur natürliche Personen)
-- [ ] der Austritt in allen Gruppenarten erfasst werden kann
+- [x] nur die Rollen Admin und Geschäftsstelle Zuordnungen ändern können
+- [x] natürliche und juristische Personen Gruppen zugeordnet werden können (Teams: nur natürliche Personen)
+- [x] der Austritt in allen Gruppenarten erfasst werden kann
 
 ## 🚫 Nicht im Umfang (Out of Scope)
 

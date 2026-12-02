@@ -5,6 +5,7 @@
  */
 
 import { api, ApiError } from './api.js';
+import { renderPersonRoles } from './roles.js';
 import {
     renderGroupDetail,
     renderGroupList,
@@ -161,15 +162,76 @@ function renderTopbar() {
 async function renderLogin() {
     await showView('login');
 
-    document.getElementById('login-form').addEventListener('submit', async (event) => {
+    // The Microsoft sign-in comes back with `?login_error=<reason>` when it failed.
+    const reasons = {
+        microsoft_unknown: 'Dein Microsoft-Konto ist keiner Person zugeordnet. Bitte wende dich an die Geschäftsstelle.',
+        microsoft_inactive: 'Dieses Konto ist deaktiviert. Bitte wende dich an die Geschäftsstelle.',
+        microsoft_cancelled: 'Die Anmeldung bei Microsoft wurde abgebrochen.',
+        microsoft_failed: 'Die Anmeldung bei Microsoft ist fehlgeschlagen. Bitte versuche es erneut.',
+        microsoft_not_configured: 'Die Anmeldung mit Microsoft ist nicht eingerichtet.',
+    };
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('login_error')) {
+        setMessage('login-external-error', reasons[params.get('login_error')] ?? 'Anmeldung fehlgeschlagen');
+        window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+    }
+
+    const form = document.getElementById('login-form');
+    const show = (id, visible) => { document.getElementById(id).hidden = !visible; };
+    /** Step of the login: 1 e-mail address, 2 name (shared address only), 3 password. */
+    let step = 'email';
+    /** Whether step 2 is needed for the e-mail address entered. */
+    let needsName = false;
+
+    /**
+     * Shows the fields of a step.
+     *
+     * @param {'email'|'name'|'password'} next The step to show.
+     */
+    const goTo = (next) => {
+        step = next;
+        setMessage('login-error', null);
+        document.getElementById('login-email').readOnly = next !== 'email';
+        show('login-step-name', next === 'name');
+        show('login-step-password', next === 'password');
+        show('login-back', next !== 'email');
+        document.getElementById('login-submit').textContent = next === 'password' ? 'Anmelden' : 'Weiter';
+        const focus = { email: 'login-email', name: 'login-first-name', password: 'login-password' }[next];
+        document.getElementById(focus).focus();
+    };
+
+    document.getElementById('login-back').addEventListener('click', () => {
+        goTo(step === 'password' && needsName ? 'name' : 'email');
+    });
+
+    form.addEventListener('submit', async (event) => {
         event.preventDefault();
         setMessage('login-error', null);
 
         const email = document.getElementById('login-email').value.trim();
+        const firstName = document.getElementById('login-first-name').value.trim();
+        const lastName = document.getElementById('login-last-name').value.trim();
         const password = document.getElementById('login-password').value;
 
         try {
-            state.user = await api.login(email, password);
+            if (step === 'email') {
+                if (email === '') {
+                    setMessage('login-error', 'Bitte E-Mail-Adresse eingeben');
+                    return;
+                }
+                needsName = (await api.identify(email)) === 'name';
+                goTo(needsName ? 'name' : 'password');
+                return;
+            }
+            if (step === 'name') {
+                if (firstName === '' || lastName === '') {
+                    setMessage('login-error', 'Bitte Vor- und Nachname eingeben');
+                    return;
+                }
+                goTo('password');
+                return;
+            }
+            state.user = await api.login(email, password, needsName ? firstName : '', needsName ? lastName : '');
             await ensureMeta();
             renderTopbar();
             navigate('#/persons');
@@ -418,7 +480,13 @@ async function renderPersonForm(target) {
     if (person) {
         await renderPersonGroups(viewContext, person);
     }
-    setUpTabs(person !== null, target.tab === 'groups' ? 'groups' : 'personal');
+    // Only admins see and change roles, and only natural persons can have an account.
+    const showRoles = person !== null && person.personType === 'NATURAL' && state.user?.roles?.includes('admin') === true;
+    document.getElementById('tab-roles').hidden = !showRoles;
+    if (showRoles) {
+        await renderPersonRoles(viewContext, person);
+    }
+    setUpTabs(person !== null, ['groups', 'roles'].includes(target.tab) && (target.tab !== 'roles' || showRoles) ? target.tab : 'personal');
 
     /**
      * Collects the form, sends it to the API and shows the errors of the
@@ -487,7 +555,7 @@ function setUpTabs(stored, initial) {
     };
 
     tabs.forEach((tab) => tab.addEventListener('click', () => select(tab.dataset.tab, false)));
-    select(stored ? initial : 'personal', stored && initial === 'groups');
+    select(stored ? initial : 'personal', stored && initial !== 'personal');
 }
 
 /**

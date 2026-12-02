@@ -6,6 +6,8 @@ labels: ["epic"]
 assignees: []
 ---
 
+> **Status:** Offen: Teammitglieder anzeigen (Szenario 5, Rolle Coach). Die übrigen Stories sind umgesetzt.
+
 ## 📖 EPIC: Teammitglieder verwalten
 
 **Als** Geschäftsführer
@@ -32,17 +34,17 @@ assignees: []
 
 ## 🧩 Zugehörige User Stories
 
-- [ ] Saisons verwalten
-- [ ] Mitglied einem Team zuordnen
-- [ ] Austritt aus einem Team erfassen
-- [ ] Teamzugehörigkeit korrigieren oder löschen
+- [x] Saisons verwalten
+- [x] Mitglied einem Team zuordnen
+- [x] Austritt aus einem Team erfassen
+- [x] Teamzugehörigkeit korrigieren oder löschen
 - [ ] Teammitglieder anzeigen
 
 ## ✅ Epic ist abgeschlossen, wenn
 
 - [ ] alle zugehörigen User Stories erledigt sind
 - [ ] die Grundregeln 1–8 in allen Stories eingehalten werden
-- [ ] nur die Rollen Admin und Geschäftsstelle Teamzugehörigkeiten ändern können
+- [x] nur die Rollen Admin und Geschäftsstelle Teamzugehörigkeiten ändern können
 
 ## 🚫 Nicht im Umfang (Out of Scope)
 

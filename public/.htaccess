@@ -7,6 +7,8 @@ RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
 RewriteRule ^api/?(.*)$ api/index.php [QSA,L]
+# Sign-in with Microsoft: login and the redirect address registered in Entra ID
+RewriteRule ^auth/microsoft/(login|callback)$ api/index.php [QSA,L]
 RewriteRule ^ index.html [L]
 
 # Do not list directories.

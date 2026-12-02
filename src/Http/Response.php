@@ -16,7 +16,30 @@ final class Response
     private function __construct(
         private readonly int $status,
         private readonly mixed $data = null,
+        private readonly ?string $location = null,
     ) {
+    }
+
+    /**
+     * Creates a redirect (`302 Found`).
+     *
+     * @param string $location Address to send the browser to.
+     *
+     * @return self The response.
+     */
+    public static function redirect(string $location): self
+    {
+        return new self(302, null, $location);
+    }
+
+    /**
+     * Returns the address of a redirect.
+     *
+     * @return string|null The address, or null when the response is no redirect.
+     */
+    public function getLocation(): ?string
+    {
+        return $this->location;
     }
 
     /**
@@ -98,6 +121,11 @@ final class Response
     public function send(): void
     {
         http_response_code($this->getStatus());
+        if ($this->location !== null) {
+            header('Location: ' . $this->location);
+
+            return;
+        }
         if ($this->getStatus() === 204 || $this->getData() === null) {
             return;
         }

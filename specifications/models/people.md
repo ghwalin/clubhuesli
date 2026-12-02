@@ -37,3 +37,7 @@ Nur Teammitglieder können Mitglied eines Teams (Gruppenart Team) sein; juristis
 
 ## Offene Fragen
 - Anzahl Helfereinsätze pro Saison: wird später behandelt (zusammen mit dem Modell «Helpers»)
+
+## Konto und Rollen (ab Sprint 2)
+
+Jede natürliche Person ist ein potenzieller Benutzer. Das Konto ist Teil der Person: `password_hash`, `active` und `external_id` (Microsoft-`oid`) stehen in der Tabelle `person`, die Rollen in `person_role` (eine Person kann mehrere Rollen haben). Eine Person ohne Rolle hat kein Konto. Juristische Personen haben kein Konto. Siehe `../sprints/sprint2_Modell.md`.

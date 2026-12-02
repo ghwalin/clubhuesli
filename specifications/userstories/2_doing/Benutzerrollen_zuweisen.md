@@ -5,15 +5,22 @@ title: "[Story] Benutzerrollen_zuweisen"
 labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
+
+> **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 5–8 und 11–15 mit den Rollen Admin und Geschäftsstelle (`tests/behat/features/rollen.feature`, `tests/behat/ui/rollen.feature`, `tests/unit/AccountApiTest.php`). Offen: die Rollen Coach, Spielerin und Eltern/Helfer (Szenarien 3 und 4), Szenario 9 (Filter nach Rolle) und Szenario 10 (Verlauf).
+
 ## 📖 User Story
 
-**Als** Admin oder Geschäftsstelle
+**Als** Admin
 **möchte ich** Personen Rollen zuweisen und wieder entziehen,
 **damit** jede Person genau die Daten sehen und die Funktionen nutzen kann, die sie für ihre Aufgabe im Club braucht.
 
 ## 🧭 Kontext & Hintergrund
 
 Die Berechtigungen hängen an der Rolle (siehe `Clubadmin.md`): Admin, Coach, Spielerin, Eltern/Freunde (Helfer) und Geschäftsstelle. Coach-Rechte gelten nur für das eigene Team. Eltern/Helfer handeln zu Gunsten einer bestimmten Spielerin. Ohne eine saubere Zuweisung bleiben die Rechte unklar oder zu weit gefasst. Das Backend wertet die Rollen bei jeder Anfrage aus (siehe [Story] Benutzer_authentifizieren).
+
+**Jede natürliche Person ist ein potenzieller Benutzer, und eine Person kann mehrere Rollen haben.** Die Rollen stehen in der Tabelle `person_role` (eine Zeile pro Person und Rolle). Eine Person ohne Rolle hat kein Konto; mit der ersten Rolle entsteht das Konto (siehe [Story] Benutzer_authentifizieren). Im Personenformular gibt es für Admins den Tab **«Rollen»**; die Geschäftsstelle sieht ihn nicht. **Nur Admins sehen und ändern Rollen.**
+
+In Sprint 2 sind die Rollen **Admin** und **Geschäftsstelle** umgesetzt. Coach, Spielerin und Eltern/Helfer (mit Team- bzw. Spielerinnenbezug) folgen.
 
 - Epic: Benutzerverwaltung & Berechtigungen
 - Verwandte Stories:
@@ -24,88 +31,108 @@ Die Berechtigungen hängen an der Rolle (siehe `Clubadmin.md`): Admin, Coach, Sp
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Rolle zuweisen
-    - **Gegeben** ich bin als Admin oder Geschäftsstelle angemeldet und öffne eine Person,
+- [x] **Szenario 1:** Rolle zuweisen
+    - **Gegeben** ich bin als Admin angemeldet und öffne eine natürliche Person (Tab «Rollen»),
     - **Wenn** ich eine Rolle auswähle und speichere,
-    - **Dann** besitzt die Person die Rolle und hat beim nächsten Token die zugehörigen Berechtigungen.
+    - **Dann** besitzt die Person die Rolle und hat bei der nächsten Anfrage die zugehörigen Berechtigungen. Dabei kann ich das Passwort der Person setzen.
 
-- [ ] **Szenario 2:** Mehrere Rollen
+- [x] **Szenario 2:** Mehrere Rollen
     - **Gegeben** eine Person hat bereits eine Rolle,
-    - **Wenn** ich eine weitere Rolle zuweise (z. B. Spielerin und Coach),
-    - **Dann** gelten die Berechtigungen aller Rollen zusammen.
+    - **Wenn** ich eine weitere Rolle zuweise (z. B. Admin und Geschäftsstelle),
+    - **Dann** gelten die Berechtigungen aller Rollen zusammen. Es gibt weiterhin nur einen Personen-Datensatz.
 
-- [ ] **Szenario 3:** Coach-Rolle nur mit Team
+- [ ] **Szenario 3:** Coach-Rolle nur mit Team *(nach Einführung der Rolle Coach)*
     - **Gegeben** ich weise die Rolle «Coach» zu,
     - **Wenn** ich kein Team auswähle,
     - **Dann** wird nicht gespeichert und das Pflichtfeld wird markiert. Der Coach hat nur Rechte für die ausgewählten Teams.
 
-- [ ] **Szenario 4:** Eltern/Helfer mit Spielerin verknüpfen
+- [ ] **Szenario 4:** Eltern/Helfer mit Spielerin verknüpfen *(nach Einführung der Rolle Eltern/Helfer)*
     - **Gegeben** ich weise die Rolle «Eltern/Helfer» zu,
     - **Wenn** ich mindestens eine Spielerin als Bezug auswähle,
     - **Dann** kann die Person Helfereinsätze nur zu Gunsten dieser Spielerinnen melden.
 
-- [ ] **Szenario 5:** Rolle entziehen
-    - **Gegeben** eine Person besitzt eine Rolle,
-    - **Wenn** ich die Rolle entziehe,
-    - **Dann** verliert die Person die Berechtigungen. Bestehende Sitzungen gelten höchstens bis zum Ablauf des aktuellen Access-Tokens (2 Minuten).
+- [x] **Szenario 5:** Rolle entziehen
+    - **Gegeben** eine Person besitzt eine oder mehrere Rollen,
+    - **Wenn** ich eine Rolle entziehe,
+    - **Dann** verliert die Person die Berechtigungen dieser Rolle, die anderen Rollen und das Passwort bleiben. Entziehe ich die letzte Rolle, wird das Konto entfernt (Passwort und Microsoft-Verknüpfung werden gelöscht); die Person bleibt bestehen.
 
-- [ ] **Szenario 6:** Letzten Admin schützen
-    - **Gegeben** es gibt nur einen Admin im System,
-    - **Wenn** ich ihm die Admin-Rolle entziehen oder ihn sperren möchte,
-    - **Dann** wird das verhindert und ich erhalte einen Hinweis.
+- [x] **Szenario 6:** Letzten Admin schützen
+    - **Gegeben** es gibt nur einen aktiven Admin im System,
+    - **Wenn** ich ihm die Admin-Rolle entziehen, das Konto entfernen oder ihn sperren möchte,
+    - **Dann** wird das verhindert und ich erhalte den Hinweis «Es muss mindestens ein aktiver Admin bleiben».
 
-- [ ] **Szenario 7:** Admin-Rolle nur durch Admin
+- [x] **Szenario 7:** Rollen nur durch Admin
     - **Gegeben** ich bin in der Geschäftsstelle, aber kein Admin,
-    - **Wenn** ich die Rolle «Admin» zuweisen möchte,
-    - **Dann** wird die Rolle nicht angeboten und das Backend lehnt die Anfrage ab.
+    - **Wenn** ich Rollen ansehen oder zuweisen möchte (auch nur «Geschäftsstelle»),
+    - **Dann** wird der Tab «Rollen» nicht angeboten und das Backend lehnt die Anfrage ab (`403 Forbidden`).
 
-- [ ] **Szenario 8:** Keine Rechte zum Zuweisen
-    - **Gegeben** ich bin als Coach, Spielerin oder Helfer angemeldet,
+- [x] **Szenario 8:** Keine Rechte zum Zuweisen
+    - **Gegeben** ich bin nicht angemeldet oder habe keine passende Rolle (z. B. Coach, Spielerin, Helfer),
     - **Wenn** ich die Rollenverwaltung aufrufe oder die API anspreche,
-    - **Dann** erhalte ich keinen Zugriff (`403 Forbidden`).
+    - **Dann** erhalte ich keinen Zugriff (`401 Unauthorized` ohne Anmeldung, sonst `403 Forbidden`).
 
-- [ ] **Szenario 9:** Rollen pro Person anzeigen
-    - **Gegeben** ich bin als Admin oder Geschäftsstelle angemeldet,
+- [ ] **Szenario 9:** Rollen pro Person anzeigen und filtern
+    - **Gegeben** ich bin als Admin angemeldet,
     - **Wenn** ich eine Person öffne oder die Personenliste nach Rolle filtere,
-    - **Dann** sehe ich die aktuellen Rollen (und bei Coach/Helfer die zugehörigen Teams bzw. Spielerinnen).
+    - **Dann** sehe ich die aktuellen Rollen (und bei Coach/Helfer die zugehörigen Teams bzw. Spielerinnen). *(Das Öffnen der Person ist umgesetzt: Tab «Rollen». Der Filter der Personenliste nach Rolle fehlt noch.)*
 
 - [ ] **Szenario 10:** Änderungen nachvollziehen
     - **Gegeben** eine Rolle wurde zugewiesen oder entzogen,
     - **Wenn** ich den Verlauf der Person öffne,
     - **Dann** sehe ich, wer wann welche Änderung vorgenommen hat.
 
+- [x] **Szenario 11:** Konto sperren und freigeben
+    - **Gegeben** eine Person hat ein Konto,
+    - **Wenn** ich das Konto auf «inaktiv» setze,
+    - **Dann** kann sie sich nicht mehr anmelden; setze ich es wieder auf «aktiv», funktioniert die Anmeldung wieder. Rollen und Passwort bleiben erhalten.
+
+- [x] **Szenario 12:** Passwort setzen und ändern
+    - **Gegeben** ich bearbeite die Rollen einer Person,
+    - **Wenn** ich ein Passwort eingebe (mindestens 8 Zeichen),
+    - **Dann** wird es gespeichert (gehasht) und die Person kann sich damit anmelden; bleibt das Feld leer, bleibt das bisherige Passwort. Ein zu kurzes Passwort wird abgelehnt. Ohne Passwort ist nur die Anmeldung mit Microsoft möglich.
+
+- [x] **Szenario 13:** Konto braucht eine E-Mail-Adresse
+    - **Gegeben** eine Person hat keine E-Mail-Adresse (z. B. ein minderjähriges Teammitglied),
+    - **Wenn** ich ihr eine Rolle zuweisen will,
+    - **Dann** wird nicht gespeichert und ich sehe die Meldung «Für ein Konto ist eine E-Mail-Adresse bei der Person nötig».
+
+- [x] **Szenario 14:** Nur natürliche Personen
+    - **Gegeben** «Jensen AG» ist eine juristische Person,
+    - **Wenn** ich ihr eine Rolle zuweisen will,
+    - **Dann** wird der Tab «Rollen» nicht angeboten und das Backend lehnt die Anfrage mit «Nur natürliche Personen können ein Konto haben» ab.
+
+- [x] **Szenario 15:** Microsoft-Verknüpfung lösen
+    - **Gegeben** das Konto ist mit einem Microsoft-Konto verknüpft,
+    - **Wenn** ich die Verknüpfung löse,
+    - **Dann** wird beim nächsten Microsoft-Login das Konto wieder über die E-Mail-Adresse zugeordnet.
+
 ## 🗂️ Datenanforderungen / Attribute
 
-**Rollenzuweisung (`role_assignment`)**
+**Rolle einer Person (`person_role`)**
 
 | Attribut | Typ | Pflicht | Beschreibung |
 |---|---|---|---|
-| `id` | UUID | ja | Eindeutige ID (vom System vergeben) |
-| `personId` | UUID | ja | Person, die die Rolle erhält |
-| `rolle` | Enum (`admin`, `coach`, `spielerin`, `helfer`, `geschaeftsstelle`) | ja | |
-| `teamId` | UUID | bedingt | Pflicht bei `coach` |
-| `bezugPersonId` | UUID | bedingt | Pflicht bei `helfer`: Spielerin, zu deren Gunsten gehandelt wird |
-| `gueltigVon` | Date | ja | Default: heute |
-| `gueltigBis` | Date | nein | Leer heisst unbefristet |
-| `erstelltVon` / `erstelltAm` | UUID / DateTime | ja | Vom System gesetzt |
-| `entzogenVon` / `entzogenAm` | UUID / DateTime | nein | Vom System gesetzt, statt Löschen |
+| `personId` | UUID | ja | Person, die die Rolle erhält (Fremdschlüssel auf `person`, wird mit der Person gelöscht) |
+| `role` | Enum (`admin`, `office`) | ja | Primärschlüssel zusammen mit `personId`: eine Rolle pro Person höchstens einmal |
+
+Die Rollen `coach`, `spielerin` und `helfer` (mit `teamId` bzw. `bezugPersonId`, `gueltigVon`/`gueltigBis` und Soft-Delete für den Verlauf) kommen mit den Szenarien 3, 4 und 10 dazu. Passwort, Status (`active`) und Microsoft-Verknüpfung (`externalId`) gehören zum Konto und stehen in `person` (siehe [Story] Benutzer_authentifizieren).
 
 ## 🛠️ Technische Hinweise
 
-- **Berechtigungsprüfung:** Im Backend bei jedem Request, nicht nur im UI. Die Rollen kommen aus der Datenbank bzw. aus den Claims des Access-Tokens. Coach-Rechte immer zusätzlich gegen die `teamId` prüfen.
+- **Berechtigungsprüfung:** Im Backend bei jedem Request, nicht nur im UI. Berechtigt ist, wer **mindestens eine** passende Rolle hat. Die Rollen werden aus der Datenbank gelesen. Coach-Rechte immer zusätzlich gegen die `teamId` prüfen (später).
 - **Rolle «Spielerin»:** Nach Möglichkeit aus der Teamzugehörigkeit ableiten (siehe [Story] Mitglied_einem_Team_zuordnen), statt doppelt zu pflegen.
-- **Entzug:** Soft-Delete (`entzogenAm`), damit die Historie erhalten bleibt. Kurzlebige Access-Tokens (2 Minuten) begrenzen die Nachwirkung.
-- **Eskalationsschutz:** Nur Admin darf Admin-Rollen vergeben. Niemand darf sich selbst Rollen zuweisen.
-- **API (Vorschlag):**
-  - `GET /persons/{id}/roles`
-  - `POST /persons/{id}/roles`
-  - `DELETE /persons/{id}/roles/{roleId}`
-  - `GET /persons?rolle=&teamId=`
-- **Audit:** Jede Änderung protokollieren (wer, wann, was, vorher/nachher).
+- **Eskalationsschutz:** Nur Admins sehen und ändern Rollen. Der letzte aktive Admin kann nicht entfernt, herabgestuft oder gesperrt werden.
+- **Eltern/Kinder:** «Für ein Kind handeln» ist keine Rolle, sondern eine Prüfung auf Basis der Erziehungsberechtigung (siehe [Story] Benutzer_authentifizieren).
+- **API (Stand Sprint 2):**
+  - `GET /persons/{id}/account`: Konto und Rollen der Person sowie die verfügbaren Rollen (nur Admin)
+  - `PUT /persons/{id}/account`: Body `roles` (Liste aus `admin`, `office`; leer = Konto entfernen), `active`, `password` (leer = unverändert), `unlinkMicrosoft` (nur Admin)
+  - später: Filter `GET /persons?rolle=&teamId=` (Szenario 9)
+- **Audit:** Jede Änderung protokollieren (wer, wann, was, vorher/nachher) – noch offen (Szenario 10).
 
 ## ❓ Offene Fragen
 
-- [ ] Darf die Geschäftsstelle alle Rollen ausser Admin zuweisen, oder nur einen Teil?
+- [x] Darf die Geschäftsstelle Rollen zuweisen? → Nein, nur Admins sehen und ändern Rollen.
+- [x] Kann eine Person mehrere Rollen haben? → Ja (Tabelle `person_role`).
 - [ ] Sollen Coach-Rollen automatisch mit Saisonende ablaufen?
 - [ ] Soll die Rolle «Spielerin» automatisch aus der Teamzugehörigkeit abgeleitet werden?
 - [ ] Wie wird die Beziehung Eltern ↔ Kind bei mehreren Kindern oder getrennten Eltern abgebildet?

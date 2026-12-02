@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Controller;
 
+use Clubhuesli\Auth\MicrosoftOAuth;
+use Clubhuesli\Config;
 use Clubhuesli\Dao\UserDao;
 use Clubhuesli\Http\HttpException;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Response;
 use Clubhuesli\Http\Session;
+use Clubhuesli\Model\User;
+use Throwable;
 
 /**
- * Minimal login for the roles admin and office (sprint 1 stub).
+ * Login of the persons that have an account (every natural person can have one).
  *
- * The full authentication (OAuth 2.0 with the Microsoft Identity Platform,
- * passkeys, JWT) follows in a later sprint.
+ * Steps: Microsoft, or e-mail address (step 1), name when the address is shared
+ * (step 2) and password (step 3). Passkeys follow in a later sprint.
  */
 final class AuthController
 {
@@ -25,13 +29,83 @@ final class AuthController
     public function __construct(
         private readonly UserDao $userDao,
         private readonly Session $session,
+        private readonly ?MicrosoftOAuth $microsoft = null,
     ) {
+    }
+
+    /** Hash that is checked when no account matches, so that the response time does not reveal it. */
+    private const DUMMY_HASH = '$2y$10$TkDgPCgtTo4PIrqCA6PIGewjdj53GvqBrdea3sCBmWMJBFzNkdxJq';
+
+    /** Key under which the values of a Microsoft sign-in attempt are kept in the session. */
+    private const ATTEMPT_KEY = 'oauth_microsoft';
+
+    /**
+     * Sends the browser to the Microsoft sign-in page: `GET /auth/microsoft/login`.
+     *
+     * @return Response A redirect to Microsoft, or back to the login page when Microsoft is not configured.
+     */
+    public function microsoftLogin(): Response
+    {
+        $oauth = $this->oauth();
+        if (!$oauth->isConfigured()) {
+            return $this->backToLogin('microsoft_not_configured');
+        }
+        $attempt = MicrosoftOAuth::newAttempt();
+        $this->session->put(self::ATTEMPT_KEY, $attempt);
+
+        return Response::redirect($oauth->authorizeUrl($attempt));
+    }
+
+    /**
+     * Completes the Microsoft sign-in: `GET /auth/microsoft/callback`.
+     *
+     * The e-mail address of the verified ID token must belong to exactly one
+     * active account; otherwise nobody is logged in.
+     *
+     * @param Request $request Request with `code` and `state` (or `error`).
+     *
+     * @return Response A redirect to the application.
+     */
+    public function microsoftCallback(Request $request): Response
+    {
+        $attempt = $this->session->pull(self::ATTEMPT_KEY);
+        $state   = $request->getQueryParam('state', '');
+        $code    = $request->getQueryParam('code', '');
+        if ($request->getQueryParam('error') !== null) {
+            return $this->backToLogin('microsoft_cancelled');
+        }
+        if (!is_array($attempt) || !is_string($attempt['state'] ?? null) || $state === '' || $code === ''
+            || !hash_equals($attempt['state'], (string) $state)) {
+            return $this->backToLogin('microsoft_failed');
+        }
+
+        try {
+            $identity = $this->oauth()->identify((string) $code, $attempt);
+        } catch (Throwable) {
+            return $this->backToLogin('microsoft_failed');
+        }
+
+        $user = $this->findMicrosoftAccount($identity);
+        if ($user === null) {
+            return $this->backToLogin('microsoft_unknown');
+        }
+        if (!$user->isActive()) {
+            return $this->backToLogin('microsoft_inactive');
+        }
+        if ($identity['oid'] !== null && $user->getExternalId() === null) {
+            $user->setExternalId($identity['oid']);
+            $this->userDao->save($user);
+        }
+
+        $this->session->login($user);
+
+        return Response::redirect($this->appUrl());
     }
 
     /**
      * Logs an account in: `POST /api/auth/login`.
      *
-     * @param Request $request Request with `email` and `password`.
+     * @param Request $request Request with `email`, `password` and, for an address shared by several accounts, `firstName` and `lastName`.
      *
      * @return Response The logged-in account.
      *
@@ -39,18 +113,34 @@ final class AuthController
      */
     public function login(Request $request): Response
     {
-        $body     = $request->getBody();
-        $email    = is_string($body['email'] ?? null) ? trim($body['email']) : '';
-        $password = is_string($body['password'] ?? null) ? $body['password'] : '';
+        $body      = $request->getBody();
+        $email     = is_string($body['email'] ?? null) ? trim($body['email']) : '';
+        $password  = is_string($body['password'] ?? null) ? $body['password'] : '';
+        $firstName = is_string($body['firstName'] ?? null) ? trim($body['firstName']) : '';
+        $lastName  = is_string($body['lastName'] ?? null) ? trim($body['lastName']) : '';
 
         if ($email === '' || $password === '') {
             throw HttpException::badRequest('Bitte E-Mail-Adresse und Passwort eingeben');
         }
 
-        $user = $this->userDao->findByEmail($email);
-        // The same message for an unknown account and a wrong password, so that
-        // no information about existing accounts leaks.
-        if ($user === null || !$user->verifyPassword($password)) {
+        $accounts = $this->userDao->findByEmail($email);
+        if ($firstName !== '' || $lastName !== '') {
+            $accounts = array_values(array_filter(
+                $accounts,
+                static fn (User $account): bool => $account->hasName($firstName, $lastName)
+            ));
+        }
+        // An address shared by several accounts needs the name to tell them apart.
+        $user = count($accounts) === 1 ? $accounts[0] : null;
+
+        // The same message and the same effort for an unknown account, an ambiguous
+        // address and a wrong password, so that no information about existing
+        // accounts leaks.
+        if ($user === null) {
+            password_verify($password, self::DUMMY_HASH);
+            throw HttpException::unauthorized('E-Mail-Adresse oder Passwort ist falsch');
+        }
+        if (!$user->verifyPassword($password)) {
             throw HttpException::unauthorized('E-Mail-Adresse oder Passwort ist falsch');
         }
         if (!$user->isActive()) {
@@ -60,6 +150,31 @@ final class AuthController
         $this->session->login($user);
 
         return Response::ok(['user' => $user->toArray()]);
+    }
+
+    /**
+     * Tells the login form which step comes next: `POST /api/auth/identify`.
+     *
+     * Step 1 of the login asks for the e-mail address. When several accounts
+     * share it (a family), the form asks for the name as well. The answer is only a
+     * hint for the form: `login` checks everything again. An unknown address gets the
+     * same answer as a unique one, so that the form does not reveal which addresses exist.
+     *
+     * @param Request $request Request with `email`.
+     *
+     * @return Response `{"next": "password"}` or `{"next": "name"}`.
+     *
+     * @throws HttpException When the e-mail address is missing.
+     */
+    public function identify(Request $request): Response
+    {
+        $body  = $request->getBody();
+        $email = is_string($body['email'] ?? null) ? trim($body['email']) : '';
+        if ($email === '') {
+            throw HttpException::badRequest('Bitte E-Mail-Adresse eingeben');
+        }
+
+        return Response::ok(['next' => count($this->userDao->findByEmail($email)) > 1 ? 'name' : 'password']);
     }
 
     /**
@@ -84,5 +199,72 @@ final class AuthController
     public function me(): Response
     {
         return Response::ok(['user' => $this->session->requireUser()->toArray()]);
+    }
+
+    /**
+     * Finds the account of a Microsoft identity.
+     *
+     * The linked object id (`oid`) is the stable key. Before the first login the
+     * e-mail address is used, but only when exactly one account has it and no other
+     * Microsoft account is linked to that account yet.
+     *
+     * @param array{email: string|null, oid: string|null, name: string|null} $identity The verified identity.
+     *
+     * @return User|null The account, or null when the identity cannot be assigned.
+     */
+    private function findMicrosoftAccount(array $identity): ?User
+    {
+        if ($identity['oid'] !== null) {
+            $linked = $this->userDao->findByExternalId($identity['oid']);
+            if ($linked !== null) {
+                return $linked;
+            }
+        }
+        if ($identity['email'] === null) {
+            return null;
+        }
+        $accounts = $this->userDao->findByEmail($identity['email']);
+        if (count($accounts) !== 1) {
+            return null;
+        }
+
+        return $accounts[0]->getExternalId() === null ? $accounts[0] : null;
+    }
+
+    /**
+     * Returns the Microsoft client of the configuration.
+     *
+     * @return MicrosoftOAuth The client.
+     */
+    private function oauth(): MicrosoftOAuth
+    {
+        $config = Config::get('oauth.microsoft', []);
+
+        return $this->microsoft ?? new MicrosoftOAuth(is_array($config) ? $config : []);
+    }
+
+    /**
+     * Redirects to the login page, which shows the message for the code.
+     *
+     * @param string $code Reason, e.g. `microsoft_unknown`.
+     *
+     * @return Response The redirect.
+     */
+    private function backToLogin(string $code): Response
+    {
+        return Response::redirect($this->appUrl() . '?login_error=' . rawurlencode($code) . '#/login');
+    }
+
+    /**
+     * Returns the address of the application, derived from the registered redirect address.
+     *
+     * @return string The address with a trailing slash.
+     */
+    private function appUrl(): string
+    {
+        $redirect = (string) Config::get('oauth.microsoft.redirect_uri', '');
+        $base     = preg_replace('#auth/microsoft/callback/?$#', '', $redirect);
+
+        return $base === null || $base === '' ? '/' : $base;
     }
 }

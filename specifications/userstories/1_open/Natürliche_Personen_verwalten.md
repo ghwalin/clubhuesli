@@ -6,6 +6,8 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
+> **Status:** Umgesetzt bis auf die Szenarien 3a und 3b (Helfer: Geburtsdatum und Mindestalter). Sie sind laut `sprints/sprint1.md` zurückgestellt und hängen von den Einsätzen ab (`models/helpers.md`). Getestet in `tests/behat/features/natuerliche_personen.feature` und `personen_austritt.feature`.
+
 ## 📖 User Story
 
 **Als** Geschäftsführer
@@ -15,6 +17,7 @@ assignees: []
 ## 🧭 Kontext & Hintergrund
 
 - Epic: Stammdaten verwalten
+- **Jede natürliche Person ist ein potenzieller Benutzer:** Mit mindestens einer Rolle (Tab «Rollen», nur für Admins) wird die Person zum Benutzer; ein eigenes Benutzerkonto gibt es nicht (siehe [Story] Benutzerrollen_zuweisen und [Story] Benutzer_authentifizieren). Die E-Mail-Adresse bleibt **nicht eindeutig**; für die Anmeldung kommt bei einer gemeinsamen Adresse der Name dazu.
 - Verwandte Stories: Adressen verwalten, Juristische Personen verwalten, Mitglied einem Team zuordnen
 - Grundlage: `../../models/people.md`. Die natürliche Person implementiert die Allgemeine Person (Personenart, E-Mail, Telefon, Adresse (optional), Notiz). Ob jemand Aktiv-, Passiv- oder Ehrenmitglied, Spielerin, Coach oder Funktionärin ist, ergibt sich aus den **Gruppen** (es gibt keine Mitgliederart). Natürliche Personen sind z. B. Spielerinnen, Coaches, Erziehungsberechtigte, Helfer und Funktionärinnen.
 - Spielerinnen und Coaches sind **Teammitglieder** (Spezialisierung der natürlichen Person) mit AHV-Nummer, J+S-Nummer und Einwilligung Foto (nur Minderjährige). Die «Anzahl Helfereinsätze pro Saison» wird später behandelt (siehe `../../models/helpers.md`).
@@ -29,15 +32,15 @@ assignees: []
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Teammitglied anlegen
+- [x] **Szenario 1:** Teammitglied anlegen
     - **Gegeben** ich bin mit der Rolle Admin oder Geschäftsstelle angemeldet
     - **Wenn** ich eine Person mit Vorname, Nachname und Geburtsdatum als Teammitglied erfasse und speichere
     - **Dann** ist die Person als Teammitglied gespeichert, erscheint in der Personenliste und kann einem Team als Spielerin oder Coach zugeordnet werden
-- [ ] **Szenario 2:** Teammitglied ohne Geburtsdatum
+- [x] **Szenario 2:** Teammitglied ohne Geburtsdatum
     - **Gegeben** ich erfasse ein Teammitglied
     - **Wenn** ich ohne Geburtsdatum speichere
     - **Dann** wird nicht gespeichert und ich sehe die Meldung «Geburtsdatum ist für Teammitglieder erforderlich»
-- [ ] **Szenario 3:** Natürliche Person (kein Teammitglied) anlegen
+- [x] **Szenario 3:** Natürliche Person (kein Teammitglied) anlegen
     - **Gegeben** ich erfasse eine natürliche Person, die kein Teammitglied ist (z. B. Passivmitglied, Ehrenmitglied oder Erziehungsberechtigte)
     - **Wenn** ich ohne Geburtsdatum, AHV- und J+S-Nummer speichere
     - **Dann** wird die Person gespeichert; das Geburtsdatum ist optional, die Felder AHV-Nummer, J+S-Nummer und Einwilligung Foto werden bei diesen Personen nicht angeboten
@@ -49,55 +52,55 @@ assignees: []
     - **Gegeben** die Einsatzart «Spielsekretär» verlangt ein Mindestalter von 16 Jahren und Tom Muster ist laut Geburtsdatum 14 Jahre alt
     - **Wenn** ich ihn diesem Einsatz zuteilen will
     - **Dann** wird die Zuteilung mit der Meldung «Mindestalter für diesen Einsatz: 16 Jahre» abgelehnt
-- [ ] **Szenario 3c:** Personennummer erfassen
+- [x] **Szenario 3c:** Personennummer erfassen
     - **Gegeben** ich erfasse oder bearbeite eine natürliche Person
     - **Wenn** ich eine Personennummer eingebe und speichere
     - **Dann** wird sie gespeichert und in der Personenliste angezeigt; ohne Personennummer wird ebenfalls gespeichert (Feld optional)
-- [ ] **Szenario 3d:** Personennummer bereits vergeben
+- [x] **Szenario 3d:** Personennummer bereits vergeben
     - **Gegeben** eine andere Person hat die Personennummer «10023»
     - **Wenn** ich dieselbe Nummer bei einer weiteren Person eingebe und speichere
     - **Dann** wird nicht gespeichert und ich sehe die Meldung «Diese Personennummer ist bereits vergeben»
-- [ ] **Szenario 4:** Ungültige AHV-Nummer
+- [x] **Szenario 4:** Ungültige AHV-Nummer
     - **Gegeben** ich erfasse ein Teammitglied
     - **Wenn** ich eine AHV-Nummer mit falschem Format oder falscher Prüfziffer eingebe
     - **Dann** wird nicht gespeichert und ich sehe die Meldung «Bitte gültige AHV-Nummer eingeben (756.XXXX.XXXX.XX)»
-- [ ] **Szenario 5:** Minderjährige mit Erziehungsberechtigten verknüpfen
+- [x] **Szenario 5:** Minderjährige mit Erziehungsberechtigten verknüpfen
     - **Gegeben** eine minderjährige Spielerin und ein Elternteil sind erfasst
     - **Wenn** ich das Elternteil als erziehungsberechtigt mit der Spielerin verknüpfe
     - **Dann** ist die Beziehung bei beiden Personen sichtbar
-- [ ] **Szenario 6:** Erziehungsberechtigte nur bei Minderjährigen
+- [x] **Szenario 6:** Erziehungsberechtigte nur bei Minderjährigen
     - **Gegeben** ein Teammitglied ist laut Geburtsdatum volljährig
     - **Wenn** ich es bearbeite
     - **Dann** kann ich keine Erziehungsberechtigten verknüpfen; dasselbe gilt für Personen, die keine Teammitglieder sind (z. B. Helfer)
-- [ ] **Szenario 7:** Person bearbeiten
+- [x] **Szenario 7:** Person bearbeiten
     - **Gegeben** eine Person ist gespeichert
     - **Wenn** ich z. B. Name oder Foto-Einwilligung ändere und speichere
     - **Dann** werden die Änderungen gespeichert und überall angezeigt
-- [ ] **Szenario 8:** Austritt aus dem Verein
+- [x] **Szenario 8:** Austritt aus dem Verein
     - **Gegeben** Anna Muster ist in der aktuellen Saison 2026/27 (bis 30.06.2027) Mitglied der Gruppen «U18» und «Passivmitglied»
     - **Wenn** ich «Austritt aus dem Verein» wähle und die Sicherheitsabfrage bestätige
     - **Dann** wird bei allen ihren Mitgliedschaften der aktuellen Saison «Ausgetreten» auf das Saisonende 30.06.2027 gesetzt; sie bleibt bis dahin in ihren Gruppen, gilt ab dem 01.07.2027 als inaktiv und erscheint ab dann nicht mehr als Empfängerin beim E-Mail-Versand; ihre Daten und Mitgliedschaften bleiben erhalten
-- [ ] **Szenario 8a:** Austritt aus dem Verein mit bereits erfasstem Teamaustritt
+- [x] **Szenario 8a:** Austritt aus dem Verein mit bereits erfasstem Teamaustritt
     - **Gegeben** bei Anna Muster ist im Team «U18» bereits «Ausgetreten» mit dem Datum 31.12.2026 erfasst
     - **Wenn** ich «Austritt aus dem Verein» wähle
     - **Dann** bleibt das frühere Datum 31.12.2026 bei dieser Mitgliedschaft erhalten; nur die übrigen Mitgliedschaften enden auf Saisonende
-- [ ] **Szenario 8b:** Austritt aus dem Verein mit Mitgliedschaften in künftigen Saisons
+- [x] **Szenario 8b:** Austritt aus dem Verein mit Mitgliedschaften in künftigen Saisons
     - **Gegeben** Anna Muster ist bereits für die Saison 2027/28 dem Team «U18» zugeordnet
     - **Wenn** ich «Austritt aus dem Verein» wähle
     - **Dann** werden die Mitgliedschaften in künftigen Saisons entfernt
-- [ ] **Szenario 9:** Person löschen
+- [x] **Szenario 9:** Person löschen
     - **Gegeben** eine Person ist gespeichert
     - **Wenn** ich sie lösche und die Sicherheitsabfrage bestätige
     - **Dann** werden die Person sowie ihre Beziehungen, Gruppenmitgliedschaften, Teilnahmen und Helfereinsätze entfernt
-- [ ] **Szenario 10:** Notiz erfassen
+- [x] **Szenario 10:** Notiz erfassen
     - **Gegeben** ich bearbeite eine Person
     - **Wenn** ich im Notizfeld einen Text eingebe und speichere
     - **Dann** wird die Notiz gespeichert und bei der Person angezeigt
-- [ ] **Szenario 11:** Spielerin und Coach in einem Datensatz
+- [x] **Szenario 11:** Spielerin und Coach in einem Datensatz
     - **Gegeben** Lea Meier ist als Teammitglied erfasst
     - **Wenn** sie im Team «U18» als Spielerin und im Team «U12» als Coach zugeordnet wird
     - **Dann** gibt es für Lea Meier weiterhin nur einen Personen-Datensatz; Adress- und Kontaktänderungen gelten für beide Rollen
-- [ ] **Szenario 12:** Einwilligung Foto nur bei minderjährigen Teammitgliedern
+- [x] **Szenario 12:** Einwilligung Foto nur bei minderjährigen Teammitgliedern
     - **Gegeben** ein Teammitglied ist laut Geburtsdatum minderjährig
     - **Wenn** ich sie bearbeite
     - **Dann** kann ich die Einwilligung Foto (Ja/Nein, Standard: Nein) erfassen; bei volljährigen Teammitgliedern und bei Personen, die keine Teammitglieder sind (z. B. Helfer), wird das Feld nicht angeboten

@@ -7,36 +7,75 @@ namespace Clubhuesli\Tests\Fake;
 use Clubhuesli\Dao\UserDao;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Model\User;
+use Clubhuesli\Uuid;
 
 /**
- * Account DAO keeping a single account in memory, used by the API tests.
+ * Account DAO keeping accounts in memory, used by the API tests.
+ *
+ * It starts with one account; {@see self::add()} adds more, e.g. persons of a
+ * family who share an e-mail address.
  */
 final class InMemoryUserDao extends UserDao
 {
-    /** @var User The only account of this DAO. */
+    /** @var array<string, User> Accounts by id. */
+    private array $users = [];
+
+    /** @var User The first account of this DAO. */
     private User $user;
 
     /**
-     * @param string $email    Login e-mail address.
-     * @param string $password Clear-text password.
-     * @param Role   $role     Role of the account.
+     * @param string $email     Login e-mail address.
+     * @param string $password  Clear-text password.
+     * @param Role|array<int, Role> $role Role or roles of the account.
+     * @param string $firstName First name of the person.
+     * @param string $lastName  Last name of the person.
      */
     public function __construct(
         string $email = 'admin@example.org',
         string $password = 'geheim1234',
-        Role $role = Role::ADMIN,
+        Role|array $role = Role::ADMIN,
+        string $firstName = 'Admin',
+        string $lastName = 'Example',
     ) {
         parent::__construct();
 
-        $this->user = new User();
-        $this->user->setId(1);
-        $this->user->setEmail($email);
-        $this->user->setPassword($password);
-        $this->user->setRole($role);
+        $this->user = $this->add($email, $password, $role, $firstName, $lastName);
     }
 
     /**
-     * Returns the account of this DAO.
+     * Adds an account.
+     *
+     * @param string $email     Login e-mail address.
+     * @param string $password  Clear-text password; an empty string creates an account without password.
+     * @param Role|array<int, Role> $role Role or roles of the account.
+     * @param string $firstName First name of the person.
+     * @param string $lastName  Last name of the person.
+     *
+     * @return User The new account.
+     */
+    public function add(
+        string $email,
+        string $password,
+        Role|array $role = Role::OFFICE,
+        string $firstName = 'Person',
+        string $lastName = 'Muster',
+    ): User {
+        $user = new User();
+        $user->setId(Uuid::generate());
+        $user->setEmail($email);
+        $user->setFirstName($firstName);
+        $user->setLastName($lastName);
+        if ($password !== '') {
+            $user->setPassword($password);
+        }
+        $user->setRoles(is_array($role) ? $role : [$role]);
+        $this->users[(string) $user->getId()] = $user;
+
+        return $user;
+    }
+
+    /**
+     * Returns the first account of this DAO (the object itself, as used for the session).
      *
      * @return User The account.
      */
@@ -48,26 +87,61 @@ final class InMemoryUserDao extends UserDao
     /**
      * {@inheritDoc}
      */
-    public function findByEmail(string $email): ?User
+    public function findByEmail(string $email): array
     {
-        return mb_strtolower(trim($email)) === $this->user->getEmail() ? $this->user : null;
+        $email = mb_strtolower(trim($email));
+
+        return array_values(array_map(
+            static fn (User $user): User => clone $user,
+            array_filter($this->users, static fn (User $user): bool => $user->getEmail() === $email)
+        ));
     }
 
     /**
      * {@inheritDoc}
      */
-    public function find(int $id): ?User
+    public function find(string $id): ?User
     {
-        return $id === $this->user->getId() ? $this->user : null;
+        $user = $this->users[strtolower($id)] ?? null;
+
+        return $user === null ? null : clone $user;
     }
 
     /**
      * {@inheritDoc}
      */
-    public function save(User $user): int
+    public function findByExternalId(string $externalId): ?User
     {
-        $this->user = $user;
+        foreach ($this->users as $user) {
+            if ($user->getExternalId() === $externalId) {
+                return clone $user;
+            }
+        }
 
-        return (int) $user->getId();
+        return null;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function save(User $user): void
+    {
+        if (!$user->hasAccount()) {
+            unset($this->users[(string) $user->getId()]);
+
+            return;
+        }
+        $this->users[(string) $user->getId()] = clone $user;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countActiveAdmins(): int
+    {
+        return count(array_filter(
+            $this->users,
+            static fn (User $user): bool => $user->hasRole(Role::ADMIN) && $user->isActive()
+        ));
     }
 }

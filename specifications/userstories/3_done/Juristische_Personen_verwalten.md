@@ -6,6 +6,8 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
+> **Status:** Umgesetzt und getestet (`tests/behat/features/juristische_personen.feature`).
+
 ## 📖 User Story
 
 **Als** Geschäftsführer
@@ -24,43 +26,43 @@ assignees: []
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Juristische Person mit Kontaktperson anlegen
+- [x] **Szenario 1:** Juristische Person mit Kontaktperson anlegen
     - **Gegeben** ich bin mit der Rolle Admin oder Geschäftsstelle angemeldet
     - **Wenn** ich eine juristische Person mit Name, E-Mail sowie Vor- und Nachname der Kontaktperson erfasse und speichere
     - **Dann** ist die juristische Person gespeichert und erscheint mit der Personenart «juristische Person» in der Personenliste
-- [ ] **Szenario 2:** Ohne Kontaktperson nicht speicherbar
+- [x] **Szenario 2:** Ohne Kontaktperson nicht speicherbar
     - **Gegeben** ich erfasse eine neue juristische Person
     - **Wenn** ich speichere, ohne Vor- oder Nachname der Kontaktperson erfasst zu haben
     - **Dann** wird nicht gespeichert und ich sehe die Meldung «Bitte Vor- und Nachname der Kontaktperson erfassen»
-- [ ] **Szenario 3:** Kontaktperson ändern
+- [x] **Szenario 3:** Kontaktperson ändern
     - **Gegeben** die Kontaktperson einer juristischen Person ist «Anna Muster»
     - **Wenn** ich sie auf «Beat Keller» ändere und speichere
     - **Dann** wird bei der juristischen Person «Beat Keller» als Kontaktperson angezeigt
-- [ ] **Szenario 4:** Juristische Person bearbeiten
+- [x] **Szenario 4:** Juristische Person bearbeiten
     - **Gegeben** eine juristische Person ist gespeichert
     - **Wenn** ich z. B. Name oder Adresse ändere und speichere
     - **Dann** werden die Änderungen gespeichert und überall angezeigt
-- [ ] **Szenario 5:** Unterstützung endet
+- [x] **Szenario 5:** Unterstützung endet
     - **Gegeben** die Jensen AG ist in der Saison 2025/26 Mitglied der Gruppe «Sponsoren»
     - **Wenn** sie für die Saison 2026/27 keiner Gruppe mehr zugeordnet wird
     - **Dann** erhält sie ab der Saison 2026/27 keine E-Mails an diese Gruppe mehr, und ihre Daten und früheren Gruppenmitgliedschaften bleiben erhalten
-- [ ] **Szenario 6:** Unterstützung endet während der Saison
+- [x] **Szenario 6:** Unterstützung endet während der Saison
     - **Gegeben** die Jensen AG ist in der aktuellen Saison 2026/27 Mitglied der Gruppe «Sponsoren»
     - **Wenn** ich bei dieser Mitgliedschaft «Ausgetreten» mit dem Datum 31.12.2026 erfasse
     - **Dann** erhält sie ab dem 01.01.2027 keine E-Mails an diese Gruppe mehr, und die Mitgliedschaft der Saison 2026/27 bleibt erhalten
-- [ ] **Szenario 6a:** Austritt aus dem Verein
+- [x] **Szenario 6a:** Austritt aus dem Verein
     - **Gegeben** die Jensen AG ist in der aktuellen Saison 2026/27 Mitglied der Gruppe «Sponsoren»
     - **Wenn** ich «Austritt aus dem Verein» wähle und die Sicherheitsabfrage bestätige
     - **Dann** enden alle ihre Gruppenmitgliedschaften auf Ende der aktuellen Saison (gleiche Regeln wie bei natürlichen Personen, siehe «Natürliche Personen verwalten», Szenarien 8–8b)
-- [ ] **Szenario 7:** Juristische Person löschen
+- [x] **Szenario 7:** Juristische Person löschen
     - **Gegeben** eine juristische Person ist gespeichert
     - **Wenn** ich sie lösche und die Sicherheitsabfrage bestätige
     - **Dann** werden die juristische Person, ihre Kontaktperson und ihre Gruppenzuordnungen entfernt
-- [ ] **Szenario 7a:** Personennummer erfassen
+- [x] **Szenario 7a:** Personennummer erfassen
     - **Gegeben** ich erfasse oder bearbeite eine juristische Person
     - **Wenn** ich eine Personennummer eingeben (oder leer lassen) und speichere
     - **Dann** wird sie gespeichert; eine bereits vergebene Nummer wird mit «Diese Personennummer ist bereits vergeben» abgelehnt
-- [ ] **Szenario 8:** Unterstützung und Notiz erfassen
+- [x] **Szenario 8:** Unterstützung und Notiz erfassen
     - **Gegeben** ich bearbeite eine juristische Person
     - **Wenn** ich im Feld «Unterstützung» beschreibe, wie sie den Club unterstützt (z. B. «Trikotsponsoring 2026–2028»), ein Notizfeld ausfülle und speichere
     - **Dann** werden Unterstützung und Notiz bei der juristischen Person angezeigt

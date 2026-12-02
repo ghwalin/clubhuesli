@@ -6,6 +6,8 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
+> **Status:** Umgesetzt und getestet (`tests/behat/features/teams.feature`). Szenario 6: Der E-Mail-Versand selbst folgt mit der E-Mail-Story; umgesetzt und getestet ist die Empfängerliste (Ehemalige gehören nicht mehr zu den aktuellen Mitgliedern).
+
 ## 📖 User Story
 
 **Als** Geschäftsführer
@@ -23,27 +25,27 @@ assignees: []
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Austritt auf Ende Saison
+- [x] **Szenario 1:** Austritt auf Ende Saison
     - **Gegeben** Anna Muster ist in der Saison 2025/26 Spielerin im Team «U18»
     - **Wenn** ich sie für die Saison 2026/27 nicht mehr dem Team «U18» zuordne
     - **Dann** ist sie ab der Saison 2026/27 kein aktuelles Teammitglied mehr und erscheint unter «Ehemalige»; die Mitgliedschaft der Saison 2025/26 bleibt erhalten
-- [ ] **Szenario 2:** Austritt während der laufenden Saison
+- [x] **Szenario 2:** Austritt während der laufenden Saison
     - **Gegeben** Anna Muster ist in der aktuellen Saison 2026/27 (01.07.2026–30.06.2027) Spielerin im Team «U18»
     - **Wenn** ich bei ihrer Mitgliedschaft «Ausgetreten» mit dem Datum 31.12.2026 erfasse
     - **Dann** ist sie bis und mit 31.12.2026 aktuelles Teammitglied; danach erscheint sie unter «Ehemalige» mit dem Vermerk «ausgetreten am 31.12.2026», und die Mitgliedschaft der Saison 2026/27 bleibt erhalten
-- [ ] **Szenario 3:** Austrittsdatum ausserhalb der Saison
+- [x] **Szenario 3:** Austrittsdatum ausserhalb der Saison
     - **Gegeben** eine Mitgliedschaft in der Saison 2026/27 (01.07.2026–30.06.2027)
     - **Wenn** ich als «Ausgetreten» ein Datum vor dem 01.07.2026 oder nach dem 30.06.2027 erfasse
     - **Dann** wird nicht gespeichert und ich sehe die Meldung «Das Austrittsdatum muss innerhalb der Saison liegen»
-- [ ] **Szenario 4:** Geplanter Austritt
+- [x] **Szenario 4:** Geplanter Austritt
     - **Gegeben** eine Spielerin verlässt das Team Ende Januar
     - **Wenn** ich im Dezember «Ausgetreten» mit dem Datum 31.01.2027 erfasse
     - **Dann** bleibt sie bis und mit 31.01.2027 aktuelles Teammitglied
-- [ ] **Szenario 5:** Andere Teams bleiben unverändert
+- [x] **Szenario 5:** Andere Teams bleiben unverändert
     - **Gegeben** Lea Meier ist in der Saison 2026/27 Spielerin im Team «U18» und Coach im Team «U12»
     - **Wenn** ich ihren Austritt aus dem Team «U18» erfasse
     - **Dann** bleibt sie Coach im Team «U12»
-- [ ] **Szenario 6:** Ehemalige erhalten keine Team-E-Mails
+- [x] **Szenario 6:** Ehemalige erhalten keine Team-E-Mails
     - **Gegeben** Anna Muster ist aus dem Team «U18» ausgetreten (Austrittsdatum erreicht oder in der aktuellen Saison nicht mehr zugeordnet)
     - **Wenn** eine E-Mail an das Team «U18» versendet wird
     - **Dann** erhält Anna Muster diese E-Mail nicht

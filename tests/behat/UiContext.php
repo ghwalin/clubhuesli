@@ -12,12 +12,13 @@ use Behat\Step\When;
 use Behat\MinkExtension\Context\MinkContext;
 use Clubhuesli\Config;
 use Clubhuesli\Dao\Database;
+use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\UserDao;
 use Clubhuesli\Http\ApiKernel;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Session;
 use Clubhuesli\Model\Role;
-use Clubhuesli\Model\User;
+use Clubhuesli\Model\NaturalPerson;
 use RuntimeException;
 
 /**
@@ -35,7 +36,7 @@ final class UiContext extends MinkContext
     /** Tables in the order in which they can be emptied without breaking foreign keys. */
     private const TABLES = [
         'membership', 'group_hierarchy', 'club_group', 'guardianship', 'team_member',
-        'natural_person', 'legal_person', 'app_user', 'person', 'season',
+        'natural_person', 'legal_person', 'person_role', 'person', 'season',
     ];
 
     /**
@@ -66,11 +67,16 @@ final class UiContext extends MinkContext
             $pdo->exec('DELETE FROM `' . $table . '`');
         }
 
-        $user = new User();
-        $user->setEmail('admin@example.org');
-        $user->setPassword('geheim1234');
-        $user->setRole(Role::ADMIN);
+        $person = new NaturalPerson();
+        $person->setFirstName('Admin');
+        $person->setLastName('Example');
+        $person->setEmail('admin@example.org');
+        $personId = (new PersonDao())->save($person);
+
         $userDao = new UserDao();
+        $user    = $userDao->findPerson($personId);
+        $user->setPassword('geheim1234');
+        $user->setRoles([Role::ADMIN]);
         $userDao->save($user);
 
         $session      = new Session($userDao);
@@ -110,11 +116,122 @@ final class UiContext extends MinkContext
     #[Given('I am logged in as admin')]
     public function iAmLoggedInAsAdmin(): void
     {
+        $this->iAmLoggedInWith('admin@example.org', 'geheim1234');
+    }
+
+    /**
+     * Logs in through the login form (unique e-mail address).
+     *
+     * @param string $email    E-mail address.
+     * @param string $password Password.
+     */
+    #[Given('I am logged in with :email and :password')]
+    public function iAmLoggedInWith(string $email, string $password): void
+    {
         $this->iAmOnTheLoginPage();
-        $this->fillField('E-Mail', 'admin@example.org');
-        $this->fillField('Passwort', 'geheim1234');
+        $this->fillField('E-Mail', $email);
+        $this->pressButton('Weiter');
+        $this->iShouldEventuallySee('Passwort');
+        $this->fillField('Passwort', $password);
         $this->pressButton('Anmelden');
         $this->iShouldEventuallySee('Abmelden');
+    }
+
+    /**
+     * Creates a person with the role Geschäftsstelle through the API.
+     *
+     * @param string $email    E-mail address (also the login).
+     * @param string $password Password.
+     */
+    #[Given('an office account :email with the password :password exists')]
+    public function anOfficeAccountExists(string $email, string $password): void
+    {
+        $person = $this->api('POST', '/persons', [
+            'personType' => 'NATURAL', 'firstName' => 'Office', 'lastName' => 'Konto', 'email' => $email,
+        ]);
+        $this->api('PUT', '/persons/' . $person['person']['id'] . '/account', ['roles' => ['office'], 'password' => $password]);
+    }
+
+    /**
+     * Stores a natural person through the API.
+     *
+     * @param string $name  «First Last».
+     * @param string $email E-mail address.
+     */
+    #[Given('the person :name with the e-mail address :email exists')]
+    public function thePersonExists(string $name, string $email): void
+    {
+        [$first, $last] = explode(' ', $name, 2);
+        $this->api('POST', '/persons', [
+            'personType' => 'NATURAL', 'firstName' => $first, 'lastName' => $last, 'email' => $email,
+        ]);
+    }
+
+    /**
+     * Opens the edit form of a person.
+     *
+     * @param string $name Display name.
+     */
+    #[When('I open the person :name')]
+    public function iOpenThePerson(string $name): void
+    {
+        foreach ($this->api('GET', '/persons')['persons'] ?? [] as $person) {
+            if ($person['displayName'] === $name) {
+                $this->visit('/#/persons/' . $person['id']);
+                $this->iShouldEventuallySee($name . ' bearbeiten');
+                // The tabs appear when the groups and roles have been loaded.
+                if (!$this->getSession()->wait(5000, "document.querySelector('#person-tabs') && !document.querySelector('#person-tabs').hidden")) {
+                    throw new RuntimeException('Die Tabs des Personenformulars erscheinen nicht');
+                }
+
+                return;
+            }
+        }
+
+        throw new RuntimeException("Person «{$name}» ist nicht erfasst");
+    }
+
+    /**
+     * Opens a tab of the person form.
+     *
+     * @param string $name Label of the tab.
+     */
+    #[When('I open the tab :name')]
+    public function iOpenTheTab(string $name): void
+    {
+        $tab = $this->getSession()->getPage()->find('xpath', "//button[@role='tab' and normalize-space()='{$name}']");
+        if ($tab === null || !$tab->isVisible()) {
+            throw new RuntimeException("Der Tab «{$name}» ist nicht sichtbar");
+        }
+        $tab->click();
+    }
+
+    /**
+     * Checks that a tab is not offered.
+     *
+     * @param string $name Label of the tab.
+     */
+    #[Then('I should not see the tab :name')]
+    public function iShouldNotSeeTheTab(string $name): void
+    {
+        $tab = $this->getSession()->getPage()->find('xpath', "//button[@role='tab' and normalize-space()='{$name}']");
+        if ($tab !== null && $tab->isVisible()) {
+            throw new RuntimeException("Der Tab «{$name}» ist unerwartet sichtbar");
+        }
+    }
+
+    /**
+     * Checks that a tab is offered.
+     *
+     * @param string $name Label of the tab.
+     */
+    #[Then('I should see the tab :name')]
+    public function iShouldSeeTheTab(string $name): void
+    {
+        $tab = $this->getSession()->getPage()->find('xpath', "//button[@role='tab' and normalize-space()='{$name}']");
+        if ($tab === null || !$tab->isVisible()) {
+            throw new RuntimeException("Der Tab «{$name}» ist nicht sichtbar");
+        }
     }
 
     /**
