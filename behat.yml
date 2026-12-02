@@ -1,7 +1,28 @@
 default:
+  extensions:
+    DMore\ChromeExtension\Behat\ServiceContainer\ChromeExtension: ~
+    Behat\MinkExtension:
+      base_url: 'http://127.0.0.1:8081'
+      default_session: chrome
+      sessions:
+        chrome:
+          chrome:
+            api_url: 'http://127.0.0.1:9222'
   suites:
+    # API scenarios on in-memory DAOs, no database and no browser
     default:
+      # @nicht-umgesetzt: Szenarien der Stories, die auf noch fehlende Funktionen
+      # warten (z. B. die Benutzerrollen Coach und Spielerin); sie laufen nicht mit
+      filters:
+        tags: '~@nicht-umgesetzt'
       paths:
         - '%paths.base%/tests/behat/features'
       contexts:
         - Clubhuesli\Behat\FeatureContext
+    # Browser scenarios in headless Chrome against the schema `clubhuesli_behat`;
+    # start them with bin/behat_ui.sh (or `composer behat:ui`)
+    ui:
+      paths:
+        - '%paths.base%/tests/behat/ui'
+      contexts:
+        - Clubhuesli\Behat\UiContext

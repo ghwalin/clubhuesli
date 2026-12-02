@@ -114,8 +114,25 @@ composer install
 composer test     # PHPUnit: Modelle, Validierung und JSON-API (ohne Datenbank)
 composer behat    # Behat: Akzeptanzkriterien der Sprint-1-User-Stories
 ```
-Beide Suiten laufen ohne Datenbank: die API-Tests und die Behat-Szenarien verwenden die
-In-Memory-DAOs aus `tests/unit/Fake/`.
+`composer test` und `composer behat` laufen ohne Datenbank: die API-Tests und die
+Behat-Szenarien verwenden die In-Memory-DAOs aus `tests/unit/Fake/`.
+
+Szenarien mit dem Tag `@nicht-umgesetzt` warten auf noch fehlende Funktionen (Benutzerrollen
+Coach und Spielerin) und werden nicht ausgeführt (`behat.yml`). Die Szenarien 3a/3b von
+«Natürliche Personen verwalten» sind laut `specifications/sprints/sprint1.md` zurückgestellt.
+
+### Behat im Browser (headless, eigenes Schema)
+Die Suite `ui` (`tests/behat/ui/`) steuert die Anwendung in headless Chromium und läuft gegen
+das separate Schema `clubhuesli_behat` (Abschnitt `db_behat` in `config/config.php`; mit
+`CLUBHUESLI_ENV=behat` ersetzt es `db`). Einmalig als DB-Administrator einrichten:
+```
+mysql -u root -p < database/bootstrap_behat.sql
+sed 's/^USE clubhuesli;/USE clubhuesli_behat;/' database/schema.sql | mysql -u root -p
+```
+Ausführen: `composer behat:ui` (= `bin/behat_ui.sh`; startet Chromium und den PHP-Server und
+beendet beide wieder). Vor jedem Szenario werden alle Tabellen geleert und das Konto
+`admin@example.org` / `geheim1234` angelegt; der Kontext bricht ab, wenn der Datenbankname nicht
+auf `_behat` endet. Chromium kann mit `CHROME_BIN` gewählt werden.
 
 ## Rollen
 admin (alles) · office/Geschäftsstelle (Personen, Gruppen, Zuordnung, Helfer) · coach (Termine + An-/Abmeldungen seiner Teams; Coach = Gruppenrolle mit `is_coach`) · communication (E-Mail an Gruppen) · member (eigene/Kinder-Anmeldungen, Helfer eintragen).

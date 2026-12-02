@@ -31,6 +31,13 @@ final class Config
                     'user' => 'clubhuesli',
                     'pass' => '',
                 ],
+                'db_behat' => [
+                    'host' => '127.0.0.1',
+                    'port' => 3306,
+                    'name' => 'clubhuesli_behat',
+                    'user' => 'clubhuesli_behat',
+                    'pass' => '',
+                ],
                 'debug'     => false,
                 'mail_from' => 'club@example.org',
             ];
@@ -42,6 +49,12 @@ final class Config
                     $overrides = require $path;
                     $values    = self::merge($values, $overrides);
                 }
+            }
+
+            // The acceptance tests run against their own schema: with
+            // CLUBHUESLI_ENV=behat the `db_behat` section replaces `db`.
+            if (getenv('CLUBHUESLI_ENV') === 'behat' && is_array($values['db_behat'] ?? null)) {
+                $values['db'] = $values['db_behat'];
             }
 
             self::$values = $values;

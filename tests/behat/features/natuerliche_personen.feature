@@ -146,3 +146,36 @@ Funktionalität: Natürliche Personen verwalten
       | email        | anna@muster.ch |
       | photoConsent | true           |
     Dann wird nicht gespeichert und ich sehe die Meldung "Die Einwilligung Foto wird nur bei minderjährigen Teammitgliedern erfasst"
+
+  Szenario: Szenario 3c – Personennummer erfassen
+    Wenn ich die Person mit folgenden Daten erfasse:
+      | personType   | NATURAL         |
+      | firstName    | Peter           |
+      | lastName     | Muster          |
+      | email        | peter@muster.ch |
+      | personNumber | 10023           |
+    Dann wird die Person gespeichert
+    Und zeigt die Personenliste bei "Peter Muster" die Personennummer "10023"
+
+  Szenario: Szenario 3c – Ohne Personennummer wird ebenfalls gespeichert
+    Wenn ich die Person mit folgenden Daten erfasse:
+      | personType | NATURAL         |
+      | firstName  | Peter           |
+      | lastName   | Muster          |
+      | email      | peter@muster.ch |
+    Dann wird die Person gespeichert
+
+  Szenario: Szenario 3d – Personennummer bereits vergeben
+    Angenommen die Person ist erfasst:
+      | personType   | NATURAL         |
+      | firstName    | Peter           |
+      | lastName     | Muster          |
+      | email        | peter@muster.ch |
+      | personNumber | 10023           |
+    Wenn ich die Person mit folgenden Daten erfasse:
+      | personType   | NATURAL         |
+      | firstName    | Paul            |
+      | lastName     | Keller          |
+      | email        | paul@keller.ch  |
+      | personNumber | 10023           |
+    Dann wird nicht gespeichert und ich sehe die Meldung "Diese Personennummer ist bereits vergeben"

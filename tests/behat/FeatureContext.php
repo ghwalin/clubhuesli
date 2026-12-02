@@ -598,13 +598,13 @@ final class FeatureContext implements Context
      * @param string $season Name of the season.
      * @param string $date   Exit date (`YYYY-MM-DD` or «heute»).
      */
-    #[When('/^ich bei "([^"]*)" in der Gruppe "([^"]*)" und der Saison "([^"]*)" das Austrittsdatum ([\d-]+|heute) erfasse$/')]
+    #[When('/^ich bei "([^"]*)" in der Gruppe "([^"]*)" und der Saison "([^"]*)" das Austrittsdatum (.+) erfasse$/')]
     public function iRecordTheExit(string $person, string $group, string $season, string $date): void
     {
         $this->response = $this->kernel->handle(Request::create(
             'PUT',
             '/memberships/' . $this->membershipId($person, $group, $season),
-            ['exitDate' => $date === 'heute' ? date('Y-m-d') : $date]
+            ['exitDate' => $this->date($date, $season)]
         ));
     }
 
@@ -868,5 +868,722 @@ final class FeatureContext implements Context
         }
 
         throw new RuntimeException("Person «{$name}» ist nicht erfasst");
+    }
+
+    // ---------------------------------------------------------------------
+    // Additional steps for the remaining sprint 1 scenarios
+    // ---------------------------------------------------------------------
+
+    /**
+     * Stores a season in the past that does not touch the current one.
+     *
+     * @param string $name Season name.
+     */
+    #[Given('/^die vergangene Saison "([^"]*)" ist erfasst$/')]
+    public function thePastSeasonIsStored(string $name): void
+    {
+        $this->theSeasonIsStored(
+            $name,
+            (new DateTimeImmutable('-465 days'))->format('Y-m-d'),
+            (new DateTimeImmutable('-101 days'))->format('Y-m-d')
+        );
+    }
+
+    /**
+     * Stores a season in the future that does not touch the current one.
+     *
+     * @param string $name Season name.
+     */
+    #[Given('/^die künftige Saison "([^"]*)" ist erfasst$/')]
+    public function theFutureSeasonIsStored(string $name): void
+    {
+        $this->theSeasonIsStored(
+            $name,
+            (new DateTimeImmutable('+201 days'))->format('Y-m-d'),
+            (new DateTimeImmutable('+565 days'))->format('Y-m-d')
+        );
+    }
+
+    /**
+     * Tries to delete a season.
+     *
+     * @param string $name Season name.
+     */
+    #[When('/^ich die Saison "([^"]*)" löschen will$/')]
+    public function iTryToDeleteTheSeason(string $name): void
+    {
+        $this->response = $this->kernel->handle(Request::create('DELETE', '/seasons/' . $this->seasonId($name)));
+    }
+
+    /**
+     * Records the exit from the club.
+     *
+     * @param string $name Display name of the person.
+     */
+    #[When('/^ich bei "([^"]*)" den Austritt aus dem Verein wähle und die Sicherheitsabfrage bestätige$/')]
+    public function iLeaveTheClub(string $name): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/persons/' . $this->idOf($name) . '/leave-club'));
+    }
+
+    /**
+     * Checks the person number in the person list.
+     *
+     * @param string $number Expected number.
+     * @param string $name   Display name of the person.
+     */
+    #[Then('/^zeigt die Personenliste bei "([^"]*)" die Personennummer "([^"]*)"$/')]
+    public function theListShowsThePersonNumber(string $name, string $number): void
+    {
+        $previous = $this->response;
+        $this->iLoadThePersonList();
+        $actual   = null;
+        foreach ($this->responseData()['persons'] ?? [] as $person) {
+            if (($person['displayName'] ?? null) === $name) {
+                $actual = $person['personNumber'] ?? null;
+            }
+        }
+        $this->response = $previous;
+        if ((string) $actual !== $number) {
+            throw new RuntimeException("Personennummer von «{$name}»: erwartet «{$number}», erhalten «{$actual}»");
+        }
+    }
+
+    /**
+     * Checks how many person records carry a name.
+     *
+     * @param string $name  Display name.
+     * @param int    $count Expected number of records.
+     */
+    #[Then('/^gibt es für "([^"]*)" genau (\d+) Personen-Datensatz$/')]
+    public function thereIsExactlyOnePersonRecord(string $name, int $count): void
+    {
+        $actual = 0;
+        foreach ($this->personDao->findAll() as $person) {
+            $actual += $person->getDisplayName() === $name ? 1 : 0;
+        }
+        if ($actual !== $count) {
+            throw new RuntimeException("Für «{$name}» gibt es {$actual} Datensätze, erwartet {$count}");
+        }
+    }
+
+    /**
+     * Assigns a person with further attributes.
+     *
+     * @param string    $person Display name of the person.
+     * @param string    $group  Group name.
+     * @param string    $season Season name.
+     * @param TableNode $table  Attributes (role, function, shirtNumber).
+     */
+    #[When('/^ich "([^"]*)" der Gruppe "([^"]*)" für die Saison "([^"]*)" zuordne mit:$/')]
+    public function iAssignThePersonWith(string $person, string $group, string $season, TableNode $table): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/memberships', [
+            'groupId'  => $this->groupId($group),
+            'personId' => $this->idOf($person),
+            'seasonId' => $this->seasonId($season),
+        ] + $this->membershipPayload($table, $season)));
+    }
+
+    /**
+     * Same as above, as a precondition.
+     *
+     * @param string    $person Display name of the person.
+     * @param string    $group  Group name.
+     * @param string    $season Season name.
+     * @param TableNode $table  Attributes (role, function, shirtNumber).
+     */
+    #[Given('/^"([^"]*)" ist in der Saison "([^"]*)" der Gruppe "([^"]*)" zugeordnet mit:$/')]
+    public function thePersonIsAssignedWith(string $person, string $season, string $group, TableNode $table): void
+    {
+        $this->iAssignThePersonWith($person, $group, $season, $table);
+        $this->theRecordIsSaved();
+    }
+
+    /**
+     * Changes attributes of a membership.
+     *
+     * @param string    $person Display name of the person.
+     * @param string    $group  Group name.
+     * @param string    $season Season name.
+     * @param TableNode $table  Attributes (role, function, shirtNumber, exitDate, season).
+     */
+    #[When('/^ich bei "([^"]*)" in der Gruppe "([^"]*)" und der Saison "([^"]*)" folgende Daten speichere:$/')]
+    public function iChangeTheMembership(string $person, string $group, string $season, TableNode $table): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'PUT',
+            '/memberships/' . $this->membershipId($person, $group, $season),
+            $this->membershipPayload($table, $season)
+        ));
+    }
+
+    /**
+     * Checks the exit date of a membership.
+     *
+     * @param string $person Display name of the person.
+     * @param string $group  Group name.
+     * @param string $season Season name.
+     * @param string $date   Expected date, a date token or «keines».
+     */
+    #[Then('/^hat die Zuordnung von "([^"]*)" zur Gruppe "([^"]*)" in der Saison "([^"]*)" das Austrittsdatum (.+)$/')]
+    public function theMembershipHasTheExitDate(string $person, string $group, string $season, string $date): void
+    {
+        $membership = $this->membershipDao->find($this->membershipId($person, $group, $season));
+        $actual     = $membership?->getExitDate()?->format('Y-m-d');
+        $expected   = $date === 'keines' ? null : $this->date($date, $season);
+        if ($actual !== $expected) {
+            throw new RuntimeException(sprintf('Austrittsdatum: erwartet %s, erhalten %s', $expected ?? 'keines', $actual ?? 'keines'));
+        }
+    }
+
+    /**
+     * Checks that a membership exists or not.
+     *
+     * @param string $person Display name of the person.
+     * @param string $group  Group name.
+     * @param string $season Season name.
+     * @param string $not    « nicht» when it must not exist.
+     */
+    #[Then('/^besteht die Zuordnung von "([^"]*)" zur Gruppe "([^"]*)" in der Saison "([^"]*)"( nicht)?$/')]
+    public function theMembershipExists(string $person, string $group, string $season, string $not = ''): void
+    {
+        try {
+            $this->membershipId($person, $group, $season);
+            $exists = true;
+        } catch (RuntimeException) {
+            $exists = false;
+        }
+        if ($exists === ($not !== '')) {
+            throw new RuntimeException(sprintf(
+                'Die Zuordnung von «%s» zur Gruppe «%s» in der Saison «%s» %s',
+                $person,
+                $group,
+                $season,
+                $exists ? 'besteht noch' : 'fehlt'
+            ));
+        }
+    }
+
+    /**
+     * Checks the persons that were members in other seasons only (list of former members).
+     *
+     * @param string    $group    Group name.
+     * @param string    $season   Season name.
+     * @param TableNode $expected Expected rows (name, seasons).
+     */
+    #[Then('/^zeigt die Mitgliederliste der Gruppe "([^"]*)" für die Saison "([^"]*)" als Ehemalige aus anderen Saisons:$/')]
+    public function theMemberListShowsFormerMembers(string $group, string $season, TableNode $expected): void
+    {
+        $response = $this->kernel->handle(Request::create(
+            'GET',
+            '/groups/' . $this->groupId($group) . '/members',
+            [],
+            ['seasonId' => (string) $this->seasonId($season), 'includeFormer' => '1']
+        ));
+        $actual   = [];
+        foreach ($response->getData()['previousSeasons'] ?? [] as $row) {
+            $actual[] = ['name' => $row['displayName'], 'seasons' => implode(', ', $row['seasons'])];
+        }
+        if ($actual !== $expected->getHash()) {
+            throw new RuntimeException('Ehemalige aus anderen Saisons: ' . json_encode($actual, JSON_UNESCAPED_UNICODE));
+        }
+    }
+
+    /**
+     * Checks the member list of a group, row by row (sorting included).
+     *
+     * @param string    $group    Group name.
+     * @param string    $season   Season name.
+     * @param string    $former   « mit Ehemaligen» when former members are requested.
+     * @param TableNode $expected Expected rows; only the given columns are compared.
+     */
+    #[Then('/^zeigt die Mitgliederliste der Gruppe "(?P<group>[^"]*)" für die Saison "(?P<season>[^"]*)"(?P<former> mit Ehemaligen)?:$/')]
+    public function theMemberListShows(string $group, string $season, TableNode $expected, ?string $former = null): void
+    {
+        $members = $this->memberList($group, $season, $former !== null && $former !== '');
+        $rows    = $expected->getHash();
+        if (count($members) !== count($rows)) {
+            throw new RuntimeException(sprintf(
+                'Die Mitgliederliste enthält %d Einträge (%s), erwartet %d',
+                count($members),
+                implode(', ', array_column($members, 'displayName')),
+                count($rows)
+            ));
+        }
+        foreach ($rows as $index => $row) {
+            foreach ($row as $column => $value) {
+                $actual = $this->cell($members[$index], $column);
+                if ($column === 'exitDate') {
+                    $value = $this->date($value, $season);
+                }
+                if ($actual !== $value) {
+                    throw new RuntimeException(sprintf(
+                        'Zeile %d, Spalte «%s»: erwartet «%s», erhalten «%s»',
+                        $index + 1,
+                        $column,
+                        $value,
+                        $actual
+                    ));
+                }
+            }
+        }
+    }
+
+    /**
+     * Checks that the member list of a group is empty.
+     *
+     * @param string $group  Group name.
+     * @param string $season Season name.
+     */
+    #[Then('/^zeigt die Mitgliederliste der Gruppe "(?P<group>[^"]*)" für die Saison "(?P<season>[^"]*)"(?P<former> mit Ehemaligen)? keine Einträge$/')]
+    public function theMemberListIsEmpty(string $group, string $season, ?string $former = null): void
+    {
+        $names = array_column($this->memberList($group, $season, $former !== null && $former !== ''), 'displayName');
+        if ($names !== []) {
+            throw new RuntimeException('Die Mitgliederliste ist nicht leer: ' . implode(', ', $names));
+        }
+    }
+
+    /**
+     * Counts the members of a group by person type (filter by person type).
+     *
+     * @param string $group  Group name.
+     * @param string $season Season name.
+     * @param string $type   NATURAL or LEGAL.
+     * @param string $names  Comma separated expected names.
+     */
+    #[Then('/^zeigt die Mitgliederliste der Gruppe "([^"]*)" für die Saison "([^"]*)" gefiltert nach Personenart (NATURAL|LEGAL) genau "([^"]*)"$/')]
+    public function theMemberListFilteredByTypeShows(string $group, string $season, string $type, string $names): void
+    {
+        $actual = [];
+        foreach ($this->memberList($group, $season, false) as $member) {
+            if ($member['personType'] === $type) {
+                $actual[] = $member['displayName'];
+            }
+        }
+        $this->assertSameNames($names, $actual);
+    }
+
+    /**
+     * Checks the groups of a person, all seasons (direct and derived).
+     *
+     * @param string    $person   Display name of the person.
+     * @param TableNode $expected Expected rows (group, season, role, function, via, exitDate); each must exist.
+     */
+    #[Then('/^zeigen die Gruppen von "([^"]*)":$/')]
+    public function theGroupsOfThePersonShow(string $person, TableNode $expected): void
+    {
+        $response = $this->kernel->handle(Request::create('GET', '/persons/' . $this->idOf($person) . '/memberships'));
+        $data     = $response->getData();
+        $entries  = [];
+        foreach ($data['memberships'] ?? [] as $row) {
+            $entries[] = [
+                'group'    => (string) $row['groupName'],
+                'season'   => (string) $row['seasonName'],
+                'role'     => (string) $row['role'],
+                'function' => (string) ($row['function'] ?? ''),
+                'shirtNumber' => (string) ($row['shirtNumber'] ?? ''),
+                'via'      => '',
+                'exitDate' => (string) ($row['exitDate'] ?? ''),
+            ];
+        }
+        foreach ($data['derived'] ?? [] as $row) {
+            $entries[] = [
+                'group'    => (string) $row['groupName'],
+                'season'   => (string) $row['seasonName'],
+                'role'     => '',
+                'function' => '',
+                'shirtNumber' => '',
+                'via'      => implode(', ', $row['via'] ?? []),
+                'exitDate' => (string) ($row['exitDate'] ?? ''),
+            ];
+        }
+        foreach ($expected->getHash() as $wanted) {
+            $found = false;
+            foreach ($entries as $entry) {
+                if (array_diff_assoc($wanted, array_intersect_key($entry, $wanted)) === []) {
+                    $found = true;
+                    break;
+                }
+            }
+            if (!$found) {
+                throw new RuntimeException('Bei «' . $person . '» fehlt der Eintrag ' . json_encode($wanted, JSON_UNESCAPED_UNICODE));
+            }
+        }
+    }
+
+    /**
+     * Creates a group from a table (also with missing fields).
+     *
+     * @param TableNode $table Attributes.
+     */
+    #[When('/^ich die Gruppe mit folgenden Daten erfasse:$/')]
+    public function iCreateTheGroup(TableNode $table): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/groups', $this->payload($table)));
+    }
+
+    /**
+     * Renames a group.
+     *
+     * @param string $name    Current name.
+     * @param string $newName New name.
+     */
+    #[When('/^ich die Gruppe "([^"]*)" in "([^"]*)" umbenenne$/')]
+    public function iRenameTheGroup(string $name, string $newName): void
+    {
+        $group          = $this->groupDao->findByName($name);
+        $this->response = $this->kernel->handle(Request::create('PUT', '/groups/' . $this->groupId($name), [
+            'name' => $newName, 'groupType' => $group?->getGroupType()?->value, 'status' => $group?->getStatus()->value,
+        ]));
+    }
+
+    /**
+     * Changes the group type.
+     *
+     * @param string $name Group name.
+     * @param string $type New group type.
+     */
+    #[When('/^ich die Gruppenart der Gruppe "([^"]*)" auf (TEAM|FUNCTIONARY|OTHER) ändere$/')]
+    public function iChangeTheGroupType(string $name, string $type): void
+    {
+        $group          = $this->groupDao->findByName($name);
+        $this->response = $this->kernel->handle(Request::create('PUT', '/groups/' . $this->groupId($name), [
+            'name' => $name, 'groupType' => $type, 'status' => $group?->getStatus()->value,
+        ]));
+    }
+
+    /**
+     * Reactivates a group.
+     *
+     * @param string $name Group name.
+     */
+    #[When('/^ich die Gruppe "([^"]*)" auf aktiv setze$/')]
+    public function iActivateTheGroup(string $name): void
+    {
+        $group          = $this->groupDao->findByName($name);
+        $this->response = $this->kernel->handle(Request::create('PUT', '/groups/' . $this->groupId($name), [
+            'name' => $name, 'groupType' => $group?->getGroupType()?->value, 'status' => 'ACTIVE',
+        ]));
+    }
+
+    /**
+     * Makes a group the child of another one, starting at the child.
+     *
+     * @param string $child  Child group.
+     * @param string $parent Parent group.
+     */
+    #[When('/^ich der Gruppe "([^"]*)" die Gruppe "([^"]*)" als Obergruppe zuordne$/')]
+    public function iAddTheParentToTheChild(string $child, string $parent): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'POST',
+            '/groups/' . $this->groupId($child) . '/parents',
+            ['parentId' => $this->groupId($parent)]
+        ));
+    }
+
+    /**
+     * Assigns a person without naming a season (the current season is the default).
+     *
+     * @param string $person Display name of the person.
+     * @param string $group  Group name.
+     */
+    #[When('/^ich "([^"]*)" der Gruppe "([^"]*)" ohne Saison zuordne$/')]
+    public function iAssignThePersonWithoutSeason(string $person, string $group): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/memberships', [
+            'groupId'  => $this->groupId($group),
+            'personId' => $this->idOf($person),
+        ]));
+    }
+
+    /**
+     * Removes every season (used to check the mandatory season).
+     */
+    #[Given('/^alle Saisons sind gelöscht$/')]
+    public function allSeasonsAreDeleted(): void
+    {
+        foreach ($this->seasonDao->findAll() as $season) {
+            $this->seasonDao->delete((int) $season->getId());
+        }
+    }
+
+    /**
+     * Makes a group a child of another one, starting at the parent.
+     *
+     * @param string $child  Child group.
+     * @param string $parent Parent group.
+     */
+    #[When('/^ich die Gruppe "([^"]*)" als Untergruppe von "([^"]*)" zuordne$/')]
+    public function iAddTheChildToTheParent(string $child, string $parent): void
+    {
+        $this->iLinkTheParent($parent, $child);
+    }
+
+    /**
+     * Checks that the last request was rejected.
+     */
+    #[Then('/^wird nicht gespeichert$/')]
+    public function nothingIsSaved(): void
+    {
+        if ($this->response()->getStatus() < 400) {
+            throw new RuntimeException('Erwartet war eine Ablehnung, erhalten: ' . $this->response()->getStatus());
+        }
+    }
+
+    /**
+     * Tries to link a group with itself.
+     *
+     * @param string $name Group name.
+     */
+    #[When('/^ich die Gruppe "([^"]*)" sich selbst zuordnen will$/')]
+    public function iLinkTheGroupWithItself(string $name): void
+    {
+        $this->iLinkTheParent($name, $name);
+    }
+
+    /**
+     * Removes the link between two groups.
+     *
+     * @param string $child  Child group.
+     * @param string $parent Parent group.
+     */
+    #[When('/^ich die Zuordnung von "([^"]*)" als Untergruppe von "([^"]*)" entferne$/')]
+    public function iRemoveTheLink(string $child, string $parent): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'DELETE',
+            '/groups/' . $this->groupId($parent) . '/children/' . $this->groupId($child)
+        ));
+    }
+
+    /**
+     * Checks that a field is flagged in the validation errors.
+     *
+     * @param string $field Field name.
+     */
+    #[Then('/^wird das Feld "([^"]*)" markiert$/')]
+    public function theFieldIsFlagged(string $field): void
+    {
+        if ($this->response()->getStatus() < 400) {
+            throw new RuntimeException('Erwartet war eine Ablehnung');
+        }
+        if (!in_array($field, array_column($this->responseData()['errors'] ?? [], 'field'), true)) {
+            throw new RuntimeException("Das Feld «{$field}» ist nicht markiert");
+        }
+    }
+
+    /**
+     * Checks the group list: a group with its direct parents and children.
+     *
+     * @param string $name     Group name.
+     * @param string $parents  Comma separated names of the parents, «-» for none.
+     * @param string $children Comma separated names of the children, «-» for none.
+     */
+    #[Then('/^zeigt die Gruppenliste bei "([^"]*)" die Obergruppen "([^"]*)" und die Untergruppen "([^"]*)"$/')]
+    public function theGroupListShowsTheLinks(string $name, string $parents, string $children): void
+    {
+        $group = $this->groupFromList($name);
+        $this->assertSameNames($parents, $this->groupNames($group['parentIds']));
+        $this->assertSameNames($children, $this->groupNames($group['childIds']));
+    }
+
+    /**
+     * Checks type and status of a group in the group list.
+     *
+     * @param string $name   Group name.
+     * @param string $type   Group type.
+     * @param string $status Status.
+     */
+    #[Then('/^zeigt die Gruppenliste bei "([^"]*)" die Art (TEAM|FUNCTIONARY|OTHER) und den Status (ACTIVE|INACTIVE)$/')]
+    public function theGroupListShowsTypeAndStatus(string $name, string $type, string $status): void
+    {
+        $group = $this->groupFromList($name);
+        if (($group['groupType'] ?? null) !== $type || ($group['status'] ?? null) !== $status) {
+            throw new RuntimeException("Gruppe «{$name}»: erwartet {$type}/{$status}, erhalten {$group['groupType']}/{$group['status']}");
+        }
+    }
+
+    /**
+     * Filters the group list and checks the result.
+     *
+     * @param string $type   Group type.
+     * @param string $status Status.
+     * @param string $names  Comma separated expected names.
+     */
+    #[Then('/^zeigt die nach Art (TEAM|FUNCTIONARY|OTHER) und Status (ACTIVE|INACTIVE) gefilterte Gruppenliste genau "([^"]*)"$/')]
+    public function theFilteredGroupListShows(string $type, string $status, string $names): void
+    {
+        $response = $this->kernel->handle(Request::create('GET', '/groups', [], ['groupType' => $type, 'status' => $status]));
+        $this->assertSameNames($names, array_column($response->getData()['groups'] ?? [], 'name'));
+    }
+
+    /**
+     * Checks that a group is a root of the tree (no parent groups).
+     *
+     * @param string $name Group name.
+     */
+    #[Then('/^ist die Gruppe "([^"]*)" eine Wurzelgruppe$/')]
+    public function theGroupIsARoot(string $name): void
+    {
+        if ($this->groupFromList($name)['parentIds'] !== []) {
+            throw new RuntimeException("Die Gruppe «{$name}» hat Obergruppen");
+        }
+    }
+
+    /**
+     * Returns the list entry of a group.
+     *
+     * @param string $name Group name.
+     *
+     * @return array<string, mixed> The entry.
+     */
+    private function groupFromList(string $name): array
+    {
+        $response = $this->kernel->handle(Request::create('GET', '/groups'));
+        foreach ($response->getData()['groups'] ?? [] as $group) {
+            if (($group['name'] ?? null) === $name) {
+                return $group;
+            }
+        }
+
+        throw new RuntimeException("Die Gruppe «{$name}» fehlt in der Gruppenliste");
+    }
+
+    /**
+     * Turns group ids into names.
+     *
+     * @param array<int, string> $ids Group ids.
+     *
+     * @return array<int, string> The names.
+     */
+    private function groupNames(array $ids): array
+    {
+        $names = [];
+        foreach ($this->groupDao->findAll() as $group) {
+            if (in_array($group->getId(), $ids, true)) {
+                $names[] = $group->getName();
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * Compares a comma separated list of names with the actual names, order-free.
+     *
+     * @param string             $expected Comma separated names, «-» for none.
+     * @param array<int, string> $actual   Actual names.
+     */
+    private function assertSameNames(string $expected, array $actual): void
+    {
+        $wanted = $expected === '-' ? [] : array_map('trim', explode(',', $expected));
+        sort($wanted);
+        sort($actual);
+        if ($wanted !== $actual) {
+            throw new RuntimeException(sprintf('Erwartet «%s», erhalten «%s»', implode(', ', $wanted), implode(', ', $actual)));
+        }
+    }
+
+    /**
+     * Loads the member list of a group through the API.
+     *
+     * @param string $group  Group name.
+     * @param string $season Season name.
+     * @param bool   $former Whether former members are included.
+     *
+     * @return array<int, array<string, mixed>> The members.
+     */
+    private function memberList(string $group, string $season, bool $former): array
+    {
+        $response = $this->kernel->handle(Request::create(
+            'GET',
+            '/groups/' . $this->groupId($group) . '/members',
+            [],
+            ['seasonId' => (string) $this->seasonId($season), 'includeFormer' => $former ? '1' : '0']
+        ));
+
+        return $response->getData()['members'] ?? [];
+    }
+
+    /**
+     * Returns one cell of a member list row as text.
+     *
+     * @param array<string, mixed> $member Row of the member list.
+     * @param string               $column Column name of the feature table.
+     *
+     * @return string The text.
+     */
+    private function cell(array $member, string $column): string
+    {
+        $value = match ($column) {
+            'name'        => $member['displayName'],
+            'role'        => $member['roleLabel'],
+            'via'         => implode(', ', $member['via'] ?? []),
+            'former'      => $member['former'] ? 'ja' : 'nein',
+            default       => $member[$column] ?? '',
+        };
+
+        return (string) $value;
+    }
+
+    /**
+     * Builds the changeable attributes of a membership from a table.
+     *
+     * @param TableNode $table  Attributes.
+     * @param string    $season Season name for date tokens.
+     *
+     * @return array<string, mixed> The payload.
+     */
+    private function membershipPayload(TableNode $table, string $season): array
+    {
+        $payload = [];
+        foreach ($table->getRowsHash() as $field => $value) {
+            $value = $this->value($value);
+            if ($field === 'season') {
+                $payload['seasonId'] = $this->seasonId((string) $value);
+                continue;
+            }
+            if ($field === 'exitDate' && is_string($value)) {
+                $value = $this->date($value, $season);
+            }
+            $payload[$field] = $value;
+        }
+
+        return $payload;
+    }
+
+    /**
+     * Turns a date token into a date.
+     *
+     * Understands «heute», «gestern», «morgen», «Saisonbeginn», «Saisonende»,
+     * «vor dem Saisonbeginn», «nach dem Saisonende» (of the season given) and
+     * plain dates (YYYY-MM-DD).
+     *
+     * @param string $token  Date token.
+     * @param string $season Season name for the season based tokens.
+     *
+     * @return string The date as YYYY-MM-DD.
+     */
+    private function date(string $token, string $season): string
+    {
+        $token = trim($token);
+        $day   = static fn (string $modifier): string => (new DateTimeImmutable($modifier))->format('Y-m-d');
+        $found = $this->seasonDao->findByName($season);
+        $shift = static fn (?DateTimeImmutable $date, string $by): string => ($date ?? new DateTimeImmutable('today'))
+            ->modify($by)->format('Y-m-d');
+
+        return match ($token) {
+            'heute'                => $day('today'),
+            'gestern'              => $day('yesterday'),
+            'morgen'               => $day('tomorrow'),
+            'Saisonbeginn'         => $shift($found?->getStartDate(), '+0 days'),
+            'Saisonende'           => $shift($found?->getEndDate(), '+0 days'),
+            'vor dem Saisonbeginn' => $shift($found?->getStartDate(), '-1 day'),
+            'nach dem Saisonende'  => $shift($found?->getEndDate(), '+1 day'),
+            default                => $token,
+        };
     }
 }
