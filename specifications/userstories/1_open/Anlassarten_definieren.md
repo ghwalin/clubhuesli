@@ -1,0 +1,112 @@
+---
+name: 📘 Anlassarten definieren
+about: Arten von Helfereinsätzen als Vorlage erfassen; zu jeder Art gehören mehrere Einsätze
+title: "[Story] Anlassarten definieren"
+labels: ["user-story", "needs-refinement"]
+assignees: []
+---
+
+> **Status:** Offen.
+
+## 📖 User Story
+
+**Als** Helferkoordinatorin
+**möchte ich** Arten von Anlässen definieren und zu jeder Art festlegen, welche Einsätze in welcher Anzahl dazugehören,
+**damit** ich beim Erfassen eines Anlasses nur noch die Art wählen muss und alle nötigen Einsätze automatisch entstehen.
+
+## 🧭 Kontext & Hintergrund
+
+- Epic: [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
+- Grundlage: `../../models/helpers.md` (Anlassart: Bezeichnung, Einsätze mit Einsatzart und Anzahl)
+- Eine **Anlassart** ist die Vorlage eines ganzen Anlasses: «Heimspiel NLB» braucht z. B. 1× Spielsekretär, 2× Kuchenbuffet und 1× Garderobendienst. Die einzelnen Aufgaben stammen aus [Einsatzarten definieren](Einsatzarten_definieren.md).
+- Die Vorlage wird beim Erfassen eines Anlasses **kopiert** (siehe [Anlass erfassen und Einsätze generieren](Anlass_erfassen_und_Einsaetze_generieren.md)).
+
+## ✅ Akzeptanzkriterien
+
+- [ ] **Szenario 1:** Anlassart erfassen
+    - **Gegeben** ich bin als Helferkoordinatorin angemeldet und die Einsatzarten «Spielsekretär» und «Kuchenbuffet» existieren
+    - **Wenn** ich eine Anlassart «Heimspiel NLB» erfasse und ihr 1× «Spielsekretär» und 2× «Kuchenbuffet» zuordne
+    - **Dann** ist die Anlassart mit drei Einsätzen gespeichert und steht beim Erfassen eines Anlasses zur Auswahl
+- [ ] **Szenario 2:** Bezeichnung ist eindeutig
+    - **Gegeben** die Anlassart «Heimspiel NLB» existiert
+    - **Wenn** ich eine zweite mit derselben Bezeichnung erfasse
+    - **Dann** wird sie mit der Meldung «Eine Anlassart mit dieser Bezeichnung existiert bereits» abgelehnt
+- [ ] **Szenario 3:** Anzahl pro Einsatzart
+    - **Gegeben** ich stelle die Anlassart «Heimturnier» zusammen
+    - **Wenn** ich der Einsatzart «Kuchenbuffet» die Anzahl 4 gebe
+    - **Dann** werden daraus beim Erfassen eines Anlasses 4 einzelne Einsätze generiert
+- [ ] **Szenario 4:** Ungültige Anzahl
+    - **Gegeben** ich ordne einer Anlassart eine Einsatzart zu
+    - **Wenn** ich als Anzahl 0 oder einen negativen Wert eingebe
+    - **Dann** wird mit der Meldung «Die Anzahl muss mindestens 1 sein» abgelehnt
+- [ ] **Szenario 5:** Einsatzart nur einmal pro Anlassart
+    - **Gegeben** die Anlassart «Heimspiel NLB» enthält bereits «Kuchenbuffet» mit Anzahl 2
+    - **Wenn** ich «Kuchenbuffet» ein zweites Mal zuordne
+    - **Dann** wird die Zuordnung abgelehnt und ich werde auf das Ändern der Anzahl hingewiesen
+- [ ] **Szenario 6:** Nur aktive Einsatzarten
+    - **Gegeben** die Einsatzart «Festwirtschaft» ist inaktiv
+    - **Wenn** ich eine Anlassart zusammenstelle
+    - **Dann** wird sie nicht zur Auswahl angeboten; in bestehenden Anlassarten bleibt sie erhalten
+- [ ] **Szenario 7:** Einsatz aus einer Anlassart entfernen
+    - **Gegeben** die Anlassart «Heimspiel NLB» enthält «Garderobendienst»
+    - **Wenn** ich diesen Einsatz entferne und speichere
+    - **Dann** enthält die Anlassart ihn nicht mehr; bereits erfasste Anlässe behalten ihre Einsätze (Grundregel 2)
+- [ ] **Szenario 8:** Anlassart ohne Einsätze
+    - **Gegeben** ich erfasse eine neue Anlassart
+    - **Wenn** ich sie ohne eine einzige Einsatzart speichern will
+    - **Dann** wird mit der Meldung «Eine Anlassart braucht mindestens einen Einsatz» abgelehnt
+- [ ] **Szenario 9:** Anlassart bearbeiten wirkt nicht zurück
+    - **Gegeben** die Anlassart «Heimspiel NLB» ist bei fünf erfassten Anlässen verwendet
+    - **Wenn** ich die Anzahl «Kuchenbuffet» von 2 auf 3 erhöhe
+    - **Dann** haben nur **neu** erfasste Anlässe drei Kuchenbuffet-Einsätze; die fünf bestehenden bleiben bei zwei
+- [ ] **Szenario 10:** Anlassart deaktivieren
+    - **Gegeben** die Anlassart «Heimspiel 1. Liga» wird nicht mehr gebraucht
+    - **Wenn** ich sie deaktiviere
+    - **Dann** wird sie beim Erfassen neuer Anlässe nicht mehr angeboten; bestehende Anlässe bleiben unverändert
+- [ ] **Szenario 11:** Anlassart löschen
+    - **Gegeben** die Anlassart «Testart» ist in keinem Anlass verwendet
+    - **Wenn** ich sie lösche
+    - **Dann** wird sie entfernt; ist sie verwendet, wird das Löschen mit der Meldung «Die Anlassart ist in Verwendung und kann nur deaktiviert werden» abgelehnt
+- [ ] **Szenario 12:** Übersicht der Anlassarten
+    - **Gegeben** es existieren mehrere Anlassarten
+    - **Wenn** ich die Liste öffne
+    - **Dann** sehe ich pro Anlassart die Bezeichnung, die Anzahl Einsätze insgesamt und den Status
+- [ ] **Szenario 13:** Keine Berechtigung
+    - **Gegeben** ich bin als Coach, Spielerin oder Helfer angemeldet
+    - **Wenn** ich Anlassarten erfassen oder ändern will
+    - **Dann** wird die Funktion nicht angeboten bzw. die Anfrage mit «Keine Berechtigung» abgewiesen
+
+## 🗂️ Datenanforderungen / Attribute
+
+### Anlassart
+
+| Attribut    | Typ     | Pflicht | Validierung / Regeln                     | Beispiel        |
+|-------------|---------|---------|------------------------------------------|-----------------|
+| ID          | UUIDv7  | ✅      | vom System vergeben                      | –               |
+| Bezeichnung | Text    | ✅      | eindeutig, max. 100 Zeichen              | Heimspiel NLB   |
+| Status      | Enum    | ✅      | aktiv / inaktiv; Standard: aktiv         | aktiv           |
+| Einsätze    | Liste   | ✅      | mindestens ein Eintrag                   | siehe unten     |
+
+### Einsatz einer Anlassart (Position)
+
+| Attribut   | Typ         | Pflicht | Validierung / Regeln                                      | Beispiel      |
+|------------|-------------|---------|-----------------------------------------------------------|---------------|
+| Einsatzart | Verknüpfung | ✅      | nur aktive Einsatzarten; pro Anlassart höchstens einmal   | Kuchenbuffet  |
+| Anzahl     | Zahl        | ✅      | ganze Zahl ≥ 1                                            | 2             |
+
+## 🛠️ Technische Hinweise
+
+- Klassen `HelperEventType` (`id`, `label`, `status`) und `HelperEventTypePosition` (`eventTypeId`, `assignmentTypeId`, `quantity`), eindeutig pro (`eventTypeId`, `assignmentTypeId`).
+- API (Vorschlag): `GET/POST /helper/event-types`, `PATCH/DELETE /helper/event-types/{id}`, Positionen als Teil des Objekts (vollständiges Ersetzen beim `PATCH`).
+- Das Kopieren der Positionen in konkrete Einsätze gehört in [Anlass erfassen und Einsätze generieren](Anlass_erfassen_und_Einsaetze_generieren.md); diese Story speichert nur die Vorlage.
+
+## 🚫 Nicht im Umfang (Out of Scope)
+
+- Erfassen der Einsatzarten selbst (eigene Story)
+- Anlassart pro Team oder Liga unterschiedlich ausgestalten
+- Reihenfolge bzw. Sortierung der Einsätze innerhalb der Anlassart
+
+## ❓ Offene Fragen
+
+- Soll eine Anlassart von einer anderen abgeleitet werden können («Heimturnier» = «Heimspiel» plus Zusatzeinsätze)?
+- Braucht es pro Position eine Mindestbesetzung (z. B. «mindestens 1 von 4 Plätzen muss besetzt sein»)?
