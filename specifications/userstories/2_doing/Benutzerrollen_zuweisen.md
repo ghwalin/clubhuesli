@@ -1,12 +1,12 @@
 ---
 name: Benutzerrollen zuweisen
-about: Rollen (Admin, Coach, Spielerin, Eltern/Helfer, Geschäftsstelle) Personen zuweisen
+about: Rollen (Admin, Coach, Spielerin, Eltern/Helfer, Geschäftsstelle, Helferkoordinatorin) Personen zuweisen
 title: "[Story] Benutzerrollen_zuweisen"
 labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 5–8 und 11–15 mit den Rollen Admin und Geschäftsstelle (`tests/behat/features/rollen.feature`, `tests/behat/ui/rollen.feature`, `tests/unit/AccountApiTest.php`). Offen: die Rollen Coach, Spielerin und Eltern/Helfer (Szenarien 3 und 4), Szenario 9 (Filter nach Rolle) und Szenario 10 (Verlauf).
+> **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 5–8 und 11–15 mit den Rollen Admin und Geschäftsstelle (`tests/behat/features/rollen.feature`, `tests/behat/ui/rollen.feature`, `tests/unit/AccountApiTest.php`). Offen: die Rollen Coach, Spielerin, Eltern/Helfer und Helferkoordinatorin (Szenarien 3, 4 und 4a), Szenario 9 (Filter nach Rolle) und Szenario 10 (Verlauf).
 
 ## 📖 User Story
 
@@ -16,11 +16,11 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-Die Berechtigungen hängen an der Rolle (siehe `Clubadmin.md`): Admin, Coach, Spielerin, Eltern/Freunde (Helfer) und Geschäftsstelle. Coach-Rechte gelten nur für das eigene Team. Eltern/Helfer handeln zu Gunsten einer bestimmten Spielerin. Ohne eine saubere Zuweisung bleiben die Rechte unklar oder zu weit gefasst. Das Backend wertet die Rollen bei jeder Anfrage aus (siehe [Story] Benutzer_authentifizieren).
+Die Berechtigungen hängen an der Rolle (siehe `Clubadmin.md`): Admin, Coach, Spielerin, Eltern/Freunde (Helfer), Geschäftsstelle und Helferkoordinatorin. Coach-Rechte gelten nur für das eigene Team. Eltern/Helfer handeln zu Gunsten einer bestimmten Spielerin; Helfereinsätze dürfen sie dagegen zu Gunsten **jeder** Spielerin leisten. Die Helferkoordinatorin plant die Helfereinsätze (Epic [Helfereinsätze verwalten](../1_open/Helfereinsaetze_verwalten.md)); ihre Rechte gelten clubweit und brauchen keinen Team- oder Personenbezug. Ohne eine saubere Zuweisung bleiben die Rechte unklar oder zu weit gefasst. Das Backend wertet die Rollen bei jeder Anfrage aus (siehe [Story] Benutzer_authentifizieren).
 
 **Jede natürliche Person ist ein potenzieller Benutzer, und eine Person kann mehrere Rollen haben.** Die Rollen stehen in der Tabelle `person_role` (eine Zeile pro Person und Rolle). Eine Person ohne Rolle hat kein Konto; mit der ersten Rolle entsteht das Konto (siehe [Story] Benutzer_authentifizieren). Im Personenformular gibt es für Admins den Tab **«Rollen»**; die Geschäftsstelle sieht ihn nicht. **Nur Admins sehen und ändern Rollen.**
 
-In Sprint 2 sind die Rollen **Admin** und **Geschäftsstelle** umgesetzt. Coach, Spielerin und Eltern/Helfer (mit Team- bzw. Spielerinnenbezug) folgen.
+In Sprint 2 sind die Rollen **Admin** und **Geschäftsstelle** umgesetzt. Coach, Spielerin und Eltern/Helfer (mit Team- bzw. Spielerinnenbezug) sowie die Helferkoordinatorin (ohne Bezug) folgen.
 
 - Epic: Benutzerverwaltung & Berechtigungen
 - Verwandte Stories:
@@ -29,6 +29,7 @@ In Sprint 2 sind die Rollen **Admin** und **Geschäftsstelle** umgesetzt. Coach,
   - [Story] Eigenes_Profil_bearbeiten
   - [Story] Mitglied_einem_Team_zuordnen
   - [Story] Teammitglieder_verwalten
+  - [Epic] [Helfereinsätze verwalten](../1_open/Helfereinsaetze_verwalten.md) (Rolle Helferkoordinatorin)
 
 ## ✅ Akzeptanzkriterien
 
@@ -50,7 +51,12 @@ In Sprint 2 sind die Rollen **Admin** und **Geschäftsstelle** umgesetzt. Coach,
 - [ ] **Szenario 4:** Eltern/Helfer mit Spielerin verknüpfen *(nach Einführung der Rolle Eltern/Helfer)*
     - **Gegeben** ich weise die Rolle «Eltern/Helfer» zu,
     - **Wenn** ich mindestens eine Spielerin als Bezug auswähle,
-    - **Dann** kann die Person Helfereinsätze nur zu Gunsten dieser Spielerinnen melden.
+    - **Dann** sieht die Person den Stand der Pflichteinsätze dieser Spielerinnen und darf für sie handeln. Die **Gutschrift** eines Helfereinsatzes ist dadurch **nicht** eingeschränkt: Einsätze können zu Gunsten **jeder** Spielerin geleistet werden (siehe [Für einen Einsatz anmelden](../1_open/Fuer_Einsatz_anmelden.md)).
+
+- [ ] **Szenario 4a:** Helferkoordinatorin zuweisen *(nach Einführung der Rolle Helferkoordinatorin)*
+    - **Gegeben** ich weise einer Person die Rolle «Helferkoordinatorin» zu,
+    - **Wenn** ich speichere, ohne ein Team oder eine Spielerin auszuwählen,
+    - **Dann** wird die Rolle gespeichert — sie braucht keinen Bezug — und die Person darf Einsatzarten, Anlassarten, Anlässe und Pflichteinsätze pflegen sowie Ausschreibungen versenden. Mehrere Personen können die Rolle gleichzeitig haben.
 
 - [x] **Szenario 5:** Rolle entziehen
     - **Gegeben** eine Person besitzt eine oder mehrere Rollen,
@@ -116,17 +122,20 @@ In Sprint 2 sind die Rollen **Admin** und **Geschäftsstelle** umgesetzt. Coach,
 | `personId` | UUID | ja | Person, die die Rolle erhält (Fremdschlüssel auf `person`, wird mit der Person gelöscht) |
 | `role` | Enum (`admin`, `office`) | ja | Primärschlüssel zusammen mit `personId`: eine Rolle pro Person höchstens einmal |
 
-Die Rollen `coach`, `spielerin` und `helfer` (mit `teamId` bzw. `bezugPersonId`, `gueltigVon`/`gueltigBis` und Soft-Delete für den Verlauf) kommen mit den Szenarien 3, 4 und 10 dazu. Passwort, Status (`active`) und Microsoft-Verknüpfung (`externalId`) gehören zum Konto und stehen in `person` (siehe [Story] Benutzer_authentifizieren).
+Geplante Erweiterung des Enums: `coach`, `player`, `helper`, `helper_coordinator`.
+
+Die Rollen `coach`, `spielerin` und `helfer` (mit `teamId` bzw. `bezugPersonId`, `gueltigVon`/`gueltigBis` und Soft-Delete für den Verlauf) kommen mit den Szenarien 3, 4 und 10 dazu. Die Rolle `helper_coordinator` (Szenario 4a) braucht **keinen** Bezug und kommt ohne Zusatzfelder aus. Passwort, Status (`active`) und Microsoft-Verknüpfung (`externalId`) gehören zum Konto und stehen in `person` (siehe [Story] Benutzer_authentifizieren).
 
 ## 🛠️ Technische Hinweise
 
 - **Berechtigungsprüfung:** Im Backend bei jedem Request, nicht nur im UI. Berechtigt ist, wer **mindestens eine** passende Rolle hat. Die Rollen werden aus der Datenbank gelesen. Coach-Rechte immer zusätzlich gegen die `teamId` prüfen (später).
 - **Rolle «Spielerin»:** Nach Möglichkeit aus der Teamzugehörigkeit ableiten (siehe [Story] Mitglied_einem_Team_zuordnen), statt doppelt zu pflegen.
+- **Rolle «Helferkoordinatorin»:** Eine clubweite Funktionsrolle ohne Team- oder Personenbezug. Admin und Geschäftsstelle haben dieselben Rechte; die Prüfung lautet deshalb «Admin **oder** Geschäftsstelle **oder** Helferkoordinatorin». Die Rolle ist unabhängig von der Gruppe «Funktionärin» (Gruppen steuern keine Berechtigungen).
 - **Eskalationsschutz:** Nur Admins sehen und ändern Rollen. Der letzte aktive Admin kann nicht entfernt, herabgestuft oder gesperrt werden.
 - **Eltern/Kinder:** «Für ein Kind handeln» ist keine Rolle, sondern eine Prüfung auf Basis der Erziehungsberechtigung (siehe [Story] Benutzer_authentifizieren).
 - **API (Stand Sprint 2):**
   - `GET /persons/{id}/account`: Konto und Rollen der Person sowie die verfügbaren Rollen (nur Admin)
-  - `PUT /persons/{id}/account`: Body `roles` (Liste aus `admin`, `office`; leer = Konto entfernen), `active`, `password` (leer = unverändert), `unlinkMicrosoft` (nur Admin)
+  - `PUT /persons/{id}/account`: Body `roles` (Liste aus `admin`, `office`; leer = Konto entfernen), `active`, `password` (leer = unverändert), `unlinkMicrosoft` (nur Admin); später zusätzlich `coach`, `player`, `helper`, `helper_coordinator`
   - später: Filter `GET /persons?rolle=&teamId=` (Szenario 9)
 - **Audit:** Jede Änderung protokollieren (wer, wann, was, vorher/nachher) – noch offen (Szenario 10).
 
@@ -138,4 +147,5 @@ Die Rollen `coach`, `spielerin` und `helfer` (mit `teamId` bzw. `bezugPersonId`,
 - [ ] Soll die Rolle «Spielerin» automatisch aus der Teamzugehörigkeit abgeleitet werden?
 - [ ] Wie wird die Beziehung Eltern ↔ Kind bei mehreren Kindern oder getrennten Eltern abgebildet?
 - [ ] Braucht es einen Co-Coach oder Assistenz-Coach mit eingeschränkten Rechten?
+- [ ] Darf die Helferkoordinatorin auch Personendaten (z. B. Telefonnummern aller Spielerinnen) sehen, oder nur die Kontaktangaben der angemeldeten Helfer?
 - [ ] Wird die zugewiesene Person über die neue Rolle benachrichtigt?

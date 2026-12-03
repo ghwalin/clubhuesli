@@ -46,12 +46,23 @@ Bezeichner und Kommentare in English
 - Helfereinsätze melden
 
 ## Eltern, Freunde (Helfer)
-- Helfereinsätze zu Gunsten einer Spielerin melden
+- Helfereinsätze zu Gunsten einer beliebigen Spielerin melden (nicht nur für das eigene Kind)
 
 ## Geschäftsstelle
 - Alle Personendaten bearbeiten
 - Gruppen erstellen, bearbeiten
 - Personen zu Gruppen zuordnen
+
+## Helferkoordinatorin
+- Einsatzarten und Anlassarten erfassen und bearbeiten
+- Anlässe mit Datum, Zeiten und Schichten erfassen, bearbeiten und absagen
+- Pflichteinsätze pro Saison und Team festlegen
+- Helfer einem Einsatz zuweisen und Anmeldungen korrigieren (z.B. telefonische Meldungen)
+- Statistik der vorgegebenen und angemeldeten Einsätze pro Anlass sehen
+- E-Mail mit den offenen Einsätzen eines Anlasses versenden (mehrfach)
+- Name und Kontaktangaben der angemeldeten Helfer sowie deren Vertretungen sehen
+
+Die Rechte von Admin und Geschäftsstelle umfassen die der Helferkoordinatorin. Siehe Epic `userstories/1_open/Helfereinsaetze_verwalten.md`.
 
 ## Kommunikation
 - E-Mail an Gruppen versenden

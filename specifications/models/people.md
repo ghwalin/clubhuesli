@@ -18,7 +18,7 @@ Wird im Datenmodell als Entität abgebildet mit Beziehungen zu den spezialisiert
 Implementiert allgemeine Person (Spielerin, Coach, Erziehungsberechtigte, Helfer, Funktionärin, ...; die Zuordnung dazu erfolgt über Gruppen)
 - Vorname
 - Nachname
-- Geburtsdatum (Pflicht für Teammitglieder und Helfer, sonst optional)
+- Geburtsdatum (Pflicht für Teammitglieder, sonst optional — auch für Helfer; fehlt es, gilt die Person bei einem Einsatz mit Mindestalter als «zu jung», siehe `helpers.md`)
 - Beziehung zu Kindern (optional)
 
 ## Juristische Person (Sponsoren, Gemeinden)
@@ -35,8 +35,8 @@ Nur Teammitglieder können Mitglied eines Teams (Gruppenart Team) sein; juristis
 - Beziehung zu Erziehungsberechtigten (optional, nur minderjährige)
 - Einwilligung Foto (nur minderjährige)
 
-## Offene Fragen
-- Anzahl Helfereinsätze pro Saison: wird später behandelt (zusammen mit dem Modell «Helpers»)
+## Geklärt
+- **Anzahl Helfereinsätze pro Saison:** kein Attribut der Person. Die Pflichteinsätze werden pro Saison und Team festgelegt und können pro Spielerin überschrieben werden; die geleisteten Einsätze werden über die Gutschrift eines Einsatzes gezählt (siehe `helpers.md`).
 
 ## Konto und Rollen (ab Sprint 2)
 

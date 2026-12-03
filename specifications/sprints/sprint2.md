@@ -32,5 +32,5 @@ Ein Passkey nützt nur, wenn man sich damit anmelden kann: Mit «Eigenes Profil 
 * Sperre nach Fehlversuchen, Refresh-Token
 
 ## Offene Punkte
-* Rollen Coach, Spielerin und Eltern/Helfer (mit Team- bzw. Spielerinnenbezug)
+* Rollen Coach, Spielerin und Eltern/Helfer (mit Team- bzw. Spielerinnenbezug) sowie Helferkoordinatorin (ohne Bezug, siehe Epic [Helfereinsätze verwalten](../userstories/1_open/Helfereinsaetze_verwalten.md))
 * Prüfung «darf Person A für Person B handeln?»

@@ -30,12 +30,12 @@ Siehe [sprint1_Modell.md](sprint1_Modell.md) (UML-Klassendiagramm und ERM).
 ## Zurückgestellt (späterer Sprint)
 Diese Szenarien aus «Natürliche Personen verwalten» hängen von Einsätzen ab (nicht Teil von Sprint 1):
 
-* Szenario 3a: Helfer ohne Geburtsdatum (benötigt Einsätze, `models/helpers.md`)
-* Szenario 3b: Mindestalter für Helfer (benötigt Einsatzarten, `models/helpers.md`)
+* Szenario 3a: Helfer ohne Geburtsdatum — **neu formuliert und erfüllt:** Das Geburtsdatum ist für Helfer optional, ein fehlendes Geburtsdatum gilt bei einem Einsatz mit Mindestalter als «zu jung».
+* Szenario 3b: Mindestalter für Helfer — gehört zum Epic [Helfereinsätze verwalten](../userstories/1_open/Helfereinsaetze_verwalten.md), Story [Für einen Einsatz anmelden](../userstories/1_open/Fuer_Einsatz_anmelden.md). Es wird **nicht** abgewiesen, sondern eine Vertretung namentlich erfasst.
 
 Einschränkungen in Sprint 1:
 * Szenario 9 (Person löschen) entfernt die Person, ihre Beziehungen (Erziehungsberechtigte), die Adresse und ihre Gruppenmitgliedschaften; Teilnahmen und Helfereinsätze kommen mit den späteren Stories dazu.
-* «Anzahl Helfereinsätze pro Saison» ist nicht Teil von Sprint 1 und wird später zusammen mit dem Helfer-Modell behandelt.
+* «Anzahl Helfereinsätze pro Saison» ist nicht Teil von Sprint 1; sie ist inzwischen als Pflichteinsätze pro Saison und Team modelliert (`models/helpers.md`, Story [Pflichteinsätze festlegen](../userstories/1_open/Pflichteinsaetze_festlegen.md)).
 
 ## Offene Punkte
 * Berechtigungskonzept (AHV-Nummer nur für Admin und Geschäftsstelle sichtbar) als eigene Story planen.
@@ -43,7 +43,7 @@ Einschränkungen in Sprint 1:
 ## Umsetzungsstand (Stand 02.12.2026)
 Alle Stories sind umgesetzt und mit Behat getestet; die Dateien liegen in `userstories/3_done`, ausser den folgenden mit offenen Szenarien (in `userstories/1_open`):
 
-* Natürliche_Personen_verwalten: Szenarien 3a und 3b (Helfer; zurückgestellt, siehe oben)
+* Natürliche_Personen_verwalten: Szenario 3b (Helfer, Mindestalter; gehört zum Epic «Helfereinsätze verwalten», siehe oben). Szenario 3a ist mit der neuen Formulierung erfüllt.
 * Gruppe_erfassen_und_bearbeiten: Szenario 5 (Coach/Spielerin ohne Berechtigung)
 * Person_einer_Gruppe_zuordnen: Szenario 12 (dito)
 * Gruppenzuordnung_loeschen: Szenario 7 (dito)

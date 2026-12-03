@@ -6,7 +6,9 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status:** Umgesetzt bis auf die Szenarien 3a und 3b (Helfer: Geburtsdatum und Mindestalter). Sie sind laut `sprints/sprint1.md` zurückgestellt und hängen von den Einsätzen ab (`models/helpers.md`). Getestet in `tests/behat/features/natuerliche_personen.feature` und `personen_austritt.feature`.
+> **Status:** Umgesetzt. Getestet in `tests/behat/features/natuerliche_personen.feature` und `personen_austritt.feature`.
+>
+> Die früher zurückgestellten Szenarien 3a und 3b (Helfer: Geburtsdatum und Mindestalter) sind neu formuliert: Das Geburtsdatum ist für Helfer **nicht** Pflicht, und ein zu junger Helfer wird nicht abgewiesen, sondern erfasst eine Vertretung. Die Prüfung selbst gehört zu [Für einen Einsatz anmelden](Fuer_Einsatz_anmelden.md) (Epic [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md)).
 
 ## 📖 User Story
 
@@ -20,13 +22,13 @@ assignees: []
 - **Jede natürliche Person ist ein potenzieller Benutzer:** Mit mindestens einer Rolle (Tab «Rollen», nur für Admins) wird die Person zum Benutzer; ein eigenes Benutzerkonto gibt es nicht (siehe [Story] Benutzerrollen_zuweisen und [Story] Benutzer_authentifizieren). Die E-Mail-Adresse bleibt **nicht eindeutig**; für die Anmeldung kommt bei einer gemeinsamen Adresse der Name dazu.
 - Verwandte Stories: Adressen verwalten, Juristische Personen verwalten, Mitglied einem Team zuordnen
 - Grundlage: `../../models/people.md`. Die natürliche Person implementiert die Allgemeine Person (Personenart, E-Mail, Telefon, Adresse (optional), Notiz). Ob jemand Aktiv-, Passiv- oder Ehrenmitglied, Spielerin, Coach oder Funktionärin ist, ergibt sich aus den **Gruppen** (es gibt keine Mitgliederart). Natürliche Personen sind z. B. Spielerinnen, Coaches, Erziehungsberechtigte, Helfer und Funktionärinnen.
-- Spielerinnen und Coaches sind **Teammitglieder** (Spezialisierung der natürlichen Person) mit AHV-Nummer, J+S-Nummer und Einwilligung Foto (nur Minderjährige). Die «Anzahl Helfereinsätze pro Saison» wird später behandelt (siehe `../../models/helpers.md`).
+- Spielerinnen und Coaches sind **Teammitglieder** (Spezialisierung der natürlichen Person) mit AHV-Nummer, J+S-Nummer und Einwilligung Foto (nur Minderjährige). Die «Anzahl Helfereinsätze pro Saison» ist kein Attribut der Person: Die Pflichteinsätze gelten pro Saison und Team und können pro Spielerin überschrieben werden (siehe [Pflichteinsätze festlegen](Pflichteinsaetze_festlegen.md)).
   - Ist eine Person Spielerin **und** Coach, gibt es nur **einen** Datensatz; die Rolle (Spielerin/Coach) wird pro Gruppenmitgliedschaft festgelegt (siehe «Mitglied einem Team zuordnen»).
   - Die Shirtnummer gehört zur Teammitgliedschaft, nicht zur Person.
 - Eintritts- und Austrittsdatum gibt es bei der Person nicht mehr. Die Zugehörigkeit zum Verein ergibt sich aus den Gruppenmitgliedschaften pro Saison (siehe `../../models/groups.md`). Ein Austritt während der Saison wird an der Gruppenmitgliedschaft mit dem Attribut «Ausgetreten» erfasst.
-- Das **Geburtsdatum** ist ein Attribut der natürlichen Person. Es ist Pflicht für Teammitglieder und für Helfer (Prüfung des Mindestalters einer Einsatzart, siehe `../../models/helpers.md`), für alle anderen Personen optional.
+- Das **Geburtsdatum** ist ein Attribut der natürlichen Person. Es ist Pflicht für **Teammitglieder**, für alle anderen Personen optional — auch für Helfer. Fehlt es, gilt die Person bei einem Einsatz mit Mindestalter als «zu jung» und muss eine Vertretung erfassen (siehe [Für einen Einsatz anmelden](Fuer_Einsatz_anmelden.md) und `../../models/helpers.md`).
 - **Austritt aus dem Verein:** Alle Gruppenmitgliedschaften der Person enden auf Ende der aktuellen Saison.
-- Minderjährig sein können nur Teammitglieder und einzelne Helfer (z. B. Geschwister, die mithelfen). Erziehungsberechtigte werden nur bei **minderjährigen Teammitgliedern** erfasst (n:n – ein Kind kann mehrere Erziehungsberechtigte haben, ein Elternteil mehrere Kinder). Bei minderjährigen Helfern wird das Geburtsdatum erfasst, aber keine Erziehungsberechtigten.
+- Minderjährig sein können nur Teammitglieder und einzelne Helfer (z. B. Geschwister, die mithelfen). Erziehungsberechtigte werden nur bei **minderjährigen Teammitgliedern** erfasst (n:n – ein Kind kann mehrere Erziehungsberechtigte haben, ein Elternteil mehrere Kinder). Bei minderjährigen Helfern wird das Geburtsdatum erfasst, sofern es bekannt ist, aber keine Erziehungsberechtigten.
 - Die Einwilligung Foto wird nur bei minderjährigen Teammitgliedern erfasst; bei Helfern ist sie nicht relevant.
 - Jede Person hat eine **ID** (UUIDv7, wird von der Anwendung erzeugt, nicht erfasst) und optional eine **Personennummer**, die später mit der bestehenden Buchhaltung abgeglichen wird (siehe `../../Clubadmin.md`, Datenbank).
 
@@ -44,14 +46,14 @@ assignees: []
     - **Gegeben** ich erfasse eine natürliche Person, die kein Teammitglied ist (z. B. Passivmitglied, Ehrenmitglied oder Erziehungsberechtigte)
     - **Wenn** ich ohne Geburtsdatum, AHV- und J+S-Nummer speichere
     - **Dann** wird die Person gespeichert; das Geburtsdatum ist optional, die Felder AHV-Nummer, J+S-Nummer und Einwilligung Foto werden bei diesen Personen nicht angeboten
-- [ ] **Szenario 3a:** Helfer ohne Geburtsdatum
-    - **Gegeben** Tom Muster (Bruder einer Spielerin) ist ohne Geburtsdatum erfasst
-    - **Wenn** ich ihn als Helfer einem Einsatz zuteilen will
-    - **Dann** wird die Zuteilung mit der Meldung «Für Helfer ist ein Geburtsdatum erforderlich» abgelehnt
-- [ ] **Szenario 3b:** Mindestalter für Helfer
-    - **Gegeben** die Einsatzart «Spielsekretär» verlangt ein Mindestalter von 16 Jahren und Tom Muster ist laut Geburtsdatum 14 Jahre alt
-    - **Wenn** ich ihn diesem Einsatz zuteilen will
-    - **Dann** wird die Zuteilung mit der Meldung «Mindestalter für diesen Einsatz: 16 Jahre» abgelehnt
+- [x] **Szenario 3a:** Helfer ohne Geburtsdatum
+    - **Gegeben** Tom Muster (Bruder einer Spielerin) ist eine natürliche Person und kein Teammitglied
+    - **Wenn** ich ihn ohne Geburtsdatum erfasse und speichere
+    - **Dann** wird er gespeichert; das Geburtsdatum ist auch für Helfer optional (gleiche Behandlung wie Szenario 3). Bei einem Einsatz mit Mindestalter gilt er als «zu jung» und muss eine Vertretung namentlich erfassen (siehe [Für einen Einsatz anmelden](Fuer_Einsatz_anmelden.md))
+- [ ] **Szenario 3b:** Mindestalter für Helfer *(Prüfung gehört zu [Für einen Einsatz anmelden](Fuer_Einsatz_anmelden.md))*
+    - **Gegeben** die Einsatzart «Spielsekretär» verlangt ein Mindestalter von 16 Jahren und Tom Muster ist am Datum des Anlasses 14 Jahre alt
+    - **Wenn** er sich für einen Einsatz dieser Art anmeldet
+    - **Dann** wird die Anmeldung **nicht** abgelehnt: er wird auf das Mindestalter hingewiesen und muss bestätigen, dass eine Person mit dem geforderten Alter den Einsatz übernimmt, und deren Namen erfassen
 - [x] **Szenario 3c:** Personennummer erfassen
     - **Gegeben** ich erfasse oder bearbeite eine natürliche Person
     - **Wenn** ich eine Personennummer eingebe und speichere
@@ -116,7 +118,7 @@ assignees: []
 | Personenart           | Auswahl                    | ✅      | natürliche Person (fest; juristische Personen siehe eigene Story) | natürliche Person |
 | ID                    | UUIDv7                     | automatisch | wird von der Anwendung erzeugt, nicht änderbar               | 018f4c7e-3b1a-7c2d-9e4f-0123456789ab |
 | Personennummer        | Text                       | ❌      | max. 20 Zeichen (Buchstaben, Ziffern, `.`, `/`, `-`); eindeutig  | 10023             |
-| Geburtsdatum          | Datum                      | bedingt | Pflicht für Teammitglieder und Helfer; nicht in der Zukunft      | 12.05.2002        |
+| Geburtsdatum          | Datum                      | bedingt | Pflicht für Teammitglieder, sonst optional; nicht in der Zukunft | 12.05.2002        |
 | Kinder                | Verknüpfung (Gegenrichtung) | ❌     | ergibt sich aus «Erziehungsberechtigte» der Teammitglieder       | Anna Muster       |
 | Adresse, E-Mail, Telefon | siehe «Adressen verwalten» | –     | Adresse optional                                                 | –                 |
 | Notiz                 | Text                       | ❌      | Freitext                                                         | Allergie: Nüsse   |
@@ -136,7 +138,7 @@ assignees: []
 
 - Klassen gemäss `../../models/people.md`: `AbstractPerson` (abstrakt), `NaturalPerson` und `TeamMember` (erbt von `NaturalPerson`). Die bisherigen Klassen `ActivePlayer` und `Coach` entfallen.
 - Die ID ist eine UUIDv7 (`Uuid::generate()`), in der Datenbank `BINARY(16)`, in Anwendung und API UUID-Text. Die Personennummer ist ein Attribut von `AbstractPerson`; die Eindeutigkeit prüft der `PersonController` vor dem Speichern.
-- Das Geburtsdatum ist ein Attribut von `NaturalPerson`; die Pflicht für Teammitglieder wird in `TeamMember` geprüft, die Pflicht für Helfer beim Zuteilen zu einem Einsatz.
+- Das Geburtsdatum ist ein Attribut von `NaturalPerson`; die Pflicht wird in `TeamMember` geprüft. Für Helfer gibt es **keine** Pflicht: Ein fehlendes Geburtsdatum führt bei der Anmeldung für einen Einsatz mit Mindestalter zum gleichen Pfad wie «zu jung».
 - Die Einwilligung Foto ist ein Attribut von `TeamMember`.
 - Die Beziehung Erziehungsberechtigte ↔ Kinder ist eine n:n-Beziehung zwischen `TeamMember` (Kind) und `NaturalPerson` (erziehungsberechtigte Person).
 - Validierung (Pflichtfelder je Personenart, AHV-Prüfziffer, Minderjährigkeit) erfolgt in den Settern.
