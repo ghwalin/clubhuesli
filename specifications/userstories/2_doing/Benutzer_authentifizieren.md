@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 3, 4, 4a, 5, 10 und 11, umgesetzt (ohne eigenen Test) Szenario 9 (`tests/behat/features/login.feature`, `tests/behat/ui/login.feature`, `tests/unit/MicrosoftOAuthTest.php`, Passkey: `tests/unit/ProfileApiTest.php`, `tests/unit/WebAuthnTest.php`, `tests/behat/ui/profil.feature`). Offen: Szenario 6 (Sperre nach Fehlversuchen) sowie 7 und 8 (Refresh-Token: heute gilt eine PHP-Session).
+> **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 3, 4, 4a, 5, 10 und 11, umgesetzt (ohne eigenen Test) Szenario 9 (`tests/behat/features/login.feature`, `tests/behat/ui/login.feature`, `tests/unit/MicrosoftOAuthTest.php`, Passkey: `tests/unit/ProfileApiTest.php`, `tests/unit/WebAuthnTest.php`, `tests/behat/ui/profil.feature`). Offen: Szenario 5a (unbekannte E-Mail-Adresse führt neu ebenfalls zur Frage nach dem Namen), Szenario 6 (Sperre nach Fehlversuchen), 7 und 8 (Refresh-Token: heute gilt eine PHP-Session) sowie Szenario 12 (Anmeldung ohne Rolle, Basiszugang).
 
 ## 📖 User Story
 
@@ -18,12 +18,12 @@ assignees: []
 
 Nicht alle Personen im Club haben dasselbe Konto. Personen mit einem Konto der Organisation (Chilis) melden sich über Microsoft an. Alle anderen (z. B. Spielerinnen, Eltern, Freunde) brauchen eine Alternative, die ohne Organisationskonto funktioniert. Primär ist dafür der Passkey vorgesehen, Passwort ist der Backup-Weg. Nach der Authentifizierung ermittelt das System die Rollen der Person und schränkt Daten und Funktionen entsprechend ein.
 
-**Jede natürliche Person ist ein potenzieller Benutzer.** Es gibt keine eigene Benutzertabelle: Das Konto ist Teil der Person (Passwort, Microsoft-Verknüpfung, Status) und entsteht, sobald ihr mindestens eine Rolle zugewiesen wird (siehe [Story] Benutzerrollen_zuweisen). Die E-Mail-Adresse einer Person ist nicht eindeutig, weil Familien sich eine Adresse teilen (Vater, Mutter und Kinder können dieselbe Adresse haben). Eine Anmeldung wird deshalb durch E-Mail-Adresse **und** Name bestimmt, sobald die Adresse nicht eindeutig ist.
+**Jede natürliche Person ist ein potenzieller Benutzer.** Es gibt keine eigene Benutzertabelle: Das Konto ist Teil der Person (Passwort, Microsoft-Verknüpfung, Status) und entsteht, sobald die Person **ein Passwort** (über den Einladungslink, siehe [Story] [Konto_per_Einladung_aktivieren](Konto_per_Einladung_aktivieren.md)) oder eine **Microsoft-Verknüpfung** hat — eine Rolle ist dafür **nicht** nötig. Ein Konto ohne Rolle hat einen **Basiszugang**: eigene Personalien bearbeiten und die eigenen Gruppenzuordnungen lesen (Szenario 12). Alles Weitere steuern die Rollen (siehe [Story] Benutzerrollen_zuweisen). Die E-Mail-Adresse einer Person ist nicht eindeutig, weil Familien sich eine Adresse teilen (Vater, Mutter und Kinder können dieselbe Adresse haben). Eine Anmeldung wird deshalb durch E-Mail-Adresse **und** Name bestimmt, sobald die Adresse nicht eindeutig ist.
 
 Die Anmeldung läuft in Schritten:
 
 1. Entweder **«Mit Chilis-Konto anmelden»** (für alle mit einer E-Mail-Adresse @chilis.ch, Anmeldung über Microsoft) oder die E-Mail-Adresse eingeben. Beide Möglichkeiten stehen auf der Anmeldeseite nebeneinander.
-2. Wird die E-Mail-Adresse von mehreren Konten verwendet, wird zusätzlich der **Name** (Vor- und Nachname) verlangt.
+2. Wird die E-Mail-Adresse von mehreren Konten verwendet, **gibt die Person ihren Namen ein** (Vor- und Nachname). Dabei bleibt es: keine Auswahlliste der Profile, weil eine Liste zeigen würde, welche Personen sich eine Adresse teilen. **Auch eine unbekannte E-Mail-Adresse führt zur Frage nach dem Namen**, damit das Erraten von Adressen nichts verrät (Szenario 5a).
 3. **Passwort** eingeben.
 
 Die Schritte 2 und 3 entfallen bei «Mit Chilis-Konto anmelden». Der Passkey (später) funktioniert ähnlich wie Microsoft: Die Person wird durch den Passkey erkannt und gibt weder E-Mail-Adresse noch Passwort ein.
@@ -33,7 +33,8 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
 - Epic: Benutzerverwaltung & Berechtigungen
 - Verwandte Stories:
   - [Story] Natürliche_Personen_verwalten (Zuordnung Konto ↔ Person)
-  - [Story] Passkey_und_Passwort_verwalten (Registrierung, Zurücksetzen)
+  - [Story] [Konto_per_Einladung_aktivieren](Konto_per_Einladung_aktivieren.md) (Passwort erstmals anlegen)
+  - [Story] Passkey_und_Passwort_verwalten (Zurücksetzen, Benachrichtigungen)
   - [Story] Eigenes_Profil_bearbeiten (E-Mail-Adresse, Passwort und Passkeys selbst ändern)
   - [Story] Benutzerrollen_zuweisen
 
@@ -59,7 +60,7 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
     - **Wenn** ich im ersten Schritt meine E-Mail-Adresse und im letzten Schritt das richtige Passwort eingebe,
     - **Dann** bin ich angemeldet; der Schritt «Name» entfällt.
 
-- [x] **Szenario 4a:** Gemeinsame E-Mail-Adresse
+- [x] **Szenario 4a:** Gemeinsame E-Mail-Adresse *(bleibt die Lösung für doppelte Adressen: die Person gibt ihren Namen ein, es gibt keine Auswahlliste)*
     - **Gegeben** mehrere Personen (z. B. eine Familie) haben ein Konto mit derselben E-Mail-Adresse,
     - **Wenn** ich die E-Mail-Adresse eingebe,
     - **Dann** werde ich zusätzlich nach meinem Namen gefragt (Gross-/Kleinschreibung egal) und melde mich mit Name und meinem eigenen Passwort an. Das Passwort einer anderen Person funktioniert nicht.
@@ -67,7 +68,12 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
 - [x] **Szenario 5:** Falsche Zugangsdaten
     - **Gegeben** ich bin auf der Anmeldeseite,
     - **Wenn** ich ungültige Zugangsdaten eingebe (unbekannte E-Mail-Adresse, falscher Name oder falsches Passwort),
-    - **Dann** erscheint dieselbe allgemeine Fehlermeldung («E-Mail-Adresse oder Passwort ist falsch»), die nicht verrät, ob das Konto existiert. Auch die Frage nach dem Namen verrät nichts: Eine unbekannte Adresse wird wie eine eindeutige behandelt und erst beim Passwort abgewiesen.
+    - **Dann** erscheint dieselbe allgemeine Fehlermeldung («E-Mail-Adresse oder Passwort ist falsch»), die nicht verrät, ob das Konto existiert.
+
+- [ ] **Szenario 5a:** Unbekannte E-Mail-Adresse *(Änderung: neu wird auch hier der Name verlangt)*
+    - **Gegeben** ich gebe eine E-Mail-Adresse ein, die kein Konto verwendet,
+    - **Wenn** ich den Schritt bestätige,
+    - **Dann** werde ich — wie bei einer gemeinsamen Adresse — nach meinem Namen gefragt und erst nach der Eingabe des Passworts mit der allgemeinen Fehlermeldung abgewiesen. So lässt sich durch Raten von Adressen nicht erkennen, ob eine Adresse im System vorkommt. *(Bisher wurde eine unbekannte Adresse wie eine eindeutige behandelt und ging direkt zum Passwort.)*
 
 - [ ] **Szenario 6:** Schutz vor wiederholten Fehlversuchen
     - **Gegeben** es gab mehrere fehlgeschlagene Anmeldeversuche für dasselbe Konto,
@@ -99,9 +105,14 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
     - **Wenn** sie sich anmeldet (Passwort oder Microsoft),
     - **Dann** wird sie nicht angemeldet und erhält den Hinweis, dass das Konto deaktiviert ist bzw. sich an die Geschäftsstelle zu wenden.
 
+- [ ] **Szenario 12:** Anmeldung ohne Rolle (Basiszugang)
+    - **Gegeben** ich habe über den Einladungslink ein Passwort angelegt, aber keine Rolle,
+    - **Wenn** ich mich anmelde,
+    - **Dann** bin ich angemeldet und sehe meinen Basiszugang: Ich bearbeite meine **eigenen Personalien** (Name, Adresse, Telefon, E-Mail) und **sehe** meine Gruppenzuordnungen, kann sie aber nicht ändern (siehe [Story] Eigenes_Profil_bearbeiten). Funktionen für andere Personen und die Verwaltung werden nicht angeboten und vom Backend mit `403 Forbidden` abgelehnt.
+
 ## 🗂️ Datenanforderungen / Attribute
 
-Es gibt keine eigene Tabelle `account`. Das Konto besteht aus Spalten der Tabelle `person` (nur natürliche Personen) und der Tabelle `person_role` (siehe [Story] Benutzerrollen_zuweisen). Eine Person ohne Rolle hat kein Konto.
+Es gibt keine eigene Tabelle `account`. Das Konto besteht aus Spalten der Tabelle `person` (nur natürliche Personen) und der Tabelle `person_role` (siehe [Story] Benutzerrollen_zuweisen). Ein Konto hat, wer ein Passwort oder eine Microsoft-Verknüpfung hat; **eine Rolle ist nicht nötig** (ohne Rolle gilt der Basiszugang, Szenario 12).
 
 **Konto (Spalten von `person`)**
 
@@ -122,7 +133,7 @@ Regel: Zwei Konten dürfen nicht dieselbe E-Mail-Adresse **und** denselben Namen
 ## 🛠️ Technische Hinweise
 
 - **Organisationskonto:** OAuth 2.0 / OpenID Connect mit Microsoft Entra ID (Single-Tenant), Authorization Code Flow mit PKCE, `state` und `nonce`; das ID-Token wird vollständig geprüft (Signatur gegen JWKS, `iss`, `aud`, `exp`, `nonce`). Zuordnung über die `oid`; vor dem ersten Login über die E-Mail-Adresse (Claim `email`, `preferred_username` oder `upn`, ohne Beachtung der Gross-/Kleinschreibung), aber nur, wenn genau ein Konto sie hat und noch keine andere `oid` verknüpft ist. Die Redirect-URI liegt ausserhalb von `/api` (`/auth/microsoft/callback`). Einrichtung: siehe `../../../documentation/entra-id-oauth.md`.
-- **Mehrstufige Anmeldung:** `POST /auth/identify` sagt dem Formular nur den nächsten Schritt (`name` oder `password`); geprüft wird alles in `POST /auth/login` (E-Mail-Adresse, bei gemeinsamer Adresse Vor- und Nachname, Passwort). So kann ein Client keinen Schritt überspringen, und der Server verrät nichts über vorhandene Adressen (gleiche Antwort und Rechenaufwand bei unbekannten Konten).
+- **Mehrstufige Anmeldung:** `POST /auth/identify` sagt dem Formular nur den nächsten Schritt (`name` oder `password`); geprüft wird alles in `POST /auth/login` (E-Mail-Adresse, bei gemeinsamer Adresse Vor- und Nachname, Passwort). So kann ein Client keinen Schritt überspringen, und der Server verrät nichts über vorhandene Adressen (gleiche Antwort und Rechenaufwand bei unbekannten Konten). **Unbekannte Adressen antworten mit `name`** (Szenario 5a), damit das Raten von Adressen keinen Treffer anzeigt; danach wird mit der allgemeinen Fehlermeldung abgewiesen. Es gibt weiterhin keine Auswahlliste der Profile.
 - **Passkey:** WebAuthn (FIDO2). Die Challenge wird serverseitig erzeugt (einmalig, 5 Minuten), Challenge, Origin, RP-ID, Anwesenheit und Signatur werden geprüft und der Zähler (`signCount`) muss wachsen (sofern er verwendet wird). Die Person wird durch den Passkey erkannt (discoverable credential), `userHandle` und Passkey müssen zur selben Person gehören. Konfiguration `webauthn.rp_id`/`origin` oder abgeleitet vom Host der Anfrage; WebAuthn braucht HTTPS (oder `localhost`).
 - **Passwort:** Hashing mit bcrypt (`PASSWORD_DEFAULT`), Mindestlänge 8 Zeichen. Fehlermeldungen ohne Hinweis auf die Existenz des Kontos.
 - **Sitzung (Stand Sprint 2):** PHP-Session mit Cookie (`HttpOnly`, `SameSite=Lax`). Die Rollen werden bei jedem Request aus der Datenbank gelesen. JWT-Access-Token (2 Minuten) mit Refresh-Token (30 Tage, rotierend, im LocalStorage) bleiben als spätere Variante vorgesehen (Szenarien 7 und 8); dann gelten Content-Security-Policy, kein Inline-Script und das Widerrufen der Token-Familie bei Wiederverwendung.
@@ -138,7 +149,9 @@ Regel: Zwei Konten dürfen nicht dieselbe E-Mail-Adresse **und** denselben Namen
 ## ❓ Offene Fragen
 
 - [x] Was passiert, wenn sich die E-Mail-Adresse einer Person ändert? → Nach dem ersten Microsoft-Login gilt die `externalId` (`oid`) als Schlüssel. Für die Passwort-Anmeldung gilt die neue E-Mail-Adresse der Person.
-- [ ] Wie werden Passkeys und Passwörter erstmals eingerichtet (Einladungslink, Registrierung durch die Geschäftsstelle)? (Heute setzt ein Admin das Passwort im Tab «Rollen».)
+- [x] Wie werden Passkeys und Passwörter erstmals eingerichtet (Einladungslink, Registrierung durch die Geschäftsstelle)? → Über einen **Einladungslink**, der beim Erfassen der Person entsteht und 48 Stunden gültig ist; die Person legt damit ihr Passwort an und danach im Profil einen Passkey (siehe [Story] [Konto_per_Einladung_aktivieren](Konto_per_Einladung_aktivieren.md)). Das Setzen des Passworts durch einen Admin im Tab «Rollen» bleibt als Support-Fall.
+- [x] Soll die Profilbestimmung bei einer gemeinsamen Adresse eine **Auswahlliste** der Profile werden statt der Eingabe des Namens? → Nein, der **Name wird eingegeben**; eine Liste würde zeigen, welche Personen eine Adresse verwenden. Zusätzlich führt eine unbekannte Adresse neu ebenfalls zur Frage nach dem Namen (Szenario 5a).
+- [ ] Rest-Risiko von Szenario 5a: Eine **eindeutige, bekannte** Adresse geht weiterhin direkt zum Passwort — das Fehlen der Namensfrage verrät also, dass die Adresse genau einem Konto gehört. Soll der Name künftig **immer** verlangt werden (ein Schritt mehr für alle), damit sich die Fälle nicht unterscheiden lassen?
 - [ ] Wie läuft «Passwort vergessen» für Telefonnummern ab (SMS) und wer bezahlt den Versand?
 - [ ] Nach wie vielen Fehlversuchen und für wie lange wird gesperrt?
 - [ ] Soll für Admin und Geschäftsstelle eine Zwei-Faktor-Authentifizierung Pflicht sein?

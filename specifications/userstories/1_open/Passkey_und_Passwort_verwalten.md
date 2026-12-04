@@ -5,7 +5,7 @@ title: "[Story] Passkey_und_Passwort_verwalten"
 labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
-> **Hinweis (Sprint 2):** Die Szenarien 3 (Passkey hinzufügen), 6 (Passwort setzen oder ändern), 7 (Passwort-Regeln) und 10 (Chilis-Konto) werden mit [Story] Eigenes_Profil_bearbeiten umgesetzt. Hier bleiben Einladung (1, 2), Zugang zurücksetzen (8) und Benachrichtigungen (9); Passkey entfernen und letzte Methode schützen (4, 5) liegen bei beiden.
+> **Hinweis (Sprint 2):** Die Szenarien 3 (Passkey hinzufügen), 6 (Passwort setzen oder ändern), 7 (Passwort-Regeln) und 10 (Chilis-Konto) werden mit [Story] Eigenes_Profil_bearbeiten umgesetzt. Die Einladung (1, 2) wandert nach [Story] [Konto_per_Einladung_aktivieren](../2_doing/Konto_per_Einladung_aktivieren.md) und wird dort verfeinert (Link beim Erfassen der Person, 48 Stunden gültig, neuer Link). Hier bleiben Zugang zurücksetzen (8) und Benachrichtigungen (9); Passkey entfernen und letzte Methode schützen (4, 5) liegen bei beiden.
 
 ## 📖 User Story
 
@@ -22,18 +22,19 @@ Personen ohne Chilis-Konto melden sich primär per Passkey an, Passwort ist der 
   - [Story] Benutzer_authentifizieren
   - [Story] Benutzerrollen_zuweisen
   - [Story] Natürliche_Personen_verwalten
+  - [Story] [Konto_per_Einladung_aktivieren](../2_doing/Konto_per_Einladung_aktivieren.md)
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Konto per Einladung aktivieren
-    - **Gegeben** die Geschäftsstelle hat mir eine Einladung an meine hinterlegte E-Mail-Adresse oder Telefonnummer gesendet,
-    - **Wenn** ich den Einladungslink öffne und einen Passkey oder ein Passwort festlege,
+- [ ] **Szenario 1:** Konto per Einladung aktivieren *(umgesetzt in [Story] [Konto_per_Einladung_aktivieren](../2_doing/Konto_per_Einladung_aktivieren.md))*
+    - **Gegeben** beim Erfassen meiner Person ist ein Einladungslink entstanden und ich habe ihn erhalten,
+    - **Wenn** ich den Einladungslink öffne und ein Passwort festlege,
     - **Dann** ist mein Konto aktiv und ich bin angemeldet.
 
-- [ ] **Szenario 2:** Einladungslink ungültig
-    - **Gegeben** ein Einladungslink ist abgelaufen oder wurde bereits verwendet,
+- [ ] **Szenario 2:** Einladungslink ungültig *(umgesetzt in [Story] [Konto_per_Einladung_aktivieren](../2_doing/Konto_per_Einladung_aktivieren.md))*
+    - **Gegeben** ein Einladungslink ist älter als 48 Stunden oder wurde bereits verwendet,
     - **Wenn** ich ihn öffne,
-    - **Dann** wird die Aktivierung abgelehnt und ich erhalte den Hinweis, eine neue Einladung bei der Geschäftsstelle anzufordern.
+    - **Dann** wird die Aktivierung abgelehnt und ich erhalte den Hinweis, einen neuen Link anzufordern.
 
 - [ ] **Szenario 3:** Passkey hinzufügen
     - **Gegeben** ich bin angemeldet,
@@ -87,7 +88,7 @@ Verwendet das Konto einer Person (Spalten von `person`, es gibt keine Tabelle `a
 | `accountId` | UUID | ja | Referenz auf das Konto |
 | `zweck` | Enum (`einladung`, `zuruecksetzen`) | ja | |
 | `tokenHash` | String | ja | Nur der Hash wird gespeichert |
-| `gueltigBis` | DateTime | ja | Einladung z. B. 7 Tage, Zurücksetzen z. B. 30 Minuten |
+| `gueltigBis` | DateTime | ja | Einladung **48 Stunden**, Zurücksetzen z. B. 30 Minuten |
 | `verwendetAm` | DateTime | nein | Einmalige Verwendung |
 | `erstelltVon` | UUID | nein | Bei Einladung: Mitarbeitende der Geschäftsstelle |
 
@@ -110,7 +111,7 @@ Verwendet das Konto einer Person (Spalten von `person`, es gibt keine Tabelle `a
 
 ## ❓ Offene Fragen
 
-- [ ] Wer löst die Einladung aus: automatisch beim Erfassen der Person oder manuell durch die Geschäftsstelle?
+- [x] Wer löst die Einladung aus: automatisch beim Erfassen der Person oder manuell durch die Geschäftsstelle? → **Automatisch beim Erfassen**; einen neuen Link erzeugt wer Personen erfasst (Admin, Geschäftsstelle, Trainer). Siehe [Story] [Konto_per_Einladung_aktivieren](../2_doing/Konto_per_Einladung_aktivieren.md).
 - [ ] Wie werden Minderjährige ohne eigene E-Mail/Telefon eingeladen (Kontakt der Eltern)?
 - [ ] Wird der SMS-Versand für Zurücksetzen und Benachrichtigungen unterstützt, und wer trägt die Kosten?
 - [ ] Soll die Geschäftsstelle einen Zugang für eine Person zurücksetzen können (Support-Fall)?

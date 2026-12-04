@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 2):** Umgesetzt bis auf Szenario 16 (Benachrichtigung per E-Mail; folgt mit dem E-Mail-Versand). Getestet in `tests/behat/features/profil.feature`, `tests/behat/ui/profil.feature` (echter Browser mit virtuellem Passkey-Gerät), `tests/unit/ProfileApiTest.php` und `tests/unit/WebAuthnTest.php`. Szenario 11 (Browser ohne Passkey-Unterstützung) und die Anzeige für das Chilis-Konto (13) sind im Browser umgesetzt, aber nicht automatisch geprüft; das Backend (403) ist getestet. Dazu gehört die **Anmeldung mit Passkey** (Szenario 3 von [Story] Benutzer_authentifizieren).
+> **Status (Sprint 2):** Umgesetzt bis auf Szenario 16 (Benachrichtigung per E-Mail; folgt mit dem E-Mail-Versand) sowie die neuen Szenarien 17 bis 19 (eigene Personalien bearbeiten, Namensänderung, Gruppenzuordnungen nur lesend). Getestet in `tests/behat/features/profil.feature`, `tests/behat/ui/profil.feature` (echter Browser mit virtuellem Passkey-Gerät), `tests/unit/ProfileApiTest.php` und `tests/unit/WebAuthnTest.php`. Szenario 11 (Browser ohne Passkey-Unterstützung) und die Anzeige für das Chilis-Konto (13) sind im Browser umgesetzt, aber nicht automatisch geprüft; das Backend (403) ist getestet. Dazu gehört die **Anmeldung mit Passkey** (Szenario 3 von [Story] Benutzer_authentifizieren).
 
 ## 📖 User Story
 
@@ -20,7 +20,9 @@ Bisher setzt ein Admin das Passwort im Tab «Rollen» (siehe [Story] Benutzerrol
 
 Wichtig für die Regeln:
 
-- **Jede natürliche Person ist ein potenzieller Benutzer.** Das Profil ist die Person selbst: E-Mail-Adresse, Passwort und Passkeys gehören zur Person (siehe [Story] Benutzer_authentifizieren). Name, Rollen und Gruppen sieht die Person, ändert sie aber nicht selbst (das macht die Geschäftsstelle bzw. ein Admin).
+- **Jede natürliche Person ist ein potenzieller Benutzer.** Das Profil ist die Person selbst: E-Mail-Adresse, Passwort und Passkeys gehören zur Person (siehe [Story] Benutzer_authentifizieren).
+- **Die Person pflegt ihre eigenen Personalien (Sprint 2):** Vor- und Nachname, Adresse, Telefon und E-Mail-Adresse ändert sie selbst (Szenario 17). **Gruppenzuordnungen sieht sie nur lesend** (Szenario 19), ebenso ihre Rollen; geändert werden sie von der Geschäftsstelle bzw. einem Admin. Dasselbe gilt für Geburtsdatum, Personennummer, AHV- und J+S-Nummer, Einwilligung Foto und die interne Notiz.
+- **Auch ein Konto ohne Rolle** hat diesen Basiszugang: Wer über den Einladungslink ein Passwort angelegt hat, kann sich anmelden und seine Personalien pflegen (siehe [Story] [Konto_per_Einladung_aktivieren](Konto_per_Einladung_aktivieren.md)).
 - Die **E-Mail-Adresse ist nicht eindeutig** (Familien teilen sich eine Adresse). Sie darf also auch einer anderen Person gehören; nur die Kombination aus E-Mail-Adresse **und** Name darf bei zwei Konten nicht gleich sein, sonst wäre die Anmeldung nicht eindeutig.
 - **Chilis-Konto (Microsoft):** Wer sich mit dem Chilis-Konto anmeldet, verwaltet Zugangsdaten bei Microsoft. Für diese Personen werden Passwort und Passkey nicht angeboten.
 - **Passkey** (WebAuthn) ist der bevorzugte Weg für Personen ohne Chilis-Konto, das Passwort der Backup-Weg. Ein Passkey nützt erst, wenn die Anmeldung mit Passkey möglich ist (siehe [Story] Benutzer_authentifizieren, Szenario 3); beides gehört deshalb zusammen in denselben Sprint.
@@ -78,7 +80,7 @@ Wichtig für die Regeln:
 - [x] **Szenario 9:** Passkey anlegen
     - **Gegeben** ich bin angemeldet und mein Browser unterstützt Passkeys,
     - **Wenn** ich «Passkey hinzufügen» wähle, die Prüfung auf meinem Gerät bestätige (Biometrie, PIN oder Sicherheitsschlüssel) und optional eine Bezeichnung eingebe (z. B. «iPhone von Anna»),
-    - **Dann** erscheint der Passkey in meiner Liste (mit Bezeichnung und Datum) und ich kann mich damit anmelden. Ich kann mehrere Passkeys anlegen (z. B. pro Gerät).
+    - **Dann** erscheint der Passkey in meiner Liste (mit Bezeichnung und Datum) und ich kann mich damit anmelden. Ich kann **mehrere Passkeys** anlegen, einen pro Gerät (z. B. Smartphone, Laptop, Desktop, Sicherheitsschlüssel); die Anzahl ist nicht begrenzt.
 
 - [x] **Szenario 10:** Passkey-Anlegen abgebrochen
     - **Gegeben** ich habe «Passkey hinzufügen» gewählt,
@@ -98,7 +100,7 @@ Wichtig für die Regeln:
 - [x] **Szenario 13:** Chilis-Konto
     - **Gegeben** ich melde mich mit dem Chilis-Konto an (Microsoft),
     - **Wenn** ich mein Profil öffne,
-    - **Dann** sehe ich Name, E-Mail-Adresse und Rollen nur lesend und einen Hinweis, dass meine Zugangsdaten bei Microsoft verwaltet werden. Passwort und Passkey werden nicht angeboten.
+    - **Dann** sehe ich meine Rollen nur lesend und einen Hinweis, dass meine Zugangsdaten bei Microsoft verwaltet werden. Passwort, Passkey und E-Mail-Adresse werden nicht angeboten; meine übrigen Personalien (Adresse, Telefon) kann ich wie alle anderen bearbeiten (Szenario 17).
 
 - [x] **Szenario 14:** Nur das eigene Profil
     - **Gegeben** ich bin angemeldet,
@@ -115,6 +117,21 @@ Wichtig für die Regeln:
     - **Wenn** die Änderung gespeichert wird,
     - **Dann** erhalte ich eine Benachrichtigung an meine (bei einer Adressänderung: bisherige) E-Mail-Adresse.
 
+- [ ] **Szenario 17:** Eigene Personalien bearbeiten *(neu in Sprint 2)*
+    - **Gegeben** ich bin angemeldet — auch ohne Rolle,
+    - **Wenn** ich in meinem Profil Vorname, Nachname, Adresse oder Telefonnummer ändere und speichere,
+    - **Dann** sind die Änderungen gespeichert und überall sichtbar (es ist derselbe Personen-Datensatz, den die Geschäftsstelle pflegt). Die Validierung ist dieselbe wie im Personenformular (siehe [Story] [Natürliche_Personen_verwalten](../1_open/Natürliche_Personen_verwalten.md)).
+
+- [ ] **Szenario 18:** Namensänderung mit Konflikt *(neu in Sprint 2)*
+    - **Gegeben** ich ändere meinen Namen und teile meine E-Mail-Adresse mit anderen Personen,
+    - **Wenn** die neue Kombination aus E-Mail-Adresse und Name bereits bei einem anderen Konto besteht,
+    - **Dann** wird nicht gespeichert und ich sehe die Meldung «Diese Kombination aus E-Mail-Adresse und Name hat bereits ein Konto» — sonst wäre die Anmeldung nicht eindeutig (siehe [Story] Benutzer_authentifizieren). Nach der Änderung melde ich mich mit dem neuen Namen an.
+
+- [ ] **Szenario 19:** Gruppenzuordnungen nur lesend *(neu in Sprint 2)*
+    - **Gegeben** ich bin angemeldet und bin Mitglied in Gruppen oder Teams,
+    - **Wenn** ich mein Profil öffne,
+    - **Dann** sehe ich meine Gruppen- und Teamzuordnungen der aktuellen Saison (mit Rolle, z. B. Spielerin oder Coach) **nur lesend**: Es gibt keine Möglichkeit, sie zu ändern, und das Backend lehnt solche Anfragen ab (`403 Forbidden`). Für Änderungen wende ich mich an die Geschäftsstelle.
+
 ## 🗂️ Datenanforderungen / Attribute
 
 Es gibt keine neuen Tabellen für E-Mail-Adresse und Passwort: Sie liegen in der Tabelle `person` (siehe [Story] Benutzer_authentifizieren). Neu sind der Passkey und der Zeitpunkt der letzten Änderung der Zugangsdaten (`person.credentials_changed_at`).
@@ -123,11 +140,15 @@ Es gibt keine neuen Tabellen für E-Mail-Adresse und Passwort: Sie liegen in der
 
 | Attribut | Typ | Änderbar | Validierung / Regeln |
 |---|---|---|---|
-| Name (Vor-/Nachname) | Text | nein | wird von der Geschäftsstelle gepflegt |
+| Name (Vor-/Nachname) | Text | ja | je 2 – 50 Zeichen; Kombination mit der E-Mail-Adresse darf bei Konten nicht doppelt sein (Szenario 18) |
+| Adresse | siehe «Adressen verwalten» | ja | optional; gleiche Validierung wie im Personenformular |
+| Telefon | Text | ja | gleiche Validierung wie im Personenformular |
 | E-Mail-Adresse | Text | ja | gültiges Format, Pflicht; **nicht eindeutig**, aber Kombination mit dem Namen darf bei Konten nicht doppelt sein; Bestätigung mit dem aktuellen Passwort |
 | Rollen | Liste | nein | nur lesend; ein Admin ändert sie (siehe [Story] Benutzerrollen_zuweisen) |
 | Passwort | Text | ja | mindestens 8 Zeichen (Anhebung auf 12 siehe offene Fragen); aktuelles Passwort und Wiederholung nötig; nur als Hash gespeichert |
-| Passkeys | Liste | hinzufügen, entfernen | pro Person mehrere; Bezeichnung optional, max. 50 Zeichen |
+| Passkeys | Liste | hinzufügen, entfernen | pro Person **mehrere** (ein Gerät = ein Passkey), keine Obergrenze; Bezeichnung optional, max. 50 Zeichen |
+| Gruppen- und Teamzuordnungen | Liste | nein | nur lesend (Szenario 19); gepflegt von der Geschäftsstelle |
+| Geburtsdatum, Personennummer, AHV-/J+S-Nummer, Einwilligung Foto, Notiz | – | nein | nur Admin und Geschäftsstelle (siehe offene Fragen) |
 
 **Passkey (Tabelle `passkey`)**: `id`, `person_id`, `credential_id` (eindeutig), `public_key` (PEM), `sign_count`, `label`, `created_at`, `last_used_at`.
 
@@ -141,6 +162,7 @@ Es gibt keine neuen Tabellen für E-Mail-Adresse und Passwort: Sie liegen in der
 - **Chilis-Konto:** Erkennbar an der verknüpften Microsoft-Objekt-ID (`externalId`). Passwort und Passkey werden für diese Personen weder angeboten noch vom Backend angenommen.
 - **API (umgesetzt):**
   - `GET /me/profile`: Name, E-Mail-Adresse, Rollen, `hasPassword`, `microsoftLinked`, Passkeys
+  - geplant: `PUT /me/profile` (Vorname, Nachname, Adresse, Telefon — Szenarien 17 und 18) und `GET /me/memberships` (Gruppen- und Teamzuordnungen, nur lesend — Szenario 19)
   - `PUT /me/email`: `email`, `currentPassword`
   - `PUT /me/password`: `currentPassword`, `newPassword`
   - `POST /me/passkeys/options`: Challenge und Optionen für die Registrierung
@@ -156,6 +178,8 @@ Es gibt keine neuen Tabellen für E-Mail-Adresse und Passwort: Sie liegen in der
 - [ ] Darf eine Person mit Chilis-Konto eine abweichende Kontakt-E-Mail-Adresse für Gruppen-Mails hinterlegen?
 - [ ] Soll das Mindestpasswort 8 oder 12 Zeichen sein (siehe [Story] Passkey_und_Passwort_verwalten) und gegen eine Liste häufiger Passwörter geprüft werden?
 - [ ] Wie legt eine Person ohne Passwort (z. B. nur Passkey) ein Passwort an, ohne das aktuelle Passwort zu kennen? (Vorschlag: frische Anmeldung mit dem Passkey statt aktuelles Passwort.)
-- [ ] Soll die Person Vor- und Nachname selbst ändern dürfen (z. B. bei Heirat)? Der Name ist Teil der Anmeldung.
-- [ ] Soll auch die Postadresse oder Telefonnummer im Profil änderbar sein?
+- [x] Soll die Person Vor- und Nachname selbst ändern dürfen (z. B. bei Heirat)? → **Ja** (Szenario 17); weil der Name Teil der Anmeldung ist, wird die Kombination mit der E-Mail-Adresse geprüft (Szenario 18).
+- [x] Soll auch die Postadresse oder Telefonnummer im Profil änderbar sein? → **Ja**, sie gehören zu den eigenen Personalien (Szenario 17).
+- [ ] Welche weiteren Felder gehören dazu — Geburtsdatum, Personennummer, AHV- und J+S-Nummer, Einwilligung Foto? Vorschlag: nur lesend bzw. gar nicht sichtbar, weil sie Verwaltung und Abrechnung betreffen (die AHV-Nummer ist besonders sensibel).
+- [ ] Braucht eine Änderung der Personalien (anders als bei E-Mail-Adresse und Passwort) ebenfalls die Bestätigung mit dem Passwort?
 - [ ] Sollen Minderjährige mit eigenem Konto ihr Profil ohne Wissen der Erziehungsberechtigten ändern dürfen?

@@ -1,0 +1,157 @@
+---
+name: Konto per Einladung aktivieren
+about: Beim Erfassen einer Person wird ein Einladungslink erzeugt, über den sie ihr Passwort anlegt
+title: "[Story] Konto_per_Einladung_aktivieren"
+labels: ["user-story", "needs-refinement"]
+assignees: []
+---
+
+> **Status (Sprint 2):** Neu in Sprint 2, noch nicht umgesetzt. Die Szenarien 1 und 2 von [Story] Passkey_und_Passwort_verwalten (Einladung) werden hier umgesetzt und verfeinert; «Zugang vergessen» (Szenario 8) und Benachrichtigungen (Szenario 9) bleiben dort und sind weiterhin zurückgestellt.
+>
+> **Abhängigkeit:** Szenario 7 (Trainer erfasst Personen) braucht die Rolle **Coach**. Sie ist dafür in Sprint 2 vorgesehen (siehe [Story] [Benutzerrollen_zuweisen](Benutzerrollen_zuweisen.md), Szenarien 3 und 3a) und gehört damit in denselben Sprint.
+
+## 📖 User Story
+
+**Als** Person, die neu im Club erfasst wird,
+**möchte ich** über einen Einladungslink selbst mein Passwort anlegen,
+**damit** ich mich anmelden kann, ohne dass jemand anderes mein Passwort kennt oder setzen muss.
+
+**Als** Trainer, Geschäftsstelle oder Admin
+**möchte ich** beim Erfassen einer Person direkt einen Einladungslink erhalten und bei Bedarf einen neuen erzeugen können,
+**damit** ich die Person ohne Umweg über ein gesetztes Passwort zur Anmeldung einladen kann.
+
+## 🧭 Kontext & Hintergrund
+
+Heute setzt ein Admin das Passwort einer Person im Tab «Rollen» (siehe [Story] Benutzerrollen_zuweisen, Szenario 12). Das ist unpraktisch (das Passwort muss weitergegeben werden) und unsicher (eine weitere Person kennt es). Stattdessen entsteht **beim Erfassen einer neuen natürlichen Person automatisch ein Einladungslink**. Über diesen Link legt die Person ihr Passwort selbst an.
+
+Regeln dieser Story:
+
+- **Der Link ist 48 Stunden gültig** und nur **einmal** verwendbar. Danach muss ein neuer Link erzeugt werden; der alte funktioniert nicht mehr.
+- **Wer die Person erfasst, sieht den Link** — Admin, Geschäftsstelle und Trainer (Coach). Der Link wird im Klartext nur unmittelbar nach dem Erzeugen angezeigt (gespeichert wird nur der Hash) und kann weitergegeben werden (vorgelesen, kopiert, später per E-Mail). Der E-Mail-Versand ist noch nicht umgesetzt (siehe [Story] Eigenes_Profil_bearbeiten, Szenario 16); bis dahin ist die Anzeige der einzige Weg.
+- **Trainer dürfen Personen anlegen.** Das ist neu: Bisher erfassen nur Admin und Geschäftsstelle Personen (siehe [Story] Natürliche_Personen_verwalten, Szenario 1). Der Trainer sieht den Einladungslink der Person, die er erfasst hat, und kann für sie einen neuen Link erzeugen. Dafür gibt es neu die Rolle **Coach** (siehe [Story] Benutzerrollen_zuweisen, Szenario 3); ihre Teams ergeben sich aus den Teamzuordnungen als Coach.
+- **Doppelte E-Mail-Adressen ändern an der Einladung nichts:** Der Link gehört zu genau **einer** Person, auch wenn mehrere Personen dieselbe Adresse haben. Bei der Anmeldung bleibt es dabei, dass die Person bei einer gemeinsamen Adresse ihr **Profil bestimmt** (siehe [Story] Benutzer_authentifizieren, Szenario 4a).
+- Ein **Passkey** ist über die Einladung nicht nötig: Die Person legt ein Passwort an und kann danach im Profil Passkeys hinzufügen — **mehrere pro Konto**, z. B. je einen für Smartphone, Laptop und Desktop (siehe [Story] Eigenes_Profil_bearbeiten, Szenario 9).
+- **Das Konto entsteht mit dem Passwort, nicht mit einer Rolle:** Nach der Aktivierung kann sich die Person anmelden, auch wenn ihr niemand eine Rolle zugewiesen hat. Sie hat dann den **Basiszugang** (Szenario 12).
+- Für Personen mit **Chilis-Konto** (Microsoft) ist die Einladung nicht nötig; sie melden sich über Microsoft an. Der Link wird trotzdem erzeugt, weil beim Erfassen nicht sicher ist, ob die Person je ein Chilis-Konto hat.
+
+- Epic: Benutzerverwaltung & Berechtigungen
+- Verwandte Stories:
+  - [Story] [Natürliche_Personen_verwalten](../1_open/Natürliche_Personen_verwalten.md) (die Einladung entsteht beim Erfassen)
+  - [Story] [Benutzer_authentifizieren](Benutzer_authentifizieren.md) (Anmeldung nach der Aktivierung)
+  - [Story] [Benutzerrollen_zuweisen](Benutzerrollen_zuweisen.md) (Rollen, Konto sperren, Passwort durch Admin)
+  - [Story] [Eigenes_Profil_bearbeiten](Eigenes_Profil_bearbeiten.md) (Passwort später ändern, Passkey anlegen)
+  - [Story] [Passkey_und_Passwort_verwalten](../1_open/Passkey_und_Passwort_verwalten.md) (Zugang vergessen, Benachrichtigungen)
+
+## ✅ Akzeptanzkriterien
+
+- [ ] **Szenario 1:** Einladungslink beim Erfassen einer Person
+    - **Gegeben** ich bin als Admin, Geschäftsstelle oder Trainer angemeldet,
+    - **Wenn** ich eine neue natürliche Person erfasse und speichere,
+    - **Dann** wird automatisch ein Einladungslink erzeugt, der **48 Stunden** gültig ist, und mir nach dem Speichern angezeigt, zusammen mit dem Ablaufzeitpunkt und einer Schaltfläche «Link kopieren».
+
+- [ ] **Szenario 2:** Passwort über den Link anlegen
+    - **Gegeben** ich habe einen gültigen Einladungslink erhalten,
+    - **Wenn** ich ihn öffne, ein Passwort (mindestens 8 Zeichen) eingebe, es wiederhole und bestätige,
+    - **Dann** ist mein Passwort gespeichert (gehasht), mein Konto ist aktiv, ich bin angemeldet und sehe mein Profil. Der Link ist damit verbraucht.
+
+- [ ] **Szenario 3:** Schwaches oder abweichendes Passwort
+    - **Gegeben** ich lege über den Einladungslink mein Passwort an,
+    - **Wenn** es weniger als 8 Zeichen hat oder von der Wiederholung abweicht,
+    - **Dann** wird es abgelehnt, der Grund wird erklärt («Passwort: mindestens 8 Zeichen», «Die Passwörter stimmen nicht überein») und der Link bleibt gültig.
+
+- [ ] **Szenario 4:** Link abgelaufen
+    - **Gegeben** mein Einladungslink ist älter als 48 Stunden,
+    - **Wenn** ich ihn öffne,
+    - **Dann** wird die Aktivierung abgelehnt und ich sehe den Hinweis «Dieser Einladungslink ist abgelaufen. Bitte fordern Sie einen neuen Link an.» Ein Passwort kann ich damit nicht setzen.
+
+- [ ] **Szenario 5:** Link bereits verwendet
+    - **Gegeben** ich habe über meinen Einladungslink bereits ein Passwort angelegt,
+    - **Wenn** ich denselben Link erneut öffne,
+    - **Dann** wird die Aktivierung abgelehnt und ich werde zur Anmeldeseite geleitet (mein Passwort ändere ich künftig im Profil).
+
+- [ ] **Szenario 6:** Neuen Einladungslink erzeugen
+    - **Gegeben** der Link einer Person ist abgelaufen oder bereits verwendet, oder ich habe ihn nicht mehr,
+    - **Wenn** ich die Person öffne und «Neuen Einladungslink erzeugen» wähle,
+    - **Dann** wird ein neuer Link mit 48 Stunden Gültigkeit erzeugt und angezeigt; **alle früheren Links der Person werden ungültig**.
+
+- [ ] **Szenario 7:** Trainer erfasst eine Person *(Rolle Coach, neu in Sprint 2)*
+    - **Gegeben** ich bin als Trainer (Coach) angemeldet,
+    - **Wenn** ich eine neue Person erfasse,
+    - **Dann** wird sie gespeichert und ich sehe ihren Einladungslink; ich kann für sie auch einen neuen Link erzeugen. Weitere Personendaten darf ich nur im Rahmen meiner Rolle sehen und ändern.
+
+- [ ] **Szenario 8:** Link nur für Berechtigte
+    - **Gegeben** ich bin nicht angemeldet oder habe keine passende Rolle,
+    - **Wenn** ich einen Einladungslink erzeugen oder anzeigen will,
+    - **Dann** erhalte ich keinen Zugriff (`401 Unauthorized` ohne Anmeldung, sonst `403 Forbidden`). Der Link selbst wird nie in einer Liste oder einem Export angezeigt und nach dem Verlassen der Seite nicht erneut im Klartext ausgegeben.
+
+- [ ] **Szenario 9:** Person ohne E-Mail-Adresse
+    - **Gegeben** ich erfasse eine Person ohne E-Mail-Adresse (z. B. ein minderjähriges Teammitglied),
+    - **Wenn** ich speichere,
+    - **Dann** wird der Einladungslink erzeugt und angezeigt, damit ich ihn direkt weitergeben kann. Für die Aktivierung muss die Person eine E-Mail-Adresse erfassen, weil ein Konto ohne Adresse nicht anmeldbar ist (siehe [Story] Benutzerrollen_zuweisen, Szenario 13).
+
+- [ ] **Szenario 10:** Gesperrtes Konto
+    - **Gegeben** das Konto einer Person ist auf «inaktiv» gesetzt,
+    - **Wenn** sie ihren Einladungslink öffnet,
+    - **Dann** wird die Aktivierung abgelehnt und sie erhält den Hinweis, sich an die Geschäftsstelle zu wenden.
+
+- [ ] **Szenario 11:** Gemeinsame E-Mail-Adresse
+    - **Gegeben** Mutter und Tochter werden mit derselben E-Mail-Adresse erfasst,
+    - **Wenn** beide über ihren jeweiligen Einladungslink ein Passwort anlegen,
+    - **Dann** hat jede ihr eigenes Passwort; bei der Anmeldung mit der gemeinsamen Adresse bestimmt jede ihr Profil und verwendet ihr eigenes Passwort (siehe [Story] Benutzer_authentifizieren, Szenario 4a).
+
+- [ ] **Szenario 12:** Basiszugang ohne Rolle
+    - **Gegeben** ich habe über den Einladungslink mein Passwort angelegt und habe keine Rolle,
+    - **Wenn** ich mich anmelde,
+    - **Dann** bearbeite ich meine **eigenen Personalien** (Name, Adresse, Telefon, E-Mail) und **sehe** meine Gruppenzuordnungen, ohne sie ändern zu können. Funktionen für andere Personen werden nicht angeboten (`403 Forbidden`).
+
+## 🗂️ Datenanforderungen / Attribute
+
+Die Einladung verwendet die Tabelle `account_token` aus [Story] Passkey_und_Passwort_verwalten; `accountId` ist die ID der Person (es gibt keine Tabelle `account`).
+
+**Einladung (`account_token`)**
+
+| Attribut | Typ | Pflicht | Beschreibung |
+|---|---|---|---|
+| `id` | UUID (UUIDv7) | ja | |
+| `personId` | UUID | ja | Person, für die die Einladung gilt (Fremdschlüssel auf `person`, wird mit ihr gelöscht) |
+| `zweck` | Enum (`einladung`, `zuruecksetzen`) | ja | Diese Story verwendet `einladung`; `zuruecksetzen` folgt mit «Zugang vergessen» |
+| `tokenHash` | String | ja | Nur der Hash wird gespeichert, nie das Token selbst |
+| `gueltigBis` | DateTime | ja | **Erstellung + 48 Stunden** |
+| `erstelltAm` | DateTime | ja | |
+| `erstelltVon` | UUID | nein | Person, die die Einladung ausgelöst hat (Admin, Geschäftsstelle oder Trainer) |
+| `verwendetAm` | DateTime | nein | Gesetzt beim Einlösen; danach ist das Token verbraucht |
+
+Regeln:
+
+- Pro Person und Zweck ist höchstens **ein** Token offen: Ein neuer Link setzt die früheren auf ungültig (`gueltigBis` in die Vergangenheit oder Löschen).
+- Gültig ist ein Token, wenn `verwendetAm` leer ist, `gueltigBis` in der Zukunft liegt und die Person aktiv ist.
+- Das Einlösen setzt `person.password_hash` und `person.credentials_changed_at`; abgelaufene und verwendete Tokens werden regelmässig gelöscht.
+
+## 🛠️ Technische Hinweise
+
+- **Token:** Zufällig (mind. 128 Bit, `random_bytes(32)`), URL-sicher kodiert, nur als Hash (SHA-256) gespeichert, einmalig verwendbar. Gültigkeit **48 Stunden** als Konfigurationswert (`invitation.ttl_hours`, Default 48).
+- **Link:** Liegt ausserhalb von `/api`, z. B. `/einladung?token=...`, und braucht keine Anmeldung. Der Token steht im Query-String; die Seite leitet nach dem Laden auf eine Adresse ohne Token um, damit er nicht in der Browser-History oder im Referrer bleibt.
+- **Keine Rückschlüsse:** Ein unbekannter, abgelaufener oder verwendeter Token führt zur gleichen Antwort wie ein ungültiger; es wird nie angezeigt, zu welcher Person oder E-Mail-Adresse er gehört, bevor er eingelöst wird. Rate-Limiting pro IP auf das Einlösen.
+- **Konto:** Das Einlösen setzt das Passwort der Person; damit hat sie ein Konto, auch ohne Rolle. `HAS_ACCOUNT` in `src/Dao/UserDao.php` prüft heute nur `person_role` und muss auf «`password_hash` oder `external_id` gesetzt» erweitert werden. Welche Funktionen über den Basiszugang hinaus angeboten werden, hängt an den Rollen (siehe [Story] Benutzerrollen_zuweisen).
+- **Passwort:** Hashing mit bcrypt (`PASSWORD_DEFAULT`), Mindestlänge 8 Zeichen — gleiche Regeln wie im Profil (siehe [Story] Eigenes_Profil_bearbeiten, Szenario 8).
+- **Berechtigung:** Einladung erzeugen und anzeigen darf, wer Personen erfassen darf (Admin, Geschäftsstelle, Trainer). Prüfung im Backend bei jedem Request, nicht nur im UI.
+- **Protokollierung:** Erzeugen und Einlösen einer Einladung loggen (wer, wann, für wen), ohne das Token selbst.
+- **API (Vorschlag):**
+  - `POST /persons/{id}/invitation`: Einladung erzeugen (auch automatisch beim Erfassen der Person); Antwort enthält den Link **einmalig** im Klartext und `gueltigBis`
+  - `GET /persons/{id}/invitation`: Status der offenen Einladung (gültig bis, verwendet) — **ohne** Token
+  - `POST /auth/invitation/check`: Prüft einen Token (gültig / abgelaufen / verwendet)
+  - `POST /auth/invitation/complete`: Body `token`, `password`, `passwordRepeat`; setzt das Passwort und meldet die Person an
+- **Tests:** Behat-Feature für Erzeugen, Einlösen, Ablauf (48 h) und neuen Link (`tests/behat/features/einladung.feature`), Unit-Test für Token-Erzeugung und -Prüfung.
+
+## ❓ Offene Fragen
+
+- [x] Wer löst die Einladung aus: automatisch beim Erfassen der Person oder manuell? → **Automatisch beim Erfassen**, ein neuer Link manuell (Szenario 6).
+- [x] Wie lange ist der Link gültig? → **48 Stunden**, danach neuer Link.
+- [x] **Konto ohne Rolle:** Gilt das Passwort als Konto, oder braucht es eine Basisrolle? → **Das Passwort genügt.** Ein Konto ohne Rolle kann sich anmelden, bearbeitet die eigenen Personalien (Name, Adresse, Telefon, …) und sieht seine Gruppenzuordnungen, ohne sie zu ändern (Szenario 12).
+- [ ] Welche Felder gehören zu den «eigenen Personalien»? Geburtsdatum, Personennummer, AHV- und J+S-Nummer, Notiz und Einwilligung Foto sind heute Sache von Admin und Geschäftsstelle (siehe [Story] Eigenes_Profil_bearbeiten).
+- [ ] **Umfang der Trainer-Berechtigung:** Darf ein Trainer jede Person erfassen oder nur Teammitglieder seiner Teams, und welche Daten darf er danach sehen und ändern?
+- [ ] Soll eine Person über die Einladung direkt **mehrere** Passkeys anlegen können, oder genügt das Passwort und danach das Profil (dort sind mehrere Passkeys möglich)?
+- [ ] Soll die Person die Einladung zusätzlich per E-Mail erhalten, sobald der E-Mail-Versand steht (Betreff, Absender, Text)?
+- [ ] Wie werden Minderjährige ohne eigene E-Mail-Adresse eingeladen — über die Adresse der Erziehungsberechtigten?
+- [ ] Soll die Einladung auch einen Passkey direkt anlegen können, statt nur ein Passwort?
+- [ ] Sollen Admin und Geschäftsstelle sehen, ob eine Einladung noch offen, verwendet oder abgelaufen ist (Spalte in der Personenliste)?
