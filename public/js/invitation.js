@@ -1,0 +1,200 @@
+/**
+ * Invitation links: the page where a new person sets its own password, and the
+ * panel with which admin, Geschäftsstelle and coach hand out and renew a link.
+ */
+
+import { api, ApiError } from './api.js';
+
+/** Texts for the status of an invitation (the server decides the status). */
+const STATUS_TEXT = {
+    none: 'Es wurde noch keine Einladung erzeugt.',
+    valid: 'Die Einladung ist offen.',
+    expired: 'Die Einladung ist abgelaufen.',
+    used: 'Die Einladung wurde eingelöst: Die Person hat ihr Passwort angelegt.',
+};
+
+/**
+ * Turns the link of the API into an absolute address (the server may send a relative one).
+ *
+ * @param {string} link The link of the API, e.g. `?einladung=abc`.
+ * @returns {string} The absolute address.
+ */
+function absoluteLink(link) {
+    return new URL(link, window.location.href.split('#')[0].split('?')[0]).href;
+}
+
+/**
+ * Formats a moment for the display.
+ *
+ * @param {string} isoDate ISO 8601 date and time.
+ * @returns {string} E.g. `06.12.2026, 11:15`.
+ */
+function formatMoment(isoDate) {
+    return new Date(isoDate).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+/**
+ * Shows the page behind an invitation link.
+ *
+ * @param {{showView: Function, setMessage: Function}} ctx Application helpers.
+ * @param {string} token Token of the link (kept in memory only, never in the address).
+ * @param {{onActivated: Function, onUsed: Function}} hooks Called after the password is set, or when the link was already used.
+ * @returns {Promise<void>}
+ */
+export async function renderInvitationPage(ctx, token, hooks) {
+    await ctx.showView('invitation');
+
+    const form = document.getElementById('invitation-form');
+    const problem = (text) => {
+        document.getElementById('invitation-checking').hidden = true;
+        form.hidden = true;
+        document.getElementById('invitation-problem').hidden = false;
+        document.getElementById('invitation-problem-text').textContent = text;
+    };
+
+    let status;
+    try {
+        status = await api.checkInvitation(token);
+    } catch (error) {
+        problem('Der Einladungslink konnte nicht geprüft werden. Bitte versuche es später erneut.');
+        return;
+    }
+    if (status === 'used') {
+        hooks.onUsed();
+        return;
+    }
+    if (status === 'expired') {
+        problem('Dieser Einladungslink ist abgelaufen. Bitte fordern Sie einen neuen Link an.');
+        return;
+    }
+    if (status !== 'valid') {
+        problem('Dieser Einladungslink ist ungültig.');
+        return;
+    }
+
+    document.getElementById('invitation-checking').hidden = true;
+    form.hidden = false;
+    document.getElementById('invitation-password').focus();
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        ctx.setMessage('invitation-error', null);
+        form.querySelectorAll('[data-error-for]').forEach((element) => {
+            element.textContent = '';
+        });
+        const data = {
+            token,
+            password: document.getElementById('invitation-password').value,
+            passwordRepeat: document.getElementById('invitation-repeat').value,
+        };
+        const email = document.getElementById('invitation-email').value.trim();
+        if (email !== '') {
+            data.email = email;
+        }
+        try {
+            hooks.onActivated(await api.completeInvitation(data));
+        } catch (error) {
+            if (!(error instanceof ApiError)) {
+                ctx.setMessage('invitation-error', 'Speichern fehlgeschlagen');
+                return;
+            }
+            if (error.status === 410 || error.status === 403 || error.status === 404) {
+                problem(error.message);
+                return;
+            }
+            // A person without e-mail address has to enter one.
+            if (error.errors.some((item) => item.field === 'email')) {
+                document.getElementById('invitation-email-field').hidden = false;
+            }
+            let shownAtField = false;
+            error.errors.forEach(({ field, message }) => {
+                const element = form.querySelector(`[data-error-for="${field}"]`);
+                if (element) {
+                    element.textContent = message;
+                    shownAtField = true;
+                }
+            });
+            ctx.setMessage('invitation-error', shownAtField ? null : error.message);
+        }
+    });
+}
+
+/**
+ * Renders the invitation of a stored natural person into a container: the link
+ * right after it was created, otherwise the status, and a button for a new link.
+ *
+ * The link itself is shown only in the answer that creates it; after leaving the
+ * page only the status can be read.
+ *
+ * @param {{setMessage: Function, showToast: Function, escapeHtml: Function}} ctx Application helpers.
+ * @param {HTMLElement} host The container.
+ * @param {{id: string, displayName: string}} person The person.
+ * @param {{link: string, validUntil: string}|null} created The invitation that was just created, if any.
+ * @param {boolean} canReadStatus Whether the status may be read (admin and Geschäftsstelle; a coach only sees what it creates).
+ * @returns {Promise<void>}
+ */
+export async function renderInvitationPanel(ctx, host, person, created, canReadStatus) {
+    host.innerHTML = `
+        <section class="card" id="invitation-panel">
+            <header class="card__header"><h2>Einladung</h2></header>
+            <p class="form-error" id="invitation-panel-error" hidden></p>
+            <div id="invitation-panel-link" hidden>
+                <p>Gib diesen Link an ${ctx.escapeHtml(person.displayName)} weiter. Damit legt die Person ihr Passwort selbst an.
+                   Der Link ist <strong>einmalig</strong> verwendbar und wird nur jetzt angezeigt.</p>
+                <div class="field">
+                    <label for="invitation-link-field">Einladungslink</label>
+                    <input type="text" id="invitation-link-field" class="invitation-link" readonly>
+                </div>
+                <p class="hint" id="invitation-valid-until"></p>
+                <div class="actions">
+                    <button type="button" class="button" id="invitation-copy">Link kopieren</button>
+                </div>
+            </div>
+            <p class="hint" id="invitation-status"></p>
+            <div class="actions">
+                <button type="button" class="button" id="invitation-renew">Neuen Einladungslink erzeugen</button>
+            </div>
+        </section>`;
+
+    const showLink = (invitation) => {
+        document.getElementById('invitation-panel-link').hidden = false;
+        document.getElementById('invitation-link-field').value = absoluteLink(invitation.link);
+        document.getElementById('invitation-valid-until').textContent = `Gültig bis ${formatMoment(invitation.validUntil)}.`;
+        document.getElementById('invitation-status').textContent = '';
+    };
+
+    if (created) {
+        showLink(created);
+    } else if (canReadStatus) {
+        try {
+            const status = await api.invitationStatus(person.id);
+            const text = STATUS_TEXT[status.status] ?? '';
+            document.getElementById('invitation-status').textContent = status.status === 'valid' && status.validUntil
+                ? `${text} Gültig bis ${formatMoment(status.validUntil)}. Der Link selbst wird nicht erneut angezeigt.`
+                : text;
+        } catch (error) {
+            ctx.setMessage('invitation-panel-error', error instanceof ApiError ? error.message : 'Status konnte nicht geladen werden');
+        }
+    }
+
+    document.getElementById('invitation-copy').addEventListener('click', async () => {
+        const field = document.getElementById('invitation-link-field');
+        field.select();
+        try {
+            await navigator.clipboard.writeText(field.value);
+            ctx.showToast('Link kopiert.');
+        } catch (error) {
+            ctx.showToast('Bitte den markierten Link von Hand kopieren.');
+        }
+    });
+
+    document.getElementById('invitation-renew').addEventListener('click', async () => {
+        ctx.setMessage('invitation-panel-error', null);
+        try {
+            showLink(await api.createInvitation(person.id));
+            ctx.showToast('Neuer Einladungslink erzeugt. Frühere Links sind ungültig.');
+        } catch (error) {
+            ctx.setMessage('invitation-panel-error', error instanceof ApiError ? error.message : 'Link konnte nicht erzeugt werden');
+        }
+    });
+}

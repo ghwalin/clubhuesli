@@ -1,0 +1,111 @@
+Feature: Konto per Einladung im Browser
+  Eine Person wird erfasst, erhält einen Einladungslink und legt damit ihr Passwort selbst an.
+
+  Scenario: Szenarien 1 und 2 – Person erfassen, Link weitergeben, Passwort anlegen
+    Given I am logged in as admin
+    When I open the form for a new person
+    And I fill in "firstName" with "Nina"
+    And I fill in "lastName" with "Neu"
+    And I fill in "email" with "nina@neu.example.org"
+    And I press "Speichern"
+    Then I should eventually see "Einladungslink"
+    And I should see "Link kopieren"
+    When I remember the invitation link
+    And I log out
+    And I open the remembered invitation link
+    Then I should eventually see "Konto aktivieren"
+    And the address does not contain the token
+    When I fill in "invitation-password" with "geheim4321"
+    And I fill in "invitation-repeat" with "geheim4321"
+    And I press "Passwort speichern und anmelden"
+    Then I should eventually see "Meine Personalien"
+    And I should see "Basiszugang"
+    When I log out
+    And I am logged in with "nina@neu.example.org" and "geheim4321"
+    Then I should see "Abmelden"
+
+  Scenario: Szenario 3 – Abweichende Wiederholung wird am Feld gemeldet
+    Given I am logged in as admin
+    When I open the form for a new person
+    And I fill in "firstName" with "Nina"
+    And I fill in "lastName" with "Neu"
+    And I fill in "email" with "nina@neu.example.org"
+    And I press "Speichern"
+    And I remember the invitation link
+    And I log out
+    And I open the remembered invitation link
+    And I fill in "invitation-password" with "geheim4321"
+    And I fill in "invitation-repeat" with "geheim0000"
+    And I press "Passwort speichern und anmelden"
+    Then I should eventually see "Die Passwörter stimmen nicht überein"
+    When I fill in "invitation-repeat" with "geheim4321"
+    And I press "Passwort speichern und anmelden"
+    Then I should eventually see "Meine Personalien"
+
+  Scenario: Szenario 5 – Ein verwendeter Link führt zur Anmeldung
+    Given I am logged in as admin
+    When I open the form for a new person
+    And I fill in "firstName" with "Nina"
+    And I fill in "lastName" with "Neu"
+    And I fill in "email" with "nina@neu.example.org"
+    And I press "Speichern"
+    And I remember the invitation link
+    And I log out
+    And I open the remembered invitation link
+    And I fill in "invitation-password" with "geheim4321"
+    And I fill in "invitation-repeat" with "geheim4321"
+    And I press "Passwort speichern und anmelden"
+    And I should eventually see "Meine Personalien"
+    And I open the remembered invitation link
+    Then I should eventually see "bereits verwendet"
+    And I should see "Anmelden"
+
+  Scenario: Szenario 4 – Ein abgelaufener Link wird mit Hinweis abgelehnt
+    Given I am logged in as admin
+    When I open the form for a new person
+    And I fill in "firstName" with "Nina"
+    And I fill in "lastName" with "Neu"
+    And I fill in "email" with "nina@neu.example.org"
+    And I press "Speichern"
+    And I remember the invitation link
+    And I log out
+    And the invitation of "Nina Neu" has expired
+    And I open the remembered invitation link
+    Then I should eventually see "Dieser Einladungslink ist abgelaufen"
+    And I should not see "Passwort speichern und anmelden"
+
+  Scenario: Szenario 6 – Ein neuer Link macht den alten ungültig
+    Given I am logged in as admin
+    When I open the form for a new person
+    And I fill in "firstName" with "Nina"
+    And I fill in "lastName" with "Neu"
+    And I fill in "email" with "nina@neu.example.org"
+    And I press "Speichern"
+    And I remember the invitation link
+    And I press "Neuen Einladungslink erzeugen"
+    And I should eventually see "Neuer Einladungslink erzeugt"
+    And I log out
+    And I open the remembered invitation link
+    Then I should eventually see "Dieser Einladungslink ist ungültig"
+
+  Scenario: Szenario 7 – Ein Trainer erfasst eine Person und sieht den Link
+    Given a coach account "cora@example.org" with the password "geheim1234" exists
+    And I am logged in with "cora@example.org" and "geheim1234"
+    Then I should eventually see "Neue Person"
+    And the navigation offers "Person erfassen"
+    And the navigation does not offer "Gruppen"
+    And the navigation does not offer "Saisons"
+    When I fill in "firstName" with "Nina"
+    And I fill in "lastName" with "Neu"
+    And I fill in "email" with "nina@neu.example.org"
+    And I press "Speichern"
+    Then I should eventually see "Nina Neu wurde erfasst"
+    And I should see "Link kopieren"
+    And I should see "Weitere Person erfassen"
+    When I remember the invitation link
+    And I log out
+    And I open the remembered invitation link
+    And I fill in "invitation-password" with "geheim4321"
+    And I fill in "invitation-repeat" with "geheim4321"
+    And I press "Passwort speichern und anmelden"
+    Then I should eventually see "Meine Personalien"
