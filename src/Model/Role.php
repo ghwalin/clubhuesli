@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace Clubhuesli\Model;
 
 /**
- * User roles available in the login stub of sprint 1.
+ * User roles of the accounts.
  *
- * The remaining roles of the permission concept (coach, communication, member)
- * arrive with the stories that need them.
+ * A person without a role still has the basic access once it has a password or a
+ * Microsoft link: it edits its own personal data and reads its group memberships.
+ * The remaining roles of the permission concept (communication, member) arrive
+ * with the stories that need them.
  */
 enum Role: string
 {
     case ADMIN  = 'admin';
     case OFFICE = 'office';
+    case COACH  = 'coach';
 
     /**
      * Returns the German label shown in the user interface.
@@ -25,15 +28,28 @@ enum Role: string
         return match ($this) {
             self::ADMIN  => 'Admin',
             self::OFFICE => 'Geschäftsstelle',
+            self::COACH  => 'Coach',
         };
     }
 
     /**
      * Tells whether this role may read and write person master data.
+     * A coach does not: it only captures persons (see {@see self::mayCapturePersons()}).
      *
      * @return bool True when the role manages persons.
      */
     public function mayManagePersons(): bool
+    {
+        return $this !== self::COACH;
+    }
+
+    /**
+     * Tells whether this role may capture new persons and hand out their
+     * invitation link. A coach may do so for the persons it captured itself.
+     *
+     * @return bool True when the role may capture persons.
+     */
+    public function mayCapturePersons(): bool
     {
         return true;
     }

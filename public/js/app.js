@@ -6,6 +6,7 @@
 
 import { api, ApiError } from './api.js';
 import { renderPersonRoles } from './roles.js';
+import { renderInvitationPage, renderInvitationPanel } from './invitation.js';
 import { renderProfile } from './profile.js';
 import { passkeysSupported, usePasskey } from './webauthn.js';
 import {
@@ -24,6 +25,41 @@ const state = {
     meta: null,
     naturalPersons: [],
 };
+
+/** @type {string|null} Token of the invitation link the page was opened with; kept in memory only. */
+let invitationToken = null;
+
+/**
+ * Tells whether the logged-in account may read and write person master data (admin, Geschäftsstelle).
+ *
+ * @returns {boolean} True for admin and Geschäftsstelle.
+ */
+function isManager() {
+    const roles = state.user?.roles ?? [];
+    return roles.includes('admin') || roles.includes('office');
+}
+
+/**
+ * Tells whether the logged-in account may capture persons (admin, Geschäftsstelle, coach).
+ *
+ * @returns {boolean} True when persons may be captured.
+ */
+function canCapture() {
+    return isManager() || (state.user?.roles ?? []).includes('coach');
+}
+
+/**
+ * Returns the page a person lands on after the login: the person list for admin and
+ * Geschäftsstelle, the form for new persons for a coach, the profile for everybody else.
+ *
+ * @returns {string} The hash.
+ */
+function landingHash() {
+    if (isManager()) {
+        return '#/persons';
+    }
+    return canCapture() ? '#/persons/new' : '#/profile';
+}
 
 /** @type {Map<string, string>} Cache of the loaded view templates. */
 const viewCache = new Map();
@@ -145,10 +181,16 @@ function renderTopbar() {
     const label = document.getElementById('current-user');
 
     const loggedIn = state.user !== null;
-    nav.hidden = !loggedIn;
+    const manager = loggedIn && isManager();
+    // Without a role the person has the basic access: the own profile only.
+    nav.hidden = !loggedIn || !(manager || canCapture());
+    ['nav-persons', 'nav-groups', 'nav-seasons'].forEach((id) => {
+        document.getElementById(id).hidden = !manager;
+    });
+    document.getElementById('nav-capture').hidden = !(loggedIn && !manager && canCapture());
     user.hidden = !loggedIn;
     if (loggedIn) {
-        label.textContent = `${state.user.email} (${state.user.roleLabel})`;
+        label.textContent = `${state.user.email} (${state.user.roleLabel || 'Basiszugang'})`;
     }
 }
 
@@ -198,7 +240,7 @@ async function renderLogin() {
             state.user = await api.passkeyLogin(await usePasskey(options));
             await ensureMeta();
             renderTopbar();
-            navigate('#/persons');
+            navigate(landingHash());
             await route();
         } catch (error) {
             setMessage('login-error', error instanceof ApiError
@@ -279,7 +321,7 @@ async function renderLogin() {
             state.user = await api.login(email, password, needsName ? firstName : '', needsName ? lastName : '');
             await ensureMeta();
             renderTopbar();
-            navigate('#/persons');
+            navigate(landingHash());
             await route();
         } catch (error) {
             setMessage('login-error', error instanceof ApiError ? error.message : 'Anmeldung fehlgeschlagen');
@@ -415,7 +457,7 @@ function personRow(person) {
  * @returns {Promise<void>}
  */
 async function ensureMeta() {
-    if (state.meta !== null) {
+    if (state.meta !== null || !canCapture()) {
         return;
     }
     try {
@@ -447,12 +489,26 @@ async function renderPersonForm(target) {
     }
 
     let personType = person ? person.personType : target.personType;
+    if (person && person.personType === 'NATURAL') {
+        await renderInvitationPanel(
+            viewContext,
+            document.getElementById('invitation-host'),
+            person,
+            target.invitation ?? null,
+            isManager(),
+        );
+    }
     const form = document.getElementById('person-form');
     const teamMemberBox = document.getElementById('teamMember');
     const birthDateInput = document.getElementById('birthDate');
     const guardiansSelect = document.getElementById('guardians');
 
     const typeSelect = document.getElementById('personType');
+    if (!isManager()) {
+        // A coach captures natural persons; the form is limited accordingly.
+        typeSelect.querySelector('option[value="LEGAL"]')?.remove();
+        personType = 'NATURAL';
+    }
     typeSelect.value = personType;
     typeSelect.disabled = person !== null;
     typeSelect.addEventListener('change', () => {
@@ -548,9 +604,19 @@ async function renderPersonForm(target) {
             const saved = person
                 ? await api.updatePerson(person.id, payload)
                 : await api.createPerson(payload);
-            navigate(`#/persons/${saved.id}`, true);
             setMessage('form-error', null);
-            await renderPersonForm({ personType, id: saved.id, tab: person ? 'personal' : 'groups' });
+            if (!isManager()) {
+                // A coach has no access to the stored person: it only gets the invitation link.
+                await showCapturedPerson(saved);
+                return;
+            }
+            navigate(`#/persons/${saved.id}`, true);
+            await renderPersonForm({
+                personType,
+                id: saved.id,
+                tab: person ? 'personal' : 'groups',
+                invitation: saved.invitation ?? null,
+            });
             showToast('Gespeichert.');
         } catch (error) {
             if (!(error instanceof ApiError)) {
@@ -566,6 +632,25 @@ async function renderPersonForm(target) {
             });
         }
     }
+}
+
+/**
+ * Shows the result of capturing a person to a coach, which may not open the stored
+ * person: the invitation link and a button to capture the next person.
+ *
+ * @param {{id: string, displayName: string, invitation: object|null}} saved The stored person.
+ * @returns {Promise<void>}
+ */
+async function showCapturedPerson(saved) {
+    document.getElementById('person-form').hidden = true;
+    document.getElementById('person-tabs').hidden = true;
+    document.getElementById('form-title').textContent = `${saved.displayName} wurde erfasst`;
+    const host = document.getElementById('invitation-host');
+    await renderInvitationPanel(viewContext, host, saved, saved.invitation, false);
+    const next = document.createElement('div');
+    next.className = 'actions';
+    next.innerHTML = '<a class="button button--primary" href="#/persons/new">Weitere Person erfassen</a>';
+    host.appendChild(next);
 }
 
 /**
@@ -635,10 +720,14 @@ function toggleMarker(marker, visible) {
  */
 async function fillGuardianOptions(person) {
     const select = document.getElementById('guardians');
-    try {
-        state.naturalPersons = await api.persons({ personType: 'NATURAL' });
-    } catch (error) {
-        state.naturalPersons = [];
+    state.naturalPersons = [];
+    // Only admin and Geschäftsstelle see the list of persons; a coach cannot pick guardians.
+    if (isManager()) {
+        try {
+            state.naturalPersons = await api.persons({ personType: 'NATURAL' });
+        } catch (error) {
+            state.naturalPersons = [];
+        }
     }
 
     const selectedIds = (person?.guardians ?? []).map((guardian) => String(guardian.id));
@@ -844,6 +933,32 @@ function navigate(hash, silent = false) {
  * @returns {Promise<void>}
  */
 async function route() {
+    // Leaving the activation page (e.g. «Zur Anmeldung») drops the token.
+    if (invitationToken !== null && window.location.hash !== '#/einladung') {
+        invitationToken = null;
+    }
+    if (invitationToken !== null) {
+        await renderInvitationPage(viewContext, invitationToken, {
+            onActivated: async (user) => {
+                invitationToken = null;
+                state.user = user;
+                state.meta = null;
+                await ensureMeta();
+                renderTopbar();
+                navigate(landingHash());
+                await route();
+            },
+            onUsed: async () => {
+                invitationToken = null;
+                state.user = null;
+                renderTopbar();
+                navigate('#/login', true);
+                await renderLogin();
+                setMessage('login-external-error', 'Dieser Einladungslink wurde bereits verwendet. Bitte melde dich an.');
+            },
+        });
+        return;
+    }
     if (state.user === null) {
         await renderLogin();
         return;
@@ -858,6 +973,11 @@ async function route() {
                 renderTopbar();
             },
         });
+        return;
+    }
+    // Without admin or Geschäftsstelle role only the profile and, for a coach, the form for new persons are open.
+    if (!isManager() && !(canCapture() && segments[0] === 'persons' && segments[1] === 'new')) {
+        navigate(landingHash());
         return;
     }
     if (segments[0] === 'seasons') {
@@ -909,6 +1029,14 @@ async function start() {
     window.addEventListener('hashchange', () => {
         void route();
     });
+
+    // An invitation link carries its token in the address: keep it in memory and remove it from
+    // the address, so that it stays out of the history and the referrer.
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('einladung')) {
+        invitationToken = params.get('einladung');
+        window.history.replaceState(null, '', window.location.pathname + '#/einladung');
+    }
 
     try {
         state.user = await api.me();

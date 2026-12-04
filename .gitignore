@@ -11,3 +11,4 @@ config/config.local.php
 /database/migrate_app_user_to_person.sql
 /database/migrate_person_roles.sql
 /database/migrate_profile.sql
+/database/migrate_invitation.sql

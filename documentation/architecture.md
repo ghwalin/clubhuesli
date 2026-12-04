@@ -46,19 +46,28 @@ deaktiviert.
 admin (alles) · office/Geschäftsstelle (Personen, Gruppen, Zuordnung, Helfer) · coach (Termine + An-/Abmeldungen seiner Teams; Coach = Gruppenrolle mit `is_coach`) · communication (E-Mail an Gruppen) · member (eigene/Kinder-Anmeldungen, Helfer eintragen).
 Jede natürliche Person ist ein potenzieller Benutzer: das Konto ist keine eigene Tabelle, sondern
 besteht aus den Spalten `password_hash`, `active` und `external_id` (Microsoft-`oid`) der
-Tabelle `person` und den Rollen in `person_role` (eine Person kann mehrere Rollen haben). Eine Person ohne
-Rolle hat kein Konto. Team-/Kinder-Bezug ergibt sich aus
+Tabelle `person` und den Rollen in `person_role` (eine Person kann mehrere Rollen haben). Ein Konto hat, wer ein
+Passwort oder eine Microsoft-Verknüpfung hat; eine Rolle ist nicht nötig (**Basiszugang**: anmelden, eigene
+Personalien bearbeiten, eigene Gruppen lesen; alles andere antwortet mit `403`). Die Rolle `coach` braucht eine
+Teamzuordnung als Coach in der aktuellen Saison (`MembershipReader::isCurrentCoach`) und erlaubt das Erfassen von
+Personen samt Einladungslink (nicht das Lesen oder Ändern von Personen). Team-/Kinder-Bezug ergibt sich aus
 Gruppenzuordnung und Eltern-Kind-Beziehung; «für ein Kind handeln» ist eine Berechtigungsprüfung auf
 Basis der Erziehungsberechtigung und kein eigenes Konto.
 
-Das eigene Profil (`/api/me/...`, Seite «Mein Profil») bearbeitet jede angemeldete Person selbst: E-Mail-Adresse und Passwort
+Neue Personen legen ihr Passwort selbst an: Beim Erfassen einer natürlichen Person entsteht ein **Einladungslink**
+(`InvitationService`, Tabelle `account_token`, nur der SHA-256-Hash des Tokens wird gespeichert, 48 Stunden gültig,
+einmalig verwendbar, ein neuer Link macht die früheren ungültig). Der Link `?einladung=<token>` braucht keine
+Anmeldung; `POST /api/auth/invitation/complete` setzt das Passwort und meldet die Person an.
+
+Das eigene Profil (`/api/me/...`, Seite «Mein Profil») bearbeitet jede angemeldete Person selbst: Personalien (Name,
+Adresse, Telefon), Gruppenzuordnungen lesen, E-Mail-Adresse und Passwort
 ändern (mit dem aktuellen Passwort bestätigt; eine Passwortänderung beendet die anderen Sitzungen) und Passkeys
 (WebAuthn, `src/Auth/WebAuthn.php`) anlegen und entfernen; Personen mit Chilis-Konto verwalten ihre Zugangsdaten bei
 Microsoft. Die Anmeldung mit Passkey braucht keine E-Mail-Adresse.
 
 Rollen weist nur ein Admin zu: im Personenformular gibt es für ihn den Tab «Rollen»
 (`PUT /api/persons/{id}/account`; Rollen, aktiv, Passwort, Microsoft-Verknüpfung lösen; ohne Rolle
-wird das Konto entfernt). Berechtigt ist, wer mindestens eine passende Rolle hat. Die Geschäftsstelle sieht den Tab nicht, das Backend antwortet ihr mit `403`.
+bleibt das Konto als Basiszugang bestehen, zum Sperren wird es auf «inaktiv» gesetzt). Berechtigt ist, wer mindestens eine passende Rolle hat. Die Geschäftsstelle sieht den Tab nicht, das Backend antwortet ihr mit `403`.
 Der letzte aktive Admin kann nicht entfernt, herabgestuft oder gesperrt werden.
 
 Anmeldung in Schritten: **Microsoft** oder **E-Mail-Adresse** (1), **Name** nur wenn die Adresse von

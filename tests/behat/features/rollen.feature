@@ -76,11 +76,12 @@ Funktionalität: Rollen zuweisen
     Und hat "Anna Muster" die Rolle Geschäftsstelle
     Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheim1234" anmelden
 
-  Szenario: Mit der letzten entzogenen Rolle ist das Konto weg
+  Szenario: Szenario 5 – Mit der letzten entzogenen Rolle bleibt der Basiszugang
     Angenommen ich "Anna Muster" die Rolle Geschäftsstelle gebe mit dem Passwort "geheim1234"
     Wenn ich "Anna Muster" die Rolle Geschäftsstelle entziehe
-    Dann hat "Anna Muster" die Rolle keine
-    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheim1234" nicht anmelden
+    Dann wird gespeichert
+    Und hat "Anna Muster" die Rolle keine
+    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheim1234" anmelden
 
   Szenario: Konto sperren verhindert die Anmeldung
     Angenommen ich "Anna Muster" die Rolle Geschäftsstelle gebe mit dem Passwort "geheim1234"
@@ -90,13 +91,89 @@ Funktionalität: Rollen zuweisen
     Wenn ich das Konto von "Anna Muster" auf aktiv setze
     Dann kann sich "Anna Muster" mit "anna@muster.ch" und "geheim1234" anmelden
 
-  Szenario: Konto entfernen
+  Szenario: Szenario 5 – Wer sich gar nicht mehr anmelden soll, wird auf inaktiv gesetzt
     Angenommen ich "Anna Muster" die Rolle Geschäftsstelle gebe mit dem Passwort "geheim1234"
-    Wenn ich das Konto von "Anna Muster" entferne
+    Und ich "Anna Muster" die Rolle Geschäftsstelle entziehe
+    Wenn ich das Konto von "Anna Muster" auf inaktiv setze
     Dann wird gespeichert
-    Und hat "Anna Muster" die Rolle keine
     Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheim1234" nicht anmelden
     Und erscheint "Anna Muster" in der Personenliste
+
+  Szenario: Szenario 3 – Die Rolle Coach steht zur Auswahl
+    Wenn ich die Rolle von "Anna Muster" abrufe
+    Dann kann die Rolle "Coach" vergeben werden
+
+  Szenario: Szenario 3 – Admin weist die Rolle Coach einer Person mit Teamzuordnung als Coach zu
+    Angenommen die aktuelle Saison "Aktuell" ist erfasst
+    Und die Person ist erfasst:
+      | personType | NATURAL         |
+      | teamMember | true            |
+      | firstName  | Carla           |
+      | lastName   | Keller          |
+      | birthDate  | vor 30 Jahren   |
+      | email      | carla@keller.ch |
+    Und die Gruppe "U18" der Art TEAM ist erfasst
+    Und "Carla Keller" ist in der Saison "Aktuell" der Gruppe "U18" zugeordnet als COACH
+    Wenn ich "Carla Keller" die Rolle Coach gebe mit dem Passwort "geheim1234"
+    Dann wird gespeichert
+    Und hat "Carla Keller" die Rolle Coach
+    Und kann sich "Carla Keller" mit "carla@keller.ch" und "geheim1234" anmelden
+
+  Szenario: Szenario 3 – Die Rollen Coach und Geschäftsstelle gelten zusammen
+    Angenommen die aktuelle Saison "Aktuell" ist erfasst
+    Und die Person ist erfasst:
+      | personType | NATURAL         |
+      | teamMember | true            |
+      | firstName  | Carla           |
+      | lastName   | Keller          |
+      | birthDate  | vor 30 Jahren   |
+      | email      | carla@keller.ch |
+    Und die Gruppe "U18" der Art TEAM ist erfasst
+    Und "Carla Keller" ist in der Saison "Aktuell" der Gruppe "U18" zugeordnet als COACH
+    Wenn ich "Carla Keller" die Rollen Geschäftsstelle und Coach gebe mit dem Passwort "geheim1234"
+    Dann hat "Carla Keller" die Rollen Geschäftsstelle und Coach
+
+  Szenario: Szenario 3a – Coach ohne Teamzuordnung wird abgelehnt
+    Angenommen die aktuelle Saison "Aktuell" ist erfasst
+    Und die Person ist erfasst:
+      | personType | NATURAL         |
+      | teamMember | true            |
+      | firstName  | Carla           |
+      | lastName   | Keller          |
+      | birthDate  | vor 30 Jahren   |
+      | email      | carla@keller.ch |
+    Wenn ich "Carla Keller" die Rolle Coach gebe mit dem Passwort "geheim1234"
+    Dann wird nicht gespeichert und ich sehe die Meldung "Für die Rolle Coach braucht die Person mindestens eine Teamzuordnung als Coach"
+    Und hat "Carla Keller" die Rolle keine
+
+  Szenario: Szenario 3a – Als Spielerin zugeordnet genügt für die Rolle Coach nicht
+    Angenommen die aktuelle Saison "Aktuell" ist erfasst
+    Und die Person ist erfasst:
+      | personType | NATURAL         |
+      | teamMember | true            |
+      | firstName  | Carla           |
+      | lastName   | Keller          |
+      | birthDate  | vor 30 Jahren   |
+      | email      | carla@keller.ch |
+    Und die Gruppe "U18" der Art TEAM ist erfasst
+    Und "Carla Keller" ist in der Saison "Aktuell" der Gruppe "U18" zugeordnet als PLAYER
+    Wenn ich "Carla Keller" die Rolle Coach gebe mit dem Passwort "geheim1234"
+    Dann wird nicht gespeichert und ich sehe die Meldung "Für die Rolle Coach braucht die Person mindestens eine Teamzuordnung als Coach"
+
+  Szenario: Szenario 3a – Eine Coach-Zuordnung in einer anderen Saison genügt nicht
+    Angenommen die aktuelle Saison "Aktuell" ist erfasst
+    Und die Person ist erfasst:
+      | personType | NATURAL         |
+      | teamMember | true            |
+      | firstName  | Carla           |
+      | lastName   | Keller          |
+      | birthDate  | vor 30 Jahren   |
+      | email      | carla@keller.ch |
+    Und die vergangene Saison "Vorjahr" ist erfasst
+    Und die Gruppe "U18" der Art TEAM ist erfasst
+    Und "Carla Keller" ist in der Saison "Vorjahr" der Gruppe "U18" zugeordnet als COACH
+    Wenn ich "Carla Keller" die Rolle Coach gebe mit dem Passwort "geheim1234"
+    Dann wird nicht gespeichert und ich sehe die Meldung "Für die Rolle Coach braucht die Person mindestens eine Teamzuordnung als Coach"
 
   Szenario: Die Geschäftsstelle sieht und ändert keine Rollen
     Angenommen ich bin mit der Rolle Geschäftsstelle angemeldet

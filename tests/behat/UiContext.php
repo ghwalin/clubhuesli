@@ -5,20 +5,19 @@ declare(strict_types=1);
 namespace Clubhuesli\Behat;
 
 use Behat\Behat\Hook\Scope\BeforeScenarioScope;
+use Behat\Testwork\Hook\Scope\BeforeSuiteScope;
 use Behat\Hook\BeforeScenario;
+use Behat\Hook\BeforeSuite;
 use Behat\Step\Given;
 use Behat\Step\Then;
 use Behat\Step\When;
 use Behat\MinkExtension\Context\MinkContext;
 use Clubhuesli\Config;
 use Clubhuesli\Dao\Database;
-use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\UserDao;
 use Clubhuesli\Http\ApiKernel;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Session;
-use Clubhuesli\Model\Role;
-use Clubhuesli\Model\NaturalPerson;
 use RuntimeException;
 
 /**
@@ -39,8 +38,42 @@ final class UiContext extends MinkContext
     /** Tables in the order in which they can be emptied without breaking foreign keys. */
     private const TABLES = [
         'membership', 'group_hierarchy', 'club_group', 'guardianship', 'team_member',
-        'natural_person', 'legal_person', 'person_role', 'passkey', 'person', 'season',
+        'natural_person', 'legal_person', 'person_role', 'passkey', 'account_token', 'person', 'season',
     ];
+
+    /**
+     * Drops and creates all tables of the test schema once per run (`database/schema_behat.sql`).
+     * The database user `clubhuesli_behat` needs DDL rights on the test schema (`database/bootstrap_behat.sql`).
+     *
+     * @param BeforeSuiteScope $scope Hook scope (unused).
+     */
+    #[BeforeSuite]
+    public static function createSchema(BeforeSuiteScope $scope): void
+    {
+        putenv('CLUBHUESLI_ENV=behat');
+        Config::set(null);
+        Database::setConnection(null);
+        $name = (string) Config::get('db.name', '');
+        if (!str_ends_with($name, '_behat')) {
+            throw new RuntimeException("Refusing to rebuild database «{$name}»: its name must end in _behat");
+        }
+
+        $sql = file_get_contents(__DIR__ . '/../../database/schema_behat.sql');
+        if ($sql === false) {
+            throw new RuntimeException('database/schema_behat.sql cannot be read');
+        }
+        $pdo = Database::connection();
+        // A script with several statements needs emulated prepares; switch them on for this call only.
+        $pdo->setAttribute(\PDO::ATTR_EMULATE_PREPARES, true);
+        try {
+            $statement = $pdo->query($sql);
+            do {
+                // Reading each result set raises the error of a failing later statement.
+            } while ($statement !== false && $statement->nextRowset());
+        } finally {
+            $pdo->setAttribute(\PDO::ATTR_EMULATE_PREPARES, false);
+        }
+    }
 
     /**
      * Selects the test schema before anything reads the configuration.
@@ -53,7 +86,7 @@ final class UiContext extends MinkContext
     }
 
     /**
-     * Empties the test schema and creates the admin account.
+     * Empties the test schema and seeds it again (see {@see Fixtures}): admin account first.
      *
      * @param BeforeScenarioScope $scope Hook scope (unused).
      */
@@ -70,17 +103,8 @@ final class UiContext extends MinkContext
             $pdo->exec('DELETE FROM `' . $table . '`');
         }
 
-        $person = new NaturalPerson();
-        $person->setFirstName('Admin');
-        $person->setLastName('Example');
-        $person->setEmail('admin@example.org');
-        $personId = (new PersonDao())->save($person);
-
+        $user    = Fixtures::seed();
         $userDao = new UserDao();
-        $user    = $userDao->findPerson($personId);
-        $user->setPassword('geheim1234');
-        $user->setRoles([Role::ADMIN]);
-        $userDao->save($user);
 
         $session      = new Session($userDao);
         $session->login($user);
@@ -494,5 +518,160 @@ final class UiContext extends MinkContext
         $data = $response->getData();
 
         return is_array($data) ? $data : [];
+    }
+
+    // ---------------------------------------------------------------------
+    // Sprint 2: invitation link, coach, basic access
+    // ---------------------------------------------------------------------
+
+    /** @var string|null Invitation link read from the page, opened later as somebody else. */
+    private ?string $invitationLink = null;
+
+    /**
+     * Opens the form for a new person.
+     */
+    #[When('I open the form for a new person')]
+    public function iOpenTheFormForANewPerson(): void
+    {
+        $this->visit('/#/persons/new');
+        if (!$this->getSession()->wait(5000, "document.querySelector('#firstName') !== null")) {
+            throw new RuntimeException('Das Formular für neue Personen erscheint nicht');
+        }
+    }
+
+    /**
+     * Reads the invitation link that the page shows right after a person was captured.
+     */
+    #[When('I remember the invitation link')]
+    public function iRememberTheInvitationLink(): void
+    {
+        $js = "(document.querySelector('#invitation-link-field') || {value: ''}).value !== ''";
+        if (!$this->getSession()->wait(5000, $js)) {
+            throw new RuntimeException('Es wird kein Einladungslink angezeigt');
+        }
+        $this->invitationLink = (string) $this->getSession()->evaluateScript("document.querySelector('#invitation-link-field').value");
+        if (!str_contains($this->invitationLink, '?einladung=')) {
+            throw new RuntimeException('Unerwarteter Einladungslink: ' . $this->invitationLink);
+        }
+    }
+
+    /**
+     * Opens the remembered invitation link, as a visitor who is not logged in.
+     */
+    #[When('I open the remembered invitation link')]
+    public function iOpenTheRememberedInvitationLink(): void
+    {
+        $link = $this->invitationLink ?? throw new RuntimeException('Es wurde kein Einladungslink gemerkt');
+        $this->visit($link);
+        $this->getSession()->wait(5000, "document.querySelector('#invitation-checking') !== null || document.querySelector('#login-email') !== null");
+    }
+
+    /**
+     * Checks that the address no longer carries the token.
+     */
+    #[Then('the address does not contain the token')]
+    public function theAddressDoesNotContainTheToken(): void
+    {
+        $url = $this->getSession()->getCurrentUrl();
+        if (str_contains($url, 'einladung=')) {
+            throw new RuntimeException("Der Token steht noch in der Adresse: {$url}");
+        }
+    }
+
+    /**
+     * Lets the invitation of a person expire (the test schema is written to directly).
+     *
+     * @param string $name «First Last».
+     */
+    #[Given('the invitation of :name has expired')]
+    public function theInvitationHasExpired(string $name): void
+    {
+        $statement = Database::connection()->prepare(
+            "UPDATE account_token SET gueltig_bis = '2000-01-01 00:00:00' WHERE person_id ="
+            . " (SELECT person_id FROM natural_person WHERE CONCAT(first_name, ' ', last_name) = :name)"
+        );
+        $statement->execute(['name' => $name]);
+        if ($statement->rowCount() === 0) {
+            throw new RuntimeException("«{$name}» hat keine Einladung");
+        }
+    }
+
+    /**
+     * Creates a person with the role coach directly (the team assignment is not checked here).
+     *
+     * @param string $email    E-mail address (also the login).
+     * @param string $password Password.
+     */
+    #[Given('a coach account :email with the password :password exists')]
+    public function aCoachAccountExists(string $email, string $password): void
+    {
+        $persons = new \Clubhuesli\Dao\PersonDao();
+        $id      = $persons->save(\Clubhuesli\Model\NaturalPerson::fromArray([
+            'firstName' => 'Cora', 'lastName' => 'Trainerin', 'email' => $email,
+        ]));
+        $users = new UserDao();
+        $user  = $users->findPerson($id) ?? throw new RuntimeException('Person nicht gespeichert');
+        $user->setPassword($password);
+        $user->setRoles([\Clubhuesli\Model\Role::COACH]);
+        $users->save($user);
+    }
+
+    /**
+     * Checks an entry of the navigation bar.
+     *
+     * @param string $text Label of the link.
+     */
+    #[Then('the navigation offers :text')]
+    public function theNavigationOffers(string $text): void
+    {
+        if (!$this->navigationEntryVisible($text)) {
+            throw new RuntimeException("Die Navigation bietet «{$text}» nicht an");
+        }
+    }
+
+    /**
+     * Checks that an entry of the navigation bar is missing.
+     *
+     * @param string $text Label of the link.
+     */
+    #[Then('the navigation does not offer :text')]
+    public function theNavigationDoesNotOffer(string $text): void
+    {
+        if ($this->navigationEntryVisible($text)) {
+            throw new RuntimeException("Die Navigation bietet «{$text}» unerwartet an");
+        }
+    }
+
+    /**
+     * Tells whether a visible link with this label is in the navigation bar.
+     *
+     * @param string $text Label of the link.
+     *
+     * @return bool True when it is shown.
+     */
+    private function navigationEntryVisible(string $text): bool
+    {
+        $link = $this->getSession()->getPage()->find('xpath', "//nav[@id='topbar-nav']//a[normalize-space()='{$text}']");
+
+        return $link !== null && $link->isVisible();
+    }
+
+    /**
+     * Waits for a field with an id to carry a value.
+     *
+     * @param string $id    Id of the field.
+     * @param string $value Expected value.
+     */
+    #[Then('the field :id should eventually contain :value')]
+    public function theFieldShouldEventuallyContain(string $id, string $value): void
+    {
+        $js = sprintf(
+            "(document.getElementById(%s) || {value: null}).value === %s",
+            json_encode($id, JSON_THROW_ON_ERROR),
+            json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)
+        );
+        if (!$this->getSession()->wait(5000, $js)) {
+            throw new RuntimeException("Das Feld «{$id}» enthält nicht «{$value}»");
+        }
     }
 }

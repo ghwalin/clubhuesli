@@ -43,6 +43,9 @@
    Danach Namen von Konten ohne Person («Benutzer …») korrigieren und
    `database/migrate_person_roles.sql` ausführen (mehrere Rollen pro Person: Tabelle `person_role`).
    Für das eigene Profil (Passkeys, Sitzungen beenden) zusätzlich `database/migrate_profile.sql`.
+   Für die Rolle Coach und den Einladungslink (Tabelle `account_token`) `database/migrate_invitation.sql`
+   (das Testschema braucht das nicht: die Browser-Tests bauen es selbst neu auf).
+   Optional in `config/config.php`: `invitation.ttl_hours` (Gültigkeit, Standard 48) und `app.url` (Adresse der Anwendung für den vollständigen Link).
    Passkeys brauchen HTTPS (oder `localhost`); `webauthn.rp_id` und `webauthn.origin` in `config/config.php` legen
    Domain und Adresse fest, sonst werden sie vom Host der Anfrage abgeleitet.
 5. Webroot auf `public/` setzen (bzw. `http://localhost/clubhuesli/public/`). `config/`, `src/`,
@@ -60,6 +63,9 @@ php -S localhost:8000 -t public bin/dev_router.php
 composer install
 composer test     # PHPUnit: Modelle, Validierung und JSON-API (ohne Datenbank)
 composer behat    # Behat: Akzeptanzkriterien der Sprint-1-User-Stories
+# Browser-Tests (bin/behat_ui.sh): zu Beginn jedes Laufs wird das Testschema `clubhuesli_behat` mit
+# database/schema_behat.sql gelöscht und neu erstellt (der Benutzer clubhuesli_behat braucht dafür die DDL-Rechte aus
+# database/bootstrap_behat.sql), vor jedem Szenario werden die Testdaten aus tests/behat/Fixtures.php neu geschrieben.
 ```
 Beide Suiten laufen ohne Datenbank: die API-Tests und die Behat-Szenarien verwenden die
 In-Memory-DAOs aus `tests/unit/Fake/`.

@@ -120,3 +120,107 @@ Funktionalität: Eigenes Profil bearbeiten
     Dann wird die Anfrage abgewiesen
     Wenn ich mein Passwort von "geheim1234" auf "neues-pw-123" ändere
     Dann wird die Anfrage abgewiesen
+
+  Szenario: Szenario 17 – Eigene Personalien bearbeiten, auch ohne Rolle
+    Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
+    Wenn ich meine Personalien wie folgt ändere:
+      | phone       | 079 123 45 67 |
+      | street      | Bahnhofstrasse |
+      | houseNumber | 12            |
+      | zip         | 3011          |
+      | city        | Bern          |
+    Dann wird gespeichert
+    Und zeigt das Profil bei den Personalien das Feld "phone" als "079 123 45 67"
+    Und zeigt das Profil bei den Personalien das Feld "city" als "Bern"
+    Und hat der Personen-Datensatz von "Anna Muster" bei "street" den Wert "Bahnhofstrasse"
+    Und hat der Personen-Datensatz von "Anna Muster" bei "zip" den Wert "3011"
+
+  Szenario: Szenario 17 – Vor- und Nachname ändern
+    Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
+    Wenn ich meine Personalien wie folgt ändere:
+      | firstName | Annemarie  |
+      | lastName  | Meier      |
+    Dann wird gespeichert
+    Und zeigt das Profil bei den Personalien das Feld "firstName" als "Annemarie"
+    Und zeigt das Profil als Name "Annemarie Meier"
+    Und kann sich "Annemarie Meier" mit "anna.muster@example.org" und "geheim1234" anmelden
+
+  Szenario: Szenario 17 – Dieselbe Validierung wie im Personenformular
+    Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
+    Wenn ich meine Personalien wie folgt ändere:
+      | street | Bahnhofstrasse |
+    Dann wird nicht gespeichert
+    Und wird das Feld "street" markiert
+    Wenn ich meine Personalien wie folgt ändere:
+      | firstName | A |
+    Dann wird nicht gespeichert
+    Und wird das Feld "firstName" markiert
+
+  Szenario: Szenario 17 – Nicht änderbar sind Personennummer, Geburtsdatum und Notiz
+    Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
+    Wenn ich meine Personalien wie folgt ändere:
+      | phone        | 079 123 45 67  |
+      | personNumber | 4711           |
+      | birthDate    | 1990-01-01     |
+      | note         | Ich bestimme   |
+    Dann wird gespeichert
+    Und hat der Personen-Datensatz von "Anna Muster" bei "personNumber" den Wert ""
+    Und hat der Personen-Datensatz von "Anna Muster" bei "birthDate" den Wert ""
+    Und hat der Personen-Datensatz von "Anna Muster" bei "note" den Wert ""
+
+  Szenario: Szenario 17 – Ohne Anmeldung können keine Personalien geändert werden
+    Angenommen ich bin nicht angemeldet
+    Wenn ich meine Personalien wie folgt ändere:
+      | phone | 079 123 45 67 |
+    Dann wird die Anfrage abgewiesen
+
+  Szenario: Szenario 18 – Namensänderung mit Konflikt bei gemeinsamer E-Mail-Adresse
+    Angenommen ich bin als "Anna Muster" mit der E-Mail-Adresse "familie@muster.ch" ohne Rolle angemeldet
+    Und die Personen teilen sich die E-Mail-Adresse "familie@muster.ch" und haben ein Konto:
+      | firstName | lastName | password   |
+      | Lea       | Muster   | tochter123 |
+    Wenn ich meine Personalien wie folgt ändere:
+      | firstName | Lea    |
+      | lastName  | Muster |
+    Dann wird nicht gespeichert und ich sehe die Meldung "Diese Kombination aus E-Mail-Adresse und Name hat bereits ein Konto"
+    Und hat der Personen-Datensatz von "Anna Muster" bei "firstName" den Wert "Anna"
+    Wenn ich mein Profil öffne
+    Dann zeigt das Profil als Name "Anna Muster"
+
+  Szenario: Szenario 18 – Nach der Namensänderung meldet man sich mit dem neuen Namen an
+    Angenommen ich bin als "Anna Muster" mit der E-Mail-Adresse "familie@muster.ch" ohne Rolle angemeldet
+    Und die Personen teilen sich die E-Mail-Adresse "familie@muster.ch" und haben ein Konto:
+      | firstName | lastName | password   |
+      | Lea       | Muster   | tochter123 |
+    Wenn ich meine Personalien wie folgt ändere:
+      | lastName | Meier |
+    Dann wird gespeichert
+    Und kann sich "Anna Meier" mit "familie@muster.ch" und "geheim1234" anmelden
+    Und kann sich "Anna Muster" mit "familie@muster.ch" und "geheim1234" nicht anmelden
+
+  Szenario: Szenario 19 – Gruppenzuordnungen sind nur lesend sichtbar
+    Angenommen die aktuelle Saison "Aktuell" ist erfasst
+    Und die vergangene Saison "Vorjahr" ist erfasst
+    Und die Gruppe "U18" der Art TEAM ist erfasst
+    Und die Gruppe "U12" der Art TEAM ist erfasst
+    Und die Person ist erfasst:
+      | personType | NATURAL         |
+      | teamMember | true            |
+      | firstName  | Lea             |
+      | lastName   | Meier           |
+      | birthDate  | vor 30 Jahren   |
+      | email      | lea@meier.ch    |
+    Und "Lea Meier" ist in der Saison "Aktuell" der Gruppe "U18" zugeordnet als COACH
+    Und "Lea Meier" ist in der Saison "Vorjahr" der Gruppe "U12" zugeordnet als PLAYER
+    Und ich bin als "Lea Meier" ohne Rolle angemeldet
+    Wenn ich meine Gruppenzuordnungen abrufe
+    Dann zeigen meine Gruppenzuordnungen:
+      | groupName | role  |
+      | U18       | COACH |
+    Wenn ich versuche, eine Gruppenzuordnung zu ändern
+    Dann erhalte ich keinen Zugriff (403 Forbidden)
+
+  Szenario: Szenario 19 – Ohne Anmeldung gibt es keine Gruppenzuordnungen
+    Angenommen ich bin nicht angemeldet
+    Wenn ich meine Gruppenzuordnungen abrufe
+    Dann wird die Anfrage abgewiesen

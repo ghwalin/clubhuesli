@@ -42,25 +42,30 @@ final class UserTest extends TestCase
     }
 
     /**
-     * Only the two roles of sprint 1 are accepted.
+     * Only the roles admin, office and coach are accepted.
      */
     public function testUnknownRoleIsRejected(): void
     {
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Bitte gültige Rollen wählen (admin oder office)');
+        $this->expectExceptionMessage('Bitte gültige Rollen wählen (admin, office oder coach)');
 
-        (new User())->setRoles(['admin', 'coach']);
+        (new User())->setRoles(['admin', 'communication']);
     }
 
     /**
-     * Both roles of sprint 1 may manage persons and see the AHV number.
+     * Admin and office manage persons and see the AHV number; a coach only captures persons.
      */
-    public function testBothRolesManagePersons(): void
+    public function testRolesAndTheirPermissions(): void
     {
-        foreach (Role::cases() as $role) {
+        foreach ([Role::ADMIN, Role::OFFICE] as $role) {
             self::assertTrue($role->mayManagePersons());
+            self::assertTrue($role->mayCapturePersons());
             self::assertTrue($role->maySeeAhvNumber());
         }
+        self::assertFalse(Role::COACH->mayManagePersons());
+        self::assertTrue(Role::COACH->mayCapturePersons());
+        self::assertFalse(Role::COACH->maySeeAhvNumber());
+        self::assertSame('Coach', Role::COACH->label());
     }
 
     /**
@@ -114,15 +119,33 @@ final class UserTest extends TestCase
     }
 
     /**
-     * Without a role the person has no account and no permissions.
+     * Without a role, a password and a Microsoft link the person has no account and no permissions.
      */
-    public function testNoRoleMeansNoAccount(): void
+    public function testNoRoleAndNoPasswordMeansNoAccount(): void
     {
         $user = new User();
 
         self::assertFalse($user->hasAccount());
         self::assertFalse($user->hasAnyRole([Role::ADMIN, Role::OFFICE]));
         self::assertFalse($user->mayManagePersons());
+        self::assertFalse($user->mayCapturePersons());
         self::assertFalse($user->maySeeAhvNumber());
+    }
+
+    /**
+     * A password or a Microsoft link makes the account; a role is not needed (basic access).
+     */
+    public function testPasswordOrMicrosoftLinkMakesTheAccount(): void
+    {
+        $withPassword = new User();
+        $withPassword->setPassword('geheim1234');
+        $linked = new User();
+        $linked->setExternalId('oid-1');
+
+        self::assertTrue($withPassword->hasAccount());
+        self::assertSame([], $withPassword->getRoles());
+        self::assertFalse($withPassword->mayManagePersons());
+        self::assertFalse($withPassword->mayCapturePersons());
+        self::assertTrue($linked->hasAccount());
     }
 }

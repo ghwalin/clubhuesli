@@ -8,19 +8,38 @@
 -- The application generates them (src/Uuid.php); seasons and memberships keep
 -- their auto-increment integer keys. Every person can be a user: the account
 -- (password, Microsoft id) lives in the columns of `person`, the roles in `person_role`
--- (a person may have several roles; no role = no account).
+-- (a person may have several roles; a password or Microsoft link makes the account, a role is not needed).
 -- Run this with an administrative connection, after database/bootstrap.sql:
 --
---   mysql -u root -p clubhuesli < database/schema.sql
+--   mysql -u root -p < database/schema_behat.sql
+--
+-- This script DROPS all tables of the test schema and creates them again.
 --
 -- The application's database user has only SELECT/INSERT/UPDATE/DELETE, so it
 -- cannot create these tables itself.
 SET NAMES utf8mb4;
 USE clubhuesli_behat;
+
+-- Start from scratch: drop every table (children before parents).
+SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS membership;
+DROP TABLE IF EXISTS group_hierarchy;
+DROP TABLE IF EXISTS club_group;
+DROP TABLE IF EXISTS season;
+DROP TABLE IF EXISTS guardianship;
+DROP TABLE IF EXISTS legal_person;
+DROP TABLE IF EXISTS team_member;
+DROP TABLE IF EXISTS natural_person;
+DROP TABLE IF EXISTS passkey;
+DROP TABLE IF EXISTS account_token;
+DROP TABLE IF EXISTS person_role;
+DROP TABLE IF EXISTS person;
+SET FOREIGN_KEY_CHECKS = 1;
+
 -- ---------------------------------------------------------------------------
 -- AbstractPerson
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS person
+CREATE TABLE person
 (
     id               BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
     person_type      ENUM ('NATURAL','LEGAL')                                      NOT NULL,
@@ -35,7 +54,7 @@ CREATE TABLE IF NOT EXISTS person
     country          CHAR(2)                                   NOT NULL DEFAULT 'CH',
     note             TEXT NULL,
     password_hash    VARCHAR(255) NULL COMMENT 'NULL = no password login (e.g. Microsoft only)',
-    active           TINYINT(1)                                NOT NULL DEFAULT 1 COMMENT 'account active; only relevant when the person has a role (table person_role)',
+    active           TINYINT(1)                                NOT NULL DEFAULT 1 COMMENT 'account active; only relevant when the person has a password or Microsoft link',
     external_id      VARCHAR(64) NULL COMMENT 'object id (oid) of the Microsoft account, set on the first Microsoft login',
     credentials_changed_at BIGINT UNSIGNED NULL COMMENT 'ms since 1970 of the last change of password or passkeys; older sessions are ended',
     created_at       TIMESTAMP                                 NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -49,18 +68,37 @@ CREATE TABLE IF NOT EXISTS person
 -- ---------------------------------------------------------------------------
 -- Roles of a person (accounts): several roles per person are possible
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS person_role
+CREATE TABLE person_role
 (
     person_id BINARY(16)              NOT NULL,
-    role      ENUM ('admin','office') NOT NULL,
+    role      ENUM ('admin','office','coach') NOT NULL,
     PRIMARY KEY (person_id, role),
     CONSTRAINT fk_person_role_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
-) ENGINE = InnoDB COMMENT 'roles of a person (several possible); a person without a role has no account';
+) ENGINE = InnoDB COMMENT 'roles of a person (several possible); not needed for the basic access';
+
+-- ---------------------------------------------------------------------------
+-- Tokens of an account: invitation link (48 hours), later also «Zugang vergessen»
+-- ---------------------------------------------------------------------------
+CREATE TABLE account_token
+(
+    id           BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
+    person_id    BINARY(16)                        NOT NULL COMMENT 'invited person',
+    zweck        ENUM ('einladung','zuruecksetzen') NOT NULL,
+    token_hash   CHAR(64)                          NOT NULL COMMENT 'SHA-256 of the token; the token itself is never stored',
+    gueltig_bis  DATETIME                          NOT NULL COMMENT 'UTC; invitation: creation + 48 hours',
+    erstellt_am  DATETIME                          NOT NULL COMMENT 'UTC',
+    erstellt_von BINARY(16) NULL COMMENT 'person that triggered it (admin, office or coach)',
+    verwendet_am DATETIME NULL COMMENT 'UTC; set when redeemed, the token is then used up',
+    UNIQUE KEY uq_account_token_hash (token_hash),
+    INDEX idx_account_token_person (person_id, zweck),
+    CONSTRAINT fk_account_token_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE,
+    CONSTRAINT fk_account_token_creator FOREIGN KEY (erstellt_von) REFERENCES person (id) ON DELETE SET NULL
+) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------------
 -- Passkeys (WebAuthn) of a person
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS passkey
+CREATE TABLE passkey
 (
     id            BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
     person_id     BINARY(16)       NOT NULL,
@@ -78,7 +116,7 @@ CREATE TABLE IF NOT EXISTS passkey
 -- ---------------------------------------------------------------------------
 -- NaturalPerson (1:0..1 with person)
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS natural_person
+CREATE TABLE natural_person
 (
     person_id  BINARY(16) PRIMARY KEY,
     first_name VARCHAR(50) NOT NULL,
@@ -91,7 +129,7 @@ CREATE TABLE IF NOT EXISTS natural_person
 -- ---------------------------------------------------------------------------
 -- TeamMember (1:0..1 with natural_person)
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS team_member
+CREATE TABLE team_member
 (
     person_id     BINARY(16) PRIMARY KEY,
     ahv_number    VARCHAR(16) NULL COMMENT 'format 756.XXXX.XXXX.XX',
@@ -103,7 +141,7 @@ CREATE TABLE IF NOT EXISTS team_member
 -- ---------------------------------------------------------------------------
 -- LegalPerson (1:0..1 with person)
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS legal_person
+CREATE TABLE legal_person
 (
     person_id          BINARY(16) PRIMARY KEY,
     name               VARCHAR(200) NOT NULL,
@@ -117,7 +155,7 @@ CREATE TABLE IF NOT EXISTS legal_person
 -- ---------------------------------------------------------------------------
 -- Guardianship: n:n between a minor team member (child) and natural persons
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS guardianship
+CREATE TABLE guardianship
 (
     child_id    BINARY(16) NOT NULL,
     guardian_id BINARY(16) NOT NULL,
@@ -131,7 +169,7 @@ CREATE TABLE IF NOT EXISTS guardianship
 -- Season: a membership always refers to exactly one season.
 -- Names are unique; non-overlapping date ranges are checked by the application.
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS season
+CREATE TABLE season
 (
     id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name       VARCHAR(20) NOT NULL UNIQUE COMMENT 'e.g. 2026/27',
@@ -145,7 +183,7 @@ CREATE TABLE IF NOT EXISTS season
 -- Group (`group` is a reserved word in SQL). Groups are never deleted, only
 -- set to INACTIVE.
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS club_group
+CREATE TABLE club_group
 (
     id         BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
     name       VARCHAR(100)                            NOT NULL UNIQUE,
@@ -159,7 +197,7 @@ CREATE TABLE IF NOT EXISTS club_group
 -- Group hierarchy: n:n between parent and child groups. The application
 -- guarantees that the hierarchy has no cycles.
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS group_hierarchy
+CREATE TABLE group_hierarchy
 (
     parent_id BINARY(16) NOT NULL,
     child_id  BINARY(16) NOT NULL,
@@ -176,7 +214,7 @@ CREATE TABLE IF NOT EXISTS group_hierarchy
 -- Deleting a person removes its memberships; seasons with memberships cannot
 -- be deleted.
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS membership
+CREATE TABLE membership
 (
     id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     group_id     BINARY(16)                           NOT NULL,

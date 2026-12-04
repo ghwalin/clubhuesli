@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 5–8 und 11–15 mit den Rollen Admin und Geschäftsstelle (`tests/behat/features/rollen.feature`, `tests/behat/ui/rollen.feature`, `tests/unit/AccountApiTest.php`). Neu in Sprint 2: die Rolle **Coach** (Szenario 3) und der Basiszugang ohne Rolle (Szenario 5, angepasst). Offen bleiben die Rollen Spielerin, Eltern/Helfer und Helferkoordinatorin (Szenarien 4 und 4a), Szenario 9 (Filter nach Rolle) und Szenario 10 (Verlauf).
+> **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 5–8 und 11–15 mit den Rollen Admin und Geschäftsstelle (`tests/behat/features/rollen.feature`, `tests/behat/ui/rollen.feature`, `tests/unit/AccountApiTest.php`). Neu in Sprint 2 und umgesetzt: die Rolle **Coach** (Szenarien 3 und 3a) und der Basiszugang ohne Rolle (Szenario 5, angepasst), getestet in `tests/behat/features/rollen.feature` und `tests/unit/AccountApiTest.php`. Offen bleiben die Rollen Spielerin, Eltern/Helfer und Helferkoordinatorin (Szenarien 4 und 4a), Szenario 9 (Filter nach Rolle) und Szenario 10 (Verlauf).
 
 ## 📖 User Story
 
@@ -46,12 +46,12 @@ Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erf
     - **Wenn** ich eine weitere Rolle zuweise (z. B. Admin und Geschäftsstelle),
     - **Dann** gelten die Berechtigungen aller Rollen zusammen. Es gibt weiterhin nur einen Personen-Datensatz.
 
-- [ ] **Szenario 3:** Rolle Coach *(neu in Sprint 2)*
+- [x] **Szenario 3:** Rolle Coach *(neu in Sprint 2)*
     - **Gegeben** ich bin als Admin angemeldet und öffne eine natürliche Person (Tab «Rollen»),
     - **Wenn** ich ihr die Rolle «Coach» zuweise,
     - **Dann** ist die Rolle gespeichert und die Person darf Personen erfassen und einladen (siehe [Story] Konto_per_Einladung_aktivieren, Szenario 7) sowie die Daten **ihrer eigenen Teams** sehen. Die Teams ergeben sich aus den Teamzuordnungen der Person (`membership.role = 'COACH'`, aktuelle Saison), es gibt kein zusätzliches Feld.
 
-- [ ] **Szenario 3a:** Coach ohne Teamzuordnung *(neu in Sprint 2)*
+- [x] **Szenario 3a:** Coach ohne Teamzuordnung *(neu in Sprint 2)*
     - **Gegeben** die Person ist in der aktuellen Saison in keinem Team als Coach zugeordnet,
     - **Wenn** ich ihr die Rolle «Coach» zuweisen will,
     - **Dann** wird nicht gespeichert und ich sehe die Meldung «Für die Rolle Coach braucht die Person mindestens eine Teamzuordnung als Coach». Fällt die letzte Teamzuordnung später weg, hat die Rolle keine Wirkung mehr (ausser dem Erfassen von Personen).
@@ -66,7 +66,7 @@ Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erf
     - **Wenn** ich speichere, ohne ein Team oder eine Spielerin auszuwählen,
     - **Dann** wird die Rolle gespeichert — sie braucht keinen Bezug — und die Person darf Einsatzarten, Anlassarten, Anlässe und Pflichteinsätze pflegen sowie Ausschreibungen versenden. Mehrere Personen können die Rolle gleichzeitig haben.
 
-- [ ] **Szenario 5:** Rolle entziehen *(angepasst in Sprint 2: das Konto bleibt bestehen)*
+- [x] **Szenario 5:** Rolle entziehen *(angepasst in Sprint 2: das Konto bleibt bestehen)*
     - **Gegeben** eine Person besitzt eine oder mehrere Rollen,
     - **Wenn** ich eine Rolle entziehe,
     - **Dann** verliert die Person die Berechtigungen dieser Rolle; die anderen Rollen, das Passwort und die Microsoft-Verknüpfung bleiben. Entziehe ich die **letzte** Rolle, behält die Person ihren **Basiszugang** (anmelden, eigene Personalien bearbeiten, Gruppenzuordnungen lesen). Soll sie sich gar nicht mehr anmelden können, wird das Konto auf «inaktiv» gesetzt (Szenario 11). *(Bisher wurden mit der letzten Rolle Passwort und Microsoft-Verknüpfung gelöscht.)*

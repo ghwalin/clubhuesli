@@ -14,7 +14,8 @@ use Clubhuesli\Validation\Validator;
  * The account is not a record of its own. Its id is the id of the person.
  * Password hash, active flag and Microsoft object id are columns of the table
  * `person`, the roles are rows of `person_role`: a person may have several
- * roles, and a person without a role has no account. The e-mail address is the one of the person and therefore
+ * roles. A person has an account as soon as it has a password or a Microsoft link; a role
+ * is not needed (basic access). The e-mail address is the one of the person and therefore
  * not unique (families share an address): a login is identified by e-mail
  * address plus first and last name, see `AuthController`.
  */
@@ -71,25 +72,14 @@ final class User
     }
 
     /**
-     * Removes the account: roles, password and the link to a Microsoft account are cleared.
-     * The person stays as it is.
-     */
-    public function removeAccount(): void
-    {
-        $this->roles        = [];
-        $this->passwordHash = null;
-        $this->externalId   = null;
-        $this->active       = true;
-    }
-
-    /**
-     * Tells whether the person has an account, i.e. at least one role.
+     * Tells whether the person has an account: a password, a Microsoft link or a role.
+     * Without a role the person has the basic access only.
      *
-     * @return bool True when a role is set.
+     * @return bool True when the person can be a user.
      */
     public function hasAccount(): bool
     {
-        return $this->roles !== [];
+        return $this->roles !== [] || $this->passwordHash !== null || $this->externalId !== null;
     }
 
     /**
@@ -284,7 +274,7 @@ final class User
     /**
      * Sets the roles; duplicates are ignored, an empty list means no account.
      *
-     * @param array<int, Role|string> $roles The roles or their values (`admin`, `office`).
+     * @param array<int, Role|string> $roles The roles or their values (`admin`, `office`, `coach`).
      *
      * @throws ValidationException When a role is unknown.
      */
@@ -294,7 +284,7 @@ final class User
         foreach ($roles as $role) {
             $resolved = $role instanceof Role ? $role : Role::tryFrom(strtolower(trim((string) $role)));
             if ($resolved === null) {
-                throw new ValidationException('roles', 'Bitte gültige Rollen wählen (admin oder office)');
+                throw new ValidationException('roles', 'Bitte gültige Rollen wählen (admin, office oder coach)');
             }
             $selected[$resolved->value] = $resolved;
         }
@@ -342,6 +332,16 @@ final class User
     public function mayManagePersons(): bool
     {
         return array_filter($this->roles, static fn (Role $role): bool => $role->mayManagePersons()) !== [];
+    }
+
+    /**
+     * Tells whether one of the roles may capture persons (admin, office and coach).
+     *
+     * @return bool True when allowed.
+     */
+    public function mayCapturePersons(): bool
+    {
+        return array_filter($this->roles, static fn (Role $role): bool => $role->mayCapturePersons()) !== [];
     }
 
     /**

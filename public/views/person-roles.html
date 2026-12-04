@@ -3,8 +3,10 @@
         <h2>Rollen und Konto</h2>
     </header>
     <p class="hint">
-        Mit einer Rolle kann sich die Person anmelden: mit dem Chilis-Konto (Microsoft) oder mit E-Mail-Adresse,
-        bei einer gemeinsamen Adresse zusätzlich mit dem Namen, und Passwort. Nur Admins sehen und ändern Rollen.
+        Die Person kann sich anmelden, sobald sie ein Passwort angelegt (über den Einladungslink) oder sich mit dem
+        Chilis-Konto (Microsoft) verknüpft hat — eine Rolle ist dafür nicht nötig. Ohne Rolle hat sie den
+        Basiszugang: eigene Personalien bearbeiten und die eigenen Gruppen lesen. Die Rollen geben weitere Rechte.
+        Nur Admins sehen und ändern Rollen.
     </p>
     <p class="form-error" id="person-roles-error" hidden></p>
 
@@ -12,7 +14,7 @@
         <fieldset class="field">
             <legend>Rollen</legend>
             <div id="account-roles"></div>
-            <p class="hint">Eine Person kann mehrere Rollen haben. Ohne Rolle hat sie kein Konto.</p>
+            <p class="hint">Eine Person kann mehrere Rollen haben. Die Rolle «Coach» setzt mindestens eine Teamzuordnung als Coach in der aktuellen Saison voraus; sie darf Personen erfassen und einladen. Wer sich gar nicht mehr anmelden soll, wird auf «inaktiv» gesetzt.</p>
             <p class="hint" id="account-email-hint"></p>
             <p class="field-error" data-error-for="roles"></p>
         </fieldset>

@@ -25,6 +25,9 @@ return [
     ],
     // Passkeys (optional): fester Domainname und Adresse; sonst vom Host der Anfrage abgeleitet
     // 'webauthn' => ['rp_id' => 'clubadmin.example.org', 'origin' => 'https://clubadmin.example.org', 'rp_name' => 'Clubadmin'],
+    // Einladungslink: Gültigkeit in Stunden (Standard 48) und Adresse der Anwendung für den vollständigen Link
+    // 'invitation' => ['ttl_hours' => 48],
+    // 'app' => ['url' => 'https://clubadmin.example.org'],
     'debug'     => false,
     'mail_from' => 'club@example.org',
 ];

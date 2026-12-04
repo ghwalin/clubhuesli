@@ -66,6 +66,56 @@ final class MembershipReader
     }
 
     /**
+     * Tells whether a person is a coach of a team in the current season: the
+     * assignment has the role COACH and its exit date is not reached.
+     *
+     * @param string                 $personId Id of the person (UUID).
+     * @param DateTimeImmutable|null $today    The reference day; defaults to today.
+     *
+     * @return bool True when the person coaches at least one team now.
+     */
+    public function isCurrentCoach(string $personId, ?DateTimeImmutable $today = null): bool
+    {
+        $current = $this->currentSeason($today);
+        if ($current === null) {
+            return false;
+        }
+        foreach ($this->membershipDao->findByPerson($personId) as $membership) {
+            if ($membership->getRole() === MembershipRole::COACH
+                && $membership->getSeasonId() === $current->getId()
+                && $membership->hasNotLeftOn($today)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Lists the groups of a person in the current season only (what the person
+     * sees of its own memberships).
+     *
+     * @param string                 $personId Id of the person (UUID).
+     * @param DateTimeImmutable|null $today    The reference day; defaults to today.
+     *
+     * @return array{memberships: array<int, array<string, mixed>>, derived: array<int, array<string, mixed>>}
+     */
+    public function currentGroupsOf(string $personId, ?DateTimeImmutable $today = null): array
+    {
+        $current = $this->currentSeason($today);
+        $all     = $this->groupsOf($personId);
+        if ($current === null) {
+            return ['memberships' => [], 'derived' => []];
+        }
+        $inCurrent = static fn (array $row): bool => $row['seasonId'] === $current->getId();
+
+        return [
+            'memberships' => array_values(array_filter($all['memberships'], $inCurrent)),
+            'derived'     => array_values(array_filter($all['derived'], $inCurrent)),
+        ];
+    }
+
+    /**
      * Lists the members of a group in a season.
      *
      * Direct memberships come first; persons who belong to the group only via a

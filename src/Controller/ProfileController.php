@@ -7,13 +7,17 @@ namespace Clubhuesli\Controller;
 use Clubhuesli\Auth\MicrosoftOAuth;
 use Clubhuesli\Auth\WebAuthn;
 use Clubhuesli\Dao\PasskeyDao;
+use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\UserDao;
 use Clubhuesli\Http\HttpException;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Response;
 use Clubhuesli\Http\Session;
+use Clubhuesli\Model\AbstractPerson;
+use Clubhuesli\Model\NaturalPerson;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Model\User;
+use Clubhuesli\Service\MembershipReader;
 use Clubhuesli\Validation\ValidationException;
 use RuntimeException;
 
@@ -23,6 +27,9 @@ use RuntimeException;
  * There is no person id in any path: the endpoints always work with the person
  * of the session. Persons that sign in with the Chilis-Konto (Microsoft) manage
  * their credentials at Microsoft, so they cannot change password or passkeys here.
+ *
+ * Every logged-in person, with or without a role, edits its own personal data
+ * (name, address, phone) and reads its group memberships of the current season.
  */
 final class ProfileController
 {
@@ -37,12 +44,16 @@ final class ProfileController
      * @param PasskeyDao $passkeyDao Data access for passkeys.
      * @param Session    $session    Session of the current request.
      * @param WebAuthn   $webAuthn   WebAuthn relying party.
+     * @param PersonDao  $personDao  Data access for persons (the personal data is the record the office maintains).
+     * @param MembershipReader $reader Read service for the memberships of the person.
      */
     public function __construct(
         private readonly UserDao $userDao,
         private readonly PasskeyDao $passkeyDao,
         private readonly Session $session,
         private readonly WebAuthn $webAuthn,
+        private readonly PersonDao $personDao,
+        private readonly MembershipReader $reader,
     ) {
     }
 
@@ -56,6 +67,77 @@ final class ProfileController
     public function show(): Response
     {
         return Response::ok($this->profile($this->session->requireUser()));
+    }
+
+    /**
+     * Changes the own personal data: `PUT /api/me/profile`.
+     *
+     * Body: any of `firstName`, `lastName`, `phone`, `street`, `houseNumber`, `addressAddition`,
+     * `zip`, `city` and `country`; keys that are missing stay as they are. Birth date, person number,
+     * AHV and J+S number, photo consent and note are not part of it. The e-mail address has its own
+     * endpoint because it asks for the password. The record is the one the office maintains.
+     *
+     * @param Request $request The request.
+     *
+     * @return Response The profile.
+     *
+     * @throws HttpException       When nobody is logged in or the person is unknown.
+     * @throws ValidationException When a value is invalid or the new name clashes with another account that shares the e-mail address.
+     */
+    public function updatePersonalData(Request $request): Response
+    {
+        $user   = $this->session->requireUser();
+        $person = $this->personDao->find((string) $user->getId());
+        if (!$person instanceof NaturalPerson) {
+            throw HttpException::notFound('Person nicht gefunden');
+        }
+
+        $body = $request->getBody();
+        $set  = [
+            'firstName'       => $person->setFirstName(...),
+            'lastName'        => $person->setLastName(...),
+            'phone'           => $person->setPhone(...),
+            'street'          => $person->setStreet(...),
+            'houseNumber'     => $person->setHouseNumber(...),
+            'addressAddition' => $person->setAddressAddition(...),
+            'zip'             => $person->setZip(...),
+            'city'            => $person->setCity(...),
+            'country'         => $person->setCountry(...),
+        ];
+        foreach ($set as $key => $setter) {
+            if (!array_key_exists($key, $body)) {
+                continue;
+            }
+            if ($body[$key] !== null && !is_string($body[$key])) {
+                throw new ValidationException($key, 'Ungültiger Wert');
+            }
+            $setter($body[$key]);
+        }
+
+        $person->assertValid();
+        $this->userDao->assertNameFree($user, (string) $person->getFirstName(), (string) $person->getLastName());
+        $this->personDao->save($person);
+
+        $user->setFirstName($person->getFirstName());
+        $user->setLastName($person->getLastName());
+        $this->userDao->save($user);
+
+        return Response::ok($this->profile($user));
+    }
+
+    /**
+     * Returns the own group and team memberships of the current season, read-only:
+     * `GET /api/me/memberships`. Changing them is up to the office.
+     *
+     * @return Response `memberships` (direct) and `derived` (via child groups).
+     *
+     * @throws HttpException When nobody is logged in.
+     */
+    public function memberships(): Response
+    {
+        $user = $this->session->requireUser();
+
+        return Response::ok($this->reader->currentGroupsOf((string) $user->getId()));
     }
 
     /**
@@ -265,7 +347,10 @@ final class ProfileController
             'lastUsedAt' => $passkey['lastUsedAt'],
         ], $this->passkeyDao->findByPerson((string) $user->getId()));
 
+        $person = $this->personDao->find((string) $user->getId());
+
         return ['profile' => [
+            'personal'        => $person instanceof AbstractPerson ? $this->personal($person) : null,
             'firstName'       => $user->getFirstName(),
             'lastName'        => $user->getLastName(),
             'displayName'     => $user->getDisplayName(),
@@ -276,5 +361,22 @@ final class ProfileController
             'microsoftLinked' => $user->isMicrosoftAccount(),
             'passkeys'        => $passkeys,
         ]];
+    }
+
+    /**
+     * Returns the personal data a person edits itself.
+     *
+     * @param AbstractPerson $person The person.
+     *
+     * @return array<string, string|null> The data.
+     */
+    private function personal(AbstractPerson $person): array
+    {
+        $data = $person->toArray();
+
+        return array_intersect_key(
+            $data,
+            array_flip(['phone', 'street', 'houseNumber', 'addressAddition', 'zip', 'city', 'country'])
+        );
     }
 }

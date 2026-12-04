@@ -8,10 +8,12 @@ use Clubhuesli\Config;
 use Clubhuesli\Controller\AccountController;
 use Clubhuesli\Controller\AuthController;
 use Clubhuesli\Controller\GroupController;
+use Clubhuesli\Controller\InvitationController;
 use Clubhuesli\Controller\MembershipController;
 use Clubhuesli\Controller\PersonController;
 use Clubhuesli\Controller\ProfileController;
 use Clubhuesli\Controller\SeasonController;
+use Clubhuesli\Dao\AccountTokenDao;
 use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\PasskeyDao;
@@ -19,6 +21,7 @@ use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\SeasonDao;
 use Clubhuesli\Dao\UserDao;
 use Clubhuesli\Auth\WebAuthn;
+use Clubhuesli\Service\InvitationService;
 use Clubhuesli\Service\MembershipReader;
 use Clubhuesli\Validation\ValidationException;
 use PDOException;
@@ -47,6 +50,7 @@ final class ApiKernel
      * @param MembershipDao|null $membershipDao Data access for group memberships.
      * @param PasskeyDao|null $passkeyDao Data access for passkeys.
      * @param WebAuthn|null $webAuthn WebAuthn relying party (derived from the request when null).
+     * @param AccountTokenDao|null $accountTokenDao Data access for invitation tokens.
      */
     public function __construct(
         ?PersonDao $personDao = null,
@@ -57,6 +61,7 @@ final class ApiKernel
         ?MembershipDao $membershipDao = null,
         ?PasskeyDao $passkeyDao = null,
         ?WebAuthn $webAuthn = null,
+        ?AccountTokenDao $accountTokenDao = null,
     ) {
         $personDao     = $personDao ?? new PersonDao();
         $userDao       = $userDao ?? new UserDao();
@@ -70,9 +75,16 @@ final class ApiKernel
         $webAuthn    = $webAuthn ?? WebAuthn::fromEnvironment($_SERVER, (array) Config::get('webauthn', []));
 
         $auth        = new AuthController($userDao, $session, null, $passkeyDao, $webAuthn);
-        $profile     = new ProfileController($userDao, $passkeyDao, $session, $webAuthn);
-        $persons     = new PersonController($personDao, $session);
-        $accounts    = new AccountController($personDao, $userDao, $session);
+        $profile     = new ProfileController($userDao, $passkeyDao, $session, $webAuthn, $personDao, $reader);
+        $ttlHours    = (int) Config::get('invitation.ttl_hours', InvitationService::DEFAULT_TTL_HOURS);
+        $invitations = new InvitationController(
+            $personDao,
+            $userDao,
+            new InvitationService($accountTokenDao ?? new AccountTokenDao(), $ttlHours),
+            $session
+        );
+        $persons     = new PersonController($personDao, $session, $invitations);
+        $accounts    = new AccountController($personDao, $userDao, $session, $reader);
         $seasons     = new SeasonController($seasonDao, $membershipDao, $session);
         $groups      = new GroupController($groupDao, $seasonDao, $membershipDao, $reader, $session);
         $memberships = new MembershipController($groupDao, $seasonDao, $membershipDao, $personDao, $reader, $session);
@@ -82,7 +94,11 @@ final class ApiKernel
         $this->router->add('POST', '/auth/login', static fn (Request $r): Response => $auth->login($r));
         $this->router->add('POST', '/auth/passkey/options', static fn (): Response => $auth->passkeyOptions());
         $this->router->add('POST', '/auth/passkey/verify', static fn (Request $r): Response => $auth->passkeyLogin($r));
+        $this->router->add('POST', '/auth/invitation/check', static fn (Request $r): Response => $invitations->check($r));
+        $this->router->add('POST', '/auth/invitation/complete', static fn (Request $r): Response => $invitations->complete($r));
         $this->router->add('GET', '/me/profile', static fn (): Response => $profile->show());
+        $this->router->add('PUT', '/me/profile', static fn (Request $r): Response => $profile->updatePersonalData($r));
+        $this->router->add('GET', '/me/memberships', static fn (): Response => $profile->memberships());
         $this->router->add('PUT', '/me/email', static fn (Request $r): Response => $profile->changeEmail($r));
         $this->router->add('PUT', '/me/password', static fn (Request $r): Response => $profile->changePassword($r));
         $this->router->add('POST', '/me/passkeys/options', static fn (): Response => $profile->passkeyOptions());
@@ -104,6 +120,16 @@ final class ApiKernel
             'DELETE',
             '/persons/{id}',
             static fn (Request $r, array $p): Response => $persons->destroy($r, $p)
+        );
+        $this->router->add(
+            'GET',
+            '/persons/{id}/invitation',
+            static fn (Request $r, array $p): Response => $invitations->show($r, $p)
+        );
+        $this->router->add(
+            'POST',
+            '/persons/{id}/invitation',
+            static fn (Request $r, array $p): Response => $invitations->create($r, $p)
         );
         $this->router->add(
             'PUT',

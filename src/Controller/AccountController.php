@@ -13,14 +13,16 @@ use Clubhuesli\Http\Session;
 use Clubhuesli\Model\NaturalPerson;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Model\User;
+use Clubhuesli\Service\MembershipReader;
 use Clubhuesli\Validation\ValidationException;
 
 /**
  * Roles of the persons: `GET` and `PUT /api/persons/{id}/account`.
  *
- * Every natural person can have an account; at least one role makes it one,
- * and a person may have several roles. Only
- * admins may see and change roles, the Geschäftsstelle may not.
+ * Every natural person can have an account (a password or a Microsoft link); a
+ * role is not needed for the basic access, and a person may have several roles.
+ * Taking away the last role keeps the account. Only admins may see and change
+ * roles, the Geschäftsstelle may not.
  */
 final class AccountController
 {
@@ -28,11 +30,13 @@ final class AccountController
      * @param PersonDao $personDao Data access for persons.
      * @param UserDao   $userDao   Data access for accounts.
      * @param Session   $session   Session of the current request.
+     * @param MembershipReader $reader Read service for memberships (the role coach needs a team).
      */
     public function __construct(
         private readonly PersonDao $personDao,
         private readonly UserDao $userDao,
         private readonly Session $session,
+        private readonly MembershipReader $reader,
     ) {
     }
 
@@ -55,11 +59,13 @@ final class AccountController
     }
 
     /**
-     * Sets roles, active flag and password of a person, or removes the account.
+     * Sets roles, active flag and password of a person.
      *
-     * Body: `roles` (list of `admin` and `office`; an empty list removes the account),
+     * Body: `roles` (list of `admin`, `office` and `coach`; an empty list takes all roles away
+     * but keeps password and Microsoft link, so the person keeps the basic access),
      * `active` (bool, default true), `password` (optional, empty keeps the password)
-     * and `unlinkMicrosoft` (bool).
+     * and `unlinkMicrosoft` (bool). The role `coach` needs a team assignment as coach
+     * in the current season.
      *
      * @param Request               $request    The request.
      * @param array<string, string> $parameters Route parameters with the key `id`.
@@ -79,25 +85,33 @@ final class AccountController
         $activeAdmins   = $this->userDao->countActiveAdmins();
         $roles          = $body['roles'] ?? [];
         if (!is_array($roles)) {
-            throw new ValidationException('roles', 'Bitte gültige Rollen wählen (admin oder office)');
+            throw new ValidationException('roles', 'Bitte gültige Rollen wählen (admin, office oder coach)');
         }
 
+        $hadCoach = $user->hasRole(Role::COACH);
         $user->setRoles($roles);
-        if (!$user->hasAccount()) {
-            $user->removeAccount();
-        } else {
+        if ($user->hasRole(Role::COACH) && !$hadCoach && !$this->reader->isCurrentCoach((string) $person->getId())) {
+            throw new ValidationException(
+                'roles',
+                'Für die Rolle Coach braucht die Person mindestens eine Teamzuordnung als Coach'
+            );
+        }
+
+        $password = is_string($body['password'] ?? null) ? $body['password'] : '';
+        if ($password !== '') {
+            $user->setPassword($password);
+        }
+        if (filter_var($body['unlinkMicrosoft'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $user->setExternalId(null);
+        }
+        if ($user->hasAccount()) {
             if ($person->getEmail() === null) {
                 throw new ValidationException('roles', 'Für ein Konto ist eine E-Mail-Adresse bei der Person nötig');
             }
             $user->setActive(!array_key_exists('active', $body) || filter_var($body['active'], FILTER_VALIDATE_BOOLEAN));
-
-            $password = is_string($body['password'] ?? null) ? $body['password'] : '';
-            if ($password !== '') {
-                $user->setPassword($password);
-            }
-            if (filter_var($body['unlinkMicrosoft'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
-                $user->setExternalId(null);
-            }
+        } elseif (array_key_exists('active', $body)) {
+            // A person that was invited but has no password yet can be blocked, too.
+            $user->setActive(filter_var($body['active'], FILTER_VALIDATE_BOOLEAN));
         }
 
         $staysActiveAdmin = $user->hasRole(Role::ADMIN) && $user->isActive();
@@ -130,7 +144,7 @@ final class AccountController
             throw new ValidationException('roles', 'Nur natürliche Personen können ein Konto haben');
         }
 
-        return [$person, $this->userDao->find($id) ?? User::forPerson($person)];
+        return [$person, $this->userDao->findPerson($id) ?? User::forPerson($person)];
     }
 
     /**

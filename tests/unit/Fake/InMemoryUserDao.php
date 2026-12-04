@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Clubhuesli\Tests\Fake;
 
 use Clubhuesli\Dao\UserDao;
+use Clubhuesli\Model\NaturalPerson;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Model\User;
 use Clubhuesli\Uuid;
@@ -75,6 +76,27 @@ final class InMemoryUserDao extends UserDao
     }
 
     /**
+     * Adds an account for a person that is stored elsewhere (the account gets the id of the person).
+     *
+     * @param NaturalPerson         $person   The stored person; its names and e-mail address are used.
+     * @param string                $password Clear-text password; an empty string creates an account without password.
+     * @param Role|array<int, Role> $role     Role or roles; an empty array means no role (basic access).
+     *
+     * @return User The new account.
+     */
+    public function addForPerson(NaturalPerson $person, string $password, Role|array $role = []): User
+    {
+        $user = User::forPerson($person);
+        if ($password !== '') {
+            $user->setPassword($password);
+        }
+        $user->setRoles(is_array($role) ? $role : [$role]);
+        $this->users[(string) $user->getId()] = $user;
+
+        return $user;
+    }
+
+    /**
      * Removes an account without any checks (test setup).
      *
      * @param string $id Id of the account.
@@ -115,6 +137,14 @@ final class InMemoryUserDao extends UserDao
         $user = $this->users[strtolower($id)] ?? null;
 
         return $user === null ? null : clone $user;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function findPerson(string $id): ?User
+    {
+        return $this->find($id);
     }
 
     /**
