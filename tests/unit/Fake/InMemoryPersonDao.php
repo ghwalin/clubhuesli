@@ -72,7 +72,7 @@ final class InMemoryPersonDao extends PersonDao
      */
     public function find(string $id): ?AbstractPerson
     {
-        $person = $this->persons[$id] ?? null;
+        $person = isset($this->persons[$id]) ? clone $this->persons[$id] : null;
         if ($person instanceof TeamMember && $person->isMinor()) {
             $person->setGuardians($this->findGuardiansOf($id));
         }

@@ -1,6 +1,7 @@
 /**
- * «Mein Profil»: the logged-in person changes the e-mail address and the password
- * and manages the passkeys. Only the own data is shown; the API has no person id.
+ * «Mein Profil»: the logged-in person edits the own personal data, changes the e-mail
+ * address and the password, manages the passkeys and reads the group memberships (read-only).
+ * This is the basic access that needs no role. Only the own data is shown; the API has no person id.
  */
 
 import { api, ApiError } from './api.js';
@@ -48,6 +49,32 @@ export async function renderProfile(ctx, hooks) {
         ctx.setMessage(messageId, shownAtField ? null : error.message);
     };
 
+    /** Fields of the personal data: form field id → key in the profile. */
+    const personalFields = {
+        'profile-first-name': 'firstName',
+        'profile-last-name': 'lastName',
+        'profile-street': 'street',
+        'profile-house-number': 'houseNumber',
+        'profile-address-addition': 'addressAddition',
+        'profile-zip': 'zip',
+        'profile-city': 'city',
+        'profile-country': 'country',
+        'profile-phone': 'phone',
+    };
+
+    /**
+     * Fills the form of the personal data.
+     *
+     * @param {object} profile The profile of the API.
+     */
+    const fillPersonal = (profile) => {
+        document.getElementById('profile-personal-card').hidden = profile.personal === null || profile.personal === undefined;
+        Object.entries(personalFields).forEach(([id, key]) => {
+            const source = key === 'firstName' || key === 'lastName' ? profile : (profile.personal ?? {});
+            document.getElementById(id).value = source[key] ?? '';
+        });
+    };
+
     /**
      * Fills the page from the profile.
      *
@@ -55,7 +82,8 @@ export async function renderProfile(ctx, hooks) {
      */
     const fill = (profile) => {
         document.getElementById('profile-name').textContent = profile.displayName;
-        document.getElementById('profile-roles').textContent = profile.roleLabels.join(', ') || '–';
+        document.getElementById('profile-roles').textContent = profile.roleLabels.join(', ') || 'keine (Basiszugang)';
+        fillPersonal(profile);
         document.getElementById('profile-email').value = profile.email ?? '';
         document.getElementById('profile-microsoft').hidden = !profile.microsoftLinked;
         document.getElementById('profile-credentials').hidden = profile.microsoftLinked;
@@ -89,6 +117,39 @@ export async function renderProfile(ctx, hooks) {
         ctx.setMessage('profile-error', error instanceof ApiError ? error.message : 'Profil konnte nicht geladen werden');
         return;
     }
+
+    // The group memberships of the current season, read-only.
+    try {
+        const { memberships, derived } = await api.myMemberships();
+        const roleLabels = { PLAYER: 'Spielerin', COACH: 'Coach', MEMBER: 'Mitglied' };
+        const rows = [
+            ...memberships.map((item) => `<li>${ctx.escapeHtml(item.groupName)} <span class="hint">– ${ctx.escapeHtml(roleLabels[item.role] ?? item.role)}</span></li>`),
+            ...derived.map((item) => `<li>${ctx.escapeHtml(item.groupName)} <span class="hint">– über ${ctx.escapeHtml((item.via ?? []).join(', '))}</span></li>`),
+        ];
+        document.getElementById('profile-groups').innerHTML = rows.join('');
+        document.getElementById('profile-groups-empty').hidden = rows.length > 0;
+    } catch (error) {
+        ctx.setMessage('profile-groups-error', error instanceof ApiError ? error.message : 'Gruppen konnten nicht geladen werden');
+    }
+
+    const personalForm = document.getElementById('profile-personal-form');
+    personalForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        clearErrors(personalForm);
+        ctx.setMessage('profile-personal-error', null);
+        const data = {};
+        Object.entries(personalFields).forEach(([id, key]) => {
+            data[key] = document.getElementById(id).value.trim();
+        });
+        try {
+            const { profile } = await api.updatePersonalData(data);
+            fill(profile);
+            hooks.onPersonalChanged?.(profile);
+            ctx.showToast('Personalien gespeichert.');
+        } catch (error) {
+            showError(error, personalForm, 'profile-personal-error');
+        }
+    });
 
     const emailForm = document.getElementById('profile-email-form');
     emailForm.addEventListener('submit', async (event) => {

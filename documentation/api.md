@@ -12,7 +12,9 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | GET     | `/api/meta`                  | Personenarten für die Formulare |
 | POST    | `/api/auth/passkey/options`  | Anmeldung mit Passkey starten (Challenge) |
 | POST    | `/api/auth/passkey/verify`   | Anmeldung mit Passkey abschliessen (`credential`) |
-| GET     | `/api/me/profile`            | Eigenes Profil (Name, E-Mail, Rollen, Passkeys) |
+| GET     | `/api/me/profile`            | Eigenes Profil (Name, E-Mail, Personalien, Rollen, Passkeys) |
+| PUT     | `/api/me/profile`            | Eigene Personalien ändern (`firstName`, `lastName`, `phone`, `street`, `houseNumber`, `addressAddition`, `zip`, `city`, `country`); jede angemeldete Person, auch ohne Rolle |
+| GET     | `/api/me/memberships`        | Eigene Gruppen- und Teamzuordnungen der aktuellen Saison (nur lesend) |
 | PUT     | `/api/me/email`              | Eigene E-Mail-Adresse ändern (`email`, `currentPassword`) |
 | PUT     | `/api/me/password`           | Eigenes Passwort ändern (`currentPassword`, `newPassword`, `newPasswordRepeat`); beendet die anderen Sitzungen |
 | POST    | `/api/me/passkeys/options`   | Passkey anlegen: Challenge und Optionen |
@@ -20,7 +22,11 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | DELETE  | `/api/me/passkeys/{id}`      | Passkey entfernen (nie die letzte Anmeldemethode) |
 | GET     | `/api/persons`               | Personenliste (`search`, `personType`)          |
 | GET     | `/api/persons/{id}/account`  | Konto/Rolle einer natürlichen Person, **nur Admin** |
-| PUT     | `/api/persons/{id}/account`  | Rollen zuweisen (`roles`: Liste aus `admin`, `office`; eine leere Liste entfernt das Konto; dazu `active`, `password`, `unlinkMicrosoft`), **nur Admin** |
+| PUT     | `/api/persons/{id}/account`  | Rollen zuweisen (`roles`: Liste aus `admin`, `office`, `coach`; `coach` braucht eine Teamzuordnung als Coach in der aktuellen Saison; eine leere Liste nimmt alle Rollen weg, Passwort und Microsoft-Verknüpfung bleiben = Basiszugang; dazu `active`, `password`, `unlinkMicrosoft`), **nur Admin** |
+| POST    | `/api/persons/{id}/invitation` | Neuen Einladungslink erzeugen (frühere werden ungültig); Admin, Geschäftsstelle, Coach (nur für selbst erfasste Personen); der Link steht nur in dieser Antwort |
+| GET     | `/api/persons/{id}/invitation` | Status der Einladung (`none`, `valid`, `expired`, `used`), nie der Link |
+| POST    | `/api/auth/invitation/check` | Einladungslink prüfen (`token`) → `valid`, `expired`, `used`, `invalid`; ohne Anmeldung |
+| POST    | `/api/auth/invitation/complete` | Passwort über den Link anlegen (`token`, `password`, `passwordRepeat`, bei Personen ohne Adresse `email`); meldet die Person an; ohne Anmeldung |
 | POST    | `/api/persons`               | Person erfassen                                 |
 | GET     | `/api/persons/{id}`          | Person inkl. Erziehungsberechtigte und Kinder   |
 | PUT     | `/api/persons/{id}`          | Person ändern                                   |

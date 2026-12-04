@@ -671,3 +671,18 @@ textarea:focus {
 #profile-credentials > .card {
     margin-top: var(--space, 1rem);
 }
+
+/* Invitation link: shown once after it was created */
+.invitation-link {
+    width: 100%;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9rem;
+}
+
+#invitation-host:empty {
+    display: none;
+}
+
+#invitation-panel {
+    margin-bottom: 1rem;
+}

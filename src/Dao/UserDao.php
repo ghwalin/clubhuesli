@@ -11,7 +11,8 @@ use PDO;
 
 /**
  * Database access for the accounts. An account is a natural person that has a
- * role: the data lives in the columns of the table `person`.
+ * password, a Microsoft link or a role: the data lives in the columns of the
+ * table `person`.
  */
 class UserDao
 {
@@ -21,8 +22,9 @@ class UserDao
         . ' (SELECT GROUP_CONCAT(r.role) FROM person_role r WHERE r.person_id = p.id) AS roles'
         . ' FROM person p JOIN natural_person n ON n.person_id = p.id';
 
-    /** Condition for the persons that have an account, i.e. at least one role. */
-    private const HAS_ACCOUNT = 'EXISTS (SELECT 1 FROM person_role r WHERE r.person_id = p.id)';
+    /** Condition for the persons that have an account: a password, a Microsoft link or a role (basic access needs no role). */
+    private const HAS_ACCOUNT = '(p.password_hash IS NOT NULL OR p.external_id IS NOT NULL'
+        . ' OR EXISTS (SELECT 1 FROM person_role r WHERE r.person_id = p.id))';
 
     /** @var PDO|null The connection used by this DAO; resolved on first use. */
     private ?PDO $connection;
@@ -210,9 +212,43 @@ class UserDao
      */
     protected function assertEmailAndNameFree(User $user, string $email): void
     {
+        $this->assertCombinationFree($user, $email, (string) $user->getFirstName(), (string) $user->getLastName(), 'email');
+    }
+
+    /**
+     * Makes sure that a new name does not clash with another account that has the
+     * same e-mail address, because the login could not tell the two apart.
+     *
+     * @param User   $user      The account that changes its name.
+     * @param string $firstName The new first name.
+     * @param string $lastName  The new last name.
+     *
+     * @throws ValidationException When another account has the combination.
+     */
+    public function assertNameFree(User $user, string $firstName, string $lastName): void
+    {
+        if ($user->getEmail() === null) {
+            return;
+        }
+        $this->assertCombinationFree($user, $user->getEmail(), $firstName, $lastName, 'lastName');
+    }
+
+    /**
+     * Checks that no other account has the combination of e-mail address and name.
+     *
+     * @param User   $user      The account to leave out.
+     * @param string $email     The e-mail address.
+     * @param string $firstName The first name.
+     * @param string $lastName  The last name.
+     * @param string $field     Field named in the error.
+     *
+     * @throws ValidationException When another account has the combination.
+     */
+    private function assertCombinationFree(User $user, string $email, string $firstName, string $lastName, string $field): void
+    {
         foreach ($this->findByEmail($email) as $other) {
-            if ($other->getId() !== $user->getId() && $other->hasName((string) $user->getFirstName(), (string) $user->getLastName())) {
-                throw new ValidationException('email', 'Diese Kombination aus E-Mail-Adresse und Name hat bereits ein Konto');
+            if ($other->getId() !== $user->getId() && $other->hasName($firstName, $lastName)) {
+                throw new ValidationException($field, 'Diese Kombination aus E-Mail-Adresse und Name hat bereits ein Konto');
             }
         }
     }

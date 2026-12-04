@@ -10,7 +10,11 @@ use Clubhuesli\Http\Response;
 use Clubhuesli\Http\Session;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Model\User;
+use Clubhuesli\Tests\Fake\InMemoryAccountTokenDao;
+use Clubhuesli\Tests\Fake\InMemoryGroupDao;
+use Clubhuesli\Tests\Fake\InMemoryMembershipDao;
 use Clubhuesli\Tests\Fake\InMemoryPersonDao;
+use Clubhuesli\Tests\Fake\InMemorySeasonDao;
 use Clubhuesli\Tests\Fake\InMemoryUserDao;
 use PHPUnit\Framework\TestCase;
 
@@ -37,7 +41,15 @@ final class AccountApiTest extends TestCase
         $this->userDao   = new InMemoryUserDao();
         $session         = new Session($this->userDao);
         $session->login($this->userDao->getUser());
-        $this->kernel = new ApiKernel($this->personDao, $this->userDao, $session);
+        $this->kernel = new ApiKernel(
+            $this->personDao,
+            $this->userDao,
+            $session,
+            new InMemorySeasonDao(),
+            new InMemoryGroupDao(),
+            new InMemoryMembershipDao(),
+            accountTokenDao: new InMemoryAccountTokenDao()
+        );
 
         $created        = $this->kernel->handle(Request::create('POST', '/persons', [
             'personType' => 'NATURAL', 'firstName' => 'Anna', 'lastName' => 'Muster', 'email' => 'anna@muster.ch',
@@ -65,14 +77,48 @@ final class AccountApiTest extends TestCase
         self::assertTrue($this->userDao->find($this->personId)?->verifyPassword('geheim1234'));
     }
 
-    public function testNullRoleRemovesTheAccount(): void
+    /**
+     * Taking the last role away keeps the account: password and basic access stay.
+     */
+    public function testTakingAllRolesAwayKeepsTheAccount(): void
     {
         $this->put(['roles' => ['office'], 'password' => 'geheim1234']);
         $response = $this->put(['roles' => []]);
 
         self::assertSame(200, $response->getStatus());
         self::assertSame([], $response->getData()['account']['roles']);
+        self::assertTrue($response->getData()['account']['hasPassword']);
+        $user = $this->userDao->find($this->personId);
+        self::assertNotNull($user);
+        self::assertSame([], $user->getRoles());
+        self::assertTrue($user->verifyPassword('geheim1234'));
+        self::assertTrue($user->isActive());
+    }
+
+    /**
+     * The role coach needs a team assignment as coach in the current season.
+     */
+    public function testCoachWithoutTeamAssignmentIsRefused(): void
+    {
+        $response = $this->put(['roles' => ['coach'], 'password' => 'geheim1234']);
+
+        self::assertSame(422, $response->getStatus());
+        self::assertSame(
+            'Für die Rolle Coach braucht die Person mindestens eine Teamzuordnung als Coach',
+            $response->getData()['error']
+        );
         self::assertNull($this->userDao->find($this->personId));
+    }
+
+    /**
+     * Without a role the account of a person with a password still has the basic access
+     * but no permission for the roles' functions.
+     */
+    public function testAccountWithoutRoleCanBeFound(): void
+    {
+        $this->put(['roles' => [], 'password' => 'geheim1234']);
+
+        self::assertNotNull($this->userDao->find($this->personId));
     }
 
     public function testUnlinkingTheMicrosoftAccount(): void
@@ -96,7 +142,7 @@ final class AccountApiTest extends TestCase
         self::assertSame(200, $response->getStatus());
         self::assertSame(['admin', 'office'], $response->getData()['account']['roles']);
         self::assertSame([Role::ADMIN, Role::OFFICE], $this->userDao->find($this->personId)?->getRoles());
-        self::assertCount(2, $response->getData()['availableRoles']);
+        self::assertCount(3, $response->getData()['availableRoles']);
     }
 
     public function testASingleRoleCanBeRemovedAgain(): void

@@ -9,6 +9,7 @@ use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Response;
 use Clubhuesli\Http\Session;
 use Clubhuesli\Model\GroupHierarchy;
+use Clubhuesli\Tests\Fake\InMemoryAccountTokenDao;
 use Clubhuesli\Tests\Fake\InMemoryGroupDao;
 use Clubhuesli\Tests\Fake\InMemoryMembershipDao;
 use Clubhuesli\Tests\Fake\InMemoryPersonDao;
@@ -50,7 +51,8 @@ final class GroupApiTest extends TestCase
             $session,
             new InMemorySeasonDao(),
             new InMemoryGroupDao(),
-            new InMemoryMembershipDao()
+            new InMemoryMembershipDao(),
+            accountTokenDao: new InMemoryAccountTokenDao()
         );
 
         $this->previousSeason = $this->createSeason('Vorjahr', '-465 days', '-101 days');

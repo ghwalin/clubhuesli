@@ -38,11 +38,11 @@ Funktionalität: Minimaler Login für Admin und Geschäftsstelle
     Wenn ich im ersten Schritt die E-Mail-Adresse "admin@example.org" eingebe
     Dann werde ich nach dem Passwort gefragt
 
-  Szenario: Unbekannte E-Mail-Adresse verrät nichts und wird nach dem Passwort abgewiesen
+  Szenario: Szenario 5a – Unbekannte E-Mail-Adresse wird nach dem Namen gefragt und erst mit dem Passwort abgewiesen
     Angenommen die Testumgebung ist aufgesetzt
     Wenn ich im ersten Schritt die E-Mail-Adresse "unbekannt@example.org" eingebe
-    Dann werde ich nach dem Passwort gefragt
-    Wenn ich mich mit "unbekannt@example.org" und "geheim1234" anmelde
+    Dann werde ich nach dem Namen gefragt
+    Wenn ich mich mit "unbekannt@example.org", dem Namen "Max" "Muster" und "geheim1234" anmelde
     Dann sehe ich die Meldung "E-Mail-Adresse oder Passwort ist falsch"
 
   Szenario: Gemeinsame E-Mail-Adresse einer Familie verlangt den Namen
@@ -81,3 +81,16 @@ Funktionalität: Minimaler Login für Admin und Geschäftsstelle
       | Lea       | Muster   | tochter123 |
     Wenn ich mich mit "familie@muster.ch" und "vater12345" anmelde
     Dann sehe ich die Meldung "E-Mail-Adresse oder Passwort ist falsch"
+
+  Szenario: Szenario 12 – Ein Konto ohne Rolle kann sich anmelden (Basiszugang)
+    Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
+    Wenn ich mich mit "anna.muster@example.org" und "geheim1234" anmelde
+    Dann bin ich als "Anna Muster" angemeldet
+    Und hat das Konto keine Rolle
+
+  Szenario: Szenario 12 – Ohne Rolle gibt es keine Funktionen für andere Personen
+    Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
+    Wenn ich versuche, die Personenliste abzurufen
+    Dann erhalte ich keinen Zugriff (403 Forbidden)
+    Wenn ich versuche, eine Gruppenzuordnung zu ändern
+    Dann erhalte ich keinen Zugriff (403 Forbidden)

@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 3, 4, 4a, 5, 10 und 11, umgesetzt (ohne eigenen Test) Szenario 9 (`tests/behat/features/login.feature`, `tests/behat/ui/login.feature`, `tests/unit/MicrosoftOAuthTest.php`, Passkey: `tests/unit/ProfileApiTest.php`, `tests/unit/WebAuthnTest.php`, `tests/behat/ui/profil.feature`). Offen: Szenario 5a (unbekannte E-Mail-Adresse führt neu ebenfalls zur Frage nach dem Namen), Szenario 6 (Sperre nach Fehlversuchen), 7 und 8 (Refresh-Token: heute gilt eine PHP-Session) sowie Szenario 12 (Anmeldung ohne Rolle, Basiszugang).
+> **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 3, 4, 4a, 5, 10 und 11, umgesetzt (ohne eigenen Test) Szenario 9 (`tests/behat/features/login.feature`, `tests/behat/ui/login.feature`, `tests/unit/MicrosoftOAuthTest.php`, Passkey: `tests/unit/ProfileApiTest.php`, `tests/unit/WebAuthnTest.php`, `tests/behat/ui/profil.feature`). Neu umgesetzt und getestet (`tests/behat/features/login.feature`): Szenario 5a (unbekannte E-Mail-Adresse führt ebenfalls zur Frage nach dem Namen) und Szenario 12 (Anmeldung ohne Rolle, Basiszugang). Offen: Szenario 6 (Sperre nach Fehlversuchen), 7 und 8 (Refresh-Token: heute gilt eine PHP-Session).
 
 ## 📖 User Story
 
@@ -70,7 +70,7 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
     - **Wenn** ich ungültige Zugangsdaten eingebe (unbekannte E-Mail-Adresse, falscher Name oder falsches Passwort),
     - **Dann** erscheint dieselbe allgemeine Fehlermeldung («E-Mail-Adresse oder Passwort ist falsch»), die nicht verrät, ob das Konto existiert.
 
-- [ ] **Szenario 5a:** Unbekannte E-Mail-Adresse *(Änderung: neu wird auch hier der Name verlangt)*
+- [x] **Szenario 5a:** Unbekannte E-Mail-Adresse *(Änderung: neu wird auch hier der Name verlangt)*
     - **Gegeben** ich gebe eine E-Mail-Adresse ein, die kein Konto verwendet,
     - **Wenn** ich den Schritt bestätige,
     - **Dann** werde ich — wie bei einer gemeinsamen Adresse — nach meinem Namen gefragt und erst nach der Eingabe des Passworts mit der allgemeinen Fehlermeldung abgewiesen. So lässt sich durch Raten von Adressen nicht erkennen, ob eine Adresse im System vorkommt. *(Bisher wurde eine unbekannte Adresse wie eine eindeutige behandelt und ging direkt zum Passwort.)*
@@ -105,7 +105,7 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
     - **Wenn** sie sich anmeldet (Passwort oder Microsoft),
     - **Dann** wird sie nicht angemeldet und erhält den Hinweis, dass das Konto deaktiviert ist bzw. sich an die Geschäftsstelle zu wenden.
 
-- [ ] **Szenario 12:** Anmeldung ohne Rolle (Basiszugang)
+- [x] **Szenario 12:** Anmeldung ohne Rolle (Basiszugang)
     - **Gegeben** ich habe über den Einladungslink ein Passwort angelegt, aber keine Rolle,
     - **Wenn** ich mich anmelde,
     - **Dann** bin ich angemeldet und sehe meinen Basiszugang: Ich bearbeite meine **eigenen Personalien** (Name, Adresse, Telefon, E-Mail) und **sehe** meine Gruppenzuordnungen, kann sie aber nicht ändern (siehe [Story] Eigenes_Profil_bearbeiten). Funktionen für andere Personen und die Verwaltung werden nicht angeboten und vom Backend mit `403 Forbidden` abgelehnt.

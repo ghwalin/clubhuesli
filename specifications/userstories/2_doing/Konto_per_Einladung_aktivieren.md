@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 2):** Neu in Sprint 2, noch nicht umgesetzt. Die Szenarien 1 und 2 von [Story] Passkey_und_Passwort_verwalten (Einladung) werden hier umgesetzt und verfeinert; «Zugang vergessen» (Szenario 8) und Benachrichtigungen (Szenario 9) bleiben dort und sind weiterhin zurückgestellt.
+> **Status (Sprint 2):** Umgesetzt: alle Szenarien 1 bis 12 (API und Frontend), getestet in `tests/behat/features/einladung.feature`, `tests/unit/InvitationServiceTest.php` und `tests/unit/InvitationApiTest.php`. Browser-Szenarien: `tests/behat/ui/einladung.feature`. **Offen:** Rate-Limiting pro IP auf das Einlösen. Datenbank: `database/migrate_invitation.sql` (Tabelle `account_token`, Rolle `coach`). Die Szenarien 1 und 2 von [Story] Passkey_und_Passwort_verwalten (Einladung) werden hier umgesetzt und verfeinert; «Zugang vergessen» (Szenario 8) und Benachrichtigungen (Szenario 9) bleiben dort und sind weiterhin zurückgestellt.
 >
 > **Abhängigkeit:** Szenario 7 (Trainer erfasst Personen) braucht die Rolle **Coach**. Sie ist dafür in Sprint 2 vorgesehen (siehe [Story] [Benutzerrollen_zuweisen](Benutzerrollen_zuweisen.md), Szenarien 3 und 3a) und gehört damit in denselben Sprint.
 
@@ -44,62 +44,62 @@ Regeln dieser Story:
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Einladungslink beim Erfassen einer Person
+- [x] **Szenario 1:** Einladungslink beim Erfassen einer Person
     - **Gegeben** ich bin als Admin, Geschäftsstelle oder Trainer angemeldet,
     - **Wenn** ich eine neue natürliche Person erfasse und speichere,
     - **Dann** wird automatisch ein Einladungslink erzeugt, der **48 Stunden** gültig ist, und mir nach dem Speichern angezeigt, zusammen mit dem Ablaufzeitpunkt und einer Schaltfläche «Link kopieren».
 
-- [ ] **Szenario 2:** Passwort über den Link anlegen
+- [x] **Szenario 2:** Passwort über den Link anlegen
     - **Gegeben** ich habe einen gültigen Einladungslink erhalten,
     - **Wenn** ich ihn öffne, ein Passwort (mindestens 8 Zeichen) eingebe, es wiederhole und bestätige,
     - **Dann** ist mein Passwort gespeichert (gehasht), mein Konto ist aktiv, ich bin angemeldet und sehe mein Profil. Der Link ist damit verbraucht.
 
-- [ ] **Szenario 3:** Schwaches oder abweichendes Passwort
+- [x] **Szenario 3:** Schwaches oder abweichendes Passwort
     - **Gegeben** ich lege über den Einladungslink mein Passwort an,
     - **Wenn** es weniger als 8 Zeichen hat oder von der Wiederholung abweicht,
     - **Dann** wird es abgelehnt, der Grund wird erklärt («Passwort: mindestens 8 Zeichen», «Die Passwörter stimmen nicht überein») und der Link bleibt gültig.
 
-- [ ] **Szenario 4:** Link abgelaufen
+- [x] **Szenario 4:** Link abgelaufen
     - **Gegeben** mein Einladungslink ist älter als 48 Stunden,
     - **Wenn** ich ihn öffne,
     - **Dann** wird die Aktivierung abgelehnt und ich sehe den Hinweis «Dieser Einladungslink ist abgelaufen. Bitte fordern Sie einen neuen Link an.» Ein Passwort kann ich damit nicht setzen.
 
-- [ ] **Szenario 5:** Link bereits verwendet
+- [x] **Szenario 5:** Link bereits verwendet
     - **Gegeben** ich habe über meinen Einladungslink bereits ein Passwort angelegt,
     - **Wenn** ich denselben Link erneut öffne,
     - **Dann** wird die Aktivierung abgelehnt und ich werde zur Anmeldeseite geleitet (mein Passwort ändere ich künftig im Profil).
 
-- [ ] **Szenario 6:** Neuen Einladungslink erzeugen
+- [x] **Szenario 6:** Neuen Einladungslink erzeugen
     - **Gegeben** der Link einer Person ist abgelaufen oder bereits verwendet, oder ich habe ihn nicht mehr,
     - **Wenn** ich die Person öffne und «Neuen Einladungslink erzeugen» wähle,
     - **Dann** wird ein neuer Link mit 48 Stunden Gültigkeit erzeugt und angezeigt; **alle früheren Links der Person werden ungültig**.
 
-- [ ] **Szenario 7:** Trainer erfasst eine Person *(Rolle Coach, neu in Sprint 2)*
+- [x] **Szenario 7:** Trainer erfasst eine Person *(Rolle Coach, neu in Sprint 2)*
     - **Gegeben** ich bin als Trainer (Coach) angemeldet,
     - **Wenn** ich eine neue Person erfasse,
     - **Dann** wird sie gespeichert und ich sehe ihren Einladungslink; ich kann für sie auch einen neuen Link erzeugen. Weitere Personendaten darf ich nur im Rahmen meiner Rolle sehen und ändern.
 
-- [ ] **Szenario 8:** Link nur für Berechtigte
+- [x] **Szenario 8:** Link nur für Berechtigte
     - **Gegeben** ich bin nicht angemeldet oder habe keine passende Rolle,
     - **Wenn** ich einen Einladungslink erzeugen oder anzeigen will,
     - **Dann** erhalte ich keinen Zugriff (`401 Unauthorized` ohne Anmeldung, sonst `403 Forbidden`). Der Link selbst wird nie in einer Liste oder einem Export angezeigt und nach dem Verlassen der Seite nicht erneut im Klartext ausgegeben.
 
-- [ ] **Szenario 9:** Person ohne E-Mail-Adresse
+- [x] **Szenario 9:** Person ohne E-Mail-Adresse
     - **Gegeben** ich erfasse eine Person ohne E-Mail-Adresse (z. B. ein minderjähriges Teammitglied),
     - **Wenn** ich speichere,
     - **Dann** wird der Einladungslink erzeugt und angezeigt, damit ich ihn direkt weitergeben kann. Für die Aktivierung muss die Person eine E-Mail-Adresse erfassen, weil ein Konto ohne Adresse nicht anmeldbar ist (siehe [Story] Benutzerrollen_zuweisen, Szenario 13).
 
-- [ ] **Szenario 10:** Gesperrtes Konto
+- [x] **Szenario 10:** Gesperrtes Konto
     - **Gegeben** das Konto einer Person ist auf «inaktiv» gesetzt,
     - **Wenn** sie ihren Einladungslink öffnet,
     - **Dann** wird die Aktivierung abgelehnt und sie erhält den Hinweis, sich an die Geschäftsstelle zu wenden.
 
-- [ ] **Szenario 11:** Gemeinsame E-Mail-Adresse
+- [x] **Szenario 11:** Gemeinsame E-Mail-Adresse
     - **Gegeben** Mutter und Tochter werden mit derselben E-Mail-Adresse erfasst,
     - **Wenn** beide über ihren jeweiligen Einladungslink ein Passwort anlegen,
     - **Dann** hat jede ihr eigenes Passwort; bei der Anmeldung mit der gemeinsamen Adresse bestimmt jede ihr Profil und verwendet ihr eigenes Passwort (siehe [Story] Benutzer_authentifizieren, Szenario 4a).
 
-- [ ] **Szenario 12:** Basiszugang ohne Rolle
+- [x] **Szenario 12:** Basiszugang ohne Rolle
     - **Gegeben** ich habe über den Einladungslink mein Passwort angelegt und habe keine Rolle,
     - **Wenn** ich mich anmelde,
     - **Dann** bearbeite ich meine **eigenen Personalien** (Name, Adresse, Telefon, E-Mail) und **sehe** meine Gruppenzuordnungen, ohne sie ändern zu können. Funktionen für andere Personen werden nicht angeboten (`403 Forbidden`).
@@ -130,14 +130,14 @@ Regeln:
 ## 🛠️ Technische Hinweise
 
 - **Token:** Zufällig (mind. 128 Bit, `random_bytes(32)`), URL-sicher kodiert, nur als Hash (SHA-256) gespeichert, einmalig verwendbar. Gültigkeit **48 Stunden** als Konfigurationswert (`invitation.ttl_hours`, Default 48).
-- **Link:** Liegt ausserhalb von `/api`, z. B. `/einladung?token=...`, und braucht keine Anmeldung. Der Token steht im Query-String; die Seite leitet nach dem Laden auf eine Adresse ohne Token um, damit er nicht in der Browser-History oder im Referrer bleibt.
-- **Keine Rückschlüsse:** Ein unbekannter, abgelaufener oder verwendeter Token führt zur gleichen Antwort wie ein ungültiger; es wird nie angezeigt, zu welcher Person oder E-Mail-Adresse er gehört, bevor er eingelöst wird. Rate-Limiting pro IP auf das Einlösen.
+- **Link:** Liegt ausserhalb von `/api`: `<Anwendung>/?einladung=<token>` (umgesetzt mit Query-Parameter `einladung`), und braucht keine Anmeldung. Die Seite merkt sich den Token im Speicher und ersetzt die Adresse sofort durch `#/einladung`, damit er nicht in der Browser-History oder im Referrer bleibt.
+- **Keine Rückschlüsse:** Es wird nie angezeigt, zu welcher Person oder E-Mail-Adresse ein Token gehört, bevor er eingelöst wird; ein unbekannter Token ist «ungültig». Damit die Szenarien 4 und 5 funktionieren, unterscheidet die Prüfung (`/auth/invitation/check`) zusätzlich «abgelaufen» und «verwendet» — bei einem 256-Bit-Token verrät das nichts. Rate-Limiting pro IP auf das Einlösen: **noch offen**.
 - **Konto:** Das Einlösen setzt das Passwort der Person; damit hat sie ein Konto, auch ohne Rolle. `HAS_ACCOUNT` in `src/Dao/UserDao.php` prüft heute nur `person_role` und muss auf «`password_hash` oder `external_id` gesetzt» erweitert werden. Welche Funktionen über den Basiszugang hinaus angeboten werden, hängt an den Rollen (siehe [Story] Benutzerrollen_zuweisen).
 - **Passwort:** Hashing mit bcrypt (`PASSWORD_DEFAULT`), Mindestlänge 8 Zeichen — gleiche Regeln wie im Profil (siehe [Story] Eigenes_Profil_bearbeiten, Szenario 8).
 - **Berechtigung:** Einladung erzeugen und anzeigen darf, wer Personen erfassen darf (Admin, Geschäftsstelle, Trainer). Prüfung im Backend bei jedem Request, nicht nur im UI.
 - **Protokollierung:** Erzeugen und Einlösen einer Einladung loggen (wer, wann, für wen), ohne das Token selbst.
 - **API (Vorschlag):**
-  - `POST /persons/{id}/invitation`: Einladung erzeugen (auch automatisch beim Erfassen der Person); Antwort enthält den Link **einmalig** im Klartext und `gueltigBis`
+  - `POST /persons/{id}/invitation`: Einladung erzeugen (beim Erfassen der Person geschieht das automatisch: `POST /persons` liefert `invitation` mit); Antwort enthält den Link **einmalig** im Klartext (`link`, relativ zur Anwendung, oder absolut mit `app.url`) und `validUntil`. Ein Coach darf das nur für Personen, die er selbst erfasst hat
   - `GET /persons/{id}/invitation`: Status der offenen Einladung (gültig bis, verwendet) — **ohne** Token
   - `POST /auth/invitation/check`: Prüft einen Token (gültig / abgelaufen / verwendet)
   - `POST /auth/invitation/complete`: Body `token`, `password`, `passwordRepeat`; setzt das Passwort und meldet die Person an

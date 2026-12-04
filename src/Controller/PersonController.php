@@ -22,17 +22,20 @@ use Clubhuesli\Validation\ValidationException;
  * REST endpoints for the person master data: natural persons, team members and
  * legal persons including their postal and e-mail addresses.
  *
- * Only the roles admin and office may read and write person master data.
+ * Only the roles admin and office may read and write person master data. A coach
+ * may capture persons and hand out their invitation link, nothing more.
  */
 final class PersonController
 {
     /**
      * @param PersonDao $personDao Data access for persons.
      * @param Session   $session   Session of the current request.
+     * @param InvitationController|null $invitations Creates the invitation link of a new natural person.
      */
     public function __construct(
         private readonly PersonDao $personDao,
         private readonly Session $session,
+        private readonly ?InvitationController $invitations = null,
     ) {
     }
 
@@ -82,17 +85,23 @@ final class PersonController
     }
 
     /**
-     * Creates a person: `POST /api/persons`.
+     * Creates a person: `POST /api/persons`. Admin, Geschäftsstelle and coach may do so.
+     *
+     * A natural person gets an invitation link (valid 48 hours) with which it sets its own
+     * password; the response carries it in `invitation`, in clear text this once.
      *
      * @param Request $request Request with the attributes of the person.
      *
-     * @return Response The created person.
+     * @return Response The created person and, for a natural person, its invitation.
      *
-     * @throws HttpException When the payload is invalid.
+     * @throws HttpException When the payload is invalid or the role does not fit.
      */
     public function store(Request $request): Response
     {
-        $user   = $this->requireManager();
+        $user   = $this->session->requireUser();
+        if (!$user->mayCapturePersons()) {
+            throw HttpException::forbidden();
+        }
         $body   = $request->getBody();
         $person = $this->createPerson($body);
         $this->applyGuardians($person, $body);
@@ -103,9 +112,12 @@ final class PersonController
 
         $id = $person->getId();
 
-        return Response::created([
-            'person' => $this->serialise($id === null ? $person : $this->loadPerson($id), $user, true),
-        ]);
+        $payload = ['person' => $this->serialise($id === null ? $person : $this->loadPerson($id), $user, true)];
+        if ($this->invitations !== null && $person instanceof NaturalPerson) {
+            $payload['invitation'] = $this->invitations->issueFor($person, $user);
+        }
+
+        return Response::created($payload);
     }
 
     /**
@@ -190,13 +202,15 @@ final class PersonController
     }
 
     /**
-     * Returns the values the forms offer: `GET /api/meta`.
+     * Returns the values the forms offer: `GET /api/meta` (everybody who may capture persons).
      *
      * @return Response Person types and the age of majority.
      */
     public function meta(): Response
     {
-        $this->requireManager();
+        if (!$this->session->requireUser()->mayCapturePersons()) {
+            throw HttpException::forbidden();
+        }
 
         $personTypes = [];
         foreach (PersonType::cases() as $case) {

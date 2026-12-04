@@ -288,7 +288,66 @@ export const api = {
      */
     async createPerson(person) {
         const payload = await request('persons', { method: 'POST', body: person });
-        return payload.person;
+        return { ...payload.person, invitation: payload.invitation ?? null };
+    },
+
+    /**
+     * Creates a new invitation link for a person; earlier links become invalid.
+     *
+     * @param {string} id Id of the person.
+     * @returns {Promise<{status: string, link: string, validUntil: string}>} The invitation; the link is shown this once.
+     */
+    async createInvitation(id) {
+        return (await request(`persons/${id}/invitation`, { method: 'POST' })).invitation;
+    },
+
+    /**
+     * Reads the status of the invitation of a person (never the link).
+     *
+     * @param {string} id Id of the person.
+     * @returns {Promise<{status: string, validUntil: string|null, createdAt: string|null, usedAt: string|null}>} The status.
+     */
+    async invitationStatus(id) {
+        return (await request(`persons/${id}/invitation`)).invitation;
+    },
+
+    /**
+     * Checks an invitation token before the form is shown.
+     *
+     * @param {string} token Token of the link.
+     * @returns {Promise<'valid'|'expired'|'used'|'invalid'>} The state of the token.
+     */
+    async checkInvitation(token) {
+        return (await request('auth/invitation/check', { method: 'POST', body: { token } })).status;
+    },
+
+    /**
+     * Sets the password over an invitation link; the person is logged in afterwards.
+     *
+     * @param {{token: string, password: string, passwordRepeat: string, email?: string}} data The data of the form.
+     * @returns {Promise<object>} The logged-in account.
+     */
+    async completeInvitation(data) {
+        return (await request('auth/invitation/complete', { method: 'POST', body: data })).user;
+    },
+
+    /**
+     * Saves the own personal data (name, address, phone).
+     *
+     * @param {object} data Fields to change.
+     * @returns {Promise<{profile: object}>} The profile.
+     */
+    async updatePersonalData(data) {
+        return request('me/profile', { method: 'PUT', body: data });
+    },
+
+    /**
+     * Reads the own group and team memberships of the current season (read-only).
+     *
+     * @returns {Promise<{memberships: Array<object>, derived: Array<object>}>} The memberships.
+     */
+    async myMemberships() {
+        return request('me/memberships');
     },
 
     /**

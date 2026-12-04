@@ -7,6 +7,7 @@ namespace Clubhuesli\Tests;
 use Clubhuesli\Http\ApiKernel;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Session;
+use Clubhuesli\Tests\Fake\InMemoryAccountTokenDao;
 use Clubhuesli\Tests\Fake\InMemoryPersonDao;
 use Clubhuesli\Tests\Fake\InMemoryUserDao;
 use Clubhuesli\Uuid;
@@ -35,7 +36,7 @@ final class PersonApiTest extends TestCase
         $session         = new Session($userDao);
         $session->login($userDao->getUser());
 
-        $this->kernel = new ApiKernel($this->personDao, $userDao, $session);
+        $this->kernel = new ApiKernel($this->personDao, $userDao, $session, accountTokenDao: new InMemoryAccountTokenDao());
     }
 
     /**

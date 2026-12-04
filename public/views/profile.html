@@ -11,13 +11,93 @@
         <dt>Rollen</dt>
         <dd id="profile-roles"></dd>
     </dl>
-    <p class="hint">Name und Rollen werden von der Geschäftsstelle bzw. von einem Admin gepflegt.</p>
+    <p class="hint">Deine Rollen vergibt ein Admin. Name, Adresse und Telefonnummer pflegst du unten selbst.</p>
 
     <p class="hint" id="profile-microsoft" hidden>
         Du meldest dich mit dem <strong>Chilis-Konto</strong> an. Deine Zugangsdaten (E-Mail-Adresse, Passwort,
         Passkey) werden bei Microsoft verwaltet und können hier nicht geändert werden.
     </p>
     <p class="hint" id="profile-email-readonly" hidden></p>
+</section>
+
+<section class="card" id="profile-personal-card" hidden>
+    <header class="card__header">
+        <h2>Meine Personalien</h2>
+    </header>
+    <form id="profile-personal-form" novalidate>
+        <p class="form-error" id="profile-personal-error" hidden></p>
+        <div class="fieldset-grid">
+            <fieldset>
+                <legend>Name</legend>
+                <div class="field">
+                    <label for="profile-first-name">Vorname</label>
+                    <input type="text" id="profile-first-name" name="firstName" maxlength="50" autocomplete="given-name">
+                    <p class="field-error" data-error-for="firstName"></p>
+                </div>
+                <div class="field">
+                    <label for="profile-last-name">Nachname</label>
+                    <input type="text" id="profile-last-name" name="lastName" maxlength="50" autocomplete="family-name">
+                    <p class="field-error" data-error-for="lastName"></p>
+                </div>
+                <p class="hint">
+                    Wenn du dieselbe E-Mail-Adresse wie eine andere Person hast (z. B. in der Familie), meldest du dich
+                    mit deinem Namen an. Nach einer Namensänderung gibst du bei der Anmeldung den neuen Namen ein.
+                </p>
+            </fieldset>
+            <fieldset>
+                <legend>Adresse und Telefon</legend>
+                <div class="field">
+                    <label for="profile-street">Strasse</label>
+                    <input type="text" id="profile-street" name="street" maxlength="150" autocomplete="address-line1">
+                    <p class="field-error" data-error-for="street"></p>
+                </div>
+                <div class="field">
+                    <label for="profile-house-number">Hausnummer</label>
+                    <input type="text" id="profile-house-number" name="houseNumber" maxlength="20">
+                    <p class="field-error" data-error-for="houseNumber"></p>
+                </div>
+                <div class="field">
+                    <label for="profile-address-addition">Adresszusatz</label>
+                    <input type="text" id="profile-address-addition" name="addressAddition" maxlength="100">
+                    <p class="field-error" data-error-for="addressAddition"></p>
+                </div>
+                <div class="field">
+                    <label for="profile-zip">PLZ</label>
+                    <input type="text" id="profile-zip" name="zip" maxlength="10" autocomplete="postal-code">
+                    <p class="field-error" data-error-for="zip"></p>
+                </div>
+                <div class="field">
+                    <label for="profile-city">Ort</label>
+                    <input type="text" id="profile-city" name="city" maxlength="100" autocomplete="address-level2">
+                    <p class="field-error" data-error-for="city"></p>
+                </div>
+                <div class="field">
+                    <label for="profile-country">Land (Kürzel, z. B. CH)</label>
+                    <input type="text" id="profile-country" name="country" maxlength="2" autocomplete="country">
+                    <p class="field-error" data-error-for="country"></p>
+                </div>
+                <div class="field">
+                    <label for="profile-phone">Telefon</label>
+                    <input type="tel" id="profile-phone" name="phone" maxlength="40" autocomplete="tel">
+                    <p class="field-error" data-error-for="phone"></p>
+                </div>
+            </fieldset>
+        </div>
+        <p class="hint">Geburtsdatum, Personennummer, AHV- und J+S-Nummer pflegt die Geschäftsstelle.</p>
+        <div class="actions">
+            <button type="submit" class="button button--primary">Personalien speichern</button>
+        </div>
+    </form>
+</section>
+
+<section class="card" id="profile-groups-card">
+    <header class="card__header">
+        <h2>Meine Gruppen und Teams</h2>
+    </header>
+    <p class="form-error" id="profile-groups-error" hidden></p>
+    <ul class="list" id="profile-groups"></ul>
+    <p class="hint" id="profile-groups-empty" hidden>Du bist in der aktuellen Saison keiner Gruppe zugeordnet.</p>
+    <p class="hint">Diese Zuordnungen siehst du nur; für Änderungen wende dich an die Geschäftsstelle.</p>
 </section>
 
 <div id="profile-credentials">

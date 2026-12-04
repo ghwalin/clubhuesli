@@ -20,3 +20,16 @@ Feature: Login in the browser
     And I fill in "Passwort" with "falsch1234"
     And I press "Anmelden"
     Then I should eventually see "E-Mail-Adresse oder Passwort ist falsch"
+
+  Scenario: Szenario 5a – Eine unbekannte E-Mail-Adresse wird nach dem Namen gefragt
+    Given I am on the login page
+    When I press "E-Mail"
+    And I fill in "E-Mail" with "unbekannt@example.org"
+    And I press "Weiter"
+    Then I should eventually see "Vorname"
+    When I fill in "login-first-name" with "Max"
+    And I fill in "login-last-name" with "Muster"
+    And I press "Weiter"
+    And I fill in "Passwort" with "geheim1234"
+    And I press "Anmelden"
+    Then I should eventually see "E-Mail-Adresse oder Passwort ist falsch"

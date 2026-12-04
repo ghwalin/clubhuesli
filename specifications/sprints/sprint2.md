@@ -14,7 +14,7 @@
 * [Eigenes_Profil_bearbeiten](../userstories/2_doing/Eigenes_Profil_bearbeiten.md)
   * E-Mail-Adresse ändern, Passwort ändern, Passkeys anlegen — mehrere pro Konto, z. B. je einer für Smartphone, Laptop und Desktop (jede angemeldete Person, nur das eigene Profil)
   * **Neu:** Eigene Personalien (Name, Adresse, Telefon) selbst bearbeiten; Gruppenzuordnungen nur lesend
-* [Konto_per_Einladung_aktivieren](../userstories/2_doing/Konto_per_Einladung_aktivieren.md) *(neu, noch nicht umgesetzt)*
+* [Konto_per_Einladung_aktivieren](../userstories/2_doing/Konto_per_Einladung_aktivieren.md) *(neu, umgesetzt)*
   * Beim Erfassen einer Person entsteht automatisch ein Einladungslink; die Person legt darüber ihr Passwort an
   * Der Link ist 48 Stunden gültig und einmalig verwendbar; danach wird ein neuer Link erzeugt
   * Admin, Geschäftsstelle und **Trainer** erfassen Personen und sehen den Einladungslink
@@ -48,8 +48,12 @@ Die Einladung durch **Trainer** (Szenario 7 von Konto_per_Einladung_aktivieren) 
 * Versand der Einladung per E-Mail (bis dahin wird der Link angezeigt und weitergegeben)
 * Sperre nach Fehlversuchen, Refresh-Token
 
+## Umsetzungsstand
+Umgesetzt und getestet (Behat `tests/behat/features`, PHPUnit `tests/unit`): Basiszugang ohne Rolle (`HAS_ACCOUNT` prüft Passwort, Microsoft-Verknüpfung oder Rolle; das Entziehen der letzten Rolle lässt Konto und Passwort bestehen), Rolle Coach mit Prüfung der Teamzuordnung, Einladungslink (Tabelle `account_token`, 48 Stunden, einmalig), Erfassen von Personen durch Trainer, eigene Personalien und Gruppenzuordnungen im Profil, Namensfrage auch bei unbekannter E-Mail-Adresse.
+Browser-Szenarien: `tests/behat/ui/einladung.feature`, `basiszugang.feature`, `login.feature`. Bestehende Datenbanken: `database/migrate_invitation.sql` (Rolle `coach`, Tabelle `account_token`).
+**Noch offen:** Rate-Limiting pro IP auf das Einlösen des Einladungslinks; die Übernahmen aus Sprint 1 (Rollen Coach und Spielerin für Gruppen erfassen, Zuordnungen verwalten) hängen an den Gruppen-Stories.
+
 ## Offene Punkte
-* Umsetzung des Basiszugangs ohne Rolle: Heute gilt eine Person erst mit Rolle als Konto (`HAS_ACCOUNT` in `src/Dao/UserDao.php`), und das Entziehen der letzten Rolle löscht Passwort und Microsoft-Verknüpfung (Szenario 5 von Benutzerrollen_zuweisen) — beides muss angepasst werden.
 * Welche Felder gehören zu den «eigenen Personalien» (Geburtsdatum, AHV-/J+S-Nummer, Personennummer, Notiz sind heute nur für Admin und Geschäftsstelle)
 * Rest-Risiko der Namensfrage: Eine **eindeutige, bekannte** Adresse geht weiterhin direkt zum Passwort — das Fehlen der Namensfrage verrät damit, dass die Adresse genau einem Konto gehört. Soll der Name künftig immer verlangt werden?
 * Umfang der Trainer-Berechtigung beim Erfassen von Personen (alle Personen oder nur Teammitglieder der eigenen Teams)

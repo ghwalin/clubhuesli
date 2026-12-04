@@ -35,7 +35,9 @@ DROP USER IF EXISTS 'clubhuesli_behat'@'127.0.0.1';
 CREATE USER 'clubhuesli_behat'@'localhost' IDENTIFIED BY 'chilisDB8#';
 CREATE USER 'clubhuesli_behat'@'127.0.0.1' IDENTIFIED BY 'chilisDB8#';
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON clubhuesli_behat.* TO 'clubhuesli_behat'@'localhost';
-GRANT SELECT, INSERT, UPDATE, DELETE ON clubhuesli_behat.* TO 'clubhuesli_behat'@'127.0.0.1';
+-- The test user may also create and drop tables in the test schema only: the browser suite rebuilds
+-- the schema (database/schema_behat.sql) at the start of every run.
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, INDEX, REFERENCES ON clubhuesli_behat.* TO 'clubhuesli_behat'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, INDEX, REFERENCES ON clubhuesli_behat.* TO 'clubhuesli_behat'@'127.0.0.1';
 
 FLUSH PRIVILEGES;

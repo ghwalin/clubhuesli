@@ -16,6 +16,7 @@ use Clubhuesli\Http\Session;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Auth\WebAuthn;
 use Clubhuesli\Tests\Fake\FakeAuthenticator;
+use Clubhuesli\Tests\Fake\InMemoryAccountTokenDao;
 use Clubhuesli\Tests\Fake\InMemoryGroupDao;
 use Clubhuesli\Tests\Fake\InMemoryMembershipDao;
 use Clubhuesli\Tests\Fake\InMemoryPasskeyDao;
@@ -47,6 +48,9 @@ final class FeatureContext implements Context
 
     /** @var InMemoryPasskeyDao Passkeys of the scenario. */
     private InMemoryPasskeyDao $passkeyDao;
+
+    /** @var InMemoryAccountTokenDao Invitation tokens of the scenario. */
+    private InMemoryAccountTokenDao $tokenDao;
 
     /** @var FakeAuthenticator The device of the person in the scenario. */
     private FakeAuthenticator $device;
@@ -80,6 +84,7 @@ final class FeatureContext implements Context
     {
         $this->personDao     = new InMemoryPersonDao();
         $this->passkeyDao    = new InMemoryPasskeyDao();
+        $this->tokenDao      = new InMemoryAccountTokenDao();
         $this->device        = new FakeAuthenticator();
         $this->otherSession  = null;
         $this->seasonDao     = new InMemorySeasonDao();
@@ -96,13 +101,13 @@ final class FeatureContext implements Context
      *
      * @param string $role German label of the role.
      */
-    #[Given('/^ich bin mit der Rolle (Admin|Geschäftsstelle) angemeldet$/')]
+    #[Given('/^ich bin mit der Rolle (Admin|Geschäftsstelle|Coach) angemeldet$/')]
     public function iAmLoggedInAs(string $role): void
     {
         $userDao = new InMemoryUserDao(
             'user@example.org',
             'geheim1234',
-            $role === 'Admin' ? Role::ADMIN : Role::OFFICE
+            self::roleOf($role)
         );
         $session = new Session($userDao);
         $session->login($userDao->getUser());
@@ -141,7 +146,7 @@ final class FeatureContext implements Context
      *
      * @param string $role German label of the expected role.
      */
-    #[Then('/^bin ich mit der Rolle (Admin|Geschäftsstelle) angemeldet$/')]
+    #[Then('/^bin ich mit der Rolle (Admin|Geschäftsstelle|Coach) angemeldet$/')]
     public function iAmLoggedInWithRole(string $role): void
     {
         if ($this->response()->getStatus() !== 200) {
@@ -218,7 +223,9 @@ final class FeatureContext implements Context
     public function iAmLoggedInAsName(string $name): void
     {
         if ($this->response()->getStatus() !== 200) {
-            throw new RuntimeException('Die Anmeldung ist fehlgeschlagen');
+            throw new RuntimeException(
+                'Die Anmeldung ist fehlgeschlagen: ' . json_encode($this->responseData(), JSON_UNESCAPED_UNICODE)
+            );
         }
         $actual = (string) ($this->responseData()['user']['displayName'] ?? '');
         if ($actual !== $name) {
@@ -245,12 +252,12 @@ final class FeatureContext implements Context
      * @param string|null $second  German label of the second role, if any.
      * @param string|null $password Password, if any.
      */
-    #[When('/^ich "(?P<name>[^"]*)" die Rollen? (?P<first>Admin|Geschäftsstelle)(?: und (?P<second>Admin|Geschäftsstelle))? gebe(?: mit dem Passwort "(?P<password>[^"]*)")?$/')]
+    #[When('/^ich "(?P<name>[^"]*)" die Rollen? (?P<first>Admin|Geschäftsstelle|Coach)(?: und (?P<second>Admin|Geschäftsstelle|Coach))? gebe(?: mit dem Passwort "(?P<password>[^"]*)")?$/')]
     public function iAssignTheRoles(string $name, string $first, ?string $second = null, ?string $password = null): void
     {
         $labels = array_filter([$first, $second]);
         $this->response = $this->kernel->handle(Request::create('PUT', '/persons/' . $this->idOf($name) . '/account', [
-            'roles'    => array_map(static fn (string $label): string => $label === 'Admin' ? 'admin' : 'office', $labels),
+            'roles'    => array_map(static fn (string $label): string => self::roleOf($label)->value, $labels),
             'password' => $password ?? '',
         ]));
     }
@@ -261,11 +268,11 @@ final class FeatureContext implements Context
      * @param string $name Display name of the person.
      * @param string $role German label of the role to remove.
      */
-    #[When('/^ich "([^"]*)" die Rolle (Admin|Geschäftsstelle) entziehe$/')]
+    #[When('/^ich "([^"]*)" die Rolle (Admin|Geschäftsstelle|Coach) entziehe$/')]
     public function iRemoveTheRole(string $name, string $role): void
     {
         $current = $this->kernel->handle(Request::create('GET', '/persons/' . $this->idOf($name) . '/account'))->getData();
-        $remove  = $role === 'Admin' ? 'admin' : 'office';
+        $remove  = self::roleOf($role)->value;
         $this->response = $this->kernel->handle(Request::create('PUT', '/persons/' . $this->idOf($name) . '/account', [
             'roles' => array_values(array_diff($current['account']['roles'] ?? [], [$remove])),
         ]));
@@ -288,23 +295,12 @@ final class FeatureContext implements Context
     }
 
     /**
-     * Removes the account of a person.
-     *
-     * @param string $name Display name of the person.
-     */
-    #[When('/^ich das Konto von "([^"]*)" entferne$/')]
-    public function iRemoveTheAccount(string $name): void
-    {
-        $this->response = $this->kernel->handle(Request::create('PUT', '/persons/' . $this->idOf($name) . '/account', ['roles' => []]));
-    }
-
-    /**
      * Checks the roles of a person.
      *
      * @param string $name  Display name of the person.
      * @param string $roles «keine», one label or labels joined with « und ».
      */
-    #[Then('/^hat "([^"]*)" die Rollen? (keine|(?:Admin|Geschäftsstelle)(?: und (?:Admin|Geschäftsstelle))?)$/')]
+    #[Then('/^hat "([^"]*)" die Rollen? (keine|(?:Admin|Geschäftsstelle|Coach)(?: und (?:Admin|Geschäftsstelle|Coach))?)$/')]
     public function thePersonHasTheRoles(string $name, string $roles): void
     {
         $data     = $this->kernel->handle(Request::create('GET', '/persons/' . $this->idOf($name) . '/account'))->getData();
@@ -918,7 +914,8 @@ final class FeatureContext implements Context
             $this->groupDao,
             $this->membershipDao,
             $this->passkeyDao,
-            new WebAuthn('localhost', 'http://localhost')
+            new WebAuthn('localhost', 'http://localhost'),
+            $this->tokenDao
         );
     }
 
@@ -2064,5 +2061,497 @@ final class FeatureContext implements Context
             'nach dem Saisonende'  => $shift($found?->getEndDate(), '+1 day'),
             default                => $token,
         };
+    }
+
+    // ---------------------------------------------------------------------
+    // Sprint 2: Coach role, invitation link, basic access, own personal data
+    // ---------------------------------------------------------------------
+
+    /** @var array<string, string> Invitation tokens by display name of the person (latest one). */
+    private array $invitationTokens = [];
+
+    /** @var array<string, array<int, string>> Invitation tokens that were replaced by a newer one. */
+    private array $replacedTokens = [];
+
+    /**
+     * Returns the role for its German label.
+     *
+     * @param string $label «Admin», «Geschäftsstelle» or «Coach».
+     *
+     * @return Role The role.
+     */
+    private static function roleOf(string $label): Role
+    {
+        return match ($label) {
+            'Admin'  => Role::ADMIN,
+            'Coach'  => Role::COACH,
+            default  => Role::OFFICE,
+        };
+    }
+
+    /**
+     * Remembers the invitation of the last response so that later steps can open its link.
+     *
+     * @param string $name Display name of the person the invitation is for.
+     */
+    private function rememberInvitation(string $name): void
+    {
+        $link = (string) ($this->responseData()['invitation']['link'] ?? '');
+        if ($link === '' || !str_contains($link, '?einladung=')) {
+            return;
+        }
+        if (isset($this->invitationTokens[$name])) {
+            $this->replacedTokens[$name][] = $this->invitationTokens[$name];
+        }
+        $this->invitationTokens[$name] = substr($link, strpos($link, '?einladung=') + strlen('?einladung='));
+    }
+
+    /**
+     * Returns the remembered invitation token of a person.
+     *
+     * @param string $name Display name of the person.
+     *
+     * @return string The token.
+     */
+    private function tokenOfInvitation(string $name): string
+    {
+        return $this->invitationTokens[$name] ?? throw new RuntimeException("Für «{$name}» gibt es keinen Einladungslink");
+    }
+
+    /**
+     * Sends a request without login (a visitor who opened an invitation link).
+     *
+     * @param string               $path Path of the API.
+     * @param array<string, mixed> $body Body of the request.
+     *
+     * @return Response The response.
+     */
+    private function asVisitor(string $path, array $body): Response
+    {
+        $kernel = $this->buildKernel($this->userDao, new Session($this->userDao));
+
+        return $kernel->handle(Request::create('POST', $path, $body));
+    }
+
+    /**
+     * Captures a person and remembers the invitation link that comes with it.
+     *
+     * @param string    $name  Display name of the person (for the later steps).
+     * @param TableNode $table Attributes of the person.
+     */
+    #[When('/^ich "([^"]*)" mit folgenden Daten erfasse und den Einladungslink merke:$/')]
+    public function iCreateThePersonAndRememberTheInvitation(string $name, TableNode $table): void
+    {
+        $this->iCreateThePerson($table);
+        $this->rememberInvitation($name);
+    }
+
+    /**
+     * Checks that the capturing created an invitation that is valid for 48 hours.
+     */
+    #[Then('/^wird ein Einladungslink erzeugt, der 48 Stunden gültig ist$/')]
+    public function anInvitationLinkIsCreated(): void
+    {
+        $invitation = $this->responseData()['invitation'] ?? null;
+        if (!is_array($invitation) || !str_contains((string) ($invitation['link'] ?? ''), '?einladung=')) {
+            throw new RuntimeException('Es wurde kein Einladungslink erzeugt');
+        }
+        $until = new DateTimeImmutable((string) ($invitation['validUntil'] ?? ''));
+        $hours = ($until->getTimestamp() - time()) / 3600;
+        if ($hours < 47.9 || $hours > 48.1) {
+            throw new RuntimeException(sprintf('Der Link ist %.2f Stunden gültig, erwartet waren 48', $hours));
+        }
+    }
+
+    /**
+     * Checks that the response carries the invitation link in clear text.
+     */
+    #[Then('/^sehe ich den Einladungslink mit dem Ablaufzeitpunkt$/')]
+    public function iSeeTheInvitationLink(): void
+    {
+        $invitation = $this->responseData()['invitation'] ?? [];
+        if (($invitation['link'] ?? '') === '' || ($invitation['validUntil'] ?? '') === '') {
+            throw new RuntimeException('Der Einladungslink oder sein Ablaufzeitpunkt fehlt');
+        }
+    }
+
+    /**
+     * Opens the invitation link of a person (as somebody who is not logged in).
+     *
+     * @param string $name Display name of the invited person.
+     */
+    #[When('/^ich den Einladungslink von "([^"]*)" öffne$/')]
+    public function iOpenTheInvitationLink(string $name): void
+    {
+        $this->response = $this->asVisitor('/auth/invitation/check', ['token' => $this->tokenOfInvitation($name)]);
+    }
+
+    /**
+     * Opens a link that is given as plain text, e.g. a made-up one.
+     *
+     * @param string $token The token.
+     */
+    #[When('/^ich den Einladungslink "([^"]*)" öffne$/')]
+    public function iOpenALinkWithTheToken(string $token): void
+    {
+        $this->response = $this->asVisitor('/auth/invitation/check', ['token' => $token]);
+    }
+
+    /**
+     * Checks that the last response has no invitation.
+     */
+    #[Then('/^enthält die Antwort keine Einladung$/')]
+    public function theResponseHasNoInvitation(): void
+    {
+        if (array_key_exists('invitation', $this->responseData())) {
+            throw new RuntimeException('Die Antwort enthält eine Einladung');
+        }
+    }
+
+    /**
+     * Counts the open invitations of a person.
+     *
+     * @param string $name  Display name of the person.
+     * @param int    $count Expected number.
+     */
+    #[Then('/^hat "([^"]*)" genau (\d+) offenen Einladungslink$/')]
+    public function thePersonHasOpenInvitations(string $name, int $count): void
+    {
+        $actual = $this->tokenDao->countOpen($this->idOf($name));
+        if ($actual !== $count) {
+            throw new RuntimeException("«{$name}» hat {$actual} offene Einladungslinks, erwartet waren {$count}");
+        }
+    }
+
+    /**
+     * Sets the password over the invitation link; on success the visitor is logged in.
+     *
+     * @param string      $name     Display name of the invited person.
+     * @param string      $password The password.
+     * @param string|null $repeat   The repetition; defaults to the password.
+     * @param string|null $email    E-mail address for a person that has none.
+     */
+    #[When('/^ich über den Einladungslink von "(?P<name>[^"]*)" das Passwort "(?P<password>[^"]*)"(?: mit der Wiederholung "(?P<repeat>[^"]*)")?(?: und der E-Mail-Adresse "(?P<email>[^"]*)")? anlege$/')]
+    public function iSetThePasswordWithTheInvitation(
+        string $name,
+        string $password,
+        ?string $repeat = null,
+        ?string $email = null,
+    ): void {
+        $body = [
+            'token'          => $this->tokenOfInvitation($name),
+            'password'       => $password,
+            'passwordRepeat' => ($repeat === null || $repeat === '') ? $password : $repeat,
+        ];
+        if ($email !== null && $email !== '') {
+            $body['email'] = $email;
+        }
+        $kernel         = $this->buildKernel($this->userDao, new Session($this->userDao));
+        $this->response = $kernel->handle(Request::create('POST', '/auth/invitation/complete', $body));
+        if ($this->response->getStatus() === 200) {
+            $this->kernel = $kernel;
+        }
+    }
+
+    /**
+     * Makes an invitation older, e.g. so that it has expired.
+     *
+     * @param string $name  Display name of the invited person.
+     * @param int    $hours Age in hours.
+     */
+    #[Given('/^der Einladungslink von "([^"]*)" ist (\d+) Stunden alt$/')]
+    public function theInvitationIsHoursOld(string $name, int $hours): void
+    {
+        $this->tokenDao->age($this->idOf($name), $hours);
+    }
+
+    /**
+     * Checks the state of an invitation link.
+     *
+     * @param string $name   Display name of the invited person.
+     * @param string $state  «gültig», «abgelaufen», «verwendet» or «ungültig».
+     */
+    #[Then('/^ist der Einladungslink von "([^"]*)" (gültig|abgelaufen|verwendet|ungültig)$/')]
+    public function theInvitationHasState(string $name, string $state): void
+    {
+        $this->assertTokenState($this->tokenOfInvitation($name), $state, "Einladungslink von «{$name}»");
+    }
+
+    /**
+     * Checks that an earlier link of a person no longer works.
+     *
+     * @param string $name Display name of the invited person.
+     */
+    #[Then('/^ist der frühere Einladungslink von "([^"]*)" ungültig$/')]
+    public function theEarlierInvitationIsInvalid(string $name): void
+    {
+        $earlier = $this->replacedTokens[$name] ?? [];
+        if ($earlier === []) {
+            throw new RuntimeException("Für «{$name}» gibt es keinen früheren Einladungslink");
+        }
+        foreach ($earlier as $token) {
+            $this->assertTokenState($token, 'ungültig', "Früherer Einladungslink von «{$name}»");
+        }
+    }
+
+    /**
+     * Compares the state of a token with the expectation.
+     *
+     * @param string $token    The token.
+     * @param string $expected «gültig», «abgelaufen», «verwendet» or «ungültig».
+     * @param string $label    Description for the message.
+     */
+    private function assertTokenState(string $token, string $expected, string $label): void
+    {
+        $status = (string) ($this->asVisitor('/auth/invitation/check', ['token' => $token])->getData()['status'] ?? '');
+        $map    = ['gültig' => 'valid', 'abgelaufen' => 'expired', 'verwendet' => 'used', 'ungültig' => 'invalid'];
+        if ($status !== $map[$expected]) {
+            throw new RuntimeException("{$label}: erwartet «{$expected}», erhalten «{$status}»");
+        }
+    }
+
+    /**
+     * Checks what the check of an invitation link reports.
+     *
+     * @param string $state «gültig», «abgelaufen», «verwendet» or «ungültig».
+     */
+    #[Then('/^meldet die Prüfung des Links, dass er (gültig|abgelaufen|verwendet|ungültig) ist$/')]
+    public function theCheckReports(string $state): void
+    {
+        $map    = ['gültig' => 'valid', 'abgelaufen' => 'expired', 'verwendet' => 'used', 'ungültig' => 'invalid'];
+        $status = (string) ($this->responseData()['status'] ?? '');
+        if ($status !== $map[$state]) {
+            throw new RuntimeException("Der Link ist «{$status}», erwartet war «{$map[$state]}»");
+        }
+    }
+
+    /**
+     * Asks for a new invitation link of a person.
+     *
+     * @param string $name Display name of the person.
+     */
+    #[When('/^ich für "([^"]*)" einen neuen Einladungslink erzeuge$/')]
+    public function iCreateANewInvitationLink(string $name): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/persons/' . $this->idOf($name) . '/invitation'));
+        $this->rememberInvitation($name);
+    }
+
+    /**
+     * Reads the status of the invitation of a person.
+     *
+     * @param string $name Display name of the person.
+     */
+    #[When('/^ich den Status der Einladung von "([^"]*)" abrufe$/')]
+    public function iReadTheInvitationStatus(string $name): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/persons/' . $this->idOf($name) . '/invitation'));
+    }
+
+    /**
+     * Checks that a request was refused with a status.
+     *
+     * @param int $status Expected HTTP status.
+     */
+    #[Then('/^erhalte ich keinen Zugriff \((\d{3}) [A-Za-z ]+\)$/')]
+    public function iGetNoAccess(int $status): void
+    {
+        if ($this->response()->getStatus() !== $status) {
+            throw new RuntimeException(sprintf('Erwartet war %d, erhalten %d', $status, $this->response()->getStatus()));
+        }
+    }
+
+    /**
+     * Checks that the link of an invitation shows up nowhere but right after it was created.
+     *
+     * @param string $name Display name of the person.
+     */
+    #[Then('/^erscheint der Einladungslink von "([^"]*)" nicht in der Personenliste, nicht bei der Person und nicht im Status$/')]
+    public function theInvitationLinkIsNotShownAgain(string $name): void
+    {
+        $token = $this->tokenOfInvitation($name);
+        $id    = $this->idOf($name);
+        foreach (['/persons', '/persons/' . $id, '/persons/' . $id . '/invitation'] as $path) {
+            $json = json_encode($this->kernel->handle(Request::create('GET', $path))->getData(), JSON_UNESCAPED_UNICODE);
+            if (str_contains((string) $json, $token)) {
+                throw new RuntimeException("Der Einladungslink steht in der Antwort von {$path}");
+            }
+        }
+    }
+
+    /**
+     * Checks the status of the invitation of the last response.
+     *
+     * @param string $state «gültig», «abgelaufen», «verwendet» or «keine».
+     */
+    #[Then('/^ist die Einladung (gültig|abgelaufen|verwendet|nicht vorhanden)$/')]
+    public function theInvitationStatusIs(string $state): void
+    {
+        $map    = ['gültig' => 'valid', 'abgelaufen' => 'expired', 'verwendet' => 'used', 'nicht vorhanden' => 'none'];
+        $status = (string) ($this->responseData()['invitation']['status'] ?? '');
+        if ($status !== $map[$state]) {
+            throw new RuntimeException("Status der Einladung: erwartet «{$map[$state]}», erhalten «{$status}»");
+        }
+    }
+
+    /**
+     * Logs a person in who has a password but no role (basic access). An existing person is reused.
+     *
+     * @param string      $name  Display name of the person.
+     * @param string|null $email E-mail address of a new person (default: derived from the name).
+     */
+    #[Given('/^ich bin als "(?P<name>[^"]*)"(?: mit der E-Mail-Adresse "(?P<email>[^"]*)")? ohne Rolle angemeldet$/')]
+    public function iAmLoggedInWithoutARole(string $name, ?string $email = null): void
+    {
+        try {
+            $person = $this->personDao->find($this->idOf($name));
+        } catch (RuntimeException) {
+            $parts  = explode(' ', $name, 2);
+            $person = \Clubhuesli\Model\NaturalPerson::fromArray([
+                'firstName' => $parts[0],
+                'lastName'  => $parts[1] ?? 'Muster',
+                'email'     => $email !== null && $email !== ''
+                    ? $email
+                    : mb_strtolower($parts[0] . '.' . ($parts[1] ?? 'muster')) . '@example.org',
+            ]);
+            $this->personDao->save($person);
+        }
+
+        $userDao = new InMemoryUserDao();
+        $user    = $userDao->addForPerson($person, 'geheim1234');
+        $session = new Session($userDao);
+        $session->login($user);
+
+        $this->userDao = $userDao;
+        $this->kernel  = $this->buildKernel($userDao, $session);
+    }
+
+    /**
+     * Changes own personal data.
+     *
+     * @param TableNode $table Fields to change (firstName, lastName, phone, street, ...).
+     */
+    #[When('/^ich meine Personalien wie folgt ändere:$/')]
+    public function iChangeMyPersonalData(TableNode $table): void
+    {
+        $this->response = $this->kernel->handle(Request::create('PUT', '/me/profile', $this->payload($table)));
+    }
+
+    /**
+     * Checks a value of the personal data in the profile.
+     *
+     * @param string $field Field (firstName, lastName, phone, ...).
+     * @param string $value Expected value.
+     */
+    #[Then('/^zeigt das Profil bei den Personalien das Feld "([^"]*)" als "([^"]*)"$/')]
+    public function theProfileShowsPersonalData(string $field, string $value): void
+    {
+        $profile = $this->kernel->handle(Request::create('GET', '/me/profile'))->getData()['profile'] ?? [];
+        $actual  = $field === 'firstName' || $field === 'lastName'
+            ? (string) ($profile[$field] ?? '')
+            : (string) ($profile['personal'][$field] ?? '');
+        if ($actual !== $value) {
+            throw new RuntimeException("Profil, {$field}: erwartet «{$value}», erhalten «{$actual}»");
+        }
+    }
+
+    /**
+     * Checks that the office sees the changed personal data (it is the same record).
+     *
+     * @param string $name  Display name of the person as the office sees it.
+     * @param string $field Field.
+     * @param string $value Expected value.
+     */
+    #[Then('/^hat der Personen-Datensatz von "([^"]*)" bei "([^"]*)" den Wert "([^"]*)"$/')]
+    public function thePersonRecordHasTheValue(string $name, string $field, string $value): void
+    {
+        $person = $this->personDao->find($this->idOf($name));
+        $actual = (string) ($person?->toArray()[$field] ?? '');
+        if ($actual !== $value) {
+            throw new RuntimeException("Datensatz von «{$name}», {$field}: erwartet «{$value}», erhalten «{$actual}»");
+        }
+    }
+
+    /**
+     * Reads the own memberships of the current season.
+     */
+    #[When('/^ich meine Gruppenzuordnungen abrufe$/')]
+    public function iReadMyMemberships(): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/me/memberships'));
+    }
+
+    /**
+     * Checks the own memberships.
+     *
+     * @param TableNode $table Expected rows (groupName, role).
+     */
+    #[Then('/^zeigen meine Gruppenzuordnungen:$/')]
+    public function myMembershipsShow(TableNode $table): void
+    {
+        $actual = array_map(
+            static fn (array $row): string => $row['groupName'] . ' / ' . $row['role'],
+            $this->responseData()['memberships'] ?? []
+        );
+        $expected = array_map(static fn (array $row): string => $row['groupName'] . ' / ' . $row['role'], $table->getHash());
+        sort($actual);
+        sort($expected);
+        if ($actual !== $expected) {
+            throw new RuntimeException('Zuordnungen: erwartet «' . implode(', ', $expected) . '», erhalten «' . implode(', ', $actual) . '»');
+        }
+    }
+
+    /**
+     * Tries to change a group assignment, which only the office may do.
+     */
+    #[When('/^ich versuche, eine Gruppenzuordnung zu ändern$/')]
+    public function iTryToChangeAMembership(): void
+    {
+        $this->response = $this->kernel->handle(Request::create('PUT', '/memberships/1', ['role' => 'COACH']));
+    }
+
+    /**
+     * Tries to use a function for other persons: the list of all persons.
+     */
+    #[When('/^ich versuche, die Personenliste abzurufen$/')]
+    public function iTryToReadThePersonList(): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/persons'));
+    }
+
+    /**
+     * Opens a person as the logged-in account.
+     *
+     * @param string $name Display name of the person.
+     */
+    #[When('/^ich versuche, die Person "([^"]*)" zu öffnen$/')]
+    public function iTryToOpenThePerson(string $name): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/persons/' . $this->idOf($name)));
+    }
+
+    /**
+     * Logs in and reports the account (without role).
+     */
+    #[Then('/^hat das Konto keine Rolle$/')]
+    public function theAccountHasNoRole(): void
+    {
+        if (($this->responseData()['user']['roles'] ?? null) !== []) {
+            throw new RuntimeException('Das Konto hat eine Rolle');
+        }
+    }
+
+    /**
+     * Checks the next login step reported by the last response.
+     *
+     * @param string $role German label of the expected role (empty list means none).
+     */
+    #[Then('/^kann die Rolle "(Admin|Geschäftsstelle|Coach)" vergeben werden$/')]
+    public function theRoleCanBeAssigned(string $role): void
+    {
+        $values = array_column($this->responseData()['availableRoles'] ?? [], 'value');
+        if (!in_array(self::roleOf($role)->value, $values, true)) {
+            throw new RuntimeException("Die Rolle «{$role}» ist nicht verfügbar");
+        }
     }
 }

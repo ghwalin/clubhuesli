@@ -163,9 +163,9 @@ final class AuthController
      * Tells the login form which step comes next: `POST /api/auth/identify`.
      *
      * Step 1 of the login asks for the e-mail address. When several accounts
-     * share it (a family), the form asks for the name as well. The answer is only a
-     * hint for the form: `login` checks everything again. An unknown address gets the
-     * same answer as a unique one, so that the form does not reveal which addresses exist.
+     * share it (a family), the form asks for the name as well, and so it does for an
+     * unknown address, so that guessing addresses reveals nothing. The answer is only a
+     * hint for the form: `login` checks everything again.
      *
      * @param Request $request Request with `email`.
      *
@@ -181,7 +181,7 @@ final class AuthController
             throw HttpException::badRequest('Bitte E-Mail-Adresse eingeben');
         }
 
-        return Response::ok(['next' => count($this->userDao->findByEmail($email)) > 1 ? 'name' : 'password']);
+        return Response::ok(['next' => count($this->userDao->findByEmail($email)) === 1 ? 'password' : 'name']);
     }
 
     /**

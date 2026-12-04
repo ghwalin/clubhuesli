@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 2):** Umgesetzt bis auf Szenario 16 (Benachrichtigung per E-Mail; folgt mit dem E-Mail-Versand) sowie die neuen Szenarien 17 bis 19 (eigene Personalien bearbeiten, Namensänderung, Gruppenzuordnungen nur lesend). Getestet in `tests/behat/features/profil.feature`, `tests/behat/ui/profil.feature` (echter Browser mit virtuellem Passkey-Gerät), `tests/unit/ProfileApiTest.php` und `tests/unit/WebAuthnTest.php`. Szenario 11 (Browser ohne Passkey-Unterstützung) und die Anzeige für das Chilis-Konto (13) sind im Browser umgesetzt, aber nicht automatisch geprüft; das Backend (403) ist getestet. Dazu gehört die **Anmeldung mit Passkey** (Szenario 3 von [Story] Benutzer_authentifizieren).
+> **Status (Sprint 2):** Umgesetzt bis auf Szenario 16 (Benachrichtigung per E-Mail; folgt mit dem E-Mail-Versand). Neu umgesetzt und getestet (`tests/behat/features/profil.feature`): die Szenarien 17 bis 19 (eigene Personalien bearbeiten, Namensänderung, Gruppenzuordnungen nur lesend). Getestet in `tests/behat/features/profil.feature`, `tests/behat/ui/profil.feature` (echter Browser mit virtuellem Passkey-Gerät), `tests/unit/ProfileApiTest.php` und `tests/unit/WebAuthnTest.php`. Szenario 11 (Browser ohne Passkey-Unterstützung) und die Anzeige für das Chilis-Konto (13) sind im Browser umgesetzt, aber nicht automatisch geprüft; das Backend (403) ist getestet. Dazu gehört die **Anmeldung mit Passkey** (Szenario 3 von [Story] Benutzer_authentifizieren).
 
 ## 📖 User Story
 
@@ -117,17 +117,17 @@ Wichtig für die Regeln:
     - **Wenn** die Änderung gespeichert wird,
     - **Dann** erhalte ich eine Benachrichtigung an meine (bei einer Adressänderung: bisherige) E-Mail-Adresse.
 
-- [ ] **Szenario 17:** Eigene Personalien bearbeiten *(neu in Sprint 2)*
+- [x] **Szenario 17:** Eigene Personalien bearbeiten *(neu in Sprint 2)*
     - **Gegeben** ich bin angemeldet — auch ohne Rolle,
     - **Wenn** ich in meinem Profil Vorname, Nachname, Adresse oder Telefonnummer ändere und speichere,
     - **Dann** sind die Änderungen gespeichert und überall sichtbar (es ist derselbe Personen-Datensatz, den die Geschäftsstelle pflegt). Die Validierung ist dieselbe wie im Personenformular (siehe [Story] [Natürliche_Personen_verwalten](../1_open/Natürliche_Personen_verwalten.md)).
 
-- [ ] **Szenario 18:** Namensänderung mit Konflikt *(neu in Sprint 2)*
+- [x] **Szenario 18:** Namensänderung mit Konflikt *(neu in Sprint 2)*
     - **Gegeben** ich ändere meinen Namen und teile meine E-Mail-Adresse mit anderen Personen,
     - **Wenn** die neue Kombination aus E-Mail-Adresse und Name bereits bei einem anderen Konto besteht,
     - **Dann** wird nicht gespeichert und ich sehe die Meldung «Diese Kombination aus E-Mail-Adresse und Name hat bereits ein Konto» — sonst wäre die Anmeldung nicht eindeutig (siehe [Story] Benutzer_authentifizieren). Nach der Änderung melde ich mich mit dem neuen Namen an.
 
-- [ ] **Szenario 19:** Gruppenzuordnungen nur lesend *(neu in Sprint 2)*
+- [x] **Szenario 19:** Gruppenzuordnungen nur lesend *(neu in Sprint 2)*
     - **Gegeben** ich bin angemeldet und bin Mitglied in Gruppen oder Teams,
     - **Wenn** ich mein Profil öffne,
     - **Dann** sehe ich meine Gruppen- und Teamzuordnungen der aktuellen Saison (mit Rolle, z. B. Spielerin oder Coach) **nur lesend**: Es gibt keine Möglichkeit, sie zu ändern, und das Backend lehnt solche Anfragen ab (`403 Forbidden`). Für Änderungen wende ich mich an die Geschäftsstelle.
@@ -162,7 +162,8 @@ Es gibt keine neuen Tabellen für E-Mail-Adresse und Passwort: Sie liegen in der
 - **Chilis-Konto:** Erkennbar an der verknüpften Microsoft-Objekt-ID (`externalId`). Passwort und Passkey werden für diese Personen weder angeboten noch vom Backend angenommen.
 - **API (umgesetzt):**
   - `GET /me/profile`: Name, E-Mail-Adresse, Rollen, `hasPassword`, `microsoftLinked`, Passkeys
-  - geplant: `PUT /me/profile` (Vorname, Nachname, Adresse, Telefon — Szenarien 17 und 18) und `GET /me/memberships` (Gruppen- und Teamzuordnungen, nur lesend — Szenario 19)
+  - `PUT /me/profile`: Vorname, Nachname, Adresse, Telefon (Szenarien 17 und 18; fehlende Felder bleiben unverändert, andere Felder werden ignoriert)
+  - `GET /me/memberships`: Gruppen- und Teamzuordnungen der aktuellen Saison, nur lesend (Szenario 19; Änderungen lehnt das Backend mit `403` ab)
   - `PUT /me/email`: `email`, `currentPassword`
   - `PUT /me/password`: `currentPassword`, `newPassword`
   - `POST /me/passkeys/options`: Challenge und Optionen für die Registrierung
