@@ -48,6 +48,7 @@
 5. Webroot auf `public/` setzen (bzw. `http://localhost/clubhuesli/public/`). `config/`, `src/`,
    `database/`, `bin/` und `tests/` nicht öffentlich ausliefern. Für Apache liegt eine
    `public/.htaccess` bereit (Rewrite auf `api/index.php` bzw. `index.html`).
+   Für nginx siehe `documentation/nginx.conf.example` (nginx ignoriert `.htaccess`).
 
 ## Entwicklungsserver ohne Apache
 ```

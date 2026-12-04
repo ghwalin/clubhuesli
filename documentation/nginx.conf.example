@@ -1,0 +1,52 @@
+# Sample nginx server block for Clubadmin.
+#
+# nginx ignores .htaccess, so the rules from public/.htaccess are repeated here.
+# Assumes the document root is the project directory (the app lives in public/),
+# which gives URLs such as https://www.example.org/public/. Adjust server_name,
+# root, TLS settings and the PHP-FPM socket to your server.
+#
+# After changes: nginx -t && systemctl reload nginx
+
+server {
+    listen 80;
+    server_name www.example.org;
+    # TLS: add listen 443 ssl; and certificates, or terminate TLS in front.
+
+    root /var/www/clubhuesli;
+    index index.html;
+
+    # Webroot -> public/
+    location = / {
+        return 302 /public/;
+    }
+
+    # API front controller (/public/api/...)
+    location ~ ^/public/api(/|$) {
+        include fastcgi_params;
+        fastcgi_pass unix:/run/php/php-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $document_root/public/api/index.php;
+        fastcgi_param SCRIPT_NAME     /public/api/index.php;
+    }
+
+    # Sign-in with Microsoft: login and the redirect address registered in Entra ID.
+    # Without this block the callback is answered with index.html.
+    location ~ ^/public/auth/microsoft/(login|callback)$ {
+        include fastcgi_params;
+        fastcgi_pass unix:/run/php/php-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $document_root/public/api/index.php;
+        fastcgi_param SCRIPT_NAME     /public/api/index.php;
+    }
+
+    # Static files, everything else goes to the single-page application.
+    # Static files change with every release: let the browser revalidate.
+    location /public/ {
+        try_files $uri $uri/ /public/index.html;
+        add_header Cache-Control "no-cache";
+        autoindex off;
+    }
+
+    # Never serve source code, configuration or vendor libraries.
+    location ~ ^/(?!public/) {
+        return 404;
+    }
+}
