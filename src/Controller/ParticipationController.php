@@ -50,7 +50,7 @@ final class ParticipationController
      * @param Request $request Request with the optional filters `von` (default: today) and `bis` (`YYYY-MM-DD`).
      *
      * @return Response The events, each with `myStatus` (offen, angemeldet, abgemeldet), the own reason and comment,
-     *                  `registeredCount`, `canRespond` and `canRegister`.
+     *                  `registeredCount`, `cancelledCount`, `openCount`, `canRespond` and `canRegister`.
      *
      * @throws ValidationException When a date is invalid.
      */
@@ -65,11 +65,14 @@ final class ParticipationController
             $team = $this->groupDao->find($teamId);
             foreach ($this->eventDao->findByTeam($teamId, $from, $to) as $event) {
                 $answer = $this->service->answerOf($event, $personId);
+                $counts = $this->service->counts($event);
                 $events[] = $event->toArray() + [
                     'teamName'        => $team?->getName(),
                     'myStatus'        => $answer?->status ?? Participation::OPEN,
                     'myAnswer'        => $answer?->toArray(),
-                    'registeredCount' => $this->service->registeredCount($event),
+                    'registeredCount' => $counts['registered'],
+                    'cancelledCount'  => $counts['cancelled'],
+                    'openCount'       => $counts['open'],
                     'canRespond'      => $this->service->isOpen($event),
                     'canRegister'     => $this->service->isOpen($event) && !$this->service->isDeadlinePassed($event),
                 ];
@@ -113,7 +116,7 @@ final class ParticipationController
 
         return Response::ok([
             'participation' => $answer->toArray(),
-            'registeredCount' => $this->service->registeredCount($event),
+            'registeredCount' => $this->service->counts($event)['registered'],
         ]);
     }
 

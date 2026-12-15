@@ -62,6 +62,54 @@ export async function renderMyEvents(ctx) {
     await ctx.showView('my-events');
     document.getElementById('absence-reason').innerHTML = reasonOptions(ctx);
 
+    /** Number of weeks the calendar shows. */
+    const WEEKS = 4;
+    /** Number of events in the compact list. */
+    const LIST_SIZE = 4;
+    const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+    /** @type {Array<object>} Events of the four weeks that the calendar shows. */
+    let events = [];
+    /** @type {number} How many pages of four weeks the calendar is moved from the current week. */
+    let page = 0;
+    /** @type {string|null} Day (`YYYY-MM-DD`) whose events are shown below the calendar. */
+    let selectedDay = null;
+
+    /**
+     * Formats a date as `YYYY-MM-DD` in local time.
+     *
+     * @param {Date} date The date.
+     * @returns {string} The text.
+     */
+    function isoDay(date) {
+        const pad = (value) => String(value).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    }
+
+    /**
+     * Returns the first day of the calendar: the Monday of the current week, moved by whole pages of four weeks.
+     *
+     * @returns {Date} The day.
+     */
+    function firstDay() {
+        const today = new Date();
+        const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        start.setDate(start.getDate() - ((start.getDay() + 6) % 7) + page * WEEKS * 7);
+        return start;
+    }
+
+    /**
+     * Describes an event in a few words.
+     *
+     * @param {object} event The event.
+     * @returns {string} The text (not escaped).
+     */
+    function eventName(event) {
+        return event.art === 'match'
+            ? `Match ${event.home ? 'zuhause' : 'auswärts'} gegen ${event.opponent ?? ''}`
+            : (event.title || 'Training');
+    }
+
     /**
      * Describes the own answer in words.
      *
@@ -84,53 +132,130 @@ export async function renderMyEvents(ctx) {
     }
 
     /**
-     * Renders one event as a card with the buttons.
+     * Returns the class that colours a day: «offen» wins over «angemeldet», which wins over «abgemeldet».
+     * Cancelled events and unanswered events that can no longer be answered (already started) do not count.
+     *
+     * @param {Array<object>} dayEvents The events of the day.
+     * @returns {string} Suffix of the class `cal__day--…`.
+     */
+    function dayState(dayEvents) {
+        const active = dayEvents.filter((event) => event.status !== 'abgesagt'
+            && !(event.myStatus === 'offen' && !event.canRespond));
+        if (active.length === 0) {
+            return 'none';
+        }
+        if (active.some((event) => event.myStatus === 'offen')) {
+            return 'open';
+        }
+        return active.some((event) => event.myStatus === 'angemeldet') ? 'registered' : 'cancelled';
+    }
+
+    /**
+     * Renders the calendar of the next four weeks.
+     */
+    function renderCalendar() {
+        const byDay = new Map();
+        events.forEach((event) => {
+            byDay.set(event.date, [...(byDay.get(event.date) ?? []), event]);
+        });
+        const start = firstDay();
+        const today = isoDay(new Date());
+        const labels = {
+            none: 'kein Training oder Match', open: 'offen', registered: 'angemeldet', cancelled: 'abgemeldet',
+        };
+        let html = WEEKDAYS.map((name) => `<div class="cal__head">${name}</div>`).join('');
+        for (let offset = 0; offset < WEEKS * 7; offset += 1) {
+            const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset);
+            const key = isoDay(date);
+            const dayEvents = byDay.get(key) ?? [];
+            const state = dayState(dayEvents);
+            const classes = ['cal__day', `cal__day--${state}`];
+            if (key < today) {
+                classes.push('cal__day--past');
+            }
+            if (key === today) {
+                classes.push('cal__day--today');
+            }
+            if (key === selectedDay) {
+                classes.push('cal__day--selected');
+            }
+            const label = `${ctx.formatDate(key)}: ${labels[state]}`;
+            const number = date.getDate() === 1 || offset === 0 ? `${date.getDate()}.${date.getMonth() + 1}.` : String(date.getDate());
+            const items = dayEvents.map((event) =>
+                `<span class="cal__item">${ctx.escapeHtml(event.startTime)} ${event.art === 'match' ? 'Match' : 'Training'}</span>`).join('');
+            html += dayEvents.length === 0
+                ? `<div class="${classes.join(' ')}" title="${ctx.escapeHtml(label)}"><span class="cal__num">${number}</span></div>`
+                : `<button type="button" class="${classes.join(' ')}" data-day="${key}" title="${ctx.escapeHtml(label)}"
+                    aria-label="${ctx.escapeHtml(label)}"><span class="cal__num">${number}</span>${items}</button>`;
+        }
+        const last = new Date(start.getFullYear(), start.getMonth(), start.getDate() + WEEKS * 7 - 1);
+        document.getElementById('cal-range').textContent = `${ctx.formatDate(isoDay(start))} – ${ctx.formatDate(isoDay(last))}`;
+        document.getElementById('cal-today').disabled = page === 0;
+        const calendar = document.getElementById('my-calendar');
+        calendar.innerHTML = html;
+        calendar.querySelectorAll('[data-day]').forEach((button) => button.addEventListener('click', () => {
+            selectedDay = selectedDay === button.dataset.day ? null : button.dataset.day;
+            renderCalendar();
+            renderDayDetail();
+        }));
+    }
+
+    /**
+     * Shows how many players are registered (thumbs up), have not answered (question mark) and
+     * cancelled (thumbs down).
      *
      * @param {object} event The event.
      * @returns {string} The HTML.
      */
-    function card(event) {
-        const name = event.art === 'match'
-            ? `Match ${event.home ? 'zuhause' : 'auswärts'} gegen ${event.opponent ?? ''}`
-            : (event.title || 'Training');
+    function countsText(event) {
+        const item = (count, symbol, label) =>
+            `<span title="${label}" aria-label="${count} ${label}">${count}\u202f${symbol}</span>`;
+        return [
+            item(event.registeredCount, '\u{1F44D}', 'angemeldet'),
+            item(event.openCount, '\u2753', 'offen'),
+            item(event.cancelledCount, '\u{1F44E}', 'abgemeldet'),
+        ].join(' ');
+    }
+
+    /**
+     * Renders one event as a compact line with its buttons.
+     *
+     * @param {object} event The event.
+     * @returns {string} The HTML.
+     */
+    function row(event) {
         const buttons = !event.canRespond ? '' : `
             ${event.canRegister ? `<button type="button" class="button button--small button--primary" data-yes="${event.id}">Dabei</button>` : ''}
             <button type="button" class="button button--small" data-no="${event.id}">Nicht dabei</button>`;
         const late = event.canRespond && !event.canRegister
-            ? '<p class="hint">Der Anmeldeschluss ist vorbei: Eine Abmeldung ist noch möglich, wird aber als kurzfristig gemeldet.</p>'
+            ? '<span class="hint">Anmeldeschluss vorbei: nur noch Abmeldung (kurzfristig)</span>'
             : '';
 
-        return `<article class="card" data-event="${event.id}">
-            <h3>${ctx.escapeHtml(name)} <span class="hint">${ctx.escapeHtml(event.teamName ?? '')}</span></h3>
-            <p>${ctx.formatDate(event.date)}, ${ctx.escapeHtml(event.startTime)}–${ctx.escapeHtml(event.endTime)},
-                ${ctx.escapeHtml(event.location ?? '')}</p>
-            <p>Mein Status: ${statusText(event)} · ${event.registeredCount} angemeldet</p>
+        return `<li class="event-list__item" data-event="${event.id}">
+            <div class="event-list__line">
+                <span class="event-list__when">${ctx.formatDate(event.date)}, ${ctx.escapeHtml(event.startTime)}–${ctx.escapeHtml(event.endTime)}</span>
+                <span class="event-list__what">${ctx.escapeHtml(eventName(event))}
+                    <span class="hint">${ctx.escapeHtml(event.location ?? '')}, ${ctx.escapeHtml(event.teamName ?? '')}</span></span>
+                <span>${statusText(event)}</span>
+                <span class="event-list__counts">${countsText(event)}</span>
+                <span class="actions">${buttons}</span>
+            </div>
             ${late}
-            <div class="actions">${buttons}</div>
             <div data-form></div>
-        </article>`;
+        </li>`;
     }
 
     /**
-     * Loads and renders the events.
+     * Puts a list of events into an element and wires the buttons.
      *
-     * @returns {Promise<void>}
+     * @param {HTMLElement} container The element.
+     * @param {Array<object>} list The events.
+     * @param {string} empty Text for an empty list.
      */
-    async function refresh() {
-        ctx.setMessage('my-events-error', null);
-        const container = document.getElementById('my-events');
-        let events;
-        try {
-            events = await api.myEvents();
-        } catch (error) {
-            container.innerHTML = '';
-            ctx.setMessage('my-events-error', error instanceof ApiError ? error.message : 'Termine konnten nicht geladen werden');
-            return;
-        }
-        container.innerHTML = events.length === 0
-            ? '<p class="hint">Keine kommenden Termine. Du siehst die Termine der Teams, in denen du spielst.</p>'
-            : events.map(card).join('');
-
+    function renderList(container, list, empty) {
+        container.innerHTML = list.length === 0
+            ? `<p class="hint">${empty}</p>`
+            : `<ul class="event-list">${list.map(row).join('')}</ul>`;
         container.querySelectorAll('[data-yes]').forEach((button) => button.addEventListener('click', async () => {
             try {
                 await api.respondToEvent(button.dataset.yes, { status: 'angemeldet' });
@@ -146,13 +271,60 @@ export async function renderMyEvents(ctx) {
     }
 
     /**
+     * Shows the events of the selected day below the calendar.
+     */
+    function renderDayDetail() {
+        const container = document.getElementById('day-detail');
+        if (selectedDay === null) {
+            container.innerHTML = '';
+            return;
+        }
+        container.innerHTML = `<h3>${ctx.formatDate(selectedDay)}</h3><div data-list></div>`;
+        renderList(container.querySelector('[data-list]'), events.filter((event) => event.date === selectedDay), 'Keine Termine.');
+    }
+
+    /**
+     * Loads the events and renders the calendar, the day and the compact list.
+     *
+     * @returns {Promise<void>}
+     */
+    async function refresh() {
+        ctx.setMessage('my-events-error', null);
+        const start = firstDay();
+        const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + WEEKS * 7 - 1);
+        const today = isoDay(new Date());
+        let upcoming;
+        try {
+            // The calendar page and the list of the next events are independent: the list always starts today.
+            [events, upcoming] = await Promise.all([
+                api.myEvents({ von: isoDay(start), bis: isoDay(end) }),
+                page === 0 ? null : api.myEvents({ von: today }),
+            ]);
+        } catch (error) {
+            document.getElementById('my-events').innerHTML = '';
+            ctx.setMessage('my-events-error', error instanceof ApiError ? error.message : 'Termine konnten nicht geladen werden');
+            return;
+        }
+        renderCalendar();
+        renderDayDetail();
+        const next = (upcoming ?? events)
+            .filter((event) => event.date >= today && event.status !== 'abgesagt')
+            .slice(0, LIST_SIZE);
+        renderList(
+            document.getElementById('my-events'),
+            next,
+            'Keine kommenden Termine. Du siehst die Termine der Teams, in denen du spielst.',
+        );
+    }
+
+    /**
      * Shows the form for the reason of a cancellation inside an event.
      *
-     * @param {Element} article The card of the event.
+     * @param {Element} item The line of the event.
      * @param {string} eventId Id of the event.
      */
-    function openCancelForm(article, eventId) {
-        const holder = article.querySelector('[data-form]');
+    function openCancelForm(item, eventId) {
+        const holder = item.querySelector('[data-form]');
         holder.innerHTML = `<form novalidate>
             <div class="grid">
                 <div class="field">
@@ -205,6 +377,21 @@ export async function renderMyEvents(ctx) {
             }
         });
     }
+
+    /**
+     * Moves the calendar by whole pages of four weeks.
+     *
+     * @param {number} pages Number of pages (negative: back); 0 returns to the current week.
+     * @returns {Promise<void>}
+     */
+    async function movePage(pages) {
+        page = pages === 0 ? 0 : page + pages;
+        selectedDay = null;
+        await refresh();
+    }
+    document.getElementById('cal-prev').addEventListener('click', () => void movePage(-1));
+    document.getElementById('cal-next').addEventListener('click', () => void movePage(1));
+    document.getElementById('cal-today').addEventListener('click', () => void movePage(0));
 
     const absenceForm = document.getElementById('absence-form');
     absenceForm.addEventListener('submit', async (event) => {

@@ -3,6 +3,24 @@
         <h1>Meine Termine</h1>
     </header>
     <p class="form-error" id="my-events-error" hidden></p>
+
+    <h2>Kalender</h2>
+    <div class="cal-nav">
+        <button type="button" class="button button--small" id="cal-prev" aria-label="4 Wochen zurück">&larr; 4 Wochen</button>
+        <span class="cal-nav__range" id="cal-range"></span>
+        <button type="button" class="button button--small" id="cal-today">Heute</button>
+        <button type="button" class="button button--small" id="cal-next" aria-label="4 Wochen vor">4 Wochen &rarr;</button>
+    </div>
+    <div class="cal" id="my-calendar" aria-label="Kalender der nächsten 4 Wochen"></div>
+    <ul class="cal-legend">
+        <li><span class="cal-legend__swatch cal__day--open"></span> offen</li>
+        <li><span class="cal-legend__swatch cal__day--registered"></span> angemeldet</li>
+        <li><span class="cal-legend__swatch cal__day--cancelled"></span> abgemeldet</li>
+        <li><span class="cal-legend__swatch cal__day--none"></span> kein Training oder Match</li>
+    </ul>
+    <div id="day-detail"></div>
+
+    <h2>Die nächsten Termine</h2>
     <div id="my-events"></div>
 </section>
 

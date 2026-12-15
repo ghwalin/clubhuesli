@@ -686,3 +686,138 @@ textarea:focus {
 #invitation-panel {
     margin-bottom: 1rem;
 }
+
+/* Calendar of «Meine Termine»: the background of a day shows the own status. */
+.cal {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    max-width: 52rem;
+}
+
+.cal__head {
+    padding: 0.25rem;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--color-muted);
+}
+
+.cal__day {
+    min-height: 3.6rem;
+    padding: 0.25rem 0.35rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: #ffffff;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 0.8rem;
+    text-align: left;
+    cursor: default;
+}
+
+button.cal__day {
+    cursor: pointer;
+}
+
+.cal__day--none { background: #ffffff; }
+.cal__day--open { background: #fbd9d9; }
+.cal__day--cancelled { background: #d3e5fa; }
+.cal__day--registered { background: #d3efd3; }
+
+.cal__day--past {
+    opacity: 0.55;
+}
+
+.cal__day--today {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+}
+
+.cal__day--selected {
+    box-shadow: 0 0 0 2px var(--color-text);
+}
+
+.cal__num {
+    display: block;
+    font-weight: 600;
+}
+
+.cal__item {
+    display: block;
+    font-size: 0.7rem;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cal-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0.5rem 0 var(--space);
+    padding: 0;
+    list-style: none;
+    font-size: 0.8rem;
+    color: var(--color-muted);
+}
+
+.cal-legend__swatch {
+    display: inline-block;
+    width: 0.9rem;
+    height: 0.9rem;
+    vertical-align: middle;
+    border: 1px solid var(--color-border);
+    border-radius: 3px;
+}
+
+.event-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.event-list__item {
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.event-list__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+}
+
+.event-list__when {
+    min-width: 8.5rem;
+    font-weight: 600;
+}
+
+.event-list__what {
+    flex: 1 1 12rem;
+}
+
+@media (max-width: 40rem) {
+    .cal__item { display: none; }
+}
+
+.event-list__counts {
+    display: inline-flex;
+    gap: 0.6rem;
+    white-space: nowrap;
+}
+
+.cal-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.cal-nav__range {
+    min-width: 11rem;
+    font-weight: 600;
+    text-align: center;
+}

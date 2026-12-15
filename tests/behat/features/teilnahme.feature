@@ -42,8 +42,8 @@ Funktionalität: An- und Abmeldung für Trainings und Matches
     Dann wird gespeichert
     Wenn ich meine Termine öffne
     Dann zeigt mein Terminkalender:
-      | title           | myStatus   | registeredCount |
-      | Techniktraining | angemeldet | 1               |
+      | title           | myStatus   | registeredCount | openCount | cancelledCount |
+      | Techniktraining | angemeldet | 1               | 1         | 0              |
     Angenommen ich bin als "Carla Coach" mit der Rolle Coach angemeldet
     Dann zeigt die Teilnahme zum Termin "Techniktraining":
       | name           | status     |
@@ -61,6 +61,16 @@ Funktionalität: An- und Abmeldung für Trainings und Matches
     Dann zeigt mein Terminkalender:
       | title           | myStatus   | reason | comment | shortNotice |
       | Techniktraining | abgemeldet | krank  | Grippe  | nein        |
+
+  Szenario: Szenario 3 – Die Spielerinnen sehen die Anzahl angemeldet, offen und abgemeldet
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Und ich mich für den Termin "Techniktraining" mit dem Grund "krank" abmelde
+    Und ich bin als "Pia Spieler" ohne Rolle angemeldet
+    Wenn ich meine Termine öffne
+    Dann zeigt mein Terminkalender:
+      | title           | myStatus | registeredCount | openCount | cancelledCount |
+      | Techniktraining | offen    | 0               | 1         | 1              |
 
   Szenario: Szenario 3 – Eine Abmeldung braucht einen Grund
     Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen

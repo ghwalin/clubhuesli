@@ -246,18 +246,28 @@ final class ParticipationService
     }
 
     /**
-     * Counts the players that are registered for an event.
+     * Counts the current players of the team by their answer to an event: registered, cancelled and
+     * «offen» (not answered yet). Only numbers, never names or reasons, so every player may see them.
      *
      * @param TeamEvent $event The event.
      *
-     * @return int The number.
+     * @return array{registered: int, cancelled: int, open: int} The numbers.
      */
-    public function registeredCount(TeamEvent $event): int
+    public function counts(TeamEvent $event): array
     {
-        return count(array_filter(
-            $this->participationDao->findByEvent((string) $event->getId()),
-            static fn (Participation $answer): bool => $answer->status === Participation::REGISTERED
-        ));
+        $counts = ['registered' => 0, 'cancelled' => 0, 'open' => 0];
+        foreach ($this->answersOfTeam($event) as $row) {
+            $status = $row['answer']?->status ?? Participation::OPEN;
+            if ($status === Participation::REGISTERED) {
+                ++$counts['registered'];
+            } elseif ($status === Participation::CANCELLED) {
+                ++$counts['cancelled'];
+            } else {
+                ++$counts['open'];
+            }
+        }
+
+        return $counts;
     }
 
     /**

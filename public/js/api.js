@@ -571,10 +571,11 @@ export const api = {
     /**
      * Loads the coming events of the teams the logged-in person plays in, with the own answer.
      *
+     * @param {{von?: string, bis?: string}} query Period (`YYYY-MM-DD`); default: from today on.
      * @returns {Promise<Array<object>>} The events.
      */
-    async myEvents() {
-        return (await request('me/termine')).events;
+    async myEvents(query = {}) {
+        return (await request('me/termine', { query })).events;
     },
 
     /**
