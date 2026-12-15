@@ -91,10 +91,12 @@ Feature: Konto per Einladung im Browser
   Scenario: Szenario 7 – Ein Trainer erfasst eine Person und sieht den Link
     Given a coach account "cora@example.org" with the password "geheim1234" exists
     And I am logged in with "cora@example.org" and "geheim1234"
-    Then I should eventually see "Neue Person"
+    Then I should eventually see "Meine Teams"
+    And the navigation offers "Meine Teams"
     And the navigation offers "Person erfassen"
-    And the navigation does not offer "Gruppen"
     And the navigation does not offer "Saisons"
+    When I open the form for a new person
+    Then I should eventually see "Neue Person"
     When I fill in "firstName" with "Nina"
     And I fill in "lastName" with "Neu"
     And I fill in "email" with "nina@neu.example.org"

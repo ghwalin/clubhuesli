@@ -26,6 +26,7 @@
     "scripts": {
         "test": "phpunit",
         "behat": "behat --suite=default",
+        "behat:memory": "behat --suite=memory",
         "behat:ui": "bin/behat_ui.sh"
     },
     "config": { "sort-packages": true }

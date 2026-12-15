@@ -175,10 +175,11 @@ class ParticipationDao
     public function findAbsence(string $personId, string $day): ?array
     {
         $statement = $this->connection()->prepare(
-            'SELECT reason, comment FROM absence WHERE person_id = UNHEX(:person) AND date_from <= :day AND date_to >= :day'
+            'SELECT reason, comment FROM absence WHERE person_id = UNHEX(:person) AND date_from <= :dayFrom AND date_to >= :dayTo'
             . ' ORDER BY id DESC LIMIT 1'
         );
-        $statement->execute(['person' => Uuid::toHex($personId), 'day' => $day]);
+        // Native prepared statements: every placeholder may appear once only.
+        $statement->execute(['person' => Uuid::toHex($personId), 'dayFrom' => $day, 'dayTo' => $day]);
         $row = $statement->fetch();
 
         return $row === false ? null : [

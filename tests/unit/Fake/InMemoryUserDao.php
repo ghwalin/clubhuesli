@@ -16,7 +16,7 @@ use Clubhuesli\Uuid;
  * It starts with one account; {@see self::add()} adds more, e.g. persons of a
  * family who share an e-mail address.
  */
-final class InMemoryUserDao extends UserDao
+final class InMemoryUserDao extends UserDao implements AccountFixture
 {
     /** @var array<string, User> Accounts by id. */
     private array $users = [];

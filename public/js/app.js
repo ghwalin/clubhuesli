@@ -61,7 +61,7 @@ function canCapture() {
 
 /**
  * Returns the page a person lands on after the login: the person list for admin and
- * Geschäftsstelle, the form for new persons for a coach, the profile for everybody else.
+ * Geschäftsstelle, «Meine Teams» for a coach, the profile for everybody else.
  *
  * @returns {string} The hash.
  */
@@ -69,7 +69,7 @@ function landingHash() {
     if (isManager()) {
         return '#/persons';
     }
-    return canCapture() ? '#/persons/new' : '#/profile';
+    return isCoach() ? '#/groups' : '#/profile';
 }
 
 /** @type {Map<string, string>} Cache of the loaded view templates. */

@@ -9,7 +9,8 @@ default:
           chrome:
             api_url: 'http://127.0.0.1:9222'
   suites:
-    # API scenarios on in-memory DAOs, no database and no browser
+    # API scenarios on the real DAOs and the MySQL database of the section `db_behat` in config/config.php
+    # (schema: database/schema_behat.sql). The tables are emptied before every scenario.
     default:
       # @nicht-umgesetzt: Szenarien der Stories, die auf noch fehlende Funktionen
       # warten (z. B. die Benutzerrollen Coach und Spielerin); sie laufen nicht mit
@@ -18,7 +19,17 @@ default:
       paths:
         - '%paths.base%/tests/behat/features'
       contexts:
-        - Clubhuesli\Behat\FeatureContext
+        - Clubhuesli\Behat\FeatureContext:
+            backend: mysql
+    # The same scenarios on in-memory DAOs: fast, no database and no browser (`behat --suite=memory`)
+    memory:
+      filters:
+        tags: '~@nicht-umgesetzt'
+      paths:
+        - '%paths.base%/tests/behat/features'
+      contexts:
+        - Clubhuesli\Behat\FeatureContext:
+            backend: memory
     # Browser scenarios in headless Chrome against the schema `clubhuesli_behat`;
     # start them with bin/behat_ui.sh (or `composer behat:ui`)
     ui:

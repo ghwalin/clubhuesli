@@ -13,7 +13,7 @@ use DateTimeZone;
 /**
  * Token DAO keeping the invitation tokens in memory, used by the API tests.
  */
-final class InMemoryAccountTokenDao extends AccountTokenDao
+final class InMemoryAccountTokenDao extends AccountTokenDao implements TokenFixture
 {
     /** @var array<string, array<string, mixed>> Tokens by id. */
     private array $tokens = [];

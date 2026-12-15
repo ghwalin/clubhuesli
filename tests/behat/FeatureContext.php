@@ -5,17 +5,34 @@ declare(strict_types=1);
 namespace Clubhuesli\Behat;
 
 use Behat\Behat\Context\Context;
+use Behat\Hook\BeforeSuite;
 use Behat\Gherkin\Node\TableNode;
 use Behat\Step\Given;
 use Behat\Step\Then;
 use Behat\Step\When;
+use Behat\Testwork\Hook\Scope\BeforeSuiteScope;
 use Clubhuesli\Http\ApiKernel;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Response;
 use Clubhuesli\Http\Session;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Auth\WebAuthn;
+use Clubhuesli\Behat\Mysql\MysqlAccountTokenDao;
+use Clubhuesli\Behat\Mysql\MysqlUserDao;
+use Clubhuesli\Config;
+use Clubhuesli\Dao\AccountTokenDao;
+use Clubhuesli\Dao\Database;
+use Clubhuesli\Dao\GroupDao;
+use Clubhuesli\Dao\MembershipDao;
+use Clubhuesli\Dao\ParticipationDao;
+use Clubhuesli\Dao\PasskeyDao;
+use Clubhuesli\Dao\PersonDao;
+use Clubhuesli\Dao\SeasonDao;
+use Clubhuesli\Dao\TeamEventDao;
+use Clubhuesli\Dao\UserDao;
+use Clubhuesli\Tests\Fake\AccountFixture;
 use Clubhuesli\Tests\Fake\FakeAuthenticator;
+use Clubhuesli\Tests\Fake\TokenFixture;
 use Clubhuesli\Tests\Fake\InMemoryAccountTokenDao;
 use Clubhuesli\Tests\Fake\InMemoryGroupDao;
 use Clubhuesli\Tests\Fake\InMemoryMembershipDao;
@@ -24,37 +41,40 @@ use Clubhuesli\Tests\Fake\InMemoryPersonDao;
 use Clubhuesli\Tests\Fake\InMemorySeasonDao;
 use Clubhuesli\Tests\Fake\InMemoryUserDao;
 use DateTimeImmutable;
+use PDO;
 use RuntimeException;
 
 /**
- * Steps of the acceptance criteria of sprint 1.
+ * Steps of the acceptance criteria.
  *
- * The scenarios run against the JSON API with data access objects that keep
+ * The scenarios run against the JSON API. The suite parameter `backend` chooses the data access:
+ * `mysql` (suite `default`) uses the real DAOs on the database of the section `db_behat` of
+ * config/config.php, emptied before every scenario; `memory` (suite `memory`) uses DAOs that keep
  * their data in memory, so no database is needed.
  */
 final class FeatureContext implements Context
 {
-    /** @var InMemoryPersonDao Data access for persons. */
-    private InMemoryPersonDao $personDao;
+    /** @var PersonDao Data access for persons. */
+    private PersonDao $personDao;
 
-    private \Clubhuesli\Tests\Fake\InMemoryTeamEventDao $eventDao;
+    private TeamEventDao $eventDao;
 
-    private \Clubhuesli\Tests\Fake\InMemoryParticipationDao $participationDao;
+    private ParticipationDao $participationDao;
 
-    /** @var InMemorySeasonDao Data access for seasons. */
-    private InMemorySeasonDao $seasonDao;
+    /** @var SeasonDao Data access for seasons. */
+    private SeasonDao $seasonDao;
 
-    /** @var InMemoryGroupDao Data access for groups. */
-    private InMemoryGroupDao $groupDao;
+    /** @var GroupDao Data access for groups. */
+    private GroupDao $groupDao;
 
-    /** @var InMemoryMembershipDao Data access for group memberships. */
-    private InMemoryMembershipDao $membershipDao;
+    /** @var MembershipDao Data access for group memberships. */
+    private MembershipDao $membershipDao;
 
-    /** @var InMemoryPasskeyDao Passkeys of the scenario. */
-    private InMemoryPasskeyDao $passkeyDao;
+    /** @var PasskeyDao Passkeys of the scenario. */
+    private PasskeyDao $passkeyDao;
 
-    /** @var InMemoryAccountTokenDao Invitation tokens of the scenario. */
-    private InMemoryAccountTokenDao $tokenDao;
+    /** @var AccountTokenDao&TokenFixture Invitation tokens of the scenario. */
+    private AccountTokenDao&TokenFixture $tokenDao;
 
     /** @var FakeAuthenticator The device of the person in the scenario. */
     private FakeAuthenticator $device;
@@ -62,8 +82,14 @@ final class FeatureContext implements Context
     /** @var Session|null Second session of the logged-in account (to see that a password change ends it). */
     private ?Session $otherSession = null;
 
-    /** @var InMemoryUserDao Accounts of the scenario. */
-    private InMemoryUserDao $userDao;
+    /** @var UserDao&AccountFixture Accounts of the scenario. */
+    private UserDao&AccountFixture $userDao;
+
+    /** @var string `mysql` or `memory`. */
+    private string $backend;
+
+    /** @var PDO|null Connection to the test database (backend mysql). */
+    private static ?PDO $pdo = null;
 
     /** @var ApiKernel The API under test. */
     private ApiKernel $kernel;
@@ -74,9 +100,111 @@ final class FeatureContext implements Context
     /**
      * Starts every scenario with an empty data set and nobody logged in.
      */
-    public function __construct()
+    public function __construct(string $backend = 'mysql')
     {
+        $this->backend = $backend;
         $this->theTestEnvironmentIsSetUp();
+    }
+
+    /**
+     * Recreates the test database once per run, before the first scenario of the suite `default`:
+     * every table is dropped (also unknown ones) and created again from database/schema_behat.sql, so the schema is
+     * always the current one and no data of an earlier run is left. The scenarios then start from
+     * empty tables (see {@see self::emptyTestDatabase()}).
+     *
+     * @param BeforeSuiteScope $scope The suite that starts.
+     *
+     * @throws RuntimeException When the schema file cannot be read.
+     */
+    #[BeforeSuite]
+    public static function recreateTestDatabase(BeforeSuiteScope $scope): void
+    {
+        if ($scope->getSuite()->getName() !== 'default') {
+            return;
+        }
+        $file = dirname(__DIR__, 2) . '/database/schema_behat.sql';
+        $sql  = file_get_contents($file);
+        if ($sql === false) {
+            throw new RuntimeException("{$file} kann nicht gelesen werden");
+        }
+        /** @var array{name?: string} $db */
+        $db   = Config::get('db_behat', []);
+        $name = $db['name'] ?? 'clubhuesli_behat';
+
+        $pdo = self::testDatabase();
+        // Drop everything that is there, also tables the schema file does not know (any more).
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+        foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
+            $pdo->exec('DROP TABLE `' . $table . '`');
+        }
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+        $pdo->exec(str_replace('USE clubhuesli_behat;', 'USE `' . $name . '`;', $sql));
+        $pdo->exec('USE `' . $name . '`');
+    }
+
+    /**
+     * Opens the connection to the test database once.
+     *
+     * @return PDO The connection (native prepared statements, like in production).
+     */
+    private static function testDatabase(): PDO
+    {
+        if (self::$pdo === null) {
+            /** @var array{host?: string, port?: int|string, name?: string, user?: string, pass?: string} $db */
+            $db  = Config::get('db_behat', []);
+            $dsn = sprintf(
+                'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
+                $db['host'] ?? '127.0.0.1',
+                (string) ($db['port'] ?? 3306),
+                $db['name'] ?? 'clubhuesli_behat'
+            );
+            self::$pdo = new PDO($dsn, $db['user'] ?? '', $db['pass'] ?? '', [
+                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                PDO::ATTR_EMULATE_PREPARES   => false,
+            ]);
+        }
+
+        return self::$pdo;
+    }
+
+    /**
+     * Empties every table of the test database (foreign keys are not checked meanwhile).
+     *
+     * @param PDO $pdo The connection.
+     */
+    private static function emptyTestDatabase(PDO $pdo): void
+    {
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+        foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
+            $pdo->exec('DELETE FROM `' . $table . '`');
+        }
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+    }
+
+    /**
+     * Creates an account DAO of the backend; it starts with one account (default: an admin).
+     *
+     * @param string                $email     Login e-mail address.
+     * @param string                $password  Clear-text password.
+     * @param Role|array<int, Role> $role      Role or roles.
+     * @param string                $firstName First name.
+     * @param string                $lastName  Last name.
+     *
+     * @return UserDao&AccountFixture The DAO.
+     */
+    private function newUserDao(
+        string $email = 'admin@example.org',
+        string $password = 'geheim1234',
+        Role|array $role = Role::ADMIN,
+        string $firstName = 'Admin',
+        string $lastName = 'Example',
+    ): UserDao&AccountFixture {
+        if ($this->backend === 'mysql') {
+            return new MysqlUserDao(self::testDatabase(), $this->personDao, $email, $password, $role, $firstName, $lastName);
+        }
+
+        return new InMemoryUserDao($email, $password, $role, $firstName, $lastName);
     }
 
     /**
@@ -86,17 +214,31 @@ final class FeatureContext implements Context
     #[Given('/^die Testumgebung ist aufgesetzt$/')]
     public function theTestEnvironmentIsSetUp(): void
     {
-        $this->personDao     = new InMemoryPersonDao();
-        $this->passkeyDao    = new InMemoryPasskeyDao();
-        $this->tokenDao      = new InMemoryAccountTokenDao();
         $this->device        = new FakeAuthenticator();
         $this->otherSession  = null;
-        $this->seasonDao     = new InMemorySeasonDao();
-        $this->groupDao      = new InMemoryGroupDao();
-        $this->membershipDao = new InMemoryMembershipDao();
-        $this->eventDao      = new \Clubhuesli\Tests\Fake\InMemoryTeamEventDao();
-        $this->participationDao = new \Clubhuesli\Tests\Fake\InMemoryParticipationDao();
-        $userDao             = new InMemoryUserDao();
+        if ($this->backend === 'mysql') {
+            $pdo = self::testDatabase();
+            self::emptyTestDatabase($pdo);
+            Database::setConnection($pdo);
+            $this->personDao        = new PersonDao($pdo);
+            $this->passkeyDao       = new PasskeyDao($pdo);
+            $this->tokenDao         = new MysqlAccountTokenDao($pdo);
+            $this->seasonDao        = new SeasonDao($pdo);
+            $this->groupDao         = new GroupDao($pdo);
+            $this->membershipDao    = new MembershipDao($pdo);
+            $this->eventDao         = new TeamEventDao($pdo);
+            $this->participationDao = new ParticipationDao($pdo);
+        } else {
+            $this->personDao        = new InMemoryPersonDao();
+            $this->passkeyDao       = new InMemoryPasskeyDao();
+            $this->tokenDao         = new InMemoryAccountTokenDao();
+            $this->seasonDao        = new InMemorySeasonDao();
+            $this->groupDao         = new InMemoryGroupDao();
+            $this->membershipDao    = new InMemoryMembershipDao();
+            $this->eventDao         = new \Clubhuesli\Tests\Fake\InMemoryTeamEventDao();
+            $this->participationDao = new \Clubhuesli\Tests\Fake\InMemoryParticipationDao();
+        }
+        $userDao             = $this->newUserDao();
         $this->userDao       = $userDao;
         $this->kernel        = $this->buildKernel($userDao, new Session($userDao));
         $this->response      = null;
@@ -110,7 +252,7 @@ final class FeatureContext implements Context
     #[Given('/^ich bin mit der Rolle (Admin|Geschäftsstelle|Coach) angemeldet$/')]
     public function iAmLoggedInAs(string $role): void
     {
-        $userDao = new InMemoryUserDao(
+        $userDao = $this->newUserDao(
             'user@example.org',
             'geheim1234',
             self::roleOf($role)
@@ -128,7 +270,7 @@ final class FeatureContext implements Context
     #[Given('/^ich bin nicht angemeldet$/')]
     public function iAmNotLoggedIn(): void
     {
-        $userDao       = new InMemoryUserDao();
+        $userDao       = $this->newUserDao();
         $this->userDao = $userDao;
         $this->kernel  = $this->buildKernel($userDao, new Session($userDao));
     }
@@ -905,12 +1047,12 @@ final class FeatureContext implements Context
     /**
      * Builds the API with the in-memory data access objects of the scenario.
      *
-     * @param InMemoryUserDao $userDao Data access for accounts.
+     * @param UserDao $userDao Data access for accounts.
      * @param Session         $session Session of the scenario.
      *
      * @return ApiKernel The kernel.
      */
-    private function buildKernel(InMemoryUserDao $userDao, Session $session): ApiKernel
+    private function buildKernel(UserDao $userDao, Session $session): ApiKernel
     {
         return new ApiKernel(
             $this->personDao,
@@ -2425,7 +2567,7 @@ final class FeatureContext implements Context
             $this->personDao->save($person);
         }
 
-        $userDao = new InMemoryUserDao();
+        $userDao = $this->newUserDao();
         $user    = $userDao->addForPerson($person, 'geheim1234');
         $session = new Session($userDao);
         $session->login($user);
@@ -2482,7 +2624,7 @@ final class FeatureContext implements Context
         $this->iAssignThePerson($name, $group, 'Aktuell', $role);
         $this->theRecordIsSaved();
 
-        $userDao = new InMemoryUserDao();
+        $userDao = $this->newUserDao();
         $user    = $userDao->addForPerson($person, 'geheim1234', $login === null ? [] : $login);
         $session = new Session($userDao);
         $session->login($user);
@@ -2950,7 +3092,7 @@ final class FeatureContext implements Context
     public function iAmLoggedInAsStoredCoach(string $name): void
     {
         $person  = $this->personDao->find($this->idOf($name));
-        $userDao = new InMemoryUserDao();
+        $userDao = $this->newUserDao();
         $user    = $userDao->addForPerson($person, 'geheim1234', Role::COACH);
         $session = new Session($userDao);
         $session->login($user);
