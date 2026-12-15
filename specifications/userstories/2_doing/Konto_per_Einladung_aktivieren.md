@@ -38,7 +38,7 @@ Regeln dieser Story:
 
 - Epic: Benutzerverwaltung & Berechtigungen
 - Verwandte Stories:
-  - [Story] [Natürliche_Personen_verwalten](../1_open/Natürliche_Personen_verwalten.md) (die Einladung entsteht beim Erfassen)
+  - [Story] [Natürliche_Personen_verwalten](Natürliche_Personen_verwalten.md) (die Einladung entsteht beim Erfassen)
   - [Story] [Benutzer_authentifizieren](Benutzer_authentifizieren.md) (Anmeldung nach der Aktivierung)
   - [Story] [Benutzerrollen_zuweisen](Benutzerrollen_zuweisen.md) (Rollen, Konto sperren, Passwort durch Admin)
   - [Story] [Eigenes_Profil_bearbeiten](Eigenes_Profil_bearbeiten.md) (Passwort später ändern, Passkey anlegen)

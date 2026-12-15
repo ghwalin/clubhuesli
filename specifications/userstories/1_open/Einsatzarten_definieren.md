@@ -20,7 +20,7 @@ assignees: []
 - Grundlage: `../../models/helpers.md` (Einsatzart: Bezeichnung, Startoffset, Dauer, Beschreibung, Voraussetzung)
 - Eine **Einsatzart** ist die Vorlage einer einzelnen Aufgabe («Spielsekretär», «Kuchenbuffet», «Schiedsrichterbetreuung»). Sie beschreibt, **wann** die Aufgabe relativ zum Schichtbeginn startet, **wie lange** sie dauert und **wer** sie übernehmen darf.
 - Die Zusammenstellung mehrerer Einsatzarten zu einem Anlass ist Thema von [Anlassarten definieren](Anlassarten_definieren.md).
-- Verwandte Stories: [Gruppen verwalten](Gruppen_verwalten.md) (die Voraussetzung ist eine Gruppe), [Natürliche Personen verwalten](Natürliche_Personen_verwalten.md) (Geburtsdatum für das Mindestalter)
+- Verwandte Stories: [Gruppen verwalten](../2_doing/Gruppen_verwalten.md) (die Voraussetzung ist eine Gruppe), [Natürliche Personen verwalten](../2_doing/Natürliche_Personen_verwalten.md) (Geburtsdatum für das Mindestalter)
 
 ## ✅ Akzeptanzkriterien
 
@@ -67,7 +67,7 @@ assignees: []
 - [ ] **Szenario 11:** Transitive Gruppenzugehörigkeit zählt
     - **Gegeben** die Einsatzart «Spielsekretär» verlangt die Gruppe «Funktionärin» und Anna Muster ist Mitglied der Untergruppe «Spielsekretärin»
     - **Wenn** sie sich für einen Einsatz dieser Art anmeldet
-    - **Dann** ist die Voraussetzung erfüllt, weil die Zugehörigkeit zur Obergruppe transitiv gilt (Grundregel 4 aus [Gruppen verwalten](Gruppen_verwalten.md))
+    - **Dann** ist die Voraussetzung erfüllt, weil die Zugehörigkeit zur Obergruppe transitiv gilt (Grundregel 4 aus [Gruppen verwalten](../2_doing/Gruppen_verwalten.md))
 - [ ] **Szenario 12:** Beschreibung als URL erfassen
     - **Gegeben** es gibt eine Anleitung für den Spielsekretär im Intranet
     - **Wenn** ich die URL bei der Einsatzart erfasse

@@ -28,59 +28,59 @@ Coaches organisieren Trainings und Matches heute über verschiedene Kanäle (Cha
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Training erstellen
+- [x] **Szenario 1:** Training erstellen
     - **Gegeben** ich bin als Coach angemeldet und einem Team zugewiesen,
     - **Wenn** ich im Team auf «Training erstellen» klicke und die Pflichtfelder ausfülle,
     - **Dann** wird das Training gespeichert und erscheint im Kalender des Teams.
 
-- [ ] **Szenario 1a:** Match erstellen
+- [x] **Szenario 1a:** Match erstellen
     - **Gegeben** ich bin als Coach angemeldet und einem Team zugewiesen,
     - **Wenn** ich im Team auf «Match erstellen» klicke und die Pflichtfelder ausfülle (zusätzlich Gegner und Heim/Auswärts),
     - **Dann** wird das Match gespeichert und erscheint im Kalender des Teams.
 
-- [ ] **Szenario 2:** Pflichtfelder fehlen
+- [x] **Szenario 2:** Pflichtfelder fehlen
     - **Gegeben** ich erstelle einen neuen Termin (Training oder Match),
     - **Wenn** ich speichere, ohne alle Pflichtfelder (Datum, Start, Ende, Ort; bei Matches zusätzlich Gegner) auszufüllen,
     - **Dann** wird der Termin nicht gespeichert und die fehlenden Felder werden markiert.
 
-- [ ] **Szenario 3:** Ungültige Zeitangaben
+- [x] **Szenario 3:** Ungültige Zeitangaben
     - **Gegeben** ich erstelle einen neuen Termin,
     - **Wenn** die Endzeit vor der Startzeit liegt oder das Datum in der Vergangenheit liegt,
     - **Dann** erscheint eine verständliche Fehlermeldung und der Termin wird nicht gespeichert.
 
-- [ ] **Szenario 4:** Nur eigene Teams
+- [x] **Szenario 4:** Nur eigene Teams
     - **Gegeben** ich bin als Coach angemeldet,
     - **Wenn** ich ein Team öffne, dem ich nicht als Coach zugewiesen bin,
     - **Dann** werden mir die Funktionen «Training erstellen» und «Match erstellen» nicht angezeigt,
     - **Und** das Backend lehnt Änderungen an Terminen fremder Teams ab.
 
-- [ ] **Szenario 5:** Wiederkehrendes Training
+- [x] **Szenario 5:** Wiederkehrendes Training
     - **Gegeben** ich erstelle ein neues Training,
     - **Wenn** ich «wöchentlich» oder «zweiwöchentlich wiederholen» wähle und ein Enddatum setze,
     - **Dann** werden alle Termine im gewählten Rhythmus (jede bzw. jede zweite Woche, am selben Wochentag) bis zum Enddatum im Kalender erstellt.
     - Matches wiederholen sich nicht.
 
-- [ ] **Szenario 6:** Termin bearbeiten
+- [x] **Szenario 6:** Termin bearbeiten
     - **Gegeben** ein Training oder Match meines Teams existiert,
     - **Wenn** ich Datum, Zeit, Ort oder (bei Matches) den Gegner ändere und speichere,
     - **Dann** wird der Termin aktualisiert,
     - **Und** gehört er zu einer Serie, werde ich gefragt, ob die Änderung nur für diesen Termin oder für diesen und alle folgenden der Serie gilt,
     - **Und** bei geänderter Zeit oder geändertem Datum werden die bisherigen Teilnahmen der betroffenen Termine auf «offen» zurückgesetzt.
 
-- [ ] **Szenario 7:** Termin absagen
+- [x] **Szenario 7:** Termin absagen
     - **Gegeben** ein Training oder Match meines Teams existiert,
     - **Wenn** ich den Termin absage,
     - **Dann** wird er im Kalender als «abgesagt» angezeigt und bleibt erhalten,
     - **Und** gehört er zu einer Serie, werde ich gefragt, ob nur dieser Termin oder dieser und alle folgenden abgesagt werden.
 
-- [ ] **Szenario 8:** Termin löschen
+- [x] **Szenario 8:** Termin löschen
     - **Gegeben** ein Training oder Match meines Teams existiert,
     - **Wenn** ich den Termin lösche und die Rückfrage bestätige,
     - **Dann** verschwindet er aus dem Kalender,
     - **Und** gehört er zu einer Serie, werde ich gefragt, ob nur dieser Termin oder dieser und alle folgenden gelöscht werden,
     - **Und** ein Termin, zu dem schon eine Teilnahme (Anmeldung oder Abmeldung) erfasst ist, kann nicht gelöscht werden, sondern nur abgesagt (bei «dieser und alle folgenden» gilt das für jeden betroffenen Termin: solche Termine werden abgesagt statt gelöscht, die übrigen gelöscht).
 
-- [ ] **Szenario 9:** Vergangene Termine
+- [x] **Szenario 9:** Vergangene Termine
     - **Gegeben** ein Termin liegt in der Vergangenheit,
     - **Wenn** ich ihn öffne,
     - **Dann** kann ich ihn nicht mehr bearbeiten oder löschen (Historie bleibt erhalten); Absagen entfällt ebenfalls.

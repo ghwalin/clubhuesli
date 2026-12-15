@@ -5,7 +5,7 @@ title: "[Story] Termine_fuer_Gruppen_erstellen"
 labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
-> **Status (Sprint 3):** Umgesetzt und getestet (`tests/behat/features/gruppentermine.feature`, Szenarien 1 bis 11). Die offenen Fragen sind vorläufig so entschieden (bitte bestätigen oder ändern):
+> **Status (Sprint 3):** Umgesetzt und getestet (`tests/behat/features/gruppentermine.feature`, Szenarien 1 bis 11). Die offenen Fragen sind entschieden (bestätigt):
 > - Admin und Geschäftsstelle erfassen Termine für **jede** aktive Gruppe; Coaches nie (403).
 > - Mitglieder von Untergruppen sehen die Termine der Obergruppe, nicht umgekehrt.
 > - Alle Mitglieder der Gruppe (jede Rolle, auch Coaches) sehen den Termin und melden sich an; Grundlage ist die Mitgliedschaft der aktuellen Saison ohne Austritt.
@@ -135,13 +135,15 @@ Gruppentermine nutzen dieselbe Tabelle `team_event` wie Trainings und Matches. `
 
 ## ❓ Offene Fragen
 
-- [ ] Dürfen Admin und Geschäftsstelle Termine für **jede** Gruppe erfassen, oder nur für Gruppen, für die sie zuständig sind?
-- [ ] Sehen Mitglieder von Untergruppen Termine der übergeordneten Gruppe (z. B. alle Teams die Vereinsversammlung)? Und umgekehrt nicht?
-- [ ] Sollen auch Mitglieder mit Rolle «Eltern/Helfer» oder ohne Spielerinnenstatus die Termine sehen und sich anmelden dürfen?
-- [ ] Braucht es pro Termin eine Option «Anmeldung nicht nötig» (nur Info)?
-- [ ] Sollen Zusammenhang mit Saison und Gruppenzuordnung (Gültigkeit der Mitgliedschaft) berücksichtigt werden?
-- [ ] Soll der Termin auch einzelnen Personen zusätzlich zugewiesen werden können (z. B. Vorstandsmitglieder)?
-- [ ] Soll die Art in der Oberfläche «Anlass» oder «Termin» heissen? (Bei Konflikt mit den Anlässen der Helfereinsätze ist ein anderer Name nötig.)
+Alle geklärt (siehe Status oben):
+
+- [x] Admin und Geschäftsstelle erfassen Termine für **jede** Gruppe.
+- [x] Mitglieder von Untergruppen sehen Termine der Obergruppe, umgekehrt nicht.
+- [x] Alle Mitglieder der Gruppe in jeder Rolle sehen den Termin und melden sich an.
+- [x] Keine Option «Anmeldung nicht nötig».
+- [x] Die Mitgliedschaft der aktuellen Saison (ohne Austritt) ist massgebend.
+- [x] Keine zusätzliche Zuweisung an Einzelpersonen.
+- [x] Die Art heisst in der Oberfläche «Anlass».
 
 ## 📏 Schätzung & Priorität
 

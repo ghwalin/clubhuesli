@@ -18,7 +18,7 @@ assignees: []
 
 - Epic: [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
 - Die offenen Einsätze stammen aus [Einsätze pro Anlass anzeigen](Einsaetze_pro_Anlass_anzeigen.md), die offenen Pflichteinsätze aus [Pflichteinsätze festlegen](Pflichteinsaetze_festlegen.md).
-- **Konflikt:** Hat eine Spielerin am Datum des Helferanlasses selbst ein Spiel oder Training, wird sie **standardmässig nicht angeschrieben** — sie kann an diesem Tag nicht helfen. Grundlage sind die Anlässe aus `../../models/teamplan.md` ([Trainings_erstellen](../2_doing/Trainings_erstellen.md), [Matches_aus_Verbandsspielplan_importieren](Matches_aus_Verbandsspielplan_importieren.md)).
+- **Konflikt:** Hat eine Spielerin am Datum des Helferanlasses selbst ein Spiel oder Training, wird sie **standardmässig nicht angeschrieben** — sie kann an diesem Tag nicht helfen. Grundlage sind die Anlässe aus `../../models/teamplan.md` ([Trainings_erstellen](../3_done/Trainings_erstellen.md), [Matches_aus_Verbandsspielplan_importieren](Matches_aus_Verbandsspielplan_importieren.md)).
 - **Drei Empfängermodi:**
   1. Spielerinnen mit **offenen Pflichteinsätzen**, **ohne Konflikt** — der gezielte erste Aufruf
   2. **Alle Spielerinnen ohne Konflikt** — unabhängig davon, ob die Pflicht erfüllt ist

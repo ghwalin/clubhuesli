@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status:** Offen. Diese Story löst die Szenarien 3a und 3b von [Natürliche_Personen_verwalten](Natürliche_Personen_verwalten.md) ab (siehe «Abhängigkeiten»).
+> **Status:** Offen. Diese Story löst die Szenarien 3a und 3b von [Natürliche_Personen_verwalten](../2_doing/Natürliche_Personen_verwalten.md) ab (siehe «Abhängigkeiten»).
 
 ## 📖 User Story
 
@@ -138,7 +138,7 @@ assignees: []
 
 ## 🔗 Abhängigkeiten
 
-- **Löst ab:** Die Szenarien **3a** («Für Helfer ist ein Geburtsdatum erforderlich» → abgelehnt) und **3b** («Mindestalter für diesen Einsatz: 16 Jahre» → abgelehnt) in [Natürliche_Personen_verwalten](Natürliche_Personen_verwalten.md) widersprechen dieser Story: Es wird **nicht** abgelehnt, sondern mit Hinweis und namentlicher Vertretung bestätigt. Beide Szenarien sind entsprechend anzupassen; die Formulierung «Geburtsdatum ist Pflicht für Helfer» in `../../models/people.md` ist zu lockern (fehlendes Geburtsdatum = «zu jung»).
+- **Löst ab:** Die Szenarien **3a** («Für Helfer ist ein Geburtsdatum erforderlich» → abgelehnt) und **3b** («Mindestalter für diesen Einsatz: 16 Jahre» → abgelehnt) in [Natürliche_Personen_verwalten](../2_doing/Natürliche_Personen_verwalten.md) widersprechen dieser Story: Es wird **nicht** abgelehnt, sondern mit Hinweis und namentlicher Vertretung bestätigt. Beide Szenarien sind entsprechend anzupassen; die Formulierung «Geburtsdatum ist Pflicht für Helfer» in `../../models/people.md` ist zu lockern (fehlendes Geburtsdatum = «zu jung»).
 - **Benötigt:** Rolle Spielerin und Eltern/Helfer, Rolle Helferkoordinatorin, [Anlass erfassen und Einsätze generieren](Anlass_erfassen_und_Einsaetze_generieren.md)
 
 ## 🚫 Nicht im Umfang (Out of Scope)

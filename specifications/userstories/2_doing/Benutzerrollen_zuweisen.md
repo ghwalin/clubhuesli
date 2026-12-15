@@ -22,7 +22,7 @@ Die Berechtigungen hängen an der Rolle (siehe `Clubadmin.md`): Admin, Coach, Sp
 
 Umgesetzt sind die Rollen **Admin** und **Geschäftsstelle**. **Neu in Sprint 2 kommt die Rolle Coach** (Trainer) dazu: Das Enum `person_role.role` wird um `coach` erweitert. Der **Team-Bezug** steht nicht in `person_role`, sondern ergibt sich aus den Teamzuordnungen der Person (`membership.role = 'COACH'` in der aktuellen Saison, siehe [Story] Mitglied_einem_Team_zuordnen); Coach-Rechte gelten nur für diese Teams. Spielerin und Eltern/Helfer (mit Spielerinnenbezug) sowie die Helferkoordinatorin (ohne Bezug) folgen.
 
-Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erfassen** und sehen deren Einladungslink (siehe [Story] [Konto_per_Einladung_aktivieren](Konto_per_Einladung_aktivieren.md) und [Story] [Natürliche_Personen_verwalten](../1_open/Natürliche_Personen_verwalten.md), Szenario 14). Das Passwort setzt nicht mehr der Admin, sondern die Person selbst über den Einladungslink; Szenario 12 bleibt als Support-Fall.
+Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erfassen** und sehen deren Einladungslink (siehe [Story] [Konto_per_Einladung_aktivieren](Konto_per_Einladung_aktivieren.md) und [Story] [Natürliche_Personen_verwalten](Natürliche_Personen_verwalten.md), Szenario 14). Das Passwort setzt nicht mehr der Admin, sondern die Person selbst über den Einladungslink; Szenario 12 bleibt als Support-Fall.
 
 - Epic: Benutzerverwaltung & Berechtigungen
 - Verwandte Stories:

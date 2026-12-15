@@ -124,7 +124,7 @@ Wichtig für die Regeln:
 - [ ] **Szenario 17:** Eigene Personalien bearbeiten *(neu in Sprint 2; Änderung: mit Bestätigung)*
     - **Gegeben** ich bin angemeldet — auch ohne Rolle,
     - **Wenn** ich in meinem Profil Vorname, Nachname, Adresse oder Telefonnummer ändere, mit dem aktuellen Passwort (bzw. einer frischen Anmeldung, Szenario 21) bestätige und speichere,
-    - **Dann** sind die Änderungen gespeichert und überall sichtbar (es ist derselbe Personen-Datensatz, den die Geschäftsstelle pflegt). Die Validierung ist dieselbe wie im Personenformular (siehe [Story] [Natürliche_Personen_verwalten](../1_open/Natürliche_Personen_verwalten.md)).
+    - **Dann** sind die Änderungen gespeichert und überall sichtbar (es ist derselbe Personen-Datensatz, den die Geschäftsstelle pflegt). Die Validierung ist dieselbe wie im Personenformular (siehe [Story] [Natürliche_Personen_verwalten](Natürliche_Personen_verwalten.md)).
 
 - [x] **Szenario 18:** Namensänderung mit Konflikt *(neu in Sprint 2)*
     - **Gegeben** ich ändere meinen Namen und teile meine E-Mail-Adresse mit anderen Personen,

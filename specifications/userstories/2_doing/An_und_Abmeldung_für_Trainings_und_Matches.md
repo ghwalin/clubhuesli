@@ -5,7 +5,7 @@ title: "[Story] Teilnahme_an_abmelden"
 labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
-> **Sprint 3:** Trainings **und** von Hand erfasste Matches (siehe [Trainings_erstellen](Trainings_erstellen.md)). Es gibt kein Aufgebot: Alle Teammitglieder melden sich bei Trainings und Matches frei an (Szenario 6). **Benachrichtigungen** (Szenarien 5 und 8: «dem Coach gemeldet», «benachrichtigt») sind zurückgestellt: Der Coach sieht die Änderung und die Markierung «kurzfristig» im Kalender.
+> **Sprint 3:** Trainings **und** von Hand erfasste Matches (siehe [Trainings_erstellen](../3_done/Trainings_erstellen.md)). Es gibt kein Aufgebot: Alle Teammitglieder melden sich bei Trainings und Matches frei an (Szenario 6). **Benachrichtigungen** (Szenarien 5 und 8: «dem Coach gemeldet», «benachrichtigt») sind zurückgestellt: Der Coach sieht die Änderung und die Markierung «kurzfristig» im Kalender.
 
 > **Status (Sprint 3):** Umgesetzt und getestet (`tests/behat/features/teilnahme.feature`): die Szenarien 1 bis 9 für Trainings und von Hand erfasste Matches. Oberfläche: «Meine Termine» (`#/termine`, für jede angemeldete Person; sichtbar sind die Termine der Teams, in denen sie in der aktuellen Saison Spielerin ist) und die Schaltfläche «Teilnahme» im Kalender des Coaches. Datenbank: `database/migrate_participation.sql` (Tabellen `participation` und `absence`, nach `migrate_events.sql`). **Entscheide:** «offen» ergibt sich aus einem fehlenden Eintrag; nach dem Anmeldeschluss ist nur die Abmeldung möglich (als «kurzfristig» markiert); ein verschobener Termin (Datum oder Startzeit) setzt alle Antworten zurück, ein Termin mit Antworten lässt sich nicht löschen, nur absagen (Antworten bleiben); eine Abwesenheit für einen Zeitraum gilt auch für später erfasste Termine. Abmeldegründe und Kommentare sehen nur die Coaches des Teams, andere sehen die Anzahl Anmeldungen. **Ansicht «Meine Termine»:** Kalender der nächsten 4 Wochen (ab dem Montag der aktuellen Woche), der Hintergrund eines Tages zeigt den eigenen Status (kein Termin: weiss, «offen»: hellrot, «abgemeldet»: hellblau, «angemeldet»: hellgrün; bei mehreren Terminen am Tag gewinnt «offen», dann «angemeldet»; abgesagte und bereits begonnene unbeantwortete Termine zählen nicht); ein Klick auf den Tag zeigt dessen Termine, darunter die kompakte Liste der nächsten 4 Termine mit den Schaltflächen «Dabei» und «Nicht dabei». **Offen:** Benachrichtigungen (Szenarien 5 und 8), `maxTeilnehmende` und Warteliste (der Wert wird erfasst, aber nicht durchgesetzt), Anmeldung durch Eltern (eigene Story) oder Coach (`geaendertVon` ist heute immer die Person selbst).
 
@@ -29,24 +29,24 @@ Heute melden sich Spieler/innen über Chat, Telefon oder gar nicht ab. Der Coach
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Termine sehen
+- [x] **Szenario 1:** Termine sehen
     - **Gegeben** ich bin als Spieler/in angemeldet und Mitglied eines Teams,
     - **Wenn** ich den Teamkalender öffne,
     - **Dann** sehe ich alle kommenden Trainings und Matches mit meinem Teilnahmestatus («offen», «angemeldet», «abgemeldet»).
 
-- [ ] **Szenario 2:** Anmelden
+- [x] **Szenario 2:** Anmelden
     - **Gegeben** ein Termin liegt in der Zukunft und der Anmeldeschluss ist noch nicht erreicht,
     - **Wenn** ich auf «Dabei» klicke,
     - **Dann** ist mein Status «angemeldet» und der Coach sieht das sofort.
 
-- [ ] **Szenario 3:** Abmelden mit Grund
+- [x] **Szenario 3:** Abmelden mit Grund
     - **Gegeben** ein Termin liegt in der Zukunft und der Anmeldeschluss ist noch nicht erreicht,
     - **Wenn** ich auf «Nicht dabei» klicke,
     - **Dann** muss ich einen Grund wählen (Krank, Verletzt, Schule/Arbeit, Ferien, Anderes),
     - **Und** kann optional einen Kommentar erfassen,
     - **Und** mein Status ist danach «abgemeldet».
 
-- [ ] **Szenario 4:** Status ändern
+- [x] **Szenario 4:** Status ändern
     - **Gegeben** ich habe mich bereits an- oder abgemeldet,
     - **Wenn** ich vor dem Anmeldeschluss meine Antwort ändere,
     - **Dann** wird der neue Status gespeichert und der Coach sieht die Änderung.
@@ -57,13 +57,13 @@ Heute melden sich Spieler/innen über Chat, Telefon oder gar nicht ab. Der Coach
     - **Dann** kann ich mich nicht mehr anmelden,
     - **Und** eine Abmeldung ist weiterhin möglich, wird aber als «kurzfristige Abmeldung» markiert und dem Coach gemeldet.
 
-- [ ] **Szenario 6:** Matches ohne Aufgebot
+- [x] **Szenario 6:** Matches ohne Aufgebot
     - **Gegeben** ein Match meines Teams existiert,
     - **Wenn** ich «Match» unter «Meine Termine» öffne,
     - **Dann** kann ich mich wie bei einem Training frei an- oder abmelden, ohne dass ich aufgeboten werden muss,
     - **Und** alle Spieler/innen des Teams haben dieselben Möglichkeiten (kein Aufgebot, keine «nur zur Information»-Ansicht).
 
-- [ ] **Szenario 7:** Abgesagte oder vergangene Termine
+- [x] **Szenario 7:** Abgesagte oder vergangene Termine
     - **Gegeben** ein Termin ist abgesagt oder liegt in der Vergangenheit,
     - **Wenn** ich ihn öffne,
     - **Dann** sind die Buttons für An- und Abmeldung deaktiviert.
@@ -74,7 +74,7 @@ Heute melden sich Spieler/innen über Chat, Telefon oder gar nicht ab. Der Coach
     - **Dann** wird mein Status auf «offen» zurückgesetzt,
     - **Und** ich werde benachrichtigt und gebeten, mich neu zu melden.
 
-- [ ] **Szenario 9:** Mehrere Termine auf einmal abmelden
+- [x] **Szenario 9:** Mehrere Termine auf einmal abmelden
     - **Gegeben** ich bin z. B. in den Ferien,
     - **Wenn** ich einen Zeitraum wähle und mich mit Grund abmelde,
     - **Dann** werde ich für alle Trainings und Matches in diesem Zeitraum abgemeldet.

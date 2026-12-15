@@ -6,7 +6,7 @@
 * [Teammitglieder_verwalten](../userstories/3_done/Teammitglieder_verwalten.md) *(Epic)*
   * **Umgesetzt:** Teammitglieder anzeigen (Szenario 5, Rolle Coach); die übrigen Stories des Epics waren schon fertig
   * Coach sieht die Mitglieder der **eigenen Teams** (Voraussetzung für Trainings und Teilnahme)
-* [Trainings_erstellen](../userstories/2_doing/Trainings_erstellen.md) *(Trainings **und Matches**, umgesetzt)*
+* [Trainings_erstellen](../userstories/3_done/Trainings_erstellen.md) *(Trainings **und Matches**, umgesetzt)*
   * Coach erstellt, bearbeitet, sagt ab und **löscht** Trainings und Matches seines Teams (nur eigene Teams)
   * Matches werden von Hand erfasst (Gegner, Heim/Auswärts); Pflichtfelder und Zeitvalidierung, wöchentliche Wiederholung von Trainings als Serie
 * [An_und_Abmeldung_für_Trainings_und_Matches](../userstories/2_doing/An_und_Abmeldung_für_Trainings_und_Matches.md) *(umgesetzt, ohne Aufgebot und Benachrichtigungen)*
