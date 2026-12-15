@@ -31,6 +31,7 @@ DROP TABLE IF EXISTS club_group;
 DROP TABLE IF EXISTS season;
 DROP TABLE IF EXISTS guardianship;
 DROP TABLE IF EXISTS legal_person;
+DROP TABLE IF EXISTS person_notification;
 DROP TABLE IF EXISTS team_member;
 DROP TABLE IF EXISTS natural_person;
 DROP TABLE IF EXISTS passkey;
@@ -143,6 +144,11 @@ CREATE TABLE team_member
     ahv_number    VARCHAR(16) NULL COMMENT 'format 756.XXXX.XXXX.XX',
     js_number     VARCHAR(30) NULL,
     photo_consent TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'minors only, default no',
+    lizenz        ENUM ('neue_lizenz','transfer','doppelte_spielberechtigung','keine_lizenz') NULL COMMENT 'licence of a player; NULL = nicht angegeben',
+    lizenz_erfasst_von BINARY(16) NULL COMMENT 'person who stated the licence when capturing',
+    lizenz_erfasst_am  DATETIME NULL,
+    lizenz_beantragt_am DATETIME NULL COMMENT 'set when the office marked the application as done; NULL = open',
+    lizenz_bearbeitet_von BINARY(16) NULL COMMENT 'person who marked it as done',
     CONSTRAINT fk_team_member_natural_person FOREIGN KEY (person_id) REFERENCES natural_person (person_id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 
@@ -249,7 +255,7 @@ CREATE TABLE team_event
 (
     id                BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
     team_id           BINARY(16)                  NOT NULL,
-    art               ENUM ('training','match')   NOT NULL,
+    art               ENUM ('training','match','anlass') NOT NULL,
     title             VARCHAR(100) NULL,
     event_date        DATE                        NOT NULL COMMENT 'local date (Europe/Zurich)',
     start_time        TIME                        NOT NULL COMMENT 'local time (Europe/Zurich)',
@@ -305,4 +311,21 @@ CREATE TABLE absence
     INDEX idx_absence_person (person_id, date_from, date_to),
     CONSTRAINT fk_absence_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE,
     CONSTRAINT chk_absence_dates CHECK (date_to >= date_from)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- Mails to the office about newly captured persons (sent once, retried by bin/notify.php)
+-- ---------------------------------------------------------------------------
+CREATE TABLE person_notification
+(
+    id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    person_id  BINARY(16)  NOT NULL,
+    kind       VARCHAR(30) NOT NULL,
+    created_by BINARY(16)  NOT NULL,
+    created_at TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    sent_at    DATETIME NULL,
+    attempts   INT UNSIGNED NOT NULL DEFAULT 0,
+    last_error VARCHAR(250) NULL,
+    UNIQUE KEY uq_person_notification (person_id, kind),
+    CONSTRAINT fk_person_notification_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;

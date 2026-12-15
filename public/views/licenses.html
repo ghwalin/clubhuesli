@@ -1,0 +1,38 @@
+<section class="card">
+    <header class="card__header">
+        <h1>Offene Lizenzen</h1>
+    </header>
+    <p class="hint">
+        Spielerinnen, für die die Geschäftsstelle eine Lizenz beim Verband beantragen muss (Neue Lizenz, Transfer oder
+        Doppelte Spielberechtigung). Mit «Beantragt» verschwindet die Spielerin aus der offenen Liste.
+    </p>
+    <p class="form-error" id="license-error" hidden></p>
+
+    <table class="table" id="license-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Team</th>
+                <th>Lizenz</th>
+                <th>Erfasst von</th>
+                <th>Erfasst am</th>
+                <th class="table__actions">Aktionen</th>
+            </tr>
+        </thead>
+        <tbody id="license-rows"></tbody>
+    </table>
+
+    <h2>Bereits beantragt</h2>
+    <table class="table" id="license-done-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Team</th>
+                <th>Lizenz</th>
+                <th>Beantragt am</th>
+                <th>Beantragt von</th>
+            </tr>
+        </thead>
+        <tbody id="license-done-rows"></tbody>
+    </table>
+</section>

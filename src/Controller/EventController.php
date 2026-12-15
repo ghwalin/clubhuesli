@@ -65,6 +65,37 @@ final class EventController
         $team = $this->loadTeam((string) $parameters['id']);
         $this->requireReader((string) $team->getId());
 
+        return $this->listFor($request, $team);
+    }
+
+    /**
+     * Lists the events of any group: `GET /api/gruppen/{id}/termine`. Only for admin and Geschäftsstelle.
+     *
+     * @param Request               $request    Request with the optional filters `von`, `bis` and `art`.
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response The events in chronological order.
+     *
+     * @throws HttpException When the group does not exist or the person is no admin or Geschäftsstelle.
+     */
+    public function indexForGroup(Request $request, array $parameters): Response
+    {
+        $this->session->requireRole([Role::ADMIN, Role::OFFICE]);
+
+        return $this->listFor($request, $this->loadGroup((string) $parameters['id']));
+    }
+
+    /**
+     * Lists the events of a group.
+     *
+     * @param Request $request Request with the optional filters.
+     * @param Group   $team    The group.
+     *
+     * @return Response The events.
+     */
+    private function listFor(Request $request, Group $team): Response
+    {
+
         $kind = EventKind::tryFrom(strtolower((string) $request->getQueryParam('art', '')));
         $from = $this->optionalDay($request->getQueryParam('von'), 'von');
         $to   = $this->optionalDay($request->getQueryParam('bis'), 'bis');
@@ -94,13 +125,52 @@ final class EventController
     {
         $team = $this->loadTeam((string) $parameters['id']);
         $user = $this->requireCoachOf((string) $team->getId());
+
+        return $this->create($request, $team, $user, false);
+    }
+
+    /**
+     * Creates an event for any group, possibly a weekly or fortnightly series: `POST /api/gruppen/{id}/termine`.
+     * Only for admin and Geschäftsstelle.
+     *
+     * @param Request               $request    Request with `title`, `date`, `startTime`, `endTime`, `location` and optionally
+     *                                          `description`, `maxParticipants`, `deadline`, `repeat` and `repeatUntil`.
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response The created events (several for a series).
+     *
+     * @throws HttpException       When the group does not exist or the person is no admin or Geschäftsstelle.
+     * @throws ValidationException When a rule is violated.
+     */
+    public function storeForGroup(Request $request, array $parameters): Response
+    {
+        $user  = $this->session->requireRole([Role::ADMIN, Role::OFFICE]);
+        $group = $this->loadGroup((string) $parameters['id']);
+
+        return $this->create($request, $group, $user, true);
+    }
+
+    /**
+     * Creates the events of a request.
+     *
+     * @param Request                  $request The request.
+     * @param Group                    $team    The group the events are for.
+     * @param \Clubhuesli\Model\User $user    The account that creates them.
+     * @param bool                     $anlass  Whether it is an event of a group (otherwise a training or match).
+     *
+     * @return Response The created events.
+     */
+    private function create(Request $request, Group $team, \Clubhuesli\Model\User $user, bool $anlass): Response
+    {
         if (!$team->isActive()) {
-            throw new ValidationException('teamId', 'Für ein inaktives Team können keine Termine erfasst werden');
+            throw new ValidationException('teamId', 'Für eine inaktive Gruppe können keine Termine erfasst werden');
         }
 
         $data = $request->getBody();
-        $kind = EventKind::tryFrom(strtolower(is_string($data['art'] ?? null) ? $data['art'] : ''));
-        if ($kind === null) {
+        $kind = $anlass
+            ? EventKind::ANLASS
+            : EventKind::tryFrom(strtolower(is_string($data['art'] ?? null) ? $data['art'] : ''));
+        if ($kind === null || (!$anlass && $kind === EventKind::ANLASS)) {
             throw new ValidationException('art', 'Bitte Training oder Match wählen');
         }
         $event = new TeamEvent();
@@ -113,7 +183,7 @@ final class EventController
         $repeat = strtolower(is_string($data['repeat'] ?? null) ? $data['repeat'] : 'keine');
         $dates  = [];
         $step   = self::REPEAT_DAYS[$repeat] ?? null;
-        if ($step !== null && $kind === EventKind::TRAINING) {
+        if ($step !== null && $kind !== EventKind::MATCH) {
             $until = is_string($data['repeatUntil'] ?? null) ? trim($data['repeatUntil']) : '';
             $first = $event->getDate() !== null ? DateTimeImmutable::createFromFormat('!Y-m-d', $event->getDate()) : false;
             if ($until === '') {
@@ -179,7 +249,7 @@ final class EventController
     public function update(Request $request, array $parameters): Response
     {
         $stored = $this->loadEvent((string) $parameters['id']);
-        $this->requireCoachOf((string) $stored->getTeamId());
+        $this->requireManagerOf($stored);
         $this->assertChangeable($stored);
 
         $data    = $request->getBody();
@@ -260,7 +330,7 @@ final class EventController
     public function cancel(Request $request, array $parameters): Response
     {
         $stored = $this->loadEvent((string) $parameters['id']);
-        $this->requireCoachOf((string) $stored->getTeamId());
+        $this->requireManagerOf($stored);
         $this->assertChangeable($stored);
 
         $cancelled = [];
@@ -292,7 +362,7 @@ final class EventController
     public function destroy(Request $request, array $parameters): Response
     {
         $event = $this->loadEvent((string) $parameters['id']);
-        $this->requireCoachOf((string) $event->getTeamId());
+        $this->requireManagerOf($event);
         $this->assertChangeable($event);
 
         $targets = $this->targets($event, $request);
@@ -421,6 +491,43 @@ final class EventController
         }
 
         return $user;
+    }
+
+    /**
+     * Checks that the person may change an event: admin and Geschäftsstelle for an event of a group, the coach of
+     * the team for a training or match.
+     *
+     * @param TeamEvent $event The event.
+     *
+     * @throws HttpException When nobody is logged in or the person is not responsible for the event.
+     */
+    private function requireManagerOf(TeamEvent $event): void
+    {
+        if ($event->getKind() === EventKind::ANLASS) {
+            $this->session->requireRole([Role::ADMIN, Role::OFFICE]);
+
+            return;
+        }
+        $this->requireCoachOf((string) $event->getTeamId());
+    }
+
+    /**
+     * Loads a group of any type.
+     *
+     * @param string $id Id of the group.
+     *
+     * @return Group The group.
+     *
+     * @throws HttpException When the group does not exist.
+     */
+    private function loadGroup(string $id): Group
+    {
+        $group = $this->groupDao->find($id);
+        if ($group === null) {
+            throw HttpException::notFound('Gruppe nicht gefunden');
+        }
+
+        return $group;
     }
 
     /**

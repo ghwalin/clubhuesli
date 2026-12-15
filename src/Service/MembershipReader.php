@@ -120,6 +120,63 @@ final class MembershipReader
     }
 
     /**
+     * Returns the ids of the groups a person belongs to in the current season, in any role: the groups of
+     * its memberships (not left) and all their parent groups.
+     *
+     * @param string                 $personId Id of the person (UUID).
+     * @param DateTimeImmutable|null $today    The reference day; defaults to today.
+     *
+     * @return array<int, string> Ids of the groups.
+     */
+    public function memberGroupIds(string $personId, ?DateTimeImmutable $today = null): array
+    {
+        $current = $this->currentSeason($today);
+        if ($current === null) {
+            return [];
+        }
+        $hierarchy = $this->hierarchy();
+        $ids       = [];
+        foreach ($this->membershipDao->findByPerson($personId) as $membership) {
+            if ($membership->getSeasonId() !== $current->getId() || !$membership->hasNotLeftOn($today)) {
+                continue;
+            }
+            $groupId = (string) $membership->getGroupId();
+            $ids[$groupId] = true;
+            foreach ($hierarchy->ancestorsOf($groupId) as $ancestorId) {
+                $ids[$ancestorId] = true;
+            }
+        }
+
+        return array_keys($ids);
+    }
+
+    /**
+     * Returns the ids of all persons who belong to a group in the current season, in any role and
+     * including the members of the child groups (who have not left).
+     *
+     * @param string                 $groupId Id of the group (UUID).
+     * @param DateTimeImmutable|null $today   The reference day; defaults to today.
+     *
+     * @return array<int, string> Ids of the persons.
+     */
+    public function currentMemberIds(string $groupId, ?DateTimeImmutable $today = null): array
+    {
+        $current = $this->currentSeason($today);
+        if ($current === null) {
+            return [];
+        }
+        $groupIds = array_merge([$groupId], $this->hierarchy()->descendantsOf($groupId));
+        $ids      = [];
+        foreach ($this->membershipDao->findByGroups($groupIds) as $membership) {
+            if ($membership->getSeasonId() === $current->getId() && $membership->hasNotLeftOn($today)) {
+                $ids[(string) $membership->getPersonId()] = true;
+            }
+        }
+
+        return array_keys($ids);
+    }
+
+    /**
      * Returns the ids of the players of a team in the current season (those who have not left).
      *
      * @param string                 $teamId Id of the team (UUID).

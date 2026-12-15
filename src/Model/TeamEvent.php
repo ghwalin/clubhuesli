@@ -459,6 +459,9 @@ class TeamEvent
         } elseif (mb_strlen($this->location) > 150) {
             $add('location', 'Der Ort darf höchstens 150 Zeichen lang sein');
         }
+        if ($this->kind === EventKind::ANLASS && $this->title === null) {
+            $add('title', 'Bitte Titel erfassen');
+        }
         if ($this->title !== null && mb_strlen($this->title) > 100) {
             $add('title', 'Der Titel darf höchstens 100 Zeichen lang sein');
         }

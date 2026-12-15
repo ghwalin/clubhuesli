@@ -70,6 +70,12 @@ final class FeatureContext implements Context
     /** @var MembershipDao Data access for group memberships. */
     private MembershipDao $membershipDao;
 
+    /** @var \Clubhuesli\Dao\PersonNotificationDao Queue of the mails to the office. */
+    private \Clubhuesli\Dao\PersonNotificationDao $notificationDao;
+
+    /** @var \Clubhuesli\Tests\Fake\RecordingMailTransport Mails that were "sent" in the scenario. */
+    private \Clubhuesli\Tests\Fake\RecordingMailTransport $mails;
+
     /** @var PasskeyDao Passkeys of the scenario. */
     private PasskeyDao $passkeyDao;
 
@@ -215,6 +221,7 @@ final class FeatureContext implements Context
     public function theTestEnvironmentIsSetUp(): void
     {
         $this->device        = new FakeAuthenticator();
+        $this->mails         = new \Clubhuesli\Tests\Fake\RecordingMailTransport();
         $this->otherSession  = null;
         if ($this->backend === 'mysql') {
             $pdo = self::testDatabase();
@@ -222,6 +229,7 @@ final class FeatureContext implements Context
             Database::setConnection($pdo);
             $this->personDao        = new PersonDao($pdo);
             $this->passkeyDao       = new PasskeyDao($pdo);
+            $this->notificationDao  = new \Clubhuesli\Dao\PersonNotificationDao($pdo);
             $this->tokenDao         = new MysqlAccountTokenDao($pdo);
             $this->seasonDao        = new SeasonDao($pdo);
             $this->groupDao         = new GroupDao($pdo);
@@ -231,6 +239,7 @@ final class FeatureContext implements Context
         } else {
             $this->personDao        = new InMemoryPersonDao();
             $this->passkeyDao       = new InMemoryPasskeyDao();
+            $this->notificationDao  = new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao();
             $this->tokenDao         = new InMemoryAccountTokenDao();
             $this->seasonDao        = new InMemorySeasonDao();
             $this->groupDao         = new InMemoryGroupDao();
@@ -302,6 +311,202 @@ final class FeatureContext implements Context
         $this->response = $this->kernel->handle(
             Request::create('POST', '/auth/login', ['email' => $email, 'password' => $password])
         );
+    }
+
+    // ---------------------------------------------------------------------
+    // Licence and mails to the office (Geschaeftsstelle_ueber_neue_Person_informieren)
+    // ---------------------------------------------------------------------
+
+    /**
+     * Adds an employee of the office (an account with the role Geschäftsstelle).
+     *
+     * @param string $name  Display name.
+     * @param string $email E-mail address.
+     */
+    #[Given('/^die Geschäftsstelle hat die Mitarbeiterin "([^"]*)" mit der E-Mail-Adresse "([^"]*)"$/')]
+    public function theOfficeHasAnEmployee(string $name, string $email): void
+    {
+        $parts = explode(' ', $name, 2);
+        $this->userDao->add($email, 'geheimes-pw-1234', Role::OFFICE, $parts[0], $parts[1] ?? 'Muster');
+    }
+
+    /**
+     * Treats the mails queued so far (e.g. for persons the scenario set up) as sent.
+     */
+    #[Given('/^alle bisherigen Benachrichtigungen sind erledigt$/')]
+    public function allNotificationsSoFarAreDone(): void
+    {
+        foreach ($this->notificationDao->findPending(\Clubhuesli\Dao\PersonNotificationDao::KIND_PERSON_CREATED) as $notification) {
+            $this->notificationDao->markSent($notification['id']);
+        }
+    }
+
+    /**
+     * Makes the mail server fail or work again.
+     *
+     * @param string $state «nicht erreichbar» or «erreichbar».
+     */
+    #[Given('/^der Mailserver ist (nicht erreichbar|erreichbar)$/')]
+    public function theMailServerIs(string $state): void
+    {
+        $this->mails->failing = $state === 'nicht erreichbar';
+    }
+
+    /**
+     * Runs the job that sends the queued mails.
+     */
+    #[When('/^die Benachrichtigungen versendet werden$/')]
+    public function theNotificationsAreSent(): void
+    {
+        $notifier = new \Clubhuesli\Service\OfficeNotifier(
+            $this->notificationDao,
+            $this->personDao,
+            $this->userDao,
+            new \Clubhuesli\Service\MembershipReader($this->groupDao, $this->seasonDao, $this->membershipDao, $this->personDao),
+            $this->mails
+        );
+        $notifier->run();
+    }
+
+    /**
+     * Checks how many mails were sent in total.
+     *
+     * @param int $count Expected number.
+     */
+    #[Then('/^wurden (\d+) Mails? verschickt$/')]
+    public function mailsWereSent(int $count): void
+    {
+        if (count($this->mails->sent) !== $count) {
+            throw new RuntimeException(sprintf('Erwartet %d Mails, verschickt %d', $count, count($this->mails->sent)));
+        }
+    }
+
+    /**
+     * Checks that a mail to an address contains a text.
+     *
+     * @param string $address Recipient.
+     * @param string $text    Text that must be in the mail.
+     */
+    #[Then('/^enthält die Mail an "([^"]*)" den Text "([^"]*)"$/')]
+    public function theMailContains(string $address, string $text): void
+    {
+        $body = $this->mailTo($address);
+        if (!str_contains($body, $text)) {
+            throw new RuntimeException("Die Mail an {$address} enthält «{$text}» nicht:\n{$body}");
+        }
+    }
+
+    /**
+     * Checks that a mail to an address does not contain a text.
+     *
+     * @param string $address Recipient.
+     * @param string $text    Text that must not be in the mail.
+     */
+    #[Then('/^enthält die Mail an "([^"]*)" den Text "([^"]*)" nicht$/')]
+    public function theMailDoesNotContain(string $address, string $text): void
+    {
+        if (str_contains($this->mailTo($address), $text)) {
+            throw new RuntimeException("Die Mail an {$address} enthält «{$text}»");
+        }
+    }
+
+    /**
+     * Returns subject and body of the first mail to an address.
+     *
+     * @param string $address Recipient.
+     *
+     * @return string Subject and body.
+     */
+    private function mailTo(string $address): string
+    {
+        foreach ($this->mails->sent as $mail) {
+            if ($mail['to'] === $address) {
+                return $mail['subject'] . "\n" . $mail['body'];
+            }
+        }
+
+        throw new RuntimeException("An {$address} wurde keine Mail verschickt");
+    }
+
+    /**
+     * Checks the licence of a player in the stored record.
+     *
+     * @param string $name    Display name.
+     * @param string $license Expected value of `lizenz` (empty = nicht angegeben).
+     */
+    #[Then('/^hat "([^"]*)" die Lizenz "([^"]*)"$/')]
+    public function thePlayerHasTheLicense(string $name, string $license): void
+    {
+        $person = $this->personDao->find($this->idOf($name));
+        $actual = $person instanceof \Clubhuesli\Model\TeamMember ? (string) $person->getLicense()?->value : '';
+        if ($actual !== $license) {
+            throw new RuntimeException("Lizenz von «{$name}»: erwartet «{$license}», erhalten «{$actual}»");
+        }
+    }
+
+    /**
+     * Opens the view «Offene Lizenzen» (or the list of the applied ones).
+     *
+     * @param string $which «Offene» or «Beantragte».
+     */
+    #[When('/^ich die (Offenen|Beantragten) Lizenzen abrufe$/')]
+    public function iLoadTheLicenses(string $which): void
+    {
+        $this->response = $this->kernel->handle(
+            Request::create('GET', '/lizenzen', [], ['offen' => $which === 'Offenen' ? '1' : '0'])
+        );
+    }
+
+    /**
+     * Checks the names in the view of the licences.
+     *
+     * @param string $names Comma separated display names; empty for none.
+     */
+    #[Then('/^zeigen die Lizenzen genau: "([^"]*)"$/')]
+    public function theLicensesShowExactly(string $names): void
+    {
+        $actual   = array_map(static fn (array $row): string => (string) $row['displayName'], $this->responseData()['licenses'] ?? []);
+        $expected = $names === '' ? [] : array_map('trim', explode(',', $names));
+        sort($actual);
+        sort($expected);
+        if ($actual !== $expected) {
+            throw new RuntimeException('Lizenzen: erwartet [' . implode(', ', $expected) . '], erhalten [' . implode(', ', $actual) . ']');
+        }
+    }
+
+    /**
+     * Checks a column of a row in the view of the licences.
+     *
+     * @param string $name  Display name.
+     * @param string $field Key of the row.
+     * @param string $value Expected value.
+     */
+    #[Then('/^zeigt die Lizenzansicht bei "([^"]*)" das Feld "([^"]*)" als "([^"]*)"$/')]
+    public function theLicenseViewShows(string $name, string $field, string $value): void
+    {
+        foreach ($this->responseData()['licenses'] ?? [] as $row) {
+            if ($row['displayName'] === $name) {
+                $actual = is_array($row[$field] ?? null) ? implode(', ', $row[$field]) : (string) ($row[$field] ?? '');
+                if ($actual !== $value) {
+                    throw new RuntimeException("{$field} von «{$name}»: erwartet «{$value}», erhalten «{$actual}»");
+                }
+
+                return;
+            }
+        }
+
+        throw new RuntimeException("«{$name}» steht nicht in der Lizenzansicht");
+    }
+
+    /**
+     * Marks the application for a licence as done.
+     *
+     * @param string $name Display name.
+     */
+    #[When('/^ich die Lizenz von "([^"]*)" als beantragt markiere$/')]
+    public function iMarkTheLicenseAsApplied(string $name): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/persons/' . $this->idOf($name) . '/lizenz/beantragt'));
     }
 
     /**
@@ -1307,7 +1512,8 @@ final class FeatureContext implements Context
             new WebAuthn('localhost', 'http://localhost'),
             $this->tokenDao,
             $this->eventDao,
-            $this->participationDao
+            $this->participationDao,
+            $this->notificationDao
         );
     }
 
@@ -3217,7 +3423,7 @@ final class FeatureContext implements Context
      * @param string    $kind  «Training» or «Match».
      * @param TableNode $table Attributes of the event.
      */
-    #[When('/^ich im Team "([^"]*)" ein (Training|Match) erstelle mit:$/')]
+    #[When('/^ich im Team "([^"]*)" ein(?:en)? (Training|Match|Anlass) erstelle mit:$/')]
     public function iCreateAnEvent(string $team, string $kind, TableNode $table): void
     {
         $this->response = $this->kernel->handle(Request::create(
@@ -3431,6 +3637,90 @@ final class FeatureContext implements Context
     }
 
     /**
+     * Creates an event for a group through the API (admin and Geschäftsstelle).
+     *
+     * @param string    $group Name of the group.
+     * @param TableNode $table Attributes of the event.
+     */
+    #[When('/^ich in der Gruppe "([^"]*)" einen Termin erstelle mit:$/')]
+    public function iCreateAGroupEvent(string $group, TableNode $table): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'POST',
+            '/gruppen/' . $this->groupId($group) . '/termine',
+            $this->eventPayload($table)
+        ));
+    }
+
+    /**
+     * Stores an event of a group directly (test data, no permission check).
+     *
+     * @param string $group Name of the group.
+     * @param string $title Title of the event.
+     * @param string $day   Relative day.
+     */
+    #[Given('/^in der Gruppe "(?P<group>[^"]*)" gibt es einen Termin "(?P<title>[^"]*)" (?P<day>in \d+ Tagen|vor \d+ Tagen|heute)$/')]
+    public function aGroupEventExists(string $group, string $title, string $day): void
+    {
+        $event = new \Clubhuesli\Model\TeamEvent();
+        $event->setTeamId($this->groupId($group));
+        $event->setKind(\Clubhuesli\Model\EventKind::ANLASS);
+        $event->fillFromArray([
+            'title' => $title, 'date' => $this->eventDay($day), 'startTime' => '19:00', 'endTime' => '21:00',
+            'location' => 'Vereinslokal',
+        ]);
+        $event->setDeadline($event->defaultDeadline());
+        $this->eventDao->save($event);
+    }
+
+    /**
+     * Checks the events of a group as admin or Geschäftsstelle read them.
+     *
+     * @param string    $group    Name of the group.
+     * @param TableNode $expected Expected rows (title, art, date, status, ...).
+     */
+    #[Then('/^zeigt der Kalender der Gruppe "([^"]*)":$/')]
+    public function theGroupCalendarShows(string $group, TableNode $expected): void
+    {
+        $response = $this->kernel->handle(Request::create('GET', '/gruppen/' . $this->groupId($group) . '/termine'));
+        if ($response->getStatus() !== 200) {
+            throw new RuntimeException('Der Kalender konnte nicht geladen werden: ' . $response->getStatus());
+        }
+        $events = $response->getData()['events'] ?? [];
+        $rows   = $expected->getHash();
+        if (count($events) !== count($rows)) {
+            throw new RuntimeException(sprintf(
+                'Der Kalender enthält %d Termine (%s), erwartet %d',
+                count($events),
+                implode(', ', array_map(static fn (array $e): string => $e['date'] . ' ' . $e['title'], $events)),
+                count($rows)
+            ));
+        }
+        foreach ($rows as $index => $row) {
+            foreach ($row as $column => $value) {
+                $actual = (string) ($events[$index][$column] ?? '');
+                if ($column === 'date') {
+                    $value = $this->eventDay($value);
+                }
+                if ($actual !== $value) {
+                    throw new RuntimeException(sprintf('Zeile %d, Spalte «%s»: erwartet «%s», erhalten «%s»', $index + 1, $column, $value, $actual));
+                }
+            }
+        }
+    }
+
+    /**
+     * Tries to read the events of a group.
+     *
+     * @param string $group Name of the group.
+     */
+    #[When('/^ich versuche, die Termine der Gruppe "([^"]*)" zu öffnen$/')]
+    public function iTryToOpenTheGroupEvents(string $group): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/gruppen/' . $this->groupId($group) . '/termine'));
+    }
+
+    /**
      * Checks that the calendar of a team is empty.
      *
      * @param string $team Name of the team.
@@ -3469,6 +3759,25 @@ final class FeatureContext implements Context
         $this->thePersonIsSaved();
         $this->iAssignThePerson($name, $group, 'Aktuell', $role);
         $this->theRecordIsSaved();
+    }
+
+    /**
+     * Stores a person who belongs to no team (e.g. a board member).
+     *
+     * @param string $name Display name «First Last».
+     */
+    #[Given('/^"([^"]*)" ist als Person ohne Team erfasst$/')]
+    public function thePersonWithoutTeamIsStored(string $name): void
+    {
+        [$first, $last] = explode(' ', $name, 2) + [1 => 'Muster'];
+        $this->response = $this->kernel->handle(Request::create('POST', '/persons', [
+            'personType' => 'NATURAL',
+            'firstName'  => $first,
+            'lastName'   => $last,
+            'email'      => mb_strtolower($first . '.' . $last) . '@example.org',
+            'birthDate'  => (new \DateTimeImmutable('-40 years'))->format('Y-m-d'),
+        ]));
+        $this->thePersonIsSaved();
     }
 
     /**

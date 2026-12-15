@@ -28,6 +28,7 @@ class PersonDao
         p.address_addition, p.zip, p.city, p.country, p.note,
         n.first_name, n.last_name, n.birth_date,
         t.person_id AS team_member_id, t.ahv_number, t.js_number, t.photo_consent,
+        t.lizenz, t.lizenz_erfasst_von, t.lizenz_erfasst_am, t.lizenz_beantragt_am, t.lizenz_bearbeitet_von,
         l.name, l.contact_first_name, l.contact_last_name, l.support';
 
     /** Joins of the specialised tables. */
@@ -412,16 +413,26 @@ class PersonDao
         }
 
         $statement = $this->connection()->prepare(
-            'INSERT INTO team_member (person_id, ahv_number, js_number, photo_consent)'
-            . ' VALUES (UNHEX(:id), :ahvNumber, :jsNumber, :photoConsent)'
+            'INSERT INTO team_member (person_id, ahv_number, js_number, photo_consent, lizenz, lizenz_erfasst_von,'
+            . ' lizenz_erfasst_am, lizenz_beantragt_am, lizenz_bearbeitet_von)'
+            . ' VALUES (UNHEX(:id), :ahvNumber, :jsNumber, :photoConsent, :lizenz, UNHEX(:statedBy), :statedAt,'
+            . ' :appliedAt, UNHEX(:appliedBy))'
             . ' ON DUPLICATE KEY UPDATE ahv_number = VALUES(ahv_number), js_number = VALUES(js_number),'
-            . ' photo_consent = VALUES(photo_consent)'
+            . ' photo_consent = VALUES(photo_consent), lizenz = VALUES(lizenz), lizenz_erfasst_von = VALUES(lizenz_erfasst_von),'
+            . ' lizenz_erfasst_am = VALUES(lizenz_erfasst_am), lizenz_beantragt_am = VALUES(lizenz_beantragt_am),'
+            . ' lizenz_bearbeitet_von = VALUES(lizenz_bearbeitet_von)'
         );
+        $history = $person->getLicenseHistory();
         $statement->execute([
             'id'           => Uuid::toHex($id),
             'ahvNumber'    => $person->getAhvNumber(),
             'jsNumber'     => $person->getJsNumber(),
             'photoConsent' => $person->hasPhotoConsent() ? 1 : 0,
+            'lizenz'       => $person->getLicense()?->value,
+            'statedBy'     => $history['statedBy'] === null ? null : Uuid::toHex($history['statedBy']),
+            'statedAt'     => $history['statedAt'],
+            'appliedAt'    => $history['appliedAt'],
+            'appliedBy'    => $history['appliedBy'] === null ? null : Uuid::toHex($history['appliedBy']),
         ]);
 
         $this->replaceGuardianships($id, array_keys($person->getGuardians()));
@@ -506,6 +517,14 @@ class PersonDao
             // Photo consent applies to minors only; for members who have come
             // of age the stored flag is not carried over.
             $person->setPhotoConsent($person->isMinor() && (int) ($row['photo_consent'] ?? 0) === 1);
+            $person->setLicense(self::asString($row['lizenz'] ?? null));
+            $toUuid = static fn (mixed $binary): ?string => $binary === null ? null : Uuid::fromBinary((string) $binary);
+            $person->restoreLicenseHistory(
+                $toUuid($row['lizenz_erfasst_von'] ?? null),
+                self::asString($row['lizenz_erfasst_am'] ?? null),
+                self::asString($row['lizenz_beantragt_am'] ?? null),
+                $toUuid($row['lizenz_bearbeitet_von'] ?? null)
+            );
         }
 
         return $person;

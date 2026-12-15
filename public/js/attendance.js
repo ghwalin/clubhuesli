@@ -107,7 +107,7 @@ export async function renderMyEvents(ctx) {
     function eventName(event) {
         return event.art === 'match'
             ? `Match ${event.home ? 'zuhause' : 'auswärts'} gegen ${event.opponent ?? ''}`
-            : (event.title || 'Training');
+            : (event.title || (event.art === 'anlass' ? 'Anlass' : 'Training'));
     }
 
     /**
@@ -182,7 +182,7 @@ export async function renderMyEvents(ctx) {
             const label = `${ctx.formatDate(key)}: ${labels[state]}`;
             const number = date.getDate() === 1 || offset === 0 ? `${date.getDate()}.${date.getMonth() + 1}.` : String(date.getDate());
             const items = dayEvents.map((event) =>
-                `<span class="cal__item">${ctx.escapeHtml(event.startTime)} ${event.art === 'match' ? 'Match' : 'Training'}</span>`).join('');
+                `<span class="cal__item">${ctx.escapeHtml(event.startTime)} ${{ match: 'Match', anlass: 'Anlass' }[event.art] ?? 'Training'}</span>`).join('');
             html += dayEvents.length === 0
                 ? `<div class="${classes.join(' ')}" title="${ctx.escapeHtml(label)}"><span class="cal__num">${number}</span></div>`
                 : `<button type="button" class="${classes.join(' ')}" data-day="${key}" title="${ctx.escapeHtml(label)}"
@@ -234,7 +234,7 @@ export async function renderMyEvents(ctx) {
         return `<li class="event-list__item" data-event="${event.id}">
             <div class="event-list__line">
                 <span class="event-list__when">${ctx.formatDate(event.date)}, ${ctx.escapeHtml(event.startTime)}–${ctx.escapeHtml(event.endTime)}</span>
-                <span class="event-list__what">${ctx.escapeHtml(eventName(event))}
+                <span class="event-list__what">${event.art === 'anlass' ? '<span class="badge badge--minor">Anlass</span> ' : ''}${ctx.escapeHtml(eventName(event))}
                     <span class="hint">${ctx.escapeHtml(event.location ?? '')}, ${ctx.escapeHtml(event.teamName ?? '')}</span></span>
                 <span>${statusText(event)}</span>
                 <span class="event-list__counts">${countsText(event)}</span>

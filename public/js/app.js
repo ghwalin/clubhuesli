@@ -10,6 +10,7 @@ import { renderTeamEvents } from './events.js';
 import { renderMyEvents } from './attendance.js';
 import { renderInvitationPage, renderInvitationPanel } from './invitation.js';
 import { renderProfile } from './profile.js';
+import { renderLicenses } from './licenses.js';
 import { passkeysSupported, usePasskey } from './webauthn.js';
 import {
     renderGroupDetail,
@@ -196,6 +197,7 @@ function renderTopbar() {
     // Without a role the person has the basic access: the own profile only.
     nav.hidden = !loggedIn || !(manager || canCapture());
     document.getElementById('nav-seasons').hidden = !manager;
+    document.getElementById('nav-licenses').hidden = !manager;
     // A coach sees the persons of the own teams.
     document.getElementById('nav-persons').hidden = !(manager || (loggedIn && isCoach()));
     document.getElementById('nav-persons').textContent = manager ? 'Personen' : 'Meine Personen';
@@ -526,6 +528,8 @@ async function renderPersonForm(target) {
     const teamMemberBox = document.getElementById('teamMember');
     const birthDateInput = document.getElementById('birthDate');
     const guardiansSelect = document.getElementById('guardians');
+    const teamRoleSelect = document.getElementById('teamRole');
+    teamRoleSelect.addEventListener('change', () => updateSections());
 
     const typeSelect = document.getElementById('personType');
     if (!isManager()) {
@@ -569,6 +573,13 @@ async function renderPersonForm(target) {
         document.querySelector('[data-label="firstName"]').textContent = isNatural ? 'Vorname' : 'Vorname Kontaktperson';
         document.querySelector('[data-label="lastName"]').textContent = isNatural ? 'Nachname' : 'Nachname Kontaktperson';
         const isTeamMember = isNatural && teamMemberBox.checked;
+        // A new team member is a player or a coach; only a player needs a licence. For a stored team member the
+        // licence is shown to admin and Geschäftsstelle, who may state or correct it.
+        const isNew = person === null;
+        const roleChosen = isManager() ? teamRoleSelect.value : 'PLAYER';
+        document.getElementById('team-role-field').hidden = !(isTeamMember && isNew && isManager());
+        document.getElementById('license-field').hidden = !(isTeamMember && (isNew ? roleChosen === 'PLAYER' : isManager()));
+        document.getElementById('license-required').hidden = !isNew;
         const age = ageFromBirthDate(birthDateInput.value);
         const isMinor = age !== null && age < ageOfMajority;
         const hasGuardians = Array.from(guardiansSelect.selectedOptions).length > 0;
@@ -825,6 +836,7 @@ function fillForm(person) {
     });
 
     document.getElementById('teamMember').checked = Boolean(person.teamMember);
+    document.getElementById('lizenz').value = person.lizenz ?? '';
     document.getElementById('photoConsent').checked = Boolean(person.photoConsent);
 
     const list = document.getElementById('children-list');
@@ -878,6 +890,12 @@ function collectForm(personType) {
 
     const isTeamMember = document.getElementById('teamMember').checked;
     payload.teamMember = isTeamMember;
+    if (isTeamMember && !document.getElementById('team-role-field').hidden) {
+        payload.teamRole = document.getElementById('teamRole').value;
+    }
+    if (isTeamMember && !document.getElementById('license-field').hidden) {
+        payload.lizenz = value('lizenz');
+    }
     if (coach) {
         // A coach sends name, contact details, birth date and the team only.
         ['personNumber', 'note'].forEach((key) => delete payload[key]);
@@ -1046,8 +1064,20 @@ async function route() {
         await renderSeasons(viewContext);
         return;
     }
+    if (segments[0] === 'licenses') {
+        if (!isManager()) {
+            navigate(landingHash());
+            return;
+        }
+        await renderLicenses(viewContext);
+        return;
+    }
     if (segments[0] === 'teams' && segments[1] && segments[2] === 'termine') {
         await renderTeamEvents(viewContext, segments[1], { canEdit: isCoach() });
+        return;
+    }
+    if (segments[0] === 'groups' && segments[1] && segments[2] === 'termine' && isManager()) {
+        await renderTeamEvents(viewContext, segments[1], { canEdit: true, group: true });
         return;
     }
     if (segments[0] === 'groups') {

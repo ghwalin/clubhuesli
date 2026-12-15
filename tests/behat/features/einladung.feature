@@ -161,6 +161,7 @@ Funktionalität: Konto per Einladung aktivieren
       | birthDate  | vor 10 Jahren  |
       | email      | lea@meier.ch   |
       | team       | U12            |
+      | lizenz     | keine_lizenz   |
     Dann wird die Person gespeichert
     Und wird ein Einladungslink erzeugt, der 48 Stunden gültig ist
     Und ist "Lea Meier" dem Team "U12" als Spielerin zugeordnet
@@ -208,6 +209,7 @@ Funktionalität: Konto per Einladung aktivieren
       | personNumber | 4711           |
       | note         | Geheim         |
       | jsNumber     | 1234567        |
+      | lizenz       | keine_lizenz   |
     Dann wird die Person gespeichert
     Und hat der Personen-Datensatz von "Lea Meier" bei "personNumber" den Wert ""
     Und hat der Personen-Datensatz von "Lea Meier" bei "note" den Wert ""

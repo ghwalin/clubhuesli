@@ -69,6 +69,28 @@
                         Die Rolle Spielerin oder Coach wird pro Gruppenmitgliedschaft festgelegt.
                     </p>
                 </div>
+                <div class="field" id="team-role-field" hidden>
+                    <label for="teamRole">Spielerin oder Coach *</label>
+                    <select id="teamRole" name="teamRole">
+                        <option value="">– bitte wählen –</option>
+                        <option value="PLAYER">Spielerin</option>
+                        <option value="COACH">Coach</option>
+                    </select>
+                    <p class="hint">Nur eine Vorabangabe für die Lizenz; die Rolle wird danach pro Gruppenmitgliedschaft festgelegt.</p>
+                    <p class="field-error" data-error-for="teamRole"></p>
+                </div>
+                <div class="field" id="license-field" hidden>
+                    <label for="lizenz">Lizenz <span id="license-required">*</span></label>
+                    <select id="lizenz" name="lizenz">
+                        <option value="">– bitte wählen –</option>
+                        <option value="neue_lizenz">Neue Lizenz</option>
+                        <option value="transfer">Transfer</option>
+                        <option value="doppelte_spielberechtigung">Doppelte Spielberechtigung</option>
+                        <option value="keine_lizenz">Keine Lizenz</option>
+                    </select>
+                    <p class="hint">Die Geschäftsstelle beantragt die Lizenz beim Verband und wird per E-Mail informiert.</p>
+                    <p class="field-error" data-error-for="lizenz"></p>
+                </div>
             </fieldset>
 
             <fieldset>

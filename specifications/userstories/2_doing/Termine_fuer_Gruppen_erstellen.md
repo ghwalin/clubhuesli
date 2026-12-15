@@ -5,6 +5,15 @@ title: "[Story] Termine_fuer_Gruppen_erstellen"
 labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
+> **Status (Sprint 3):** Umgesetzt und getestet (`tests/behat/features/gruppentermine.feature`, Szenarien 1 bis 11). Die offenen Fragen sind vorläufig so entschieden (bitte bestätigen oder ändern):
+> - Admin und Geschäftsstelle erfassen Termine für **jede** aktive Gruppe; Coaches nie (403).
+> - Mitglieder von Untergruppen sehen die Termine der Obergruppe, nicht umgekehrt.
+> - Alle Mitglieder der Gruppe (jede Rolle, auch Coaches) sehen den Termin und melden sich an; Grundlage ist die Mitgliedschaft der aktuellen Saison ohne Austritt.
+> - Keine Option «Anmeldung nicht nötig», keine Einzelpersonen.
+> - Name in der Oberfläche: «Anlass» (Art `anlass`).
+>
+> API: `GET` und `POST /gruppen/{id}/termine`; Ändern, Absagen und Löschen über die bestehenden `/termine/{id}`-Routen (für Anlässe nur Admin und Geschäftsstelle). Die Teilnahmeübersicht eines Anlasses sehen nur Admin und Geschäftsstelle. Datenbank: `database/migrate_anlass.sql`. Oberfläche: Schaltfläche «Termine» in der Gruppendetailansicht (für Admin und Geschäftsstelle bei jeder Gruppe); nicht im Browser automatisch geprüft. Kalender-Abo und Erinnerungen (andere Stories) können `ParticipationService::eventsOf()` und `participantIds()` wiederverwenden.
+
 ## 📖 User Story
 
 **Als** Administrator/in oder Mitarbeitende/r der Geschäftsstelle
@@ -27,62 +36,62 @@ Mit dieser Story können Administratoren und die Geschäftsstelle Termine für *
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Termin für eine Gruppe erstellen
+- [x] **Szenario 1:** Termin für eine Gruppe erstellen
     - **Gegeben** ich bin als Administrator/in oder in der Geschäftsstelle angemeldet,
     - **Wenn** ich einen neuen Termin erfasse, eine Gruppe auswähle und die Pflichtfelder ausfülle (Titel, Datum, Start, Ende, Ort),
     - **Dann** wird der Termin gespeichert und erscheint im Kalender der gewählten Gruppe.
 
-- [ ] **Szenario 2:** Anzeige bei allen Mitgliedern
+- [x] **Szenario 2:** Anzeige bei allen Mitgliedern
     - **Gegeben** ein Termin für die Gruppe «Verein» existiert und ich bin Mitglied dieser Gruppe (oder einer ihrer Untergruppen),
     - **Wenn** ich «Meine Termine» öffne,
     - **Dann** sehe ich den Termin im Kalender und in der Liste in gleicher Art wie meine Trainings und Matches (mit eigenem Status und den Schaltflächen «Dabei» und «Nicht dabei»),
     - **Und** der Termin ist klar als Anlass erkennbar (z. B. mit dem Gruppennamen und einer eigenen Kennzeichnung).
 
-- [ ] **Szenario 3:** Nur Mitglieder sehen den Termin
+- [x] **Szenario 3:** Nur Mitglieder sehen den Termin
     - **Gegeben** ein Termin ist für die Gruppe «Vorstand» erfasst,
     - **Wenn** eine Person, die nicht zu dieser Gruppe gehört, «Meine Termine» öffnet,
     - **Dann** sieht sie diesen Termin nicht.
 
-- [ ] **Szenario 4:** Untergruppen
+- [x] **Szenario 4:** Untergruppen
     - **Gegeben** ich erfasse einen Termin für eine übergeordnete Gruppe (z. B. «Verein»),
     - **Wenn** Personen in einer Untergruppe (z. B. einem Team) Mitglied sind,
     - **Dann** sehen auch diese den Termin, ohne dass er einzeln für jede Untergruppe erfasst werden muss (siehe offene Fragen zur Hierarchie).
 
-- [ ] **Szenario 5:** An- und Abmeldung
+- [x] **Szenario 5:** An- und Abmeldung
     - **Gegeben** ich sehe einen Gruppentermin unter «Meine Termine»,
     - **Wenn** ich «Dabei» oder «Nicht dabei» wähle (bei Abmeldung mit Grund),
     - **Dann** wird meine Antwort gespeichert,
     - **Und** es gelten dieselben Regeln wie bei Trainings (Anmeldeschluss, «kurzfristig», Abwesenheiten, Rücksetzen bei Verschiebung).
 
-- [ ] **Szenario 6:** Teilnahmeübersicht
+- [x] **Szenario 6:** Teilnahmeübersicht
     - **Gegeben** ich habe den Termin erstellt oder bin Administrator/in bzw. in der Geschäftsstelle,
     - **Wenn** ich den Termin öffne und «Teilnahme» wähle,
     - **Dann** sehe ich, wer angemeldet, abgemeldet oder noch offen ist, samt Gründen und Kommentaren,
     - **Und** andere Mitglieder sehen nur die Anzahl der Anmeldungen.
 
-- [ ] **Szenario 7:** Pflichtfelder fehlen oder ungültige Zeiten
+- [x] **Szenario 7:** Pflichtfelder fehlen oder ungültige Zeiten
     - **Gegeben** ich erstelle einen Termin für eine Gruppe,
     - **Wenn** ich speichere, ohne Gruppe, Titel, Datum, Zeiten oder Ort auszufüllen, die Endzeit vor der Startzeit liegt oder das Datum in der Vergangenheit liegt,
     - **Dann** wird der Termin nicht gespeichert und die Fehler werden verständlich angezeigt.
 
-- [ ] **Szenario 8:** Termin bearbeiten, absagen und löschen
+- [x] **Szenario 8:** Termin bearbeiten, absagen und löschen
     - **Gegeben** ein Gruppentermin existiert und liegt in der Zukunft,
     - **Wenn** ich ihn ändere, absage oder (nach Rückfrage) lösche,
     - **Dann** wird der Termin aktualisiert, als «abgesagt» angezeigt bzw. mit seinen Teilnahmen gelöscht,
     - **Und** bei geänderter Zeit oder geändertem Datum werden die Teilnahmen auf «offen» zurückgesetzt.
 
-- [ ] **Szenario 9:** Wiederkehrender Termin
+- [x] **Szenario 9:** Wiederkehrender Termin
     - **Gegeben** ich erstelle einen Gruppentermin,
     - **Wenn** ich «wöchentlich wiederholen» wähle und ein Enddatum setze,
     - **Dann** werden alle Termine bis zum Enddatum erstellt, jeder als eigener Datensatz einer Serie.
 
-- [ ] **Szenario 10:** Keine Berechtigung
+- [x] **Szenario 10:** Keine Berechtigung
     - **Gegeben** ich bin Coach, Spieler/in oder habe keine Rolle,
     - **Wenn** ich versuche, einen Termin für eine Gruppe zu erstellen, zu ändern oder zu löschen, für die ich nicht zuständig bin,
     - **Dann** werden die Funktionen im UI nicht angezeigt,
     - **Und** das Backend lehnt die Anfrage ab (HTTP 403).
 
-- [ ] **Szenario 11:** Mitglied tritt später bei oder aus
+- [x] **Szenario 11:** Mitglied tritt später bei oder aus
     - **Gegeben** ein Gruppentermin liegt in der Zukunft,
     - **Wenn** eine Person der Gruppe beitritt bzw. aus ihr austritt,
     - **Dann** sieht die Person den Termin ab dem Beitritt bzw. nicht mehr nach dem Austritt, ohne dass der Termin angepasst werden muss.

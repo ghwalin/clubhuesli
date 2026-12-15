@@ -302,6 +302,26 @@ export const api = {
     },
 
     /**
+     * Lists the players whose licence needs an application.
+     *
+     * @param {boolean} open True for the open ones, false for those already marked as applied for.
+     * @returns {Promise<Array<object>>} The rows.
+     */
+    async licenses(open) {
+        return (await request('lizenzen', { query: { offen: open ? '1' : '0' } })).licenses;
+    },
+
+    /**
+     * Marks the application of a licence as done.
+     *
+     * @param {string} id Id of the player.
+     * @returns {Promise<object>} The row.
+     */
+    async markLicenseApplied(id) {
+        return (await request(`persons/${id}/lizenz/beantragt`, { method: 'POST' })).license;
+    },
+
+    /**
      * Reads the status of the invitation of a person (never the link).
      *
      * @param {string} id Id of the person.
@@ -524,6 +544,27 @@ export const api = {
      */
     teamEvents(teamId) {
         return request(`teams/${teamId}/termine`);
+    },
+
+    /**
+     * Loads the events of any group (admin and Geschäftsstelle).
+     *
+     * @param {string} groupId Id of the group.
+     * @returns {Promise<{team: object, events: Array<object>}>} The group and its events in chronological order.
+     */
+    groupEvents(groupId) {
+        return request(`gruppen/${groupId}/termine`);
+    },
+
+    /**
+     * Creates an event of a group, possibly a weekly series (admin and Geschäftsstelle).
+     *
+     * @param {string} groupId Id of the group.
+     * @param {object} event Attributes of the event.
+     * @returns {Promise<Array<object>>} The created events.
+     */
+    async createGroupEvent(groupId, event) {
+        return (await request(`gruppen/${groupId}/termine`, { method: 'POST', body: event })).events;
     },
 
     /**

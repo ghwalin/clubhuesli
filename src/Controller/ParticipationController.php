@@ -11,6 +11,7 @@ use Clubhuesli\Http\HttpException;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Response;
 use Clubhuesli\Http\Session;
+use Clubhuesli\Model\EventKind;
 use Clubhuesli\Model\Participation;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Model\TeamEvent;
@@ -61,22 +62,22 @@ final class ParticipationController
         $to       = $this->day($request->getQueryParam('bis'), 'bis');
 
         $events = [];
-        foreach ($this->reader->playedTeamIds($personId) as $teamId) {
-            $team = $this->groupDao->find($teamId);
-            foreach ($this->eventDao->findByTeam($teamId, $from, $to) as $event) {
-                $answer = $this->service->answerOf($event, $personId);
-                $counts = $this->service->counts($event);
-                $events[] = $event->toArray() + [
-                    'teamName'        => $team?->getName(),
-                    'myStatus'        => $answer?->status ?? Participation::OPEN,
-                    'myAnswer'        => $answer?->toArray(),
-                    'registeredCount' => $counts['registered'],
-                    'cancelledCount'  => $counts['cancelled'],
-                    'openCount'       => $counts['open'],
-                    'canRespond'      => $this->service->isOpen($event),
-                    'canRegister'     => $this->service->isOpen($event) && !$this->service->isDeadlinePassed($event),
-                ];
-            }
+        $names = [];
+        foreach ($this->service->eventsOf($personId, $from, $to) as $event) {
+            $groupId = (string) $event->getTeamId();
+            $names[$groupId] ??= $this->groupDao->find($groupId)?->getName();
+            $answer = $this->service->answerOf($event, $personId);
+            $counts = $this->service->counts($event);
+            $events[] = $event->toArray() + [
+                'teamName'        => $names[$groupId],
+                'myStatus'        => $answer?->status ?? Participation::OPEN,
+                'myAnswer'        => $answer?->toArray(),
+                'registeredCount' => $counts['registered'],
+                'cancelledCount'  => $counts['cancelled'],
+                'openCount'       => $counts['open'],
+                'canRespond'      => $this->service->isOpen($event),
+                'canRegister'     => $this->service->isOpen($event) && !$this->service->isDeadlinePassed($event),
+            ];
         }
         usort($events, static fn (array $a, array $b): int => [$a['date'], $a['startTime']] <=> [$b['date'], $b['startTime']]);
 
@@ -100,7 +101,7 @@ final class ParticipationController
     {
         $personId = $this->personId();
         $event    = $this->loadEvent((string) $parameters['id']);
-        if (!in_array(strtolower((string) $event->getTeamId()), array_map('strtolower', $this->reader->playedTeamIds($personId)), true)) {
+        if (!$this->service->isAddressedTo($event, $personId)) {
             throw HttpException::forbidden();
         }
         $body   = $request->getBody();
@@ -158,11 +159,18 @@ final class ParticipationController
      */
     public function answers(Request $request, array $parameters): Response
     {
-        $user = $this->session->requireRole([Role::COACH]);
+        $user  = $this->session->requireRole([Role::COACH, Role::ADMIN, Role::OFFICE]);
         $event = $this->loadEvent((string) $parameters['id']);
-        $own   = array_map('strtolower', $this->reader->coachedTeamIds((string) $user->getPersonId()));
-        if (!in_array(strtolower((string) $event->getTeamId()), $own, true)) {
-            throw HttpException::forbidden();
+        if ($event->getKind() === EventKind::ANLASS) {
+            // Events of a group are looked after by admin and Geschäftsstelle.
+            if (!$user->hasAnyRole([Role::ADMIN, Role::OFFICE])) {
+                throw HttpException::forbidden();
+            }
+        } else {
+            $own = array_map('strtolower', $this->reader->coachedTeamIds((string) $user->getPersonId()));
+            if (!$user->hasRole(Role::COACH) || !in_array(strtolower((string) $event->getTeamId()), $own, true)) {
+                throw HttpException::forbidden();
+            }
         }
 
         $players = [];

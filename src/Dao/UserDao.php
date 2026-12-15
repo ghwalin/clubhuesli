@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Dao;
 
+use Clubhuesli\Model\Role;
 use Clubhuesli\Model\User;
 use Clubhuesli\Uuid;
 use Clubhuesli\Validation\ValidationException;
@@ -67,6 +68,24 @@ class UserDao
             self::SELECT . ' WHERE ' . self::HAS_ACCOUNT . ' AND p.email = :email ORDER BY n.last_name, n.first_name'
         );
         $statement->execute(['email' => mb_strtolower(trim($email))]);
+
+        return array_map($this->hydrate(...), $statement->fetchAll());
+    }
+
+    /**
+     * Returns all accounts with a role.
+     *
+     * @param Role $role The role.
+     *
+     * @return array<int, User> The accounts, possibly none.
+     */
+    public function findByRole(Role $role): array
+    {
+        $statement = $this->connection()->prepare(
+            self::SELECT . ' WHERE EXISTS (SELECT 1 FROM person_role r WHERE r.person_id = p.id AND r.role = :role)'
+            . ' ORDER BY n.last_name, n.first_name'
+        );
+        $statement->execute(['role' => $role->value]);
 
         return array_map($this->hydrate(...), $statement->fetchAll());
     }

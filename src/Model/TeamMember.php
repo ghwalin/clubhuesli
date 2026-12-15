@@ -28,6 +28,21 @@ class TeamMember extends NaturalPerson
     /** @var bool Consent to publish photos; only for minors, default no. */
     private bool $photoConsent = false;
 
+    /** @var License|null Licence of a player; null = nicht angegeben. */
+    private ?License $license = null;
+
+    /** @var string|null Id of the person who stated the licence when capturing. */
+    private ?string $licenseStatedBy = null;
+
+    /** @var string|null Moment (`Y-m-d H:i:s`) the licence was stated. */
+    private ?string $licenseStatedAt = null;
+
+    /** @var string|null Moment (`Y-m-d H:i:s`) the office marked the application as done; null = open. */
+    private ?string $licenseAppliedAt = null;
+
+    /** @var string|null Id of the person who marked it as done. */
+    private ?string $licenseAppliedBy = null;
+
     /** @var array<string, NaturalPerson> Persons holding custody, keyed by their id. */
     private array $guardians = [];
 
@@ -131,6 +146,115 @@ class TeamMember extends NaturalPerson
     }
 
     /**
+     * Returns the licence of the player.
+     *
+     * @return License|null The licence, or null when it is not stated.
+     */
+    public function getLicense(): ?License
+    {
+        return $this->license;
+    }
+
+    /**
+     * Sets the licence of the player.
+     *
+     * @param License|string|null $license The licence, its value or null for «nicht angegeben».
+     *
+     * @throws ValidationException When the value is unknown.
+     */
+    public function setLicense(License|string|null $license): void
+    {
+        if ($license instanceof License || $license === null) {
+            $this->license = $license;
+
+            return;
+        }
+        $license = trim($license);
+        $this->license = $license === '' ? null : License::tryFrom($license);
+        if ($license !== '' && $this->license === null) {
+            throw new ValidationException('lizenz', 'Bitte eine gültige Lizenz wählen');
+        }
+    }
+
+    /**
+     * Restores who stated the licence, when, and who marked the application as done (from the database).
+     *
+     * @param string|null $statedBy  Id of the person who stated it.
+     * @param string|null $statedAt  Moment it was stated.
+     * @param string|null $appliedAt Moment the application was marked as done.
+     * @param string|null $appliedBy Id of the person who marked it.
+     */
+    public function restoreLicenseHistory(?string $statedBy, ?string $statedAt, ?string $appliedAt, ?string $appliedBy): void
+    {
+        $this->licenseStatedBy  = $statedBy;
+        $this->licenseStatedAt  = $statedAt;
+        $this->licenseAppliedAt = $appliedAt;
+        $this->licenseAppliedBy = $appliedBy;
+    }
+
+    /**
+     * Records who stated the licence just now.
+     *
+     * @param string $personId Id of the person who captured this player.
+     */
+    public function stateLicenseBy(string $personId): void
+    {
+        $this->licenseStatedBy = $personId;
+        $this->licenseStatedAt = date('Y-m-d H:i:s');
+    }
+
+    /**
+     * Marks the application at the association as done.
+     *
+     * @param string $personId Id of the person who does so.
+     */
+    public function markLicenseApplied(string $personId): void
+    {
+        $this->licenseAppliedAt = date('Y-m-d H:i:s');
+        $this->licenseAppliedBy = $personId;
+    }
+
+    /**
+     * Copies the history of the licence (who, when, application done) from the stored player.
+     *
+     * @param self $other The stored player.
+     */
+    public function takeLicenseHistoryFrom(self $other): void
+    {
+        $this->restoreLicenseHistory(
+            $other->licenseStatedBy,
+            $other->licenseStatedAt,
+            $other->licenseAppliedAt,
+            $other->licenseAppliedBy
+        );
+    }
+
+    /**
+     * Returns the history of the licence.
+     *
+     * @return array{statedBy: string|null, statedAt: string|null, appliedAt: string|null, appliedBy: string|null}
+     */
+    public function getLicenseHistory(): array
+    {
+        return [
+            'statedBy'  => $this->licenseStatedBy,
+            'statedAt'  => $this->licenseStatedAt,
+            'appliedAt' => $this->licenseAppliedAt,
+            'appliedBy' => $this->licenseAppliedBy,
+        ];
+    }
+
+    /**
+     * Tells whether the office still has to apply for the licence.
+     *
+     * @return bool True for a licence that needs an application which is not marked as done.
+     */
+    public function isLicenseOpen(): bool
+    {
+        return $this->license?->needsApplication() === true && $this->licenseAppliedAt === null;
+    }
+
+    /**
      * Returns the persons holding custody.
      *
      * @return array<string, NaturalPerson> The guardians, keyed by their id.
@@ -202,6 +326,9 @@ class TeamMember extends NaturalPerson
         $this->setAhvNumber(self::readString($data, 'ahvNumber'));
         $this->setJsNumber(self::readString($data, 'jsNumber'));
         $this->setPhotoConsent(self::readBool($data, 'photoConsent'));
+        if (array_key_exists('lizenz', $data)) {
+            $this->setLicense(is_string($data['lizenz']) ? $data['lizenz'] : null);
+        }
     }
 
     /**
@@ -249,6 +376,9 @@ class TeamMember extends NaturalPerson
             'ahvNumber'    => $this->getAhvNumber(),
             'jsNumber'     => $this->getJsNumber(),
             'photoConsent' => $this->hasPhotoConsent(),
+            'lizenz'       => $this->license?->value,
+            'lizenzLabel'  => $this->license?->label() ?? 'nicht angegeben',
+            'lizenzBeantragtAm' => $this->licenseAppliedAt,
             'guardians'    => $guardians,
         ]);
     }

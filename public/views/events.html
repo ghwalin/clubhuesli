@@ -31,11 +31,12 @@
                 <select id="event-art" name="art">
                     <option value="training">Training</option>
                     <option value="match">Match</option>
+                    <option value="anlass">Anlass (Gruppe)</option>
                 </select>
                 <p class="field-error" data-error-for="art"></p>
             </div>
             <div class="field">
-                <label for="event-title">Titel</label>
+                <label for="event-title">Titel <span class="required" id="event-title-required" hidden>*</span></label>
                 <input type="text" id="event-title" name="title" maxlength="100" placeholder="z. B. Techniktraining">
                 <p class="field-error" data-error-for="title"></p>
             </div>

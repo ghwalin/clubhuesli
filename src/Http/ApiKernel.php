@@ -19,6 +19,8 @@ use Clubhuesli\Dao\AccountTokenDao;
 use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\PasskeyDao;
+use Clubhuesli\Dao\PersonNotificationDao;
+use Clubhuesli\Controller\LicenseController;
 use Clubhuesli\Dao\ParticipationDao;
 use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\TeamEventDao;
@@ -71,6 +73,7 @@ final class ApiKernel
         ?AccountTokenDao $accountTokenDao = null,
         ?TeamEventDao $eventDao = null,
         ?ParticipationDao $participationDao = null,
+        ?PersonNotificationDao $personNotificationDao = null,
     ) {
         $personDao     = $personDao ?? new PersonDao();
         $userDao       = $userDao ?? new UserDao();
@@ -92,7 +95,7 @@ final class ApiKernel
             new InvitationService($accountTokenDao ?? new AccountTokenDao(), $ttlHours),
             $session
         );
-        $persons     = new PersonController($personDao, $session, $invitations, $reader, $membershipDao, $groupDao);
+        $persons     = new PersonController($personDao, $session, $invitations, $reader, $membershipDao, $groupDao, $personNotificationDao ?? new PersonNotificationDao());
         $accounts    = new AccountController($personDao, $userDao, $session, $reader);
         $seasons     = new SeasonController($seasonDao, $membershipDao, $session);
         $groups      = new GroupController($groupDao, $seasonDao, $membershipDao, $reader, $session);
@@ -125,6 +128,13 @@ final class ApiKernel
 
         $this->router->add('GET', '/meta', static fn (): Response => $persons->meta());
 
+        $licenses = new LicenseController($personDao, $reader, $session);
+        $this->router->add('GET', '/lizenzen', static fn (Request $r): Response => $licenses->index($r));
+        $this->router->add(
+            'POST',
+            '/persons/{id}/lizenz/beantragt',
+            static fn (Request $r, array $p): Response => $licenses->markApplied($r, $p)
+        );
         $this->router->add('GET', '/persons', static fn (Request $r): Response => $persons->index($r));
         $this->router->add('POST', '/persons', static fn (Request $r): Response => $persons->store($r));
         $this->router->add('GET', '/persons/{id}', static fn (Request $r, array $p): Response => $persons->show($r, $p));
@@ -195,6 +205,8 @@ final class ApiKernel
         $this->router->add('GET', '/termine/{id}/teilnahmen', static fn (Request $r, array $p): Response => $attendance->answers($r, $p));
         $this->router->add('GET', '/teams/{id}/termine', static fn (Request $r, array $p): Response => $events->index($r, $p));
         $this->router->add('POST', '/teams/{id}/termine', static fn (Request $r, array $p): Response => $events->store($r, $p));
+        $this->router->add('GET', '/gruppen/{id}/termine', static fn (Request $r, array $p): Response => $events->indexForGroup($r, $p));
+        $this->router->add('POST', '/gruppen/{id}/termine', static fn (Request $r, array $p): Response => $events->storeForGroup($r, $p));
         $this->router->add('PATCH', '/termine/{id}', static fn (Request $r, array $p): Response => $events->update($r, $p));
         $this->router->add('POST', '/termine/{id}/absagen', static fn (Request $r, array $p): Response => $events->cancel($r, $p));
         $this->router->add('DELETE', '/termine/{id}', static fn (Request $r, array $p): Response => $events->destroy($r, $p));

@@ -7,6 +7,7 @@ namespace Clubhuesli\Controller;
 use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\PersonDao;
+use Clubhuesli\Dao\PersonNotificationDao;
 use Clubhuesli\Http\HttpException;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Response;
@@ -41,7 +42,7 @@ final class PersonController
 
     /** Keys of a payload that a coach may set. */
     private const COACH_INPUT = [
-        'personType', 'teamMember', 'firstName', 'lastName', 'birthDate', 'email', 'contactEmail', 'phone', 'street',
+        'lizenz', 'personType', 'teamMember', 'firstName', 'lastName', 'birthDate', 'email', 'contactEmail', 'phone', 'street',
         'houseNumber', 'addressAddition', 'zip', 'city', 'country',
     ];
 
@@ -52,6 +53,7 @@ final class PersonController
      * @param MembershipReader|null     $reader      Tells the teams of a coach.
      * @param MembershipDao|null        $membershipDao Data access for memberships (the team of a new person).
      * @param GroupDao|null             $groupDao    Data access for groups.
+     * @param PersonNotificationDao|null $notifications Queue of the mails to the office.
      */
     public function __construct(
         private readonly PersonDao $personDao,
@@ -60,6 +62,7 @@ final class PersonController
         private readonly ?MembershipReader $reader = null,
         private readonly ?MembershipDao $membershipDao = null,
         private readonly ?GroupDao $groupDao = null,
+        private readonly ?PersonNotificationDao $notifications = null,
     ) {
     }
 
@@ -147,16 +150,27 @@ final class PersonController
             $team = $this->ownTeamOf($user, $body['teamId'] ?? null);
             $body = array_intersect_key($body, array_flip(self::COACH_INPUT)) + ['teamMember' => true];
             $body['teamMember'] = true;
+            $body['teamRole']   = 'PLAYER'; // a coach captures players
             $body['personType'] = PersonType::NATURAL->value;
         }
         $person = $this->createPerson($body);
         $this->applyGuardians($person, $body);
+        $this->applyLicense($person, $body, $user);
 
         $person->assertValid();
         $this->assertPersonNumberFree($person);
         $this->personDao->save($person);
 
         $id = $person->getId();
+        if ($id !== null && $person instanceof NaturalPerson && !$user->hasRole(Role::OFFICE)) {
+            // The office hears about persons that somebody else captured; the mail is sent by bin/notify.php.
+            try {
+                $this->notifications?->add($id, PersonNotificationDao::KIND_PERSON_CREATED, (string) $user->getId());
+            } catch (\Throwable $exception) {
+                // The person is stored; a failed notification must never prevent capturing.
+                error_log('Benachrichtigung der Geschäftsstelle nicht vorgemerkt: ' . $exception->getMessage());
+            }
+        }
         if ($team !== null && $id !== null) {
             $this->assignToTeam($person, $team);
         }
@@ -189,11 +203,20 @@ final class PersonController
         $body = $request->getBody();
         if (!$user->mayManagePersons()) {
             // A coach changes only its fields; everything else stays as stored.
-            $body = array_intersect_key($body, array_flip(self::COACH_INPUT)) + $existing->toArray();
+            $body = array_intersect_key($body, array_diff(array_flip(self::COACH_INPUT), ['lizenz' => 0])) + $existing->toArray();
         }
         $person = $this->createPerson($body, $existing->getPersonType());
         $person->setId($id);
         $this->applyGuardians($person, $body);
+        if ($person instanceof TeamMember && $existing instanceof TeamMember) {
+            // The licence is kept unless an admin or the office states a new one; its history always stays.
+            $person->takeLicenseHistoryFrom($existing);
+            if (!array_key_exists('lizenz', $body) || !$user->mayManagePersons()) {
+                $person->setLicense($existing->getLicense());
+            } elseif ($person->getLicense() !== null && $person->getLicense() !== $existing->getLicense()) {
+                $person->stateLicenseBy((string) $user->getId());
+            }
+        }
 
         $person->assertValid();
         $this->assertPersonNumberFree($person);
@@ -469,6 +492,38 @@ final class PersonController
         return filter_var($body['teamMember'] ?? false, FILTER_VALIDATE_BOOLEAN)
             ? TeamMember::fromArray($body)
             : NaturalPerson::fromArray($body);
+    }
+
+    /**
+     * Applies the licence rule when capturing: a player needs a licence, chosen without a preselection; a coach
+     * has none. A payload without `teamRole` (older clients) keeps whatever licence it states.
+     *
+     * @param AbstractPerson       $person The person about to be stored.
+     * @param array<string, mixed> $body   Payload of the request.
+     * @param User                 $user   The account that captures the person.
+     *
+     * @throws ValidationException When a player has no licence.
+     */
+    private function applyLicense(AbstractPerson $person, array $body, User $user): void
+    {
+        if (!$person instanceof TeamMember) {
+            return;
+        }
+        $role = is_string($body['teamRole'] ?? null) ? strtoupper($body['teamRole']) : null;
+        if ($role !== null && !in_array($role, ['PLAYER', 'COACH'], true)) {
+            throw new ValidationException('teamRole', 'Bitte Spielerin oder Coach wählen');
+        }
+        if ($role === 'COACH') {
+            $person->setLicense(null);
+
+            return;
+        }
+        if ($role === 'PLAYER' && $person->getLicense() === null) {
+            throw new ValidationException('lizenz', 'Bitte eine Lizenz wählen');
+        }
+        if ($person->getLicense() !== null) {
+            $person->stateLicenseBy((string) $user->getId());
+        }
     }
 
     /**

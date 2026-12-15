@@ -411,8 +411,9 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
     /** Fills the master data form and the hierarchy panel. */
     function renderGroup() {
         const eventsLink = document.getElementById('group-events-link');
-        eventsLink.hidden = !isTeam();
-        eventsLink.href = `#/teams/${state.group.id}/termine`;
+        // Admin and Geschäftsstelle keep the events of every group, a coach only reads the calendar of an own team.
+        eventsLink.hidden = readOnly && !isTeam();
+        eventsLink.href = readOnly ? `#/teams/${state.group.id}/termine` : `#/groups/${state.group.id}/termine`;
         document.getElementById('group-title').textContent = state.group.name;
         document.getElementById('group-name').value = state.group.name;
         document.getElementById('group-type').value = state.group.groupType;

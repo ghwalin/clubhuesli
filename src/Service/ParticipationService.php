@@ -8,6 +8,7 @@ use Clubhuesli\Dao\ParticipationDao;
 use Clubhuesli\Dao\TeamEventDao;
 use Clubhuesli\Http\HttpException;
 use Clubhuesli\Model\AbsenceReason;
+use Clubhuesli\Model\EventKind;
 use Clubhuesli\Model\Participation;
 use Clubhuesli\Model\TeamEvent;
 use Clubhuesli\Validation\ValidationException;
@@ -81,6 +82,66 @@ final class ParticipationService
     {
         $deadline = $event->getDeadline() ?? $event->defaultDeadline();
         return $deadline !== null && $this->localNow($now)->format('Y-m-d H:i') >= $deadline;
+    }
+
+    /**
+     * Returns the persons an event is for: the players of the team for a training or match, all members of the
+     * group (including child groups) for an event of a group.
+     *
+     * @param TeamEvent $event The event.
+     *
+     * @return array<int, string> Ids of the persons.
+     */
+    public function participantIds(TeamEvent $event): array
+    {
+        return $event->getKind() === EventKind::ANLASS
+            ? $this->reader->currentMemberIds((string) $event->getTeamId())
+            : $this->reader->currentPlayerIds((string) $event->getTeamId());
+    }
+
+    /**
+     * Tells whether a person may answer for an event: a player of the team for a training or match, a member of the
+     * group (or of a child group) for an event of a group.
+     *
+     * @param TeamEvent $event    The event.
+     * @param string    $personId Id of the person.
+     *
+     * @return bool True when the person is addressed by the event.
+     */
+    public function isAddressedTo(TeamEvent $event, string $personId): bool
+    {
+        $groups = $event->getKind() === EventKind::ANLASS
+            ? $this->reader->memberGroupIds($personId)
+            : $this->reader->playedTeamIds($personId);
+
+        return in_array(strtolower((string) $event->getTeamId()), array_map('strtolower', $groups), true);
+    }
+
+    /**
+     * Returns the events of a period that are for a person: trainings and matches of the teams the person plays
+     * in, and the events of every group the person belongs to.
+     *
+     * @param string      $personId Id of the person.
+     * @param string|null $from     First day `YYYY-MM-DD`.
+     * @param string|null $to       Last day `YYYY-MM-DD`.
+     *
+     * @return array<int, TeamEvent> The events (each once).
+     */
+    public function eventsOf(string $personId, ?string $from, ?string $to): array
+    {
+        $events = [];
+        foreach ($this->reader->playedTeamIds($personId) as $teamId) {
+            foreach ($this->eventDao->findByTeam($teamId, $from, $to) as $event) {
+                $events[(string) $event->getId()] = $event;
+            }
+        }
+        foreach ($this->reader->memberGroupIds($personId) as $groupId) {
+            foreach ($this->eventDao->findByTeam($groupId, $from, $to, EventKind::ANLASS) as $event) {
+                $events[(string) $event->getId()] = $event;
+            }
+        }
+
+        return array_values($events);
     }
 
     /**
@@ -191,13 +252,10 @@ final class ParticipationService
         $this->participationDao->addAbsence($personId, $first->format('Y-m-d'), $last->format('Y-m-d'), $reasonEnum, $comment);
 
         $count = 0;
-        foreach ($this->reader->playedTeamIds($personId) as $teamId) {
-            $events = $this->eventDao->findByTeam($teamId, $first->format('Y-m-d'), $last->format('Y-m-d'));
-            foreach ($events as $event) {
-                if ($this->isOpen($event, $now)) {
-                    $this->store($event, $personId, Participation::CANCELLED, $reasonEnum, $comment, $this->isDeadlinePassed($event, $now), $personId);
-                    ++$count;
-                }
+        foreach ($this->eventsOf($personId, $first->format('Y-m-d'), $last->format('Y-m-d')) as $event) {
+            if ($this->isOpen($event, $now)) {
+                $this->store($event, $personId, Participation::CANCELLED, $reasonEnum, $comment, $this->isDeadlinePassed($event, $now), $personId);
+                ++$count;
             }
         }
 
@@ -213,7 +271,7 @@ final class ParticipationService
     public function applyAbsences(array $events, ?DateTimeImmutable $now = null): void
     {
         foreach ($events as $event) {
-            foreach ($this->reader->currentPlayerIds((string) $event->getTeamId()) as $personId) {
+            foreach ($this->participantIds($event) as $personId) {
                 $absence = $this->participationDao->findAbsence($personId, (string) $event->getDate());
                 if ($absence !== null && $this->isOpen($event, $now)) {
                     $this->store($event, $personId, Participation::CANCELLED, $absence['reason'], $absence['comment'], false, $personId);
@@ -296,7 +354,7 @@ final class ParticipationService
             $byPerson[strtolower($answer->personId)] = $answer;
         }
         $rows = [];
-        foreach ($this->reader->currentPlayerIds((string) $event->getTeamId()) as $personId) {
+        foreach ($this->participantIds($event) as $personId) {
             $rows[] = ['personId' => $personId, 'answer' => $byPerson[strtolower($personId)] ?? null];
         }
 

@@ -315,7 +315,8 @@ final class ProfileApiTest extends TestCase
             null,
             null,
             $this->passkeyDao,
-            $this->webAuthn
+            $this->webAuthn,
+            personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao()
         );
     }
 

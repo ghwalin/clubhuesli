@@ -34,6 +34,17 @@ final class TeamEventTest extends TestCase
         $this->assertSame([], $this->training('2030-05-01')->validate(true, new DateTimeImmutable('2030-01-01')));
     }
 
+    public function testAnEventOfAGroupNeedsATitle(): void
+    {
+        $event = $this->training('2030-05-01');
+        $event->setKind(EventKind::ANLASS);
+        $fields = array_column($event->validate(true, new DateTimeImmutable('2030-01-01')), 'field');
+        $this->assertSame(['title'], $fields);
+
+        $event->fillFromArray(['title' => 'Vereinsversammlung']);
+        $this->assertSame([], $event->validate(true, new DateTimeImmutable('2030-01-01')));
+    }
+
     public function testDefaultDeadlineIs24HoursBeforeTheStart(): void
     {
         $this->assertSame('2030-04-30 18:00', $this->training('2030-05-01')->defaultDeadline());

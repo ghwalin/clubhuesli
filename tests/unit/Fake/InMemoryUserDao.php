@@ -132,6 +132,17 @@ final class InMemoryUserDao extends UserDao implements AccountFixture
     /**
      * {@inheritDoc}
      */
+    public function findByRole(Role $role): array
+    {
+        return array_values(array_map(
+            static fn (User $user): User => clone $user,
+            array_filter($this->users, static fn (User $user): bool => $user->hasRole($role))
+        ));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function find(string $id): ?User
     {
         $user = $this->users[strtolower($id)] ?? null;
