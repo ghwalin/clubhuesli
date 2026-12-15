@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status:** Umgesetzt bis auf Szenario 5 (Coach sieht nur eigene Teams): Die Benutzerrolle Coach gibt es noch nicht (Behat-Tag `@nicht-umgesetzt`). Getestet in `tests/behat/features/teams.feature`.
+> **Status (Sprint 3):** Umgesetzt und getestet in `tests/behat/features/teams.feature`. Szenario 5: Ein Coach sieht unter «Meine Teams» nur die Teams, die er in der aktuellen Saison coacht (nicht ausgetreten), und deren Mitgliederlisten (nur lesend, auch andere Saisons und Ehemalige); fremde Teams liefern 403. API: `GET /groups`, `/groups/{id}`, `/groups/{id}/members` und `GET /seasons` sind für die Rolle Coach lesend freigegeben. Offen: die Kontaktdaten in der Teamliste (siehe Nicht-funktionale Anforderungen).
 
 ## 📖 User Story
 
@@ -37,7 +37,7 @@ assignees: []
     - **Gegeben** Lea Meier ist in der Saison 2026/27 Spielerin im Team «U18» und Coach im Team «U12»
     - **Wenn** ich ihre Personendetails öffne
     - **Dann** sehe ich beide Teams mit Saison, Rolle, Funktion im Team und gegebenenfalls Austrittsdatum, inkl. Teamzugehörigkeiten früherer Saisons
-- [ ] **Szenario 5:** Coach sieht nur eigene Teams
+- [x] **Szenario 5:** Coach sieht nur eigene Teams
     - **Gegeben** ich bin als Coach des Teams «U12» angemeldet
     - **Wenn** ich die Teamlisten aufrufe
     - **Dann** sehe ich nur die Teamliste «U12»

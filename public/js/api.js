@@ -514,6 +514,100 @@ export const api = {
         return request(`groups/${id}/members`, { query });
     },
 
+    /* ------------------------ trainings and matches ------------------------ */
+
+    /**
+     * Loads the calendar of a team.
+     *
+     * @param {string} teamId Id of the team.
+     * @returns {Promise<{team: object, events: Array<object>}>} The team and its events in chronological order.
+     */
+    teamEvents(teamId) {
+        return request(`teams/${teamId}/termine`);
+    },
+
+    /**
+     * Creates a training (possibly a weekly series) or a match.
+     *
+     * @param {string} teamId Id of the team.
+     * @param {object} event Attributes of the event, including `art`.
+     * @returns {Promise<Array<object>>} The created events.
+     */
+    async createEvent(teamId, event) {
+        return (await request(`teams/${teamId}/termine`, { method: 'POST', body: event })).events;
+    },
+
+    /**
+     * Changes one event.
+     *
+     * @param {string} id Id of the event.
+     * @param {object} event Fields to change.
+     * @returns {Promise<object>} The changed event.
+     */
+    async updateEvent(id, event) {
+        return (await request(`termine/${id}`, { method: 'PATCH', body: event })).event;
+    },
+
+    /**
+     * Cancels an event; it stays in the calendar.
+     *
+     * @param {string} id Id of the event.
+     * @returns {Promise<object>} The cancelled event.
+     */
+    async cancelEvent(id) {
+        return (await request(`termine/${id}/absagen`, { method: 'POST' })).event;
+    },
+
+    /**
+     * Deletes an event for good.
+     *
+     * @param {string} id Id of the event.
+     * @returns {Promise<void>}
+     */
+    deleteEvent(id) {
+        return request(`termine/${id}`, { method: 'DELETE' });
+    },
+
+    /**
+     * Loads the coming events of the teams the logged-in person plays in, with the own answer.
+     *
+     * @returns {Promise<Array<object>>} The events.
+     */
+    async myEvents() {
+        return (await request('me/termine')).events;
+    },
+
+    /**
+     * Registers or cancels the logged-in player for an event.
+     *
+     * @param {string} id Id of the event.
+     * @param {{status: string, reason?: string, comment?: string}} answer The answer.
+     * @returns {Promise<object>} The stored answer.
+     */
+    respondToEvent(id, answer) {
+        return request(`termine/${id}/teilnahme`, { method: 'PUT', body: answer });
+    },
+
+    /**
+     * Cancels the logged-in player for a period.
+     *
+     * @param {{from: string, to: string, reason: string, comment?: string}} absence The absence.
+     * @returns {Promise<{cancelled: number}>} The number of events the player was cancelled for.
+     */
+    createAbsence(absence) {
+        return request('me/abwesenheiten', { method: 'POST', body: absence });
+    },
+
+    /**
+     * Loads the answers of all players of the team to an event (coaches of the team only).
+     *
+     * @param {string} id Id of the event.
+     * @returns {Promise<{event: object, players: Array<object>, counts: object}>} The answers.
+     */
+    eventAnswers(id) {
+        return request(`termine/${id}/teilnahmen`);
+    },
+
     /* --------------------------- memberships --------------------------- */
 
     /**

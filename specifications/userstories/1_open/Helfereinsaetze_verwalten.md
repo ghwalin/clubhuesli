@@ -69,7 +69,7 @@ assignees: []
 |---|---|---|
 | Rolle **Helferkoordinatorin** | neu | In `../../Clubadmin.md` (Berechtigungen) und in [Benutzerrollen_zuweisen](../2_doing/Benutzerrollen_zuweisen.md) (Szenario 4a, Enum `helper_coordinator`) beschrieben, noch nicht umgesetzt |
 | Rollen **Spielerin** und **Eltern/Helfer** | [Benutzerrollen_zuweisen](../2_doing/Benutzerrollen_zuweisen.md) | In `../../sprints/sprint2.md` noch unter «Offene Punkte» |
-| Spiele und Trainings pro Team | [Trainings_erstellen](Trainings_erstellen.md), [Matches_aus_Verbandsspielplan_importieren](Matches_aus_Verbandsspielplan_importieren.md) | Grundlage der Konfliktprüfung in «Helfereinsätze ausschreiben» |
+| Spiele und Trainings pro Team | [Trainings_erstellen](../2_doing/Trainings_erstellen.md), [Matches_aus_Verbandsspielplan_importieren](Matches_aus_Verbandsspielplan_importieren.md) | Grundlage der Konfliktprüfung in «Helfereinsätze ausschreiben» |
 | E-Mail-Versand | offen | Laut `../../sprints/sprint1.md` ist bisher nur die **Empfängerliste** umgesetzt, der Versand folgt mit einer eigenen Story |
 | Geburtsdatum / Erziehungsberechtigte | [Natürliche_Personen_verwalten](Natürliche_Personen_verwalten.md) | Umgesetzt |
 

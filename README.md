@@ -1,8 +1,11 @@
 # Clubadmin
 
-Clubadmin ist die Vereinsverwaltung der Chilis Hüsli: eine Web-Applikation (PHP 8 JSON-API,
-Vanilla-JS-Frontend, MySQL) für Personen und Teammitglieder, juristische Personen, Saisons,
-Gruppen mit Zuordnungen pro Saison und die Anmeldung per Login mit Rollen.
+Clubhüsli ist die Vereinsverwaltung der Chilis: eine Web-Applikation (PHP 8 JSON-API,
+Vanilla-JS-Frontend, MySQL). Das Ziel ist es alle administrativen Aufgaben in einer
+App zu vereinen und Mehrfacherfassung von Mitgliedern zu verhindern:
+* Adressverwaltung
+* An/Abmeldung für Trainings und Spiele
+* Helfereinsätze
 
 Anforderungen: `specifications/Clubadmin.md`
 

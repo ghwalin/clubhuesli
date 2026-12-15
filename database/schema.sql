@@ -214,3 +214,68 @@ CREATE TABLE IF NOT EXISTS membership
     CONSTRAINT fk_membership_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE,
     CONSTRAINT fk_membership_season FOREIGN KEY (season_id) REFERENCES season (id) ON DELETE RESTRICT
 ) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- Trainings and matches of a team (sprint 3)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS team_event
+(
+    id                BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
+    team_id           BINARY(16)                  NOT NULL,
+    art               ENUM ('training','match')   NOT NULL,
+    title             VARCHAR(100) NULL,
+    event_date        DATE                        NOT NULL COMMENT 'local date (Europe/Zurich)',
+    start_time        TIME                        NOT NULL COMMENT 'local time (Europe/Zurich)',
+    end_time          TIME                        NOT NULL COMMENT 'local time (Europe/Zurich)',
+    location          VARCHAR(150)                NOT NULL,
+    description       TEXT NULL,
+    opponent          VARCHAR(100) NULL COMMENT 'matches only',
+    home              TINYINT(1) NULL COMMENT 'matches only: 1 home, 0 away',
+    max_participants  INT UNSIGNED NULL COMMENT 'NULL = unlimited',
+    deadline          DATETIME NULL COMMENT 'local time (Europe/Zurich); registration deadline',
+    series_id         BINARY(16) NULL COMMENT 'links the trainings of a weekly series',
+    status            ENUM ('geplant','abgesagt') NOT NULL DEFAULT 'geplant',
+    created_by        BINARY(16) NULL,
+    created_at        TIMESTAMP                   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at        TIMESTAMP                   NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_team_event_team_date (team_id, event_date),
+    INDEX idx_team_event_series (series_id),
+    CONSTRAINT fk_team_event_team FOREIGN KEY (team_id) REFERENCES club_group (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_team_event_creator FOREIGN KEY (created_by) REFERENCES person (id) ON DELETE SET NULL,
+    CONSTRAINT chk_team_event_times CHECK (end_time > start_time)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- Registration and cancellation (sprint 3)
+-- ---------------------------------------------------------------------------
+-- One row per player and event once the player answered; no row means «offen».
+CREATE TABLE IF NOT EXISTS participation
+(
+    event_id     BINARY(16)                                                        NOT NULL,
+    person_id    BINARY(16)                                                        NOT NULL,
+    status       ENUM ('angemeldet','abgemeldet')                                  NOT NULL,
+    reason       ENUM ('krank','verletzt','schule_arbeit','ferien','anderes') NULL COMMENT 'required when abgemeldet',
+    comment      VARCHAR(250) NULL,
+    short_notice TINYINT(1)                                                        NOT NULL DEFAULT 0 COMMENT 'cancelled after the registration deadline',
+    answered_at  DATETIME                                                          NOT NULL COMMENT 'UTC',
+    changed_by   BINARY(16) NULL COMMENT 'person that answered (the player itself)',
+    PRIMARY KEY (event_id, person_id),
+    INDEX idx_participation_person (person_id),
+    CONSTRAINT fk_participation_event FOREIGN KEY (event_id) REFERENCES team_event (id) ON DELETE CASCADE,
+    CONSTRAINT fk_participation_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE,
+    CONSTRAINT fk_participation_changed_by FOREIGN KEY (changed_by) REFERENCES person (id) ON DELETE SET NULL
+) ENGINE = InnoDB;
+
+-- Absence for a period: applies to existing events and to events created later.
+CREATE TABLE IF NOT EXISTS absence
+(
+    id        BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
+    person_id BINARY(16)                                                        NOT NULL,
+    date_from DATE                                                              NOT NULL,
+    date_to   DATE                                                              NOT NULL,
+    reason    ENUM ('krank','verletzt','schule_arbeit','ferien','anderes')      NOT NULL,
+    comment   VARCHAR(250) NULL,
+    INDEX idx_absence_person (person_id, date_from, date_to),
+    CONSTRAINT fk_absence_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE,
+    CONSTRAINT chk_absence_dates CHECK (date_to >= date_from)
+) ENGINE = InnoDB;

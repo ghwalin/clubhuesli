@@ -22,7 +22,9 @@ use DateTimeImmutable;
 
 /**
  * REST endpoints for groups, their hierarchy and their members. Groups cannot
- * be deleted, only deactivated. Only the roles admin and office may use them.
+ * be deleted, only deactivated. Only the roles admin and office may use them; a
+ * coach may only read the teams it coaches in the current season (list, details
+ * and members).
  */
 final class GroupController
 {
@@ -49,7 +51,7 @@ final class GroupController
      */
     public function meta(): Response
     {
-        $this->requireManager();
+        $this->requireReader();
 
         $list = static fn (array $cases): array => array_map(
             static fn ($case): array => ['value' => $case->value, 'label' => $case->label()],
@@ -72,13 +74,16 @@ final class GroupController
      */
     public function index(Request $request): Response
     {
-        $this->requireManager();
+        $ownTeamIds = $this->requireReader();
         $type   = GroupType::tryFrom(strtoupper((string) $request->getQueryParam('groupType', '')));
         $status = GroupStatus::tryFrom(strtoupper((string) $request->getQueryParam('status', '')));
 
         $hierarchy = $this->reader->hierarchy();
         $groups    = [];
         foreach ($this->groupDao->findAll() as $group) {
+            if ($ownTeamIds !== null && !in_array((string) $group->getId(), $ownTeamIds, true)) {
+                continue;
+            }
             if (($type !== null && $group->getGroupType() !== $type)
                 || ($status !== null && $group->getStatus() !== $status)) {
                 continue;
@@ -101,7 +106,7 @@ final class GroupController
      */
     public function show(Request $request, array $parameters): Response
     {
-        $this->requireManager();
+        $this->requireReader((string) $parameters['id']);
 
         return Response::ok(['group' => $this->serialiseWithLinks($this->load((string) $parameters['id']))]);
     }
@@ -238,11 +243,11 @@ final class GroupController
      *
      * @return Response The group, the season and the members.
      *
-     * @throws HttpException When the group or the season does not exist.
+     * @throws HttpException When the group or the season does not exist, or a coach asks for a foreign team.
      */
     public function members(Request $request, array $parameters): Response
     {
-        $this->requireManager();
+        $this->requireReader((string) $parameters['id']);
         $group = $this->load((string) $parameters['id']);
 
         $seasonParam = $request->getQueryParam('seasonId');
@@ -406,6 +411,29 @@ final class GroupController
             'parentIds' => array_values($parentIds),
             'childIds'  => array_values($childIds),
         ];
+    }
+
+    /**
+     * Lets admin and office read everything and a coach only its own teams.
+     *
+     * @param string|null $groupId Group that is read; a coach may only read a team it coaches.
+     *
+     * @return array<int, string>|null Ids of the teams a coach may read; null for admin and office.
+     *
+     * @throws HttpException When nobody is logged in or the role does not match.
+     */
+    private function requireReader(?string $groupId = null): ?array
+    {
+        $user = $this->session->requireRole([Role::ADMIN, Role::OFFICE, Role::COACH]);
+        if ($user->hasAnyRole([Role::ADMIN, Role::OFFICE])) {
+            return null;
+        }
+        $teamIds = $this->reader->coachedTeamIds((string) $user->getPersonId());
+        if ($groupId !== null && !in_array(strtolower($groupId), array_map('strtolower', $teamIds), true)) {
+            throw HttpException::forbidden();
+        }
+
+        return $teamIds;
     }
 
     /**

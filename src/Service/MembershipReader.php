@@ -92,6 +92,88 @@ final class MembershipReader
     }
 
     /**
+     * Returns the ids of the teams a person coaches in the current season: the
+     * assignment has the role COACH and its exit date is not reached.
+     *
+     * @param string                 $personId Id of the person (UUID).
+     * @param DateTimeImmutable|null $today    The reference day; defaults to today.
+     *
+     * @return array<int, string> Ids of the teams.
+     */
+    public function coachedTeamIds(string $personId, ?DateTimeImmutable $today = null): array
+    {
+        return $this->teamIdsAs($personId, MembershipRole::COACH, $today);
+    }
+
+    /**
+     * Returns the ids of the teams a person plays in during the current season: the
+     * assignment has the role PLAYER and its exit date is not reached.
+     *
+     * @param string                 $personId Id of the person (UUID).
+     * @param DateTimeImmutable|null $today    The reference day; defaults to today.
+     *
+     * @return array<int, string> Ids of the teams.
+     */
+    public function playedTeamIds(string $personId, ?DateTimeImmutable $today = null): array
+    {
+        return $this->teamIdsAs($personId, MembershipRole::PLAYER, $today);
+    }
+
+    /**
+     * Returns the ids of the players of a team in the current season (those who have not left).
+     *
+     * @param string                 $teamId Id of the team (UUID).
+     * @param DateTimeImmutable|null $today  The reference day; defaults to today.
+     *
+     * @return array<int, string> Ids of the persons.
+     */
+    public function currentPlayerIds(string $teamId, ?DateTimeImmutable $today = null): array
+    {
+        $current = $this->currentSeason($today);
+        if ($current === null) {
+            return [];
+        }
+        $ids = [];
+        foreach ($this->membershipDao->findByGroups([$teamId]) as $membership) {
+            if ($membership->getGroupId() === $teamId
+                && $membership->getRole() === MembershipRole::PLAYER
+                && $membership->getSeasonId() === $current->getId()
+                && $membership->hasNotLeftOn($today)) {
+                $ids[(string) $membership->getPersonId()] = true;
+            }
+        }
+
+        return array_keys($ids);
+    }
+
+    /**
+     * Returns the ids of the teams in which a person has a role in the current season.
+     *
+     * @param string                 $personId Id of the person (UUID).
+     * @param MembershipRole         $role     The role in the team.
+     * @param DateTimeImmutable|null $today    The reference day; defaults to today.
+     *
+     * @return array<int, string> Ids of the teams.
+     */
+    private function teamIdsAs(string $personId, MembershipRole $role, ?DateTimeImmutable $today): array
+    {
+        $current = $this->currentSeason($today);
+        if ($current === null) {
+            return [];
+        }
+        $ids = [];
+        foreach ($this->membershipDao->findByPerson($personId) as $membership) {
+            if ($membership->getRole() === $role
+                && $membership->getSeasonId() === $current->getId()
+                && $membership->hasNotLeftOn($today)) {
+                $ids[(string) $membership->getGroupId()] = true;
+            }
+        }
+
+        return array_keys($ids);
+    }
+
+    /**
      * Lists the groups of a person in the current season only (what the person
      * sees of its own memberships).
      *

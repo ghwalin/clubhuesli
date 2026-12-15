@@ -223,12 +223,24 @@ Funktionalität: Teammitglieder zuordnen, anzeigen, korrigieren und austreten la
       | U18   | Aktuell | PLAYER |           |
       | U12   | Aktuell | COACH  | Headcoach |
 
-  @nicht-umgesetzt
   Szenario: Anzeigen – Szenario 5: Coach sieht nur eigene Teams
-    # Die Benutzerrolle Coach folgt mit der Berechtigungsstory (Sprint 1: nur Admin und Geschäftsstelle).
     Angenommen ich bin als Coach des Teams "U12" angemeldet
     Wenn ich die Teamlisten aufrufe
     Dann sehe ich nur die Teamliste "U12"
+
+  Szenario: Anzeigen – Szenario 5: Coach sieht die Mitglieder des eigenen Teams
+    Angenommen "Lea Meier" ist in der Saison "Aktuell" der Gruppe "U12" zugeordnet als PLAYER
+    Und ich bin als Coach des Teams "U12" angemeldet
+    Dann zeigt die Mitgliederliste der Gruppe "U12" für die Saison "Aktuell":
+      | name         | role        |
+      | Carla Coach  | Coach       |
+      | Lea Meier    | Spielerin   |
+
+  Szenario: Anzeigen – Szenario 5: Coach sieht die Mitglieder eines fremden Teams nicht
+    Angenommen "Anna Muster" ist in der Saison "Aktuell" der Gruppe "U18" zugeordnet als PLAYER
+    Und ich bin als Coach des Teams "U12" angemeldet
+    Wenn ich versuche, die Teamliste "U18" zu öffnen
+    Dann erhalte ich keinen Zugriff (403 Forbidden)
 
   Szenario: Anzeigen – Szenario 6: Mitglieder einer Obergruppe, jede Person nur einmal
     Angenommen die Gruppe "Juniorinnen" der Art OTHER ist erfasst

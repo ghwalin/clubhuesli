@@ -207,11 +207,16 @@ export async function renderSeasons(ctx) {
  * Shows the groups as a list or tree with a form to create a group.
  *
  * @param {Context} ctx Application helpers.
+ * @param {boolean} [readOnly] True for a coach, who only reads its own teams (no form to create a group).
  * @returns {Promise<void>}
  */
-export async function renderGroupList(ctx) {
+export async function renderGroupList(ctx, readOnly = false) {
     const meta = await ensureGroupMeta();
     await ctx.showView('groups');
+    if (readOnly) {
+        document.querySelector('#app h1').textContent = 'Meine Teams';
+        document.getElementById('group-create-form').closest('section').hidden = true;
+    }
 
     document.getElementById('filter-group-type').innerHTML =
         `<option value="">Alle</option>${options(meta.groupTypes, null, ctx)}`;
@@ -377,9 +382,10 @@ function groupTree(groups, filter, ctx) {
  *
  * @param {Context} ctx Application helpers.
  * @param {number} id Id of the group.
+ * @param {boolean} [readOnly] True for a coach: only the member list of an own team is shown, nothing can be changed.
  * @returns {Promise<void>}
  */
-export async function renderGroupDetail(ctx, id) {
+export async function renderGroupDetail(ctx, id, readOnly = false) {
     const meta = await ensureGroupMeta();
     await ctx.showView('group-detail');
 
@@ -388,7 +394,10 @@ export async function renderGroupDetail(ctx, id) {
 
     try {
         [state.group, state.allGroups, state.seasons, state.persons] = await Promise.all([
-            api.group(id), api.groups(), api.seasons(), api.persons(),
+            api.group(id),
+            readOnly ? [] : api.groups(),
+            api.seasons(),
+            readOnly ? [] : api.persons(),
         ]);
     } catch (error) {
         ctx.setMessage('group-error', error instanceof ApiError ? error.message : 'Gruppe konnte nicht geladen werden');
@@ -401,6 +410,9 @@ export async function renderGroupDetail(ctx, id) {
 
     /** Fills the master data form and the hierarchy panel. */
     function renderGroup() {
+        const eventsLink = document.getElementById('group-events-link');
+        eventsLink.hidden = !isTeam();
+        eventsLink.href = `#/teams/${state.group.id}/termine`;
         document.getElementById('group-title').textContent = state.group.name;
         document.getElementById('group-name').value = state.group.name;
         document.getElementById('group-type').value = state.group.groupType;
@@ -526,7 +538,7 @@ export async function renderGroupDetail(ctx, id) {
             });
             rows.innerHTML = result.members.length === 0
                 ? '<tr><td colspan="6" class="hint">Keine Mitglieder in dieser Saison.</td></tr>'
-                : result.members.map((member) => memberRow(member, ctx)).join('');
+                : result.members.map((member) => memberRow(member, ctx, readOnly)).join('');
             previous.innerHTML = result.previousSeasons.length === 0 ? '' : `
                 <h3>Frühere Saisons</h3>
                 <ul class="list">${result.previousSeasons.map((member) =>
@@ -674,6 +686,16 @@ export async function renderGroupDetail(ctx, id) {
 
     renderGroup();
     resetAssign();
+    if (readOnly) {
+        // A coach reads the member list only.
+        document.getElementById('group-form').hidden = true;
+        ['parent-list', 'assign-form'].forEach((elementId) => {
+            document.getElementById(elementId).closest('section').hidden = true;
+        });
+        document.querySelectorAll('#app .table__actions').forEach((cell) => { cell.hidden = true; });
+        const back = document.querySelector('#app .card__actions a:last-child');
+        back.textContent = 'Zu meinen Teams';
+    }
     await refreshMembers();
 }
 
@@ -682,9 +704,10 @@ export async function renderGroupDetail(ctx, id) {
  *
  * @param {object} member The member.
  * @param {Context} ctx Application helpers.
+ * @param {boolean} [readOnly] True for a coach: no link to the person and no actions.
  * @returns {string} The HTML.
  */
-function memberRow(member, ctx) {
+function memberRow(member, ctx, readOnly = false) {
     const badges = [];
     if (member.former) {
         badges.push('<span class="badge badge--minor">ausgetreten</span>');
@@ -692,18 +715,18 @@ function memberRow(member, ctx) {
     if (member.derived) {
         badges.push(`<span class="badge">über ${ctx.escapeHtml(member.via.join(', '))}</span>`);
     }
-    const actions = member.membershipId === null
+    const actions = readOnly || member.membershipId === null
         ? ''
         : `<button type="button" class="button button--small" data-edit-membership="${member.membershipId}">Bearbeiten</button>
            <button type="button" class="button button--small button--danger" data-delete-membership="${member.membershipId}">Löschen</button>`;
 
     return `<tr>
-        <td><a href="#/persons/${member.personId}">${ctx.escapeHtml(member.displayName)}</a> ${badges.join(' ')}</td>
+        <td>${readOnly ? ctx.escapeHtml(member.displayName) : `<a href="#/persons/${member.personId}">${ctx.escapeHtml(member.displayName)}</a>`} ${badges.join(' ')}</td>
         <td>${member.derived ? '–' : ctx.escapeHtml(member.roleLabel)}</td>
         <td>${ctx.escapeHtml(member.function ?? '–')}</td>
         <td>${member.shirtNumber ?? '–'}</td>
         <td>${member.exitDate ? ctx.formatDate(member.exitDate) : '–'}</td>
-        <td class="table__actions">${actions}</td>
+        ${readOnly ? '' : `<td class="table__actions">${actions}</td>`}
     </tr>`;
 }
 

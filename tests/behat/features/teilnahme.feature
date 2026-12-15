@@ -1,0 +1,277 @@
+# language: de
+Funktionalität: An- und Abmeldung für Trainings und Matches
+  Als Spielerin möchte ich mich für Trainings und Matches meines Teams an- oder abmelden,
+  damit der Coach weiss, wer dabei ist.
+  (Story «An- und Abmeldung für Trainings und Matches»; Aufgebot, Eltern und Benachrichtigungen folgen später)
+
+  Grundlage:
+    Angenommen ich bin mit der Rolle Geschäftsstelle angemeldet
+    Und die aktuelle Saison "Aktuell" ist erfasst
+    Und die Gruppe "U12" der Art TEAM ist erfasst
+    Und die Gruppe "U18" der Art TEAM ist erfasst
+    Und "Paula Spieler" ist Spielerin im Team "U12"
+    Und "Pia Spieler" ist Spielerin im Team "U12"
+    Und "Carla Coach" ist Coach im Team "U12"
+
+  # === Szenario 1: Termine sehen ===========================================
+
+  Szenario: Szenario 1 – Die Spielerin sieht die kommenden Termine ihres Teams mit Status «offen»
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und im Team "U12" gibt es ein Match "Cup-Spiel" in 10 Tagen
+    Und im Team "U12" gibt es ein Training "Altes Training" vor 3 Tagen
+    Und im Team "U18" gibt es ein Training "Fremdes Training" in 8 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich meine Termine öffne
+    Dann zeigt mein Terminkalender:
+      | title           | art      | myStatus | canRespond |
+      | Techniktraining | training | offen    | ja         |
+      | Cup-Spiel       | match    | offen    | ja         |
+
+  Szenario: Szenario 1 – Wer in keinem Team spielt, sieht keine Termine
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Carla Coach" ohne Rolle angemeldet
+    Wenn ich meine Termine öffne
+    Dann zeigt mein Terminkalender keine Termine
+
+  # === Szenario 2: Anmelden ================================================
+
+  Szenario: Szenario 2 – Anmelden, der Coach sieht es sofort
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich mich für den Termin "Techniktraining" anmelde
+    Dann wird gespeichert
+    Wenn ich meine Termine öffne
+    Dann zeigt mein Terminkalender:
+      | title           | myStatus   | registeredCount |
+      | Techniktraining | angemeldet | 1               |
+    Angenommen ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Dann zeigt die Teilnahme zum Termin "Techniktraining":
+      | name           | status     |
+      | Paula Spieler  | angemeldet |
+      | Pia Spieler    | offen      |
+
+  # === Szenario 3: Abmelden mit Grund ======================================
+
+  Szenario: Szenario 3 – Abmelden mit Grund und Kommentar
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich mich für den Termin "Techniktraining" mit dem Grund "krank" und dem Kommentar "Grippe" abmelde
+    Dann wird gespeichert
+    Wenn ich meine Termine öffne
+    Dann zeigt mein Terminkalender:
+      | title           | myStatus   | reason | comment | shortNotice |
+      | Techniktraining | abgemeldet | krank  | Grippe  | nein        |
+
+  Szenario: Szenario 3 – Eine Abmeldung braucht einen Grund
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich mich für den Termin "Techniktraining" ohne Grund abmelde
+    Dann wird nicht gespeichert
+    Und wird das Feld "reason" markiert
+
+  Szenario: Szenario 3 – Ein unbekannter Grund wird abgelehnt
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich mich für den Termin "Techniktraining" mit dem Grund "keine Lust" abmelde
+    Dann wird nicht gespeichert
+    Und wird das Feld "reason" markiert
+
+  Szenario: Szenario 3 – Die Abmeldegründe sehen nur die Coaches
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Und ich mich für den Termin "Techniktraining" mit dem Grund "verletzt" und dem Kommentar "Knie" abmelde
+    Wenn ich mich für den Termin "Techniktraining" anmelde
+    Dann wird gespeichert
+    Angenommen ich bin als "Pia Spieler" ohne Rolle angemeldet
+    Wenn ich versuche, die Teilnahme zum Termin "Techniktraining" zu öffnen
+    Dann erhalte ich keinen Zugriff (403 Forbidden)
+
+  Szenario: Szenario 3 – Der Coach sieht Grund und Kommentar
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Und ich mich für den Termin "Techniktraining" mit dem Grund "verletzt" und dem Kommentar "Knie" abmelde
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Dann zeigt die Teilnahme zum Termin "Techniktraining":
+      | name          | status     | reason   | comment |
+      | Paula Spieler | abgemeldet | verletzt | Knie    |
+      | Pia Spieler   | offen      |          |         |
+
+  # === Szenario 4: Status ändern ===========================================
+
+  Szenario: Szenario 4 – Vor dem Anmeldeschluss die Antwort ändern
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Und ich mich für den Termin "Techniktraining" mit dem Grund "ferien" abmelde
+    Wenn ich mich für den Termin "Techniktraining" anmelde
+    Dann wird gespeichert
+    Wenn ich meine Termine öffne
+    Dann zeigt mein Terminkalender:
+      | title           | myStatus   | reason | registeredCount |
+      | Techniktraining | angemeldet |        | 1               |
+
+  # === Szenario 5: Anmeldeschluss erreicht =================================
+
+  Szenario: Szenario 5 – Nach dem Anmeldeschluss ist keine Anmeldung mehr möglich
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen mit Anmeldeschluss gestern 12:00
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich mich für den Termin "Techniktraining" anmelde
+    Dann erhalte ich keinen Zugriff (409 Conflict)
+    Wenn ich meine Termine öffne
+    Dann zeigt mein Terminkalender:
+      | title           | myStatus | canRespond | canRegister |
+      | Techniktraining | offen    | ja         | nein        |
+
+  Szenario: Szenario 5 – Nach dem Anmeldeschluss ist die Abmeldung als kurzfristig markiert
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen mit Anmeldeschluss gestern 12:00
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Und ich mich für den Termin "Techniktraining" mit dem Grund "krank" abmelde
+    Wenn ich meine Termine öffne
+    Dann zeigt mein Terminkalender:
+      | title           | myStatus   | shortNotice |
+      | Techniktraining | abgemeldet | ja          |
+    Angenommen ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Dann zeigt die Teilnahme zum Termin "Techniktraining":
+      | name          | status     | shortNotice |
+      | Paula Spieler | abgemeldet | ja          |
+      | Pia Spieler   | offen      |             |
+
+  Szenario: Szenario 5 – Wer sich vor dem Schluss angemeldet hat, kann sich danach noch abmelden
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Und ich mich für den Termin "Techniktraining" anmelde
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Und ich den Termin "Techniktraining" mit folgenden Daten ändere:
+      | deadline | gestern 12:00 |
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich mich für den Termin "Techniktraining" mit dem Grund "krank" abmelde
+    Dann wird gespeichert
+    Wenn ich meine Termine öffne
+    Dann zeigt mein Terminkalender:
+      | title           | myStatus   | shortNotice |
+      | Techniktraining | abgemeldet | ja          |
+
+  # === Szenario 7: abgesagt oder vergangen =================================
+
+  Szenario: Szenario 7 – Bei einem abgesagten Termin ist keine Antwort möglich
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Und ich den Termin "Techniktraining" absage
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich mich für den Termin "Techniktraining" anmelde
+    Dann erhalte ich keinen Zugriff (409 Conflict)
+    Wenn ich meine Termine öffne
+    Dann zeigt mein Terminkalender:
+      | title           | status   | canRespond |
+      | Techniktraining | abgesagt | nein       |
+
+  Szenario: Szenario 7 – Bei einem vergangenen Termin ist keine Antwort möglich
+    Angenommen im Team "U12" gibt es ein Training "Altes Training" vor 3 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich mich für den Termin "Altes Training" anmelde
+    Dann erhalte ich keinen Zugriff (409 Conflict)
+    Wenn ich mich für den Termin "Altes Training" mit dem Grund "krank" abmelde
+    Dann erhalte ich keinen Zugriff (409 Conflict)
+
+  # === Berechtigung ========================================================
+
+  Szenario: Berechtigung – Nur Spielerinnen des Teams antworten
+    Angenommen im Team "U18" gibt es ein Training "Fremdes Training" in 7 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich mich für den Termin "Fremdes Training" anmelde
+    Dann erhalte ich keinen Zugriff (403 Forbidden)
+
+  Szenario: Berechtigung – Ohne Anmeldung kein Zugriff
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin nicht angemeldet
+    Wenn ich meine Termine öffne
+    Dann erhalte ich keinen Zugriff (401 Unauthorized)
+
+  Szenario: Berechtigung – Ein Coach des Teams, aber nicht fremder Teams, sieht die Teilnahmen
+    Angenommen im Team "U18" gibt es ein Training "Fremdes Training" in 7 Tagen
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Wenn ich versuche, die Teilnahme zum Termin "Fremdes Training" zu öffnen
+    Dann erhalte ich keinen Zugriff (403 Forbidden)
+
+  # === Szenario 8: Verschobener Termin =====================================
+
+  Szenario: Szenario 8 – Ein verschobener Termin setzt die Antworten auf «offen» zurück
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Und ich mich für den Termin "Techniktraining" anmelde
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Und ich den Termin "Techniktraining" mit folgenden Daten ändere:
+      | date | in 8 Tagen |
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich meine Termine öffne
+    Dann zeigt mein Terminkalender:
+      | title           | date       | myStatus | registeredCount |
+      | Techniktraining | in 8 Tagen | offen    | 0               |
+
+  Szenario: Szenario 8 – Ein anderer Ort lässt die Antworten bestehen
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Und ich mich für den Termin "Techniktraining" anmelde
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Und ich den Termin "Techniktraining" mit folgenden Daten ändere:
+      | location | Sporthalle Süd |
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich meine Termine öffne
+    Dann zeigt mein Terminkalender:
+      | title           | myStatus   |
+      | Techniktraining | angemeldet |
+
+  Szenario: Szenario 8 – Ein gelöschter Termin nimmt die Antworten mit
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Und ich mich für den Termin "Techniktraining" anmelde
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Wenn ich den Termin "Techniktraining" lösche
+    Dann wird gespeichert
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Und ich meine Termine öffne
+    Und zeigt mein Terminkalender keine Termine
+
+  # === Szenario 9: Zeitraum ================================================
+
+  Szenario: Szenario 9 – Für einen Zeitraum abmelden
+    Angenommen im Team "U12" gibt es ein Training "Training 1" in 7 Tagen
+    Und im Team "U12" gibt es ein Match "Match 2" in 10 Tagen
+    Und im Team "U12" gibt es ein Training "Training 3" in 30 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich mich vom in 5 Tagen bis in 14 Tagen mit dem Grund "ferien" abmelde
+    Dann wird gespeichert
+    Wenn ich meine Termine öffne
+    Dann zeigt mein Terminkalender:
+      | title      | myStatus   | reason |
+      | Training 1 | abgemeldet | ferien |
+      | Match 2    | abgemeldet | ferien |
+      | Training 3 | offen      |        |
+
+  Szenario: Szenario 9 – Die Abwesenheit gilt auch für später erstellte Termine
+    Angenommen ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Und ich mich vom in 5 Tagen bis in 14 Tagen mit dem Grund "ferien" abmelde
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Und ich im Team "U12" ein Training erstelle mit:
+      | title     | Spätes Training |
+      | date      | in 8 Tagen      |
+      | startTime | 18:00           |
+      | endTime   | 19:30           |
+      | location  | Sportplatz Nord |
+    Und ich im Team "U12" ein Training erstelle mit:
+      | title     | Zu spät         |
+      | date      | in 20 Tagen     |
+      | startTime | 18:00           |
+      | endTime   | 19:30           |
+      | location  | Sportplatz Nord |
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich meine Termine öffne
+    Dann zeigt mein Terminkalender:
+      | title           | myStatus   | reason |
+      | Spätes Training | abgemeldet | ferien |
+      | Zu spät         | offen      |        |
+
+  Szenario: Szenario 9 – Der Zeitraum braucht Datum und Grund
+    Angenommen ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich mich vom in 14 Tagen bis in 5 Tagen mit dem Grund "ferien" abmelde
+    Dann wird nicht gespeichert
+    Und wird das Feld "to" markiert

@@ -1,0 +1,332 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Clubhuesli\Service;
+
+use Clubhuesli\Dao\ParticipationDao;
+use Clubhuesli\Dao\TeamEventDao;
+use Clubhuesli\Http\HttpException;
+use Clubhuesli\Model\AbsenceReason;
+use Clubhuesli\Model\Participation;
+use Clubhuesli\Model\TeamEvent;
+use Clubhuesli\Validation\ValidationException;
+use DateTimeImmutable;
+use DateTimeZone;
+
+/**
+ * The rules of registration and cancellation: who may answer when, what a late
+ * cancellation is, what happens when an event moves and how an absence for a
+ * period applies to the events of a player.
+ *
+ * Players who did not answer are «offen»; there is no stored row for them.
+ */
+final class ParticipationService
+{
+    /** Time zone in which dates and times of events are kept. */
+    private const ZONE = 'Europe/Zurich';
+
+    /** Most characters of a comment. */
+    private const MAX_COMMENT = 250;
+
+    /**
+     * @param ParticipationDao $participationDao Data access for answers and absences.
+     * @param TeamEventDao     $eventDao         Data access for events.
+     * @param MembershipReader $reader           Read service for memberships.
+     */
+    public function __construct(
+        private readonly ParticipationDao $participationDao,
+        private readonly TeamEventDao $eventDao,
+        private readonly MembershipReader $reader,
+    ) {
+    }
+
+    /**
+     * Returns the current moment in the time zone of the events.
+     *
+     * @return DateTimeImmutable The moment.
+     */
+    public function now(): DateTimeImmutable
+    {
+        return new DateTimeImmutable('now', new DateTimeZone(self::ZONE));
+    }
+
+    /**
+     * Tells whether an event still takes answers: it is not cancelled and has not started.
+     *
+     * @param TeamEvent              $event The event.
+     * @param DateTimeImmutable|null $now   The moment; defaults to now.
+     *
+     * @return bool True when players may still answer.
+     */
+    public function isOpen(TeamEvent $event, ?DateTimeImmutable $now = null): bool
+    {
+        $start = $event->getStart();
+
+        // Dates are local wall-clock text, so they are compared as text in the same zone.
+        return $event->getStatus() === TeamEvent::STATUS_PLANNED
+            && $start !== null
+            && $start->format('Y-m-d H:i') > $this->localNow($now)->format('Y-m-d H:i');
+    }
+
+    /**
+     * Tells whether the registration deadline of an event is over.
+     *
+     * @param TeamEvent              $event The event.
+     * @param DateTimeImmutable|null $now   The moment; defaults to now.
+     *
+     * @return bool True when it is over.
+     */
+    public function isDeadlinePassed(TeamEvent $event, ?DateTimeImmutable $now = null): bool
+    {
+        $deadline = $event->getDeadline() ?? $event->defaultDeadline();
+        return $deadline !== null && $this->localNow($now)->format('Y-m-d H:i') >= $deadline;
+    }
+
+    /**
+     * Records the answer of a player.
+     *
+     * @param TeamEvent              $event    The event.
+     * @param string                 $personId Id of the player.
+     * @param string                 $status   `angemeldet` or `abgemeldet`.
+     * @param string|null            $reason   Reason of a cancellation (required then).
+     * @param string|null            $comment  Optional comment for the coach.
+     * @param string|null            $changedBy Id of the person that answers.
+     * @param DateTimeImmutable|null $now      The moment; defaults to now.
+     *
+     * @return Participation The stored answer.
+     *
+     * @throws HttpException       When the event is cancelled or over, or the deadline forbids a registration.
+     * @throws ValidationException When status, reason or comment are invalid.
+     */
+    public function respond(
+        TeamEvent $event,
+        string $personId,
+        string $status,
+        ?string $reason,
+        ?string $comment,
+        ?string $changedBy,
+        ?DateTimeImmutable $now = null,
+    ): Participation {
+        if (!in_array($status, [Participation::REGISTERED, Participation::CANCELLED], true)) {
+            throw new ValidationException('status', 'Bitte «angemeldet» oder «abgemeldet» wählen');
+        }
+        if ($event->getStatus() === TeamEvent::STATUS_CANCELLED) {
+            throw new HttpException(409, 'Der Termin ist abgesagt');
+        }
+        if (!$this->isOpen($event, $now)) {
+            throw new HttpException(409, 'Der Termin liegt in der Vergangenheit');
+        }
+        $comment = $comment === null || trim($comment) === '' ? null : trim($comment);
+        if ($comment !== null && mb_strlen($comment) > self::MAX_COMMENT) {
+            throw new ValidationException('comment', 'Der Kommentar darf höchstens ' . self::MAX_COMMENT . ' Zeichen lang sein');
+        }
+        $late = $this->isDeadlinePassed($event, $now);
+
+        if ($status === Participation::REGISTERED) {
+            if ($late) {
+                throw new HttpException(409, 'Der Anmeldeschluss ist vorbei, eine Anmeldung ist nicht mehr möglich');
+            }
+
+            return $this->store($event, $personId, $status, null, $comment, false, $changedBy);
+        }
+
+        $reasonEnum = AbsenceReason::tryFrom((string) $reason);
+        if ($reasonEnum === null) {
+            throw new ValidationException('reason', 'Bitte einen Grund wählen (Krank, Verletzt, Schule/Arbeit, Ferien, Anderes)');
+        }
+
+        return $this->store($event, $personId, $status, $reasonEnum, $comment, $late, $changedBy);
+    }
+
+    /**
+     * Cancels a player for all events of the player's teams in a period and remembers the absence
+     * for events that are created later.
+     *
+     * @param string                 $personId  Id of the player.
+     * @param string|null            $from      First day `YYYY-MM-DD`.
+     * @param string|null            $to        Last day `YYYY-MM-DD`.
+     * @param string|null            $reason    Reason (required).
+     * @param string|null            $comment   Optional comment.
+     * @param DateTimeImmutable|null $now       The moment; defaults to now.
+     *
+     * @return int Number of events the player was cancelled for.
+     *
+     * @throws ValidationException When a value is invalid.
+     */
+    public function absent(
+        string $personId,
+        ?string $from,
+        ?string $to,
+        ?string $reason,
+        ?string $comment,
+        ?DateTimeImmutable $now = null,
+    ): int {
+        $day = static fn (?string $value): ?DateTimeImmutable => $value === null || trim($value) === ''
+            ? null
+            : (DateTimeImmutable::createFromFormat('!Y-m-d', trim($value)) ?: null);
+        $first = $day($from);
+        $last  = $day($to);
+        $errors = [];
+        if ($first === null) {
+            $errors[] = ['field' => 'from', 'message' => 'Bitte das erste Datum der Abwesenheit erfassen'];
+        }
+        if ($last === null) {
+            $errors[] = ['field' => 'to', 'message' => 'Bitte das letzte Datum der Abwesenheit erfassen'];
+        } elseif ($first !== null && $last < $first) {
+            $errors[] = ['field' => 'to', 'message' => 'Das Enddatum darf nicht vor dem Startdatum liegen'];
+        }
+        $reasonEnum = AbsenceReason::tryFrom((string) $reason);
+        if ($reasonEnum === null) {
+            $errors[] = ['field' => 'reason', 'message' => 'Bitte einen Grund wählen (Krank, Verletzt, Schule/Arbeit, Ferien, Anderes)'];
+        }
+        $comment = $comment === null || trim($comment) === '' ? null : trim($comment);
+        if ($comment !== null && mb_strlen($comment) > self::MAX_COMMENT) {
+            $errors[] = ['field' => 'comment', 'message' => 'Der Kommentar darf höchstens ' . self::MAX_COMMENT . ' Zeichen lang sein'];
+        }
+        if ($errors !== []) {
+            throw ValidationException::fromErrors($errors);
+        }
+
+        $this->participationDao->addAbsence($personId, $first->format('Y-m-d'), $last->format('Y-m-d'), $reasonEnum, $comment);
+
+        $count = 0;
+        foreach ($this->reader->playedTeamIds($personId) as $teamId) {
+            $events = $this->eventDao->findByTeam($teamId, $first->format('Y-m-d'), $last->format('Y-m-d'));
+            foreach ($events as $event) {
+                if ($this->isOpen($event, $now)) {
+                    $this->store($event, $personId, Participation::CANCELLED, $reasonEnum, $comment, $this->isDeadlinePassed($event, $now), $personId);
+                    ++$count;
+                }
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * Applies the stored absences to new events: players who are absent on that day are cancelled.
+     *
+     * @param array<int, TeamEvent>  $events New events of one team.
+     * @param DateTimeImmutable|null $now    The moment; defaults to now.
+     */
+    public function applyAbsences(array $events, ?DateTimeImmutable $now = null): void
+    {
+        foreach ($events as $event) {
+            foreach ($this->reader->currentPlayerIds((string) $event->getTeamId()) as $personId) {
+                $absence = $this->participationDao->findAbsence($personId, (string) $event->getDate());
+                if ($absence !== null && $this->isOpen($event, $now)) {
+                    $this->store($event, $personId, Participation::CANCELLED, $absence['reason'], $absence['comment'], false, $personId);
+                }
+            }
+        }
+    }
+
+    /**
+     * Resets all answers to an event: everybody is «offen» again (the event moved).
+     *
+     * @param TeamEvent $event The event.
+     */
+    public function reset(TeamEvent $event): void
+    {
+        $this->participationDao->deleteByEvent((string) $event->getId());
+    }
+
+    /**
+     * Returns the answer of a player.
+     *
+     * @param TeamEvent $event    The event.
+     * @param string    $personId Id of the player.
+     *
+     * @return Participation|null The answer, or null for «offen».
+     */
+    public function answerOf(TeamEvent $event, string $personId): ?Participation
+    {
+        return $this->participationDao->find((string) $event->getId(), $personId);
+    }
+
+    /**
+     * Counts the players that are registered for an event.
+     *
+     * @param TeamEvent $event The event.
+     *
+     * @return int The number.
+     */
+    public function registeredCount(TeamEvent $event): int
+    {
+        return count(array_filter(
+            $this->participationDao->findByEvent((string) $event->getId()),
+            static fn (Participation $answer): bool => $answer->status === Participation::REGISTERED
+        ));
+    }
+
+    /**
+     * Returns the answers of all players of the team (including «offen»), for the coaches.
+     *
+     * @param TeamEvent $event The event.
+     *
+     * @return array<int, array{personId: string, answer: Participation|null}> One entry per current player.
+     */
+    public function answersOfTeam(TeamEvent $event): array
+    {
+        $byPerson = [];
+        foreach ($this->participationDao->findByEvent((string) $event->getId()) as $answer) {
+            $byPerson[strtolower($answer->personId)] = $answer;
+        }
+        $rows = [];
+        foreach ($this->reader->currentPlayerIds((string) $event->getTeamId()) as $personId) {
+            $rows[] = ['personId' => $personId, 'answer' => $byPerson[strtolower($personId)] ?? null];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Stores an answer.
+     *
+     * @param TeamEvent          $event      The event.
+     * @param string             $personId   Id of the player.
+     * @param string             $status     The status.
+     * @param AbsenceReason|null $reason     The reason.
+     * @param string|null        $comment    The comment.
+     * @param bool               $shortNotice Whether it is a late cancellation.
+     * @param string|null        $changedBy  Id of the person that answered.
+     *
+     * @return Participation The stored answer.
+     */
+    private function store(
+        TeamEvent $event,
+        string $personId,
+        string $status,
+        ?AbsenceReason $reason,
+        ?string $comment,
+        bool $shortNotice,
+        ?string $changedBy,
+    ): Participation {
+        $answer = new Participation(
+            (string) $event->getId(),
+            $personId,
+            $status,
+            $reason,
+            $comment,
+            $shortNotice,
+            new DateTimeImmutable('now', new DateTimeZone('UTC')),
+            $changedBy
+        );
+        $this->participationDao->save($answer);
+
+        return $answer;
+    }
+
+    /**
+     * Returns a moment in the time zone of the events.
+     *
+     * @param DateTimeImmutable|null $now A moment; defaults to now.
+     *
+     * @return DateTimeImmutable The moment as local time.
+     */
+    private function localNow(?DateTimeImmutable $now): DateTimeImmutable
+    {
+        return ($now ?? new DateTimeImmutable('now'))->setTimezone(new DateTimeZone(self::ZONE));
+    }
+}

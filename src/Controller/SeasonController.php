@@ -38,7 +38,8 @@ final class SeasonController
      */
     public function index(): Response
     {
-        $this->requireManager();
+        // A coach reads the seasons to switch between the member lists of its teams.
+        $this->session->requireRole([Role::ADMIN, Role::OFFICE, Role::COACH]);
 
         return Response::ok([
             'seasons' => array_map(

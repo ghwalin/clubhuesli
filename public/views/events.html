@@ -1,0 +1,113 @@
+<section class="card">
+    <header class="card__header">
+        <h1 id="events-title">Termine</h1>
+        <div class="card__actions"><a class="button" id="events-back" href="#/groups">Zurück zum Team</a></div>
+    </header>
+    <p class="form-error" id="events-error" hidden></p>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Datum</th>
+                <th>Zeit</th>
+                <th>Art</th>
+                <th>Bezeichnung</th>
+                <th>Ort</th>
+                <th>Status</th>
+                <th class="table__actions" id="events-actions-head">Aktionen</th>
+            </tr>
+        </thead>
+        <tbody id="event-rows"></tbody>
+    </table>
+</section>
+
+<section class="card" id="event-card">
+    <h2 id="event-form-title">Termin erstellen</h2>
+    <form id="event-form" novalidate>
+        <input type="hidden" id="event-id">
+        <div class="grid">
+            <div class="field" id="event-art-field">
+                <label for="event-art">Art <span class="required">*</span></label>
+                <select id="event-art" name="art">
+                    <option value="training">Training</option>
+                    <option value="match">Match</option>
+                </select>
+                <p class="field-error" data-error-for="art"></p>
+            </div>
+            <div class="field">
+                <label for="event-title">Titel</label>
+                <input type="text" id="event-title" name="title" maxlength="100" placeholder="z. B. Techniktraining">
+                <p class="field-error" data-error-for="title"></p>
+            </div>
+            <div class="field">
+                <label for="event-date">Datum <span class="required">*</span></label>
+                <input type="date" id="event-date" name="date">
+                <p class="field-error" data-error-for="date"></p>
+            </div>
+            <div class="field">
+                <label for="event-start">Start <span class="required">*</span></label>
+                <input type="time" id="event-start" name="startTime">
+                <p class="field-error" data-error-for="startTime"></p>
+            </div>
+            <div class="field">
+                <label for="event-end">Ende <span class="required">*</span></label>
+                <input type="time" id="event-end" name="endTime">
+                <p class="field-error" data-error-for="endTime"></p>
+            </div>
+            <div class="field">
+                <label for="event-location">Ort <span class="required">*</span></label>
+                <input type="text" id="event-location" name="location" maxlength="150" placeholder="z. B. Sportplatz Nord">
+                <p class="field-error" data-error-for="location"></p>
+            </div>
+            <div class="field" data-match-only hidden>
+                <label for="event-opponent">Gegner <span class="required">*</span></label>
+                <input type="text" id="event-opponent" name="opponent" maxlength="100">
+                <p class="field-error" data-error-for="opponent"></p>
+            </div>
+            <div class="field" data-match-only hidden>
+                <label for="event-home">Heim oder Auswärts <span class="required">*</span></label>
+                <select id="event-home" name="home">
+                    <option value="">Bitte wählen</option>
+                    <option value="1">Heimspiel</option>
+                    <option value="0">Auswärtsspiel</option>
+                </select>
+                <p class="field-error" data-error-for="home"></p>
+            </div>
+            <div class="field">
+                <label for="event-max">Maximale Teilnehmerzahl</label>
+                <input type="number" id="event-max" name="maxParticipants" min="1">
+                <p class="hint">Leer heisst unbegrenzt.</p>
+                <p class="field-error" data-error-for="maxParticipants"></p>
+            </div>
+            <div class="field">
+                <label for="event-deadline">Anmeldeschluss</label>
+                <input type="datetime-local" id="event-deadline" name="deadline">
+                <p class="hint">Leer: 24 Stunden vor dem Beginn.</p>
+                <p class="field-error" data-error-for="deadline"></p>
+            </div>
+            <div class="field" data-training-only>
+                <label for="event-repeat">Wiederholung</label>
+                <select id="event-repeat" name="repeat">
+                    <option value="keine">keine</option>
+                    <option value="woechentlich">wöchentlich</option>
+                </select>
+                <p class="field-error" data-error-for="repeat"></p>
+            </div>
+            <div class="field" data-training-only id="event-repeat-until-field" hidden>
+                <label for="event-repeat-until">Wiederholen bis <span class="required">*</span></label>
+                <input type="date" id="event-repeat-until" name="repeatUntil">
+                <p class="field-error" data-error-for="repeatUntil"></p>
+            </div>
+            <div class="field">
+                <label for="event-description">Beschreibung</label>
+                <textarea id="event-description" name="description" rows="3"></textarea>
+                <p class="field-error" data-error-for="description"></p>
+            </div>
+        </div>
+        <p class="form-error" id="event-form-error" hidden></p>
+        <div class="actions">
+            <button type="submit" class="button button--primary" id="event-save">Erstellen</button>
+            <button type="button" class="button" id="event-cancel" hidden>Abbrechen</button>
+        </div>
+    </form>
+</section>

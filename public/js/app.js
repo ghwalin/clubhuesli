@@ -6,6 +6,8 @@
 
 import { api, ApiError } from './api.js';
 import { renderPersonRoles } from './roles.js';
+import { renderTeamEvents } from './events.js';
+import { renderMyEvents } from './attendance.js';
 import { renderInvitationPage, renderInvitationPanel } from './invitation.js';
 import { renderProfile } from './profile.js';
 import { passkeysSupported, usePasskey } from './webauthn.js';
@@ -37,6 +39,15 @@ let invitationToken = null;
 function isManager() {
     const roles = state.user?.roles ?? [];
     return roles.includes('admin') || roles.includes('office');
+}
+
+/**
+ * Tells whether the logged-in account is a coach (reads the lists of its own teams).
+ *
+ * @returns {boolean} True for a coach.
+ */
+function isCoach() {
+    return (state.user?.roles ?? []).includes('coach');
 }
 
 /**
@@ -184,9 +195,13 @@ function renderTopbar() {
     const manager = loggedIn && isManager();
     // Without a role the person has the basic access: the own profile only.
     nav.hidden = !loggedIn || !(manager || canCapture());
-    ['nav-persons', 'nav-groups', 'nav-seasons'].forEach((id) => {
+    ['nav-persons', 'nav-seasons'].forEach((id) => {
         document.getElementById(id).hidden = !manager;
     });
+    // A coach sees the own teams under «Meine Teams».
+    const coachOnly = loggedIn && !manager && isCoach();
+    document.getElementById('nav-groups').hidden = !(manager || coachOnly);
+    document.getElementById('nav-groups').textContent = coachOnly ? 'Meine Teams' : 'Gruppen';
     document.getElementById('nav-capture').hidden = !(loggedIn && !manager && canCapture());
     user.hidden = !loggedIn;
     if (loggedIn) {
@@ -975,8 +990,14 @@ async function route() {
         });
         return;
     }
-    // Without admin or Geschäftsstelle role only the profile and, for a coach, the form for new persons are open.
-    if (!isManager() && !(canCapture() && segments[0] === 'persons' && segments[1] === 'new')) {
+    if (segments[0] === 'termine') {
+        await renderMyEvents(viewContext);
+        return;
+    }
+    // Without admin or Geschäftsstelle role only the profile and, for a coach, the form for new persons and the own teams are open.
+    const coachMayOpen = canCapture() && segments[0] === 'persons' && segments[1] === 'new';
+    const coachReadsTeams = isCoach() && (segments[0] === 'groups' || segments[0] === 'teams');
+    if (!isManager() && !coachMayOpen && !coachReadsTeams) {
         navigate(landingHash());
         return;
     }
@@ -984,11 +1005,15 @@ async function route() {
         await renderSeasons(viewContext);
         return;
     }
+    if (segments[0] === 'teams' && segments[1] && segments[2] === 'termine') {
+        await renderTeamEvents(viewContext, segments[1], { canEdit: isCoach() });
+        return;
+    }
     if (segments[0] === 'groups') {
         if (segments[1]) {
-            await renderGroupDetail(viewContext, segments[1]);
+            await renderGroupDetail(viewContext, segments[1], !isManager());
         } else {
-            await renderGroupList(viewContext);
+            await renderGroupList(viewContext, !isManager());
         }
         return;
     }

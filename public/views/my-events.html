@@ -1,0 +1,40 @@
+<section class="card">
+    <header class="card__header">
+        <h1>Meine Termine</h1>
+    </header>
+    <p class="form-error" id="my-events-error" hidden></p>
+    <div id="my-events"></div>
+</section>
+
+<section class="card">
+    <h2>Für einen Zeitraum abmelden</h2>
+    <p class="hint">Zum Beispiel in den Ferien: Du wirst für alle Trainings und Matches in diesem Zeitraum abgemeldet, auch für später erfasste.</p>
+    <form id="absence-form" novalidate>
+        <div class="grid">
+            <div class="field">
+                <label for="absence-from">Von <span class="required">*</span></label>
+                <input type="date" id="absence-from" name="from">
+                <p class="field-error" data-error-for="from"></p>
+            </div>
+            <div class="field">
+                <label for="absence-to">Bis <span class="required">*</span></label>
+                <input type="date" id="absence-to" name="to">
+                <p class="field-error" data-error-for="to"></p>
+            </div>
+            <div class="field">
+                <label for="absence-reason">Grund <span class="required">*</span></label>
+                <select id="absence-reason" name="reason"></select>
+                <p class="field-error" data-error-for="reason"></p>
+            </div>
+            <div class="field">
+                <label for="absence-comment">Kommentar</label>
+                <input type="text" id="absence-comment" name="comment" maxlength="250">
+                <p class="field-error" data-error-for="comment"></p>
+            </div>
+        </div>
+        <p class="form-error" id="absence-error" hidden></p>
+        <div class="actions">
+            <button type="submit" class="button button--primary">Abmelden</button>
+        </div>
+    </form>
+</section>

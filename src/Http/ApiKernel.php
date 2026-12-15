@@ -7,9 +7,11 @@ namespace Clubhuesli\Http;
 use Clubhuesli\Config;
 use Clubhuesli\Controller\AccountController;
 use Clubhuesli\Controller\AuthController;
+use Clubhuesli\Controller\EventController;
 use Clubhuesli\Controller\GroupController;
 use Clubhuesli\Controller\InvitationController;
 use Clubhuesli\Controller\MembershipController;
+use Clubhuesli\Controller\ParticipationController;
 use Clubhuesli\Controller\PersonController;
 use Clubhuesli\Controller\ProfileController;
 use Clubhuesli\Controller\SeasonController;
@@ -17,12 +19,15 @@ use Clubhuesli\Dao\AccountTokenDao;
 use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\PasskeyDao;
+use Clubhuesli\Dao\ParticipationDao;
 use Clubhuesli\Dao\PersonDao;
+use Clubhuesli\Dao\TeamEventDao;
 use Clubhuesli\Dao\SeasonDao;
 use Clubhuesli\Dao\UserDao;
 use Clubhuesli\Auth\WebAuthn;
 use Clubhuesli\Service\InvitationService;
 use Clubhuesli\Service\MembershipReader;
+use Clubhuesli\Service\ParticipationService;
 use Clubhuesli\Validation\ValidationException;
 use PDOException;
 use Throwable;
@@ -51,6 +56,8 @@ final class ApiKernel
      * @param PasskeyDao|null $passkeyDao Data access for passkeys.
      * @param WebAuthn|null $webAuthn WebAuthn relying party (derived from the request when null).
      * @param AccountTokenDao|null $accountTokenDao Data access for invitation tokens.
+     * @param TeamEventDao|null $eventDao Data access for trainings and matches.
+     * @param ParticipationDao|null $participationDao Data access for registrations and absences.
      */
     public function __construct(
         ?PersonDao $personDao = null,
@@ -62,6 +69,8 @@ final class ApiKernel
         ?PasskeyDao $passkeyDao = null,
         ?WebAuthn $webAuthn = null,
         ?AccountTokenDao $accountTokenDao = null,
+        ?TeamEventDao $eventDao = null,
+        ?ParticipationDao $participationDao = null,
     ) {
         $personDao     = $personDao ?? new PersonDao();
         $userDao       = $userDao ?? new UserDao();
@@ -87,6 +96,10 @@ final class ApiKernel
         $accounts    = new AccountController($personDao, $userDao, $session, $reader);
         $seasons     = new SeasonController($seasonDao, $membershipDao, $session);
         $groups      = new GroupController($groupDao, $seasonDao, $membershipDao, $reader, $session);
+        $eventDao      = $eventDao ?? new TeamEventDao();
+        $participation = new ParticipationService($participationDao ?? new ParticipationDao(), $eventDao, $reader);
+        $events        = new EventController($eventDao, $groupDao, $reader, $session, $participation);
+        $attendance    = new ParticipationController($participation, $eventDao, $groupDao, $personDao, $reader, $session);
         $memberships = new MembershipController($groupDao, $seasonDao, $membershipDao, $personDao, $reader, $session);
 
         $this->router = new Router();
@@ -175,6 +188,16 @@ final class ApiKernel
             '/groups/{id}/children/{childId}',
             static fn (Request $r, array $p): Response => $groups->removeChild($r, $p)
         );
+
+        $this->router->add('GET', '/me/termine', static fn (Request $r): Response => $attendance->calendar($r));
+        $this->router->add('POST', '/me/abwesenheiten', static fn (Request $r): Response => $attendance->absence($r));
+        $this->router->add('PUT', '/termine/{id}/teilnahme', static fn (Request $r, array $p): Response => $attendance->respond($r, $p));
+        $this->router->add('GET', '/termine/{id}/teilnahmen', static fn (Request $r, array $p): Response => $attendance->answers($r, $p));
+        $this->router->add('GET', '/teams/{id}/termine', static fn (Request $r, array $p): Response => $events->index($r, $p));
+        $this->router->add('POST', '/teams/{id}/termine', static fn (Request $r, array $p): Response => $events->store($r, $p));
+        $this->router->add('PATCH', '/termine/{id}', static fn (Request $r, array $p): Response => $events->update($r, $p));
+        $this->router->add('POST', '/termine/{id}/absagen', static fn (Request $r, array $p): Response => $events->cancel($r, $p));
+        $this->router->add('DELETE', '/termine/{id}', static fn (Request $r, array $p): Response => $events->destroy($r, $p));
 
         $this->router->add('POST', '/memberships', static fn (Request $r): Response => $memberships->store($r));
         $this->router->add('PUT', '/memberships/{id}', static fn (Request $r, array $p): Response => $memberships->update($r, $p));

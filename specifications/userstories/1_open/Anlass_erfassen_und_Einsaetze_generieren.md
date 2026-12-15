@@ -151,7 +151,7 @@ assignees: []
 - **Namenskollision beachten:** `../../models/teamplan.md` kennt bereits einen «Anlass» (Spiel/Training eines Teams). Deshalb Präfix `Helper…` für die Klassen dieses Epics; der Teamplan-Anlass bleibt `Event`/`Training`.
 - Das Generieren der Einsätze ist eine **Transaktion**: Anlass, Schichten und alle Einsätze werden gemeinsam gespeichert oder gar nicht.
 - Der Snapshot (Bezeichnung, Zeiten, Mindestalter, Gruppe) wird beim Generieren in den Einsatz **kopiert**; die `assignmentTypeId` bleibt nur als Herkunftsnachweis erhalten.
-- Zeiten in UTC speichern und in `Europe/Zurich` anzeigen (gleiche Vorgabe wie in [Trainings_erstellen](Trainings_erstellen.md)).
+- Zeiten in UTC speichern und in `Europe/Zurich` anzeigen (gleiche Vorgabe wie in [Trainings_erstellen](../2_doing/Trainings_erstellen.md)).
 - Ein negativer Startoffset kann einen Einsatz **vor** den Anlassbeginn legen (Aufbau); das ist zulässig und wird nicht gegen die Anlasszeiten geprüft.
 - API (Vorschlag): `POST /helper/events` (generiert Schichten und Einsätze), `PATCH /helper/events/{id}`, `POST /helper/events/{id}/assignments`, `DELETE /helper/assignments/{id}`, `POST /helper/events/{id}/cancel`.
 - Die Saison wird aus dem Datum abgeleitet; liegt das Datum in keiner Saison, wird der Anlass mit einer Warnung ohne Saison gespeichert (er zählt dann nicht an die Pflichteinsätze).
