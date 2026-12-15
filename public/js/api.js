@@ -538,34 +538,38 @@ export const api = {
     },
 
     /**
-     * Changes one event.
+     * Changes an event, or with `scope` `folgende` this and all following events of its series.
      *
      * @param {string} id Id of the event.
      * @param {object} event Fields to change.
+     * @param {'dieser'|'folgende'} [scope] Only this event (default) or this and all following of the series.
      * @returns {Promise<object>} The changed event.
      */
-    async updateEvent(id, event) {
-        return (await request(`termine/${id}`, { method: 'PATCH', body: event })).event;
+    async updateEvent(id, event, scope = 'dieser') {
+        return (await request(`termine/${id}`, { method: 'PATCH', body: event, query: { scope } })).event;
     },
 
     /**
-     * Cancels an event; it stays in the calendar.
+     * Cancels an event, or with `scope` `folgende` this and all following events of its series; they stay in the calendar.
      *
      * @param {string} id Id of the event.
+     * @param {'dieser'|'folgende'} [scope] Only this event (default) or this and all following of the series.
      * @returns {Promise<object>} The cancelled event.
      */
-    async cancelEvent(id) {
-        return (await request(`termine/${id}/absagen`, { method: 'POST' })).event;
+    async cancelEvent(id, scope = 'dieser') {
+        return (await request(`termine/${id}/absagen`, { method: 'POST', query: { scope } })).event;
     },
 
     /**
-     * Deletes an event for good.
+     * Deletes an event for good (an event with answers cannot be deleted, only cancelled). With `scope`
+     * `folgende` this and all following events of the series go; those with answers are cancelled instead.
      *
      * @param {string} id Id of the event.
-     * @returns {Promise<void>}
+     * @param {'dieser'|'folgende'} [scope] Only this event (default) or this and all following of the series.
+     * @returns {Promise<{deleted: number, cancelled: number}|undefined>} The numbers for a series, nothing for one event.
      */
-    deleteEvent(id) {
-        return request(`termine/${id}`, { method: 'DELETE' });
+    deleteEvent(id, scope = 'dieser') {
+        return request(`termine/${id}`, { method: 'DELETE', query: { scope } });
     },
 
     /**

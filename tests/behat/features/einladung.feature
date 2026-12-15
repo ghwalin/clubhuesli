@@ -43,9 +43,9 @@ Funktionalität: Konto per Einladung aktivieren
       | firstName  | Anna           |
       | lastName   | Muster         |
       | email      | anna@muster.ch |
-    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheim1234" anlege
+    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheimes-pw-1234" anlege
     Dann bin ich als "Anna Muster" angemeldet
-    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheim1234" anmelden
+    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheimes-pw-1234" anmelden
     Wenn ich mein Profil öffne
     Dann zeigt das Profil als Name "Anna Muster"
     Und ist der Einladungslink von "Anna Muster" verwendet
@@ -57,7 +57,7 @@ Funktionalität: Konto per Einladung aktivieren
       | lastName   | Muster         |
       | email      | anna@muster.ch |
     Wenn ich über den Einladungslink von "Anna Muster" das Passwort "kurz" anlege
-    Dann wird nicht gespeichert und ich sehe die Meldung "Passwort: mindestens 8 Zeichen"
+    Dann wird nicht gespeichert und ich sehe die Meldung "Passwort: mindestens 12 Zeichen"
     Und ist der Einladungslink von "Anna Muster" gültig
     Und kann sich "Anna Muster" mit "anna@muster.ch" und "kurz" nicht anmelden
 
@@ -67,10 +67,10 @@ Funktionalität: Konto per Einladung aktivieren
       | firstName  | Anna           |
       | lastName   | Muster         |
       | email      | anna@muster.ch |
-    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheim1234" mit der Wiederholung "geheim4321" anlege
+    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheimes-pw-1234" mit der Wiederholung "geheimes-pw-4321" anlege
     Dann wird nicht gespeichert und ich sehe die Meldung "Die Passwörter stimmen nicht überein"
     Und ist der Einladungslink von "Anna Muster" gültig
-    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheim1234" anlege
+    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheimes-pw-1234" anlege
     Dann bin ich als "Anna Muster" angemeldet
 
   Szenario: Szenario 4 – Abgelaufener Link
@@ -82,9 +82,9 @@ Funktionalität: Konto per Einladung aktivieren
     Und der Einladungslink von "Anna Muster" ist 49 Stunden alt
     Wenn ich den Einladungslink von "Anna Muster" öffne
     Dann meldet die Prüfung des Links, dass er abgelaufen ist
-    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheim1234" anlege
+    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheimes-pw-1234" anlege
     Dann wird nicht gespeichert und ich sehe die Meldung "Dieser Einladungslink ist abgelaufen. Bitte fordern Sie einen neuen Link an."
-    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheim1234" nicht anmelden
+    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheimes-pw-1234" nicht anmelden
 
   Szenario: Szenario 4 – Ein Link ist knapp vor Ablauf noch gültig
     Angenommen ich "Anna Muster" mit folgenden Daten erfasse und den Einladungslink merke:
@@ -93,7 +93,7 @@ Funktionalität: Konto per Einladung aktivieren
       | lastName   | Muster         |
       | email      | anna@muster.ch |
     Und der Einladungslink von "Anna Muster" ist 47 Stunden alt
-    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheim1234" anlege
+    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheimes-pw-1234" anlege
     Dann bin ich als "Anna Muster" angemeldet
 
   Szenario: Szenario 5 – Link bereits verwendet
@@ -102,13 +102,13 @@ Funktionalität: Konto per Einladung aktivieren
       | firstName  | Anna           |
       | lastName   | Muster         |
       | email      | anna@muster.ch |
-    Und ich über den Einladungslink von "Anna Muster" das Passwort "geheim1234" anlege
+    Und ich über den Einladungslink von "Anna Muster" das Passwort "geheimes-pw-1234" anlege
     Wenn ich den Einladungslink von "Anna Muster" öffne
     Dann meldet die Prüfung des Links, dass er verwendet ist
-    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "anderes5678" anlege
+    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "anderes-pw-5678" anlege
     Dann wird die Anfrage abgewiesen
-    Und kann sich "Anna Muster" mit "anna@muster.ch" und "anderes5678" nicht anmelden
-    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheim1234" anmelden
+    Und kann sich "Anna Muster" mit "anna@muster.ch" und "anderes-pw-5678" nicht anmelden
+    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheimes-pw-1234" anmelden
 
   Szenario: Ein unbekannter Link ist ungültig und verrät nichts
     Wenn ich den Einladungslink "gibt-es-nicht" öffne
@@ -124,7 +124,7 @@ Funktionalität: Konto per Einladung aktivieren
     Wenn ich für "Anna Muster" einen neuen Einladungslink erzeuge
     Dann sehe ich den Einladungslink mit dem Ablaufzeitpunkt
     Und ist der Einladungslink von "Anna Muster" gültig
-    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheim1234" anlege
+    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheimes-pw-1234" anlege
     Dann bin ich als "Anna Muster" angemeldet
 
   Szenario: Szenario 6 – Ein neuer Link macht die früheren ungültig
@@ -145,34 +145,145 @@ Funktionalität: Konto per Einladung aktivieren
       | firstName  | Anna           |
       | lastName   | Muster         |
       | email      | anna@muster.ch |
-    Und ich über den Einladungslink von "Anna Muster" das Passwort "geheim1234" anlege
+    Und ich über den Einladungslink von "Anna Muster" das Passwort "geheimes-pw-1234" anlege
     Und ich bin mit der Rolle Admin angemeldet
     Wenn ich für "Anna Muster" einen neuen Einladungslink erzeuge
     Dann ist der Einladungslink von "Anna Muster" gültig
 
-  Szenario: Szenario 7 – Trainer erfasst eine Person und sieht den Einladungslink
-    Angenommen ich bin mit der Rolle Coach angemeldet
+  Szenario: Szenario 7 – Trainer erfasst eine Person für sein Team und sieht den Einladungslink
+    Angenommen die aktuelle Saison "Aktuell" ist erfasst
+    Und die Gruppe "U12" der Art TEAM ist erfasst
+    Und ich bin als Coach des Teams "U12" angemeldet
     Wenn ich "Lea Meier" mit folgenden Daten erfasse und den Einladungslink merke:
-      | personType | NATURAL       |
-      | firstName  | Lea           |
-      | lastName   | Meier         |
-      | email      | lea@meier.ch  |
+      | personType | NATURAL        |
+      | firstName  | Lea            |
+      | lastName   | Meier          |
+      | birthDate  | vor 10 Jahren  |
+      | email      | lea@meier.ch   |
+      | team       | U12            |
     Dann wird die Person gespeichert
     Und wird ein Einladungslink erzeugt, der 48 Stunden gültig ist
+    Und ist "Lea Meier" dem Team "U12" als Spielerin zugeordnet
     Wenn ich für "Lea Meier" einen neuen Einladungslink erzeuge
     Dann sehe ich den Einladungslink mit dem Ablaufzeitpunkt
     Und ist der Einladungslink von "Lea Meier" gültig
 
-  Szenario: Szenario 7 – Der Trainer sieht und ändert sonst keine Personendaten
-    Angenommen ich bin mit der Rolle Coach angemeldet
-    Und ich "Lea Meier" mit folgenden Daten erfasse und den Einladungslink merke:
-      | personType | NATURAL       |
-      | firstName  | Lea           |
-      | lastName   | Meier         |
-      | email      | lea@meier.ch  |
-    Wenn ich versuche, die Personenliste abzurufen
-    Dann erhalte ich keinen Zugriff (403 Forbidden)
+  Szenario: Szenario 7 – Ohne Team wird nicht gespeichert
+    Angenommen die aktuelle Saison "Aktuell" ist erfasst
+    Und die Gruppe "U12" der Art TEAM ist erfasst
+    Und ich bin als Coach des Teams "U12" angemeldet
+    Wenn ich die Person mit folgenden Daten erfasse:
+      | personType | NATURAL        |
+      | firstName  | Lea            |
+      | lastName   | Meier          |
+      | birthDate  | vor 10 Jahren  |
+      | email      | lea@meier.ch   |
+    Dann wird nicht gespeichert und ich sehe die Meldung "Bitte ein Team wählen: Personen werden immer einem deiner Teams zugeordnet"
+
+  Szenario: Szenario 7 – Nur Teams, die der Trainer selbst trainiert
+    Angenommen die aktuelle Saison "Aktuell" ist erfasst
+    Und die Gruppe "U12" der Art TEAM ist erfasst
+    Und die Gruppe "U18" der Art TEAM ist erfasst
+    Und ich bin als Coach des Teams "U12" angemeldet
+    Wenn ich die Person mit folgenden Daten erfasse:
+      | personType | NATURAL        |
+      | firstName  | Lea            |
+      | lastName   | Meier          |
+      | birthDate  | vor 10 Jahren  |
+      | email      | lea@meier.ch   |
+      | team       | U18            |
+    Dann wird nicht gespeichert und ich sehe die Meldung "Du kannst Personen nur deinen eigenen Teams zuordnen"
+
+  Szenario: Szenario 7 – Der Trainer kann nur Name, Kontakt, Geburtsdatum und Team erfassen
+    Angenommen die aktuelle Saison "Aktuell" ist erfasst
+    Und die Gruppe "U12" der Art TEAM ist erfasst
+    Und ich bin als Coach des Teams "U12" angemeldet
+    Wenn ich die Person mit folgenden Daten erfasse:
+      | personType   | NATURAL        |
+      | firstName    | Lea            |
+      | lastName     | Meier          |
+      | birthDate    | vor 10 Jahren  |
+      | email        | lea@meier.ch   |
+      | team         | U12            |
+      | personNumber | 4711           |
+      | note         | Geheim         |
+      | jsNumber     | 1234567        |
+    Dann wird die Person gespeichert
+    Und hat der Personen-Datensatz von "Lea Meier" bei "personNumber" den Wert ""
+    Und hat der Personen-Datensatz von "Lea Meier" bei "note" den Wert ""
+
+  Szenario: Szenario 7 – Der Trainer sieht nur die Personen seiner Teams und nur seine Felder
+    Angenommen die aktuelle Saison "Aktuell" ist erfasst
+    Und die Gruppe "U12" der Art TEAM ist erfasst
+    Und die Gruppe "U18" der Art TEAM ist erfasst
+    Und die Person ist erfasst:
+      | personType   | NATURAL        |
+      | teamMember   | true           |
+      | firstName    | Lea            |
+      | lastName     | Meier          |
+      | birthDate    | vor 10 Jahren  |
+      | email        | lea@meier.ch   |
+      | personNumber | 4711           |
+      | note         | Interne Notiz  |
+    Und die Person ist erfasst:
+      | personType | NATURAL        |
+      | teamMember | true           |
+      | firstName  | Fiona          |
+      | lastName   | Fremd          |
+      | birthDate  | vor 15 Jahren  |
+      | email      | fiona@fremd.ch |
+    Und "Lea Meier" ist in der Saison "Aktuell" der Gruppe "U12" zugeordnet als PLAYER
+    Und "Fiona Fremd" ist in der Saison "Aktuell" der Gruppe "U18" zugeordnet als PLAYER
+    Und ich bin als Coach des Teams "U12" angemeldet
+    Wenn ich die Personenliste abrufe
+    Dann zeigt die Personenliste die Person "Lea Meier"
+    Und zeigt die Personenliste die Person "Fiona Fremd" nicht
+    Und zeigt die Personenliste bei "Lea Meier" das Feld "personNumber" nicht
+    Und zeigt die Personenliste bei "Lea Meier" das Feld "note" nicht
+    Und zeigt die Personenliste keinen Einladungsstatus
     Wenn ich versuche, die Person "Lea Meier" zu öffnen
+    Dann wird gespeichert
+    Und enthält die Person das Feld "ahvNumber" nicht
+    Und enthält die Person das Feld "personNumber" nicht
+    Und enthält die Person das Feld "note" nicht
+    Wenn ich versuche, die Person "Fiona Fremd" zu öffnen
+    Dann erhalte ich keinen Zugriff (403 Forbidden)
+
+  Szenario: Szenario 7 – Der Trainer ändert nur seine Felder bei Personen seiner Teams
+    Angenommen die aktuelle Saison "Aktuell" ist erfasst
+    Und die Gruppe "U12" der Art TEAM ist erfasst
+    Und die Gruppe "U18" der Art TEAM ist erfasst
+    Und die Person ist erfasst:
+      | personType   | NATURAL        |
+      | teamMember   | true           |
+      | firstName    | Lea            |
+      | lastName     | Meier          |
+      | birthDate    | vor 10 Jahren  |
+      | email        | lea@meier.ch   |
+      | personNumber | 4711           |
+      | note         | Interne Notiz  |
+    Und die Person ist erfasst:
+      | personType | NATURAL        |
+      | teamMember | true           |
+      | firstName  | Fiona          |
+      | lastName   | Fremd          |
+      | birthDate  | vor 15 Jahren  |
+      | email      | fiona@fremd.ch |
+    Und "Lea Meier" ist in der Saison "Aktuell" der Gruppe "U12" zugeordnet als PLAYER
+    Und "Fiona Fremd" ist in der Saison "Aktuell" der Gruppe "U18" zugeordnet als PLAYER
+    Und ich bin als Coach des Teams "U12" angemeldet
+    Wenn ich bei "Lea Meier" folgende Daten speichere:
+      | phone        | 079 123 45 67 |
+      | personNumber | 9999          |
+      | note         | Überschrieben |
+    Dann wird die Person gespeichert
+    Und hat der Personen-Datensatz von "Lea Meier" bei "phone" den Wert "079 123 45 67"
+    Und hat der Personen-Datensatz von "Lea Meier" bei "personNumber" den Wert "4711"
+    Und hat der Personen-Datensatz von "Lea Meier" bei "note" den Wert "Interne Notiz"
+    Wenn ich bei "Fiona Fremd" folgende Daten speichere:
+      | phone | 079 123 45 67 |
+    Dann erhalte ich keinen Zugriff (403 Forbidden)
+    Wenn ich versuche, die Person "Lea Meier" zu löschen
     Dann erhalte ich keinen Zugriff (403 Forbidden)
 
   Szenario: Szenario 7 – Der Trainer erzeugt keinen Link für Personen, die er nicht erfasst hat
@@ -181,10 +292,57 @@ Funktionalität: Konto per Einladung aktivieren
       | firstName  | Anna           |
       | lastName   | Muster         |
       | email      | anna@muster.ch |
-    Und ich bin mit der Rolle Coach angemeldet
+    Und die aktuelle Saison "Aktuell" ist erfasst
+    Und die Gruppe "U12" der Art TEAM ist erfasst
+    Und ich bin als Coach des Teams "U12" angemeldet
     Wenn ich für "Anna Muster" einen neuen Einladungslink erzeuge
     Dann erhalte ich keinen Zugriff (403 Forbidden)
     Und ist der Einladungslink von "Anna Muster" gültig
+
+  Szenario: Szenario 15 – Die Personenliste zeigt den Einladungsstatus
+    Angenommen ich "Anna Muster" mit folgenden Daten erfasse und den Einladungslink merke:
+      | personType | NATURAL        |
+      | firstName  | Anna           |
+      | lastName   | Muster         |
+      | email      | anna@muster.ch |
+    Und ich "Bea Alt" mit folgenden Daten erfasse und den Einladungslink merke:
+      | personType | NATURAL        |
+      | firstName  | Bea            |
+      | lastName   | Alt            |
+      | email      | bea@alt.ch     |
+    Und der Einladungslink von "Bea Alt" ist 49 Stunden alt
+    Wenn ich die Personenliste abrufe
+    Dann zeigt die Personenliste bei "Anna Muster" den Einladungsstatus "open"
+    Und zeigt die Personenliste bei "Bea Alt" den Einladungsstatus "expired"
+
+  Szenario: Szenario 15 – Die Personenliste lässt sich nach dem Einladungsstatus filtern
+    Angenommen ich "Anna Muster" mit folgenden Daten erfasse und den Einladungslink merke:
+      | personType | NATURAL        |
+      | firstName  | Anna           |
+      | lastName   | Muster         |
+      | email      | anna@muster.ch |
+    Und ich "Bea Alt" mit folgenden Daten erfasse und den Einladungslink merke:
+      | personType | NATURAL        |
+      | firstName  | Bea            |
+      | lastName   | Alt            |
+      | email      | bea@alt.ch     |
+    Und der Einladungslink von "Bea Alt" ist 49 Stunden alt
+    Wenn ich die Personenliste mit dem Einladungsstatus "open" abrufe
+    Dann zeigt die Personenliste die Person "Anna Muster"
+    Und zeigt die Personenliste die Person "Bea Alt" nicht
+    Wenn ich die Personenliste mit dem Einladungsstatus "expired" abrufe
+    Dann zeigt die Personenliste die Person "Bea Alt"
+    Und zeigt die Personenliste die Person "Anna Muster" nicht
+
+  Szenario: Szenario 15 – Die Geschäftsstelle sieht den Einladungsstatus ebenfalls
+    Angenommen ich "Anna Muster" mit folgenden Daten erfasse und den Einladungslink merke:
+      | personType | NATURAL        |
+      | firstName  | Anna           |
+      | lastName   | Muster         |
+      | email      | anna@muster.ch |
+    Und ich bin mit der Rolle Geschäftsstelle angemeldet
+    Wenn ich die Personenliste abrufe
+    Dann zeigt die Personenliste bei "Anna Muster" den Einladungsstatus "open"
 
   Szenario: Szenario 8 – Ohne Anmeldung kein Einladungslink
     Angenommen ich "Anna Muster" mit folgenden Daten erfasse und den Einladungslink merke:
@@ -240,12 +398,12 @@ Funktionalität: Konto per Einladung aktivieren
       | birthDate  | vor 12 Jahren  |
       | guardians  | Peter Keller   |
     Dann wird ein Einladungslink erzeugt, der 48 Stunden gültig ist
-    Wenn ich über den Einladungslink von "Lena Keller" das Passwort "geheim1234" anlege
+    Wenn ich über den Einladungslink von "Lena Keller" das Passwort "geheimes-pw-1234" anlege
     Dann wird nicht gespeichert und ich sehe die Meldung "Bitte E-Mail-Adresse eingeben"
     Und ist der Einladungslink von "Lena Keller" gültig
-    Wenn ich über den Einladungslink von "Lena Keller" das Passwort "geheim1234" und der E-Mail-Adresse "lena@keller.ch" anlege
+    Wenn ich über den Einladungslink von "Lena Keller" das Passwort "geheimes-pw-1234" und der E-Mail-Adresse "lena@keller.ch" anlege
     Dann bin ich als "Lena Keller" angemeldet
-    Und kann sich "Lena Keller" mit "lena@keller.ch" und "geheim1234" anmelden
+    Und kann sich "Lena Keller" mit "lena@keller.ch" und "geheimes-pw-1234" anmelden
 
   Szenario: Szenario 10 – Gesperrtes Konto
     Angenommen ich "Anna Muster" mit folgenden Daten erfasse und den Einladungslink merke:
@@ -255,9 +413,9 @@ Funktionalität: Konto per Einladung aktivieren
       | email      | anna@muster.ch |
     Und ich "Anna Muster" die Rolle Geschäftsstelle gebe
     Und ich das Konto von "Anna Muster" auf inaktiv setze
-    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheim1234" anlege
+    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheimes-pw-1234" anlege
     Dann wird nicht gespeichert und ich sehe die Meldung "Das Konto ist gesperrt. Bitte wenden Sie sich an die Geschäftsstelle."
-    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheim1234" nicht anmelden
+    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheimes-pw-1234" nicht anmelden
 
   Szenario: Szenario 11 – Gemeinsame E-Mail-Adresse: jede Person hat ihr eigenes Passwort
     Angenommen ich "Anna Muster" mit folgenden Daten erfasse und den Einladungslink merke:
@@ -270,12 +428,12 @@ Funktionalität: Konto per Einladung aktivieren
       | firstName  | Lea               |
       | lastName   | Muster            |
       | email      | familie@muster.ch |
-    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "mutter1234" anlege
-    Und ich über den Einladungslink von "Lea Muster" das Passwort "tochter123" anlege
-    Dann kann sich "Anna Muster" mit "familie@muster.ch" und "mutter1234" anmelden
-    Und kann sich "Lea Muster" mit "familie@muster.ch" und "tochter123" anmelden
-    Und kann sich "Anna Muster" mit "familie@muster.ch" und "tochter123" nicht anmelden
-    Und kann sich "Lea Muster" mit "familie@muster.ch" und "mutter1234" nicht anmelden
+    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "mutter-pw-1234" anlege
+    Und ich über den Einladungslink von "Lea Muster" das Passwort "tochter-pw-123" anlege
+    Dann kann sich "Anna Muster" mit "familie@muster.ch" und "mutter-pw-1234" anmelden
+    Und kann sich "Lea Muster" mit "familie@muster.ch" und "tochter-pw-123" anmelden
+    Und kann sich "Anna Muster" mit "familie@muster.ch" und "tochter-pw-123" nicht anmelden
+    Und kann sich "Lea Muster" mit "familie@muster.ch" und "mutter-pw-1234" nicht anmelden
 
   Szenario: Szenario 11 – Der Link gehört zu genau einer Person
     Angenommen ich "Anna Muster" mit folgenden Daten erfasse und den Einladungslink merke:
@@ -288,9 +446,9 @@ Funktionalität: Konto per Einladung aktivieren
       | firstName  | Lea               |
       | lastName   | Muster            |
       | email      | familie@muster.ch |
-    Wenn ich über den Einladungslink von "Lea Muster" das Passwort "tochter123" anlege
+    Wenn ich über den Einladungslink von "Lea Muster" das Passwort "tochter-pw-123" anlege
     Dann bin ich als "Lea Muster" angemeldet
-    Und kann sich "Anna Muster" mit "familie@muster.ch" und "tochter123" nicht anmelden
+    Und kann sich "Anna Muster" mit "familie@muster.ch" und "tochter-pw-123" nicht anmelden
 
   Szenario: Szenario 12 – Basiszugang ohne Rolle nach der Aktivierung
     Angenommen ich "Anna Muster" mit folgenden Daten erfasse und den Einladungslink merke:
@@ -298,7 +456,7 @@ Funktionalität: Konto per Einladung aktivieren
       | firstName  | Anna           |
       | lastName   | Muster         |
       | email      | anna@muster.ch |
-    Und ich über den Einladungslink von "Anna Muster" das Passwort "geheim1234" anlege
+    Und ich über den Einladungslink von "Anna Muster" das Passwort "geheimes-pw-1234" anlege
     Dann hat das Konto keine Rolle
     Wenn ich meine Personalien wie folgt ändere:
       | phone | 079 123 45 67 |

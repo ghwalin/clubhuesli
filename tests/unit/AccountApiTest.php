@@ -59,22 +59,22 @@ final class AccountApiTest extends TestCase
 
     public function testAdminAssignsARoleAndAPassword(): void
     {
-        $response = $this->put(['roles' => ['office'], 'password' => 'geheim1234']);
+        $response = $this->put(['roles' => ['office'], 'password' => 'geheimes-pw-1234']);
 
         self::assertSame(200, $response->getStatus());
         self::assertSame(['office'], $response->getData()['account']['roles']);
         self::assertTrue($response->getData()['account']['hasPassword']);
         self::assertArrayNotHasKey('passwordHash', $response->getData()['account']);
-        self::assertTrue($this->userDao->find($this->personId)?->verifyPassword('geheim1234'));
+        self::assertTrue($this->userDao->find($this->personId)?->verifyPassword('geheimes-pw-1234'));
     }
 
     public function testPasswordIsKeptWhenTheFieldIsEmpty(): void
     {
-        $this->put(['roles' => ['office'], 'password' => 'geheim1234']);
+        $this->put(['roles' => ['office'], 'password' => 'geheimes-pw-1234']);
         $this->put(['roles' => ['admin'], 'password' => '']);
 
         self::assertSame([Role::ADMIN], $this->userDao->find($this->personId)?->getRoles());
-        self::assertTrue($this->userDao->find($this->personId)?->verifyPassword('geheim1234'));
+        self::assertTrue($this->userDao->find($this->personId)?->verifyPassword('geheimes-pw-1234'));
     }
 
     /**
@@ -82,7 +82,7 @@ final class AccountApiTest extends TestCase
      */
     public function testTakingAllRolesAwayKeepsTheAccount(): void
     {
-        $this->put(['roles' => ['office'], 'password' => 'geheim1234']);
+        $this->put(['roles' => ['office'], 'password' => 'geheimes-pw-1234']);
         $response = $this->put(['roles' => []]);
 
         self::assertSame(200, $response->getStatus());
@@ -91,7 +91,7 @@ final class AccountApiTest extends TestCase
         $user = $this->userDao->find($this->personId);
         self::assertNotNull($user);
         self::assertSame([], $user->getRoles());
-        self::assertTrue($user->verifyPassword('geheim1234'));
+        self::assertTrue($user->verifyPassword('geheimes-pw-1234'));
         self::assertTrue($user->isActive());
     }
 
@@ -100,7 +100,7 @@ final class AccountApiTest extends TestCase
      */
     public function testCoachWithoutTeamAssignmentIsRefused(): void
     {
-        $response = $this->put(['roles' => ['coach'], 'password' => 'geheim1234']);
+        $response = $this->put(['roles' => ['coach'], 'password' => 'geheimes-pw-1234']);
 
         self::assertSame(422, $response->getStatus());
         self::assertSame(
@@ -116,7 +116,7 @@ final class AccountApiTest extends TestCase
      */
     public function testAccountWithoutRoleCanBeFound(): void
     {
-        $this->put(['roles' => [], 'password' => 'geheim1234']);
+        $this->put(['roles' => [], 'password' => 'geheimes-pw-1234']);
 
         self::assertNotNull($this->userDao->find($this->personId));
     }
@@ -137,7 +137,7 @@ final class AccountApiTest extends TestCase
 
     public function testAPersonCanHaveSeveralRoles(): void
     {
-        $response = $this->put(['roles' => ['office', 'admin', 'office'], 'password' => 'geheim1234']);
+        $response = $this->put(['roles' => ['office', 'admin', 'office'], 'password' => 'geheimes-pw-1234']);
 
         self::assertSame(200, $response->getStatus());
         self::assertSame(['admin', 'office'], $response->getData()['account']['roles']);
@@ -147,11 +147,11 @@ final class AccountApiTest extends TestCase
 
     public function testASingleRoleCanBeRemovedAgain(): void
     {
-        $this->put(['roles' => ['admin', 'office'], 'password' => 'geheim1234']);
+        $this->put(['roles' => ['admin', 'office'], 'password' => 'geheimes-pw-1234']);
         $response = $this->put(['roles' => ['office']]);
 
         self::assertSame(['office'], $response->getData()['account']['roles']);
-        self::assertTrue($this->userDao->find($this->personId)?->verifyPassword('geheim1234'));
+        self::assertTrue($this->userDao->find($this->personId)?->verifyPassword('geheimes-pw-1234'));
     }
 
     public function testRolesMustBeAList(): void
@@ -167,7 +167,7 @@ final class AccountApiTest extends TestCase
     public function testTheLastActiveAdminCannotBeDemotedOrDeactivated(): void
     {
         // Two admins: the person may be demoted again.
-        $this->put(['roles' => ['admin'], 'password' => 'geheim1234']);
+        $this->put(['roles' => ['admin'], 'password' => 'geheimes-pw-1234']);
         self::assertSame(200, $this->put(['roles' => ['office']])->getStatus());
 
         // The person becomes the only active admin (the initial admin is removed).
@@ -190,7 +190,7 @@ final class AccountApiTest extends TestCase
 
     public function testOfficeCannotSeeOrChangeRoles(): void
     {
-        $office  = new InMemoryUserDao('office@example.org', 'geheim1234', Role::OFFICE);
+        $office  = new InMemoryUserDao('office@example.org', 'geheimes-pw-1234', Role::OFFICE);
         $session = new Session($office);
         $session->login($office->getUser());
         $kernel = new ApiKernel(new InMemoryPersonDao(), $office, $session);

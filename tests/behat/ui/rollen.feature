@@ -9,7 +9,7 @@ Feature: Rollen im Personenformular
     When I open the tab "Rollen"
     And I check "account-role-office"
     And I check "account-role-admin"
-    And I fill in "account-password" with "geheim1234"
+    And I fill in "account-password" with "geheimes-pw-1234"
     And I press "Rollen speichern"
     Then I should eventually see "Rollen gespeichert."
     And I should eventually see "Ein Passwort ist gesetzt"
@@ -18,8 +18,8 @@ Feature: Rollen im Personenformular
 
   Scenario: Die Geschäftsstelle sieht den Tab Rollen nicht
     Given the person "Anna Muster" with the e-mail address "anna@muster.ch" exists
-    And an office account "office@example.org" with the password "geheim1234" exists
-    And I am logged in with "office@example.org" and "geheim1234"
+    And an office account "office@example.org" with the password "geheimes-pw-1234" exists
+    And I am logged in with "office@example.org" and "geheimes-pw-1234"
     When I open the person "Anna Muster"
     Then I should not see the tab "Rollen"
     And I should see the tab "Gruppen"

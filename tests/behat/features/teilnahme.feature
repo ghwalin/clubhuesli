@@ -230,16 +230,44 @@ Funktionalität: An- und Abmeldung für Trainings und Matches
       | title           | myStatus   |
       | Techniktraining | angemeldet |
 
-  Szenario: Szenario 8 – Ein gelöschter Termin nimmt die Antworten mit
+  Szenario: Szenario 8 – Ein Termin mit Antworten lässt sich nicht löschen, nur absagen
     Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
     Und ich bin als "Paula Spieler" ohne Rolle angemeldet
     Und ich mich für den Termin "Techniktraining" anmelde
     Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
     Wenn ich den Termin "Techniktraining" lösche
+    Dann erhalte ich keinen Zugriff (409 Conflict)
+    Und zeigt die Teilnahme zum Termin "Techniktraining":
+      | name          | status     |
+      | Paula Spieler | angemeldet |
+      | Pia Spieler   | offen      |
+    Wenn ich den Termin "Techniktraining" absage
     Dann wird gespeichert
     Und ich bin als "Paula Spieler" ohne Rolle angemeldet
     Und ich meine Termine öffne
-    Und zeigt mein Terminkalender keine Termine
+    Und zeigt mein Terminkalender:
+      | title           | status   | myStatus   |
+      | Techniktraining | abgesagt | angemeldet |
+
+  Szenario: Szenario 8 – Alle folgenden löschen: Termine mit Antworten werden nur abgesagt
+    Angenommen ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Und ich im Team "U12" ein Training erstelle mit:
+      | title       | Techniktraining |
+      | date        | in 7 Tagen      |
+      | startTime   | 18:00           |
+      | endTime     | 19:30           |
+      | location    | Sportplatz Nord |
+      | repeat      | woechentlich    |
+      | repeatUntil | in 21 Tagen     |
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Und ich mich für den Termin "Techniktraining" vom in 14 Tagen anmelde
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Wenn ich den Termin "Techniktraining" vom in 14 Tagen lösche (diesen und alle folgenden)
+    Dann wird gespeichert
+    Und zeigt der Kalender des Teams "U12":
+      | date        | status   |
+      | in 7 Tagen  | geplant  |
+      | in 14 Tagen | abgesagt |
 
   # === Szenario 9: Zeitraum ================================================
 

@@ -72,21 +72,24 @@ final class ProfileController
     /**
      * Changes the own personal data: `PUT /api/me/profile`.
      *
-     * Body: any of `firstName`, `lastName`, `phone`, `street`, `houseNumber`, `addressAddition`,
-     * `zip`, `city` and `country`; keys that are missing stay as they are. Birth date, person number,
-     * AHV and J+S number, photo consent and note are not part of it. The e-mail address has its own
-     * endpoint because it asks for the password. The record is the one the office maintains.
+     * Body: `currentPassword` (or a login with passkey or Microsoft that is at most five minutes old, for
+     * persons without a password) and any of `firstName`, `lastName`, `contactEmail`, `phone`, `street`,
+     * `houseNumber`, `addressAddition`, `zip`, `city` and `country`; keys that are missing stay as they are.
+     * Birth date, person number, AHV and J+S number, photo consent and note are not part of it. The e-mail
+     * address of the login has its own endpoint. The record is the one the office maintains.
      *
      * @param Request $request The request.
      *
      * @return Response The profile.
      *
      * @throws HttpException       When nobody is logged in or the person is unknown.
-     * @throws ValidationException When a value is invalid or the new name clashes with another account that shares the e-mail address.
+     * @throws ValidationException When the confirmation is missing or wrong, a value is invalid or the new name clashes
+     *                             with another account that shares the e-mail address.
      */
     public function updatePersonalData(Request $request): Response
     {
-        $user   = $this->session->requireUser();
+        $user = $this->session->requireUser();
+        $this->assertConfirmed($user, $request->getBody()['currentPassword'] ?? null);
         $person = $this->personDao->find((string) $user->getId());
         if (!$person instanceof NaturalPerson) {
             throw HttpException::notFound('Person nicht gefunden');
@@ -96,6 +99,7 @@ final class ProfileController
         $set  = [
             'firstName'       => $person->setFirstName(...),
             'lastName'        => $person->setLastName(...),
+            'contactEmail'    => $person->setContactEmail(...),
             'phone'           => $person->setPhone(...),
             'street'          => $person->setStreet(...),
             'houseNumber'     => $person->setHouseNumber(...),
@@ -153,7 +157,7 @@ final class ProfileController
     public function changeEmail(Request $request): Response
     {
         $user = $this->requireOwnCredentials();
-        $this->assertCurrentPassword($user, $request->getBody()['currentPassword'] ?? null);
+        $this->assertConfirmed($user, $request->getBody()['currentPassword'] ?? null);
 
         $email = $request->getBody()['email'] ?? null;
         if (!is_string($email) || trim($email) === '') {
@@ -169,7 +173,8 @@ final class ProfileController
     /**
      * Changes the password: `PUT /api/me/password`.
      *
-     * The other sessions of the person end; the current one continues.
+     * The other sessions of the person end; the current one continues. A person without a password (only a
+     * passkey) confirms with a login by passkey that is at most five minutes old instead of `currentPassword`.
      *
      * @param Request $request Request with `currentPassword`, `newPassword` and `newPasswordRepeat`.
      *
@@ -182,7 +187,7 @@ final class ProfileController
     {
         $user = $this->requireOwnCredentials();
         $body = $request->getBody();
-        $this->assertCurrentPassword($user, $body['currentPassword'] ?? null);
+        $this->assertConfirmed($user, $body['currentPassword'] ?? null);
 
         $new = is_string($body['newPassword'] ?? null) ? $body['newPassword'] : '';
         if ($new !== ($body['newPasswordRepeat'] ?? null)) {
@@ -314,17 +319,25 @@ final class ProfileController
     }
 
     /**
-     * Checks the current password (fresh authentication for sensitive changes).
+     * Confirms a sensitive change: with the current password, or, for a person without a password, with a login
+     * by passkey or Microsoft that is at most five minutes old.
      *
      * @param User  $user     The account.
      * @param mixed $password The password sent by the client.
      *
-     * @throws ValidationException When there is no password or it is wrong.
+     * @throws ValidationException When the password is wrong or there is no fresh login.
      */
-    private function assertCurrentPassword(User $user, mixed $password): void
+    private function assertConfirmed(User $user, mixed $password): void
     {
         if ($user->getPasswordHash() === null) {
-            throw new ValidationException('currentPassword', 'Für diese Änderung ist ein Passwort nötig; es ist noch keines gesetzt');
+            if (!$this->session->hasFreshStrongLogin()) {
+                throw new ValidationException(
+                    'currentPassword',
+                    'Bitte melde dich erneut mit Passkey oder Microsoft an, um diese Änderung zu bestätigen'
+                );
+            }
+
+            return;
         }
         if (!is_string($password) || !$user->verifyPassword($password)) {
             throw new ValidationException('currentPassword', 'Das aktuelle Passwort ist falsch');
@@ -360,6 +373,8 @@ final class ProfileController
             'hasPassword'     => $user->getPasswordHash() !== null,
             'microsoftLinked' => $user->isMicrosoftAccount(),
             'passkeys'        => $passkeys,
+            'freshLogin'      => $this->session->hasFreshStrongLogin(),
+            'details'         => $person instanceof AbstractPerson ? $this->details($person) : null,
         ]];
     }
 
@@ -376,7 +391,23 @@ final class ProfileController
 
         return array_intersect_key(
             $data,
-            array_flip(['phone', 'street', 'houseNumber', 'addressAddition', 'zip', 'city', 'country'])
+            array_flip(['contactEmail', 'phone', 'street', 'houseNumber', 'addressAddition', 'zip', 'city', 'country'])
+        );
+    }
+
+    /**
+     * Returns the data the person sees but cannot change: the office maintains it. The AHV number and the
+     * internal note are never part of it.
+     *
+     * @param AbstractPerson $person The person.
+     *
+     * @return array<string, mixed> Birth date, person number, J+S number and photo consent (where they exist).
+     */
+    private function details(AbstractPerson $person): array
+    {
+        return array_intersect_key(
+            $person->toArray(),
+            array_flip(['birthDate', 'personNumber', 'jsNumber', 'photoConsent'])
         );
     }
 }

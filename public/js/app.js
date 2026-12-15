@@ -195,9 +195,10 @@ function renderTopbar() {
     const manager = loggedIn && isManager();
     // Without a role the person has the basic access: the own profile only.
     nav.hidden = !loggedIn || !(manager || canCapture());
-    ['nav-persons', 'nav-seasons'].forEach((id) => {
-        document.getElementById(id).hidden = !manager;
-    });
+    document.getElementById('nav-seasons').hidden = !manager;
+    // A coach sees the persons of the own teams.
+    document.getElementById('nav-persons').hidden = !(manager || (loggedIn && isCoach()));
+    document.getElementById('nav-persons').textContent = manager ? 'Personen' : 'Meine Personen';
     // A coach sees the own teams under «Meine Teams».
     const coachOnly = loggedIn && !manager && isCoach();
     document.getElementById('nav-groups').hidden = !(manager || coachOnly);
@@ -388,7 +389,7 @@ async function renderPersonList() {
                 return true;
             }
             const value = String(person[key] ?? '').toLowerCase();
-            return key === 'personType' ? value === needle : value.includes(needle);
+            return key === 'personType' || key === 'invitationStatus' ? value === needle : value.includes(needle);
         }));
 
         const factor = sort.direction === 'asc' ? 1 : -1;
@@ -396,7 +397,7 @@ async function renderPersonList() {
 
         const tbody = document.getElementById('person-rows');
         tbody.innerHTML = visible.length === 0
-            ? '<tr><td colspan="6" class="hint">Keine Personen gefunden.</td></tr>'
+            ? '<tr><td colspan="7" class="hint">Keine Personen gefunden.</td></tr>'
             : visible.map(personRow).join('');
         document.getElementById('person-count').textContent = visible.length === pool.length
             ? `${pool.length} ${pool.length === 1 ? 'Person' : 'Personen'}`
@@ -423,6 +424,10 @@ async function renderPersonList() {
         input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', renderRows);
     });
 
+    // A coach sees neither the person number nor the invitation status.
+    document.querySelectorAll('#person-table [data-manager-only]').forEach((element) => {
+        element.hidden = !isManager();
+    });
     setMessage('person-list-error', null);
     try {
         persons = await api.persons();
@@ -432,6 +437,9 @@ async function renderPersonList() {
         setMessage('person-list-error', error instanceof ApiError ? error.message : 'Liste konnte nicht geladen werden');
     }
 }
+
+/** Labels of the invitation status in the person list. */
+const INVITATION_LABELS = { open: 'Eingeladen (offen)', expired: 'Abgelaufen', active: 'Aktiviert' };
 
 /**
  * Renders a single row of the person list.
@@ -454,10 +462,11 @@ function personRow(person) {
                 <a href="#/persons/${person.id}">${escapeHtml(person.displayName)}</a>
                 ${badges.join(' ')}
             </td>
-            <td>${escapeHtml(person.personNumber ?? '–')}</td>
+            <td ${isManager() ? '' : 'hidden'}>${escapeHtml(person.personNumber ?? '–')}</td>
             <td>${person.personType === 'LEGAL' ? 'Juristisch' : 'Natürlich'}</td>
             <td>${person.email ? `<a href="mailto:${escapeHtml(person.email)}">${escapeHtml(person.email)}</a>` : '–'}</td>
             <td>${escapeHtml(person.phone ?? '–')}</td>
+            <td ${isManager() ? '' : 'hidden'}>${escapeHtml(INVITATION_LABELS[person.invitationStatus] ?? '–')}</td>
             <td class="table__actions"><a class="button button--small" href="#/persons/${person.id}">Bearbeiten</a></td>
         </tr>`;
 }
@@ -504,7 +513,7 @@ async function renderPersonForm(target) {
     }
 
     let personType = person ? person.personType : target.personType;
-    if (person && person.personType === 'NATURAL') {
+    if (person && person.personType === 'NATURAL' && isManager()) {
         await renderInvitationPanel(
             viewContext,
             document.getElementById('invitation-host'),
@@ -520,9 +529,15 @@ async function renderPersonForm(target) {
 
     const typeSelect = document.getElementById('personType');
     if (!isManager()) {
-        // A coach captures natural persons; the form is limited accordingly.
+        // A coach captures natural persons of the own teams; the form is limited accordingly.
         typeSelect.querySelector('option[value="LEGAL"]')?.remove();
         personType = 'NATURAL';
+        document.querySelectorAll('#person-form [data-manager-only]').forEach((element) => {
+            element.hidden = true;
+        });
+        teamMemberBox.checked = true;
+        document.getElementById('team-member-field').hidden = true;
+        await fillTeamSelect(person === null);
     }
     typeSelect.value = personType;
     typeSelect.disabled = person !== null;
@@ -593,7 +608,7 @@ async function renderPersonForm(target) {
 
     setUpDeleteButton(person);
 
-    if (person) {
+    if (person && isManager()) {
         await renderPersonGroups(viewContext, person);
     }
     // Only admins see and change roles, and only natural persons can have an account.
@@ -647,6 +662,26 @@ async function renderPersonForm(target) {
             });
         }
     }
+}
+
+/**
+ * Fills the select element with the teams the logged-in coach coaches. The team is only chosen
+ * for a new person; for a stored one the field stays hidden.
+ *
+ * @param {boolean} isNew Whether a new person is captured.
+ * @returns {Promise<void>}
+ */
+async function fillTeamSelect(isNew) {
+    const field = document.getElementById('team-field');
+    field.hidden = !isNew;
+    if (!isNew) {
+        return;
+    }
+    const { memberships } = await api.myMemberships();
+    const teams = memberships.filter((item) => item.role === 'COACH');
+    document.getElementById('teamId').innerHTML = teams
+        .map((team) => `<option value="${escapeHtml(team.groupId)}">${escapeHtml(team.groupName)}</option>`)
+        .join('');
 }
 
 /**
@@ -805,6 +840,7 @@ function fillForm(person) {
  * @returns {object} The payload.
  */
 function collectForm(personType) {
+    const coach = !isManager();
     /**
      * Reads the value of a form field.
      *
@@ -842,7 +878,12 @@ function collectForm(personType) {
 
     const isTeamMember = document.getElementById('teamMember').checked;
     payload.teamMember = isTeamMember;
-    if (isTeamMember) {
+    if (coach) {
+        // A coach sends name, contact details, birth date and the team only.
+        ['personNumber', 'note'].forEach((key) => delete payload[key]);
+        payload.teamMember = true;
+        payload.teamId = value('teamId');
+    } else if (isTeamMember) {
         payload.ahvNumber = value('ahvNumber');
         payload.jsNumber = value('jsNumber');
         payload.photoConsent = document.getElementById('photoConsent').checked;
@@ -995,7 +1036,7 @@ async function route() {
         return;
     }
     // Without admin or Geschäftsstelle role only the profile and, for a coach, the form for new persons and the own teams are open.
-    const coachMayOpen = canCapture() && segments[0] === 'persons' && segments[1] === 'new';
+    const coachMayOpen = canCapture() && segments[0] === 'persons';
     const coachReadsTeams = isCoach() && (segments[0] === 'groups' || segments[0] === 'teams');
     if (!isManager() && !coachMayOpen && !coachReadsTeams) {
         navigate(landingHash());

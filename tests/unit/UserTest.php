@@ -21,14 +21,14 @@ final class UserTest extends TestCase
     {
         $user = new User();
         $user->setEmail('Admin@Example.ORG');
-        $user->setPassword('geheim1234');
+        $user->setPassword('geheimes-pw-1234');
         $user->setRoles(['admin']);
 
         self::assertSame('admin@example.org', $user->getEmail());
         self::assertSame([Role::ADMIN], $user->getRoles());
-        self::assertNotSame('geheim1234', $user->getPasswordHash());
-        self::assertTrue($user->verifyPassword('geheim1234'));
-        self::assertFalse($user->verifyPassword('falsch1234'));
+        self::assertNotSame('geheimes-pw-1234', $user->getPasswordHash());
+        self::assertTrue($user->verifyPassword('geheimes-pw-1234'));
+        self::assertFalse($user->verifyPassword('falsches-pw-1234'));
     }
 
     /**
@@ -75,7 +75,7 @@ final class UserTest extends TestCase
     {
         $user = new User();
         $user->setEmail('office@example.org');
-        $user->setPassword('geheim1234');
+        $user->setPassword('geheimes-pw-1234');
         $user->setRoles(['office']);
 
         self::assertArrayNotHasKey('passwordHash', $user->toArray());
@@ -138,7 +138,7 @@ final class UserTest extends TestCase
     public function testPasswordOrMicrosoftLinkMakesTheAccount(): void
     {
         $withPassword = new User();
-        $withPassword->setPassword('geheim1234');
+        $withPassword->setPassword('geheimes-pw-1234');
         $linked = new User();
         $linked->setExternalId('oid-1');
 

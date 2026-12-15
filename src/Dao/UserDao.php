@@ -18,6 +18,7 @@ class UserDao
 {
     /** Columns and joins that make up an account. */
     private const SELECT = 'SELECT HEX(p.id) AS id, p.email, p.password_hash, p.active, p.external_id, p.credentials_changed_at,'
+        . ' p.failed_attempts, p.locked_until, p.lockout_level, p.privileged_since,'
         . ' n.first_name, n.last_name,'
         . ' (SELECT GROUP_CONCAT(r.role) FROM person_role r WHERE r.person_id = p.id) AS roles'
         . ' FROM person p JOIN natural_person n ON n.person_id = p.id';
@@ -158,13 +159,18 @@ class UserDao
         try {
             $statement = $this->connection()->prepare(
                 'UPDATE person SET password_hash = :passwordHash, active = :active,'
-                . ' external_id = :externalId, credentials_changed_at = :changedAt WHERE id = UNHEX(:id)'
+                . ' external_id = :externalId, credentials_changed_at = :changedAt, failed_attempts = :failed,'
+                . ' locked_until = :lockedUntil, lockout_level = :level, privileged_since = :privileged WHERE id = UNHEX(:id)'
             );
             $statement->execute([
                 'passwordHash' => $user->getPasswordHash(),
                 'active'       => $user->isActive() ? 1 : 0,
                 'externalId'   => $user->getExternalId(),
                 'changedAt'    => $user->getCredentialsChangedAt(),
+                'failed'       => $user->getFailedAttempts(),
+                'lockedUntil'  => $user->getLockedUntil(),
+                'level'        => $user->getLockoutLevel(),
+                'privileged'   => $user->getPrivilegedSince(),
                 'id'           => Uuid::toHex($id),
             ]);
 
@@ -288,6 +294,12 @@ class UserDao
         $user->setActive((int) $row['active'] === 1);
         $user->setExternalId($row['external_id'] === null ? null : (string) $row['external_id']);
         $user->setCredentialsChangedAt($row['credentials_changed_at'] === null ? null : (int) $row['credentials_changed_at']);
+        $user->restoreLoginState(
+            (int) $row['failed_attempts'],
+            $row['locked_until'] === null ? null : (int) $row['locked_until'],
+            (int) $row['lockout_level'],
+            $row['privileged_since'] === null ? null : (int) $row['privileged_since']
+        );
 
         return $user;
     }

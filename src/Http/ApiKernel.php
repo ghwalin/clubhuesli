@@ -92,7 +92,7 @@ final class ApiKernel
             new InvitationService($accountTokenDao ?? new AccountTokenDao(), $ttlHours),
             $session
         );
-        $persons     = new PersonController($personDao, $session, $invitations);
+        $persons     = new PersonController($personDao, $session, $invitations, $reader, $membershipDao, $groupDao);
         $accounts    = new AccountController($personDao, $userDao, $session, $reader);
         $seasons     = new SeasonController($seasonDao, $membershipDao, $session);
         $groups      = new GroupController($groupDao, $seasonDao, $membershipDao, $reader, $session);

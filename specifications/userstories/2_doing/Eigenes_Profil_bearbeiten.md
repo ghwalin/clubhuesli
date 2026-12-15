@@ -6,6 +6,8 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
+> **Status (Sprint 3):** Neu umgesetzt und getestet: Passwort mindestens 12 Zeichen mit Prüfung gegen häufige Passwörter (`src/Validation/CommonPasswords.php`), Bestätigung jeder Änderung der Personalien mit dem aktuellen Passwort (ohne Passwort: frische Anmeldung mit Passkey/Microsoft, höchstens 5 Minuten), erstes Passwort ohne bisheriges Passwort, Kontakt-E-Mail (`person.contact_email`, Migration `database/migrate_contact_email.sql`) und lesende Anzeige von Geburtsdatum, Personennummer, J+S-Nummer und Foto-Einwilligung (AHV-Nummer und Notiz nie). Das Chilis-Konto bekommt weiterhin kein Passwort (Szenario 13). Der Versand an die Kontakt-E-Mail folgt mit den Gruppen-Mails.
+>
 > **Status (Sprint 2):** Umgesetzt bis auf Szenario 16 (Benachrichtigung per E-Mail; folgt mit dem E-Mail-Versand). Neu umgesetzt und getestet (`tests/behat/features/profil.feature`): die Szenarien 17 bis 19 (eigene Personalien bearbeiten, Namensänderung, Gruppenzuordnungen nur lesend). Getestet in `tests/behat/features/profil.feature`, `tests/behat/ui/profil.feature` (echter Browser mit virtuellem Passkey-Gerät), `tests/unit/ProfileApiTest.php` und `tests/unit/WebAuthnTest.php`. Szenario 11 (Browser ohne Passkey-Unterstützung) und die Anzeige für das Chilis-Konto (13) sind im Browser umgesetzt, aber nicht automatisch geprüft; das Backend (403) ist getestet. Dazu gehört die **Anmeldung mit Passkey** (Szenario 3 von [Story] Benutzer_authentifizieren).
 
 ## 📖 User Story
@@ -141,14 +143,15 @@ Wichtig für die Regeln:
     - **Und** lasse ich das Feld leer, gehen die Mails an meine normale E-Mail-Adresse,
     - **Und** die Kontakt-E-Mail muss ein gültiges Format haben und zählt nicht für die Anmeldung (keine Namensfrage, keine Eindeutigkeitsprüfung).
 
-- [ ] **Szenario 21:** Passwort setzen ohne bisheriges Passwort
-    - **Gegeben** ich habe kein Passwort (nur Passkey oder Chilis-Konto) und habe mich vor höchstens 5 Minuten mit Passkey oder Microsoft angemeldet,
+- [x] **Szenario 21:** Passwort setzen ohne bisheriges Passwort *(umgesetzt in Sprint 3)*
+    - **Gegeben** ich habe kein Passwort (nur Passkey, kein Chilis-Konto) und habe mich vor höchstens 5 Minuten mit Passkey angemeldet,
     - **Wenn** ich ein neues Passwort mit Wiederholung eingebe und speichere,
     - **Dann** wird es ohne Angabe eines aktuellen Passworts gespeichert (Regeln wie Szenario 8),
-    - **Und** ist meine Anmeldung älter als 5 Minuten, muss ich mich zuerst erneut mit Passkey oder Microsoft anmelden.
-    - Dieselbe frische Anmeldung ersetzt das aktuelle Passwort bei der Bestätigung von E-Mail- und Personalienänderungen (Szenario 6).
+    - **Und** ist meine Anmeldung älter als 5 Minuten, muss ich mich zuerst erneut mit Passkey anmelden.
+    - Ein Chilis-Konto bekommt kein Passwort (Szenario 13); sein Zugang wird bei Microsoft verwaltet.
+    - Die frische Anmeldung per Passkey oder Microsoft ersetzt das aktuelle Passwort bei der Bestätigung von Personalienänderungen (Szenario 6 bzw. 17); bei der E-Mail-Adresse gilt das nur für Passkey-Konten, da ein Chilis-Konto sie nicht ändert.
 
-- [ ] **Szenario 22:** Weitere Angaben lesend sehen
+- [x] **Szenario 22:** Weitere Angaben lesend sehen
     - **Gegeben** ich bin angemeldet,
     - **Wenn** ich mein Profil öffne,
     - **Dann** sehe ich Geburtsdatum, Personennummer, J+S-Nummer und Einwilligung Foto nur lesend; Änderungen macht die Geschäftsstelle,
@@ -205,11 +208,11 @@ Es gibt keine neuen Tabellen für E-Mail-Adresse und Passwort: Sie liegen in der
 ## ❓ Offene Fragen
 
 - [x] Muss eine geänderte E-Mail-Adresse bestätigt werden (Link an die neue Adresse), bevor sie gilt? Das braucht den E-Mail-Versand; bis dahin gilt die Bestätigung mit dem Passwort. → **Vorerst genügt die Bestätigung mit dem Passwort.** Sobald der E-Mail-Versand steht, kommt zusätzlich ein Bestätigungslink an die neue Adresse; bis zur Bestätigung gilt die alte Adresse.
-- [x] Darf eine Person mit Chilis-Konto eine abweichende Kontakt-E-Mail-Adresse für Gruppen-Mails hinterlegen? → **Ja.** Es gibt ein zusätzliches Feld «Kontakt-E-Mail» (optional): Gruppen-Mails gehen an diese Adresse, die Anmeldung bleibt über die Chilis-Adresse bzw. die Konto-E-Mail. Noch nicht umgesetzt; Szenarien und Datenanforderungen sind zu ergänzen.
-- [x] Soll das Mindestpasswort 8 oder 12 Zeichen sein (siehe [Story] Passkey_und_Passwort_verwalten) und gegen eine Liste häufiger Passwörter geprüft werden? → **12 Zeichen**, geprüft gegen eine Liste häufiger Passwörter, keine weiteren Komplexitätsregeln. Bestehende Passwörter bleiben gültig, bis sie geändert werden. Noch nicht umgesetzt (heute 8 Zeichen); gilt auch für den Einladungslink und für die Story Passkey_und_Passwort_verwalten.
-- [x] Wie legt eine Person ohne Passwort (z. B. nur Passkey) ein Passwort an, ohne das aktuelle Passwort zu kennen? (Vorschlag: frische Anmeldung mit dem Passkey statt aktuelles Passwort.) → **Über eine frische Anmeldung mit Passkey oder Microsoft** (nicht älter als wenige Minuten, Vorschlag 5 Minuten) statt des aktuellen Passworts. Ist die Anmeldung älter, wird sie erneut bestätigt. Noch nicht umgesetzt.
+- [x] Darf eine Person mit Chilis-Konto eine abweichende Kontakt-E-Mail-Adresse für Gruppen-Mails hinterlegen? → **Ja.** Es gibt ein zusätzliches Feld «Kontakt-E-Mail» (optional): Gruppen-Mails gehen an diese Adresse, die Anmeldung bleibt über die Chilis-Adresse bzw. die Konto-E-Mail. Umgesetzt (Sprint 3).
+- [x] Soll das Mindestpasswort 8 oder 12 Zeichen sein (siehe [Story] Passkey_und_Passwort_verwalten) und gegen eine Liste häufiger Passwörter geprüft werden? → **12 Zeichen**, geprüft gegen eine Liste häufiger Passwörter, keine weiteren Komplexitätsregeln. Bestehende Passwörter bleiben gültig, bis sie geändert werden. Umgesetzt (Sprint 3); gilt auch für den Einladungslink und für die Story Passkey_und_Passwort_verwalten.
+- [x] Wie legt eine Person ohne Passwort (z. B. nur Passkey) ein Passwort an, ohne das aktuelle Passwort zu kennen? (Vorschlag: frische Anmeldung mit dem Passkey statt aktuelles Passwort.) → **Über eine frische Anmeldung mit Passkey oder Microsoft** (nicht älter als wenige Minuten, Vorschlag 5 Minuten) statt des aktuellen Passworts. Ist die Anmeldung älter, wird sie erneut bestätigt. Umgesetzt (5 Minuten).
 - [x] Soll die Person Vor- und Nachname selbst ändern dürfen (z. B. bei Heirat)? → **Ja** (Szenario 17); weil der Name Teil der Anmeldung ist, wird die Kombination mit der E-Mail-Adresse geprüft (Szenario 18).
 - [x] Soll auch die Postadresse oder Telefonnummer im Profil änderbar sein? → **Ja**, sie gehören zu den eigenen Personalien (Szenario 17).
-- [x] Welche weiteren Felder gehören dazu — Geburtsdatum, Personennummer, AHV- und J+S-Nummer, Einwilligung Foto? Vorschlag: nur lesend bzw. gar nicht sichtbar, weil sie Verwaltung und Abrechnung betreffen (die AHV-Nummer ist besonders sensibel). → **Lesend sichtbar:** Geburtsdatum, Personennummer, J+S-Nummer und Einwilligung Foto; Änderungen macht die Geschäftsstelle. **Nicht sichtbar:** AHV-Nummer und interne Notiz. Noch nicht umgesetzt; die Zeile in den Datenanforderungen ist anzupassen.
-- [x] Braucht eine Änderung der Personalien (anders als bei E-Mail-Adresse und Passwort) ebenfalls die Bestätigung mit dem Passwort? → **Ja, bei jeder Änderung.** Auch Name, Adresse und Telefon werden mit dem aktuellen Passwort bestätigt, bei Personen ohne Passwort mit einer frischen Anmeldung per Passkey oder Microsoft (siehe oben). Noch nicht umgesetzt; Szenario 17 ist anzupassen.
+- [x] Welche weiteren Felder gehören dazu — Geburtsdatum, Personennummer, AHV- und J+S-Nummer, Einwilligung Foto? Vorschlag: nur lesend bzw. gar nicht sichtbar, weil sie Verwaltung und Abrechnung betreffen (die AHV-Nummer ist besonders sensibel). → **Lesend sichtbar:** Geburtsdatum, Personennummer, J+S-Nummer und Einwilligung Foto; Änderungen macht die Geschäftsstelle. **Nicht sichtbar:** AHV-Nummer und interne Notiz. Umgesetzt (Sprint 3).
+- [x] Braucht eine Änderung der Personalien (anders als bei E-Mail-Adresse und Passwort) ebenfalls die Bestätigung mit dem Passwort? → **Ja, bei jeder Änderung.** Auch Name, Adresse und Telefon werden mit dem aktuellen Passwort bestätigt, bei Personen ohne Passwort mit einer frischen Anmeldung per Passkey oder Microsoft (siehe oben). Umgesetzt (Sprint 3).
 - [x] Sollen Minderjährige mit eigenem Konto ihr Profil ohne Wissen der Erziehungsberechtigten ändern dürfen? → **Sie dürfen ihr Profil ändern, die Erziehungsberechtigten werden darüber informiert.** Das braucht Benachrichtigungen (späterer Sprint) und die Beziehung Eltern ↔ Kind (eigene Eltern-Story); bis dahin ändern Minderjährige ihr Profil ohne Information.

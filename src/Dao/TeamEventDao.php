@@ -96,6 +96,32 @@ class TeamEventDao
     }
 
     /**
+     * Lists the events of a series from one event on (this one and all following).
+     *
+     * @param string $seriesId  Id of the series (UUID).
+     * @param string $date      Day `YYYY-MM-DD` of the first event.
+     * @param string $startTime Start `HH:MM` of the first event (events of the same day with an earlier start stay out).
+     *
+     * @return array<int, TeamEvent> The events in chronological order.
+     */
+    public function findSeriesFrom(string $seriesId, string $date, string $startTime): array
+    {
+        $statement = $this->connection()->prepare(
+            self::SELECT . ' WHERE series_id = UNHEX(:series)'
+            . ' AND (event_date > :date OR (event_date = :date2 AND start_time >= :start))'
+            . ' ORDER BY event_date, start_time, id'
+        );
+        $statement->execute([
+            'series' => Uuid::toHex($seriesId),
+            'date'   => $date,
+            'date2'  => $date,
+            'start'  => $startTime,
+        ]);
+
+        return array_map(fn (array $row): TeamEvent => $this->hydrate($row), $statement->fetchAll());
+    }
+
+    /**
      * Inserts or updates an event.
      *
      * @param TeamEvent $event The event; receives its id when inserted.

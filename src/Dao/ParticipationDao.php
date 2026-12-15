@@ -127,6 +127,21 @@ class ParticipationDao
     }
 
     /**
+     * Tells whether at least one answer (registration or cancellation) exists for an event.
+     *
+     * @param string $eventId Id of the event (UUID).
+     *
+     * @return bool True when somebody has answered.
+     */
+    public function hasAnswers(string $eventId): bool
+    {
+        $statement = $this->connection()->prepare('SELECT 1 FROM participation WHERE event_id = UNHEX(:event) LIMIT 1');
+        $statement->execute(['event' => Uuid::toHex($eventId)]);
+
+        return $statement->fetchColumn() !== false;
+    }
+
+    /**
      * Deletes all answers to an event (the players are «offen» again).
      *
      * @param string $eventId Id of the event (UUID).

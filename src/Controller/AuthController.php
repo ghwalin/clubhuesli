@@ -104,7 +104,7 @@ final class AuthController
             $this->userDao->save($user);
         }
 
-        $this->session->login($user);
+        $this->session->login($user, Session::METHOD_MICROSOFT);
 
         return Response::redirect($this->appUrl());
     }
@@ -130,14 +130,11 @@ final class AuthController
             throw HttpException::badRequest('Bitte E-Mail-Adresse und Passwort eingeben');
         }
 
-        $accounts = $this->userDao->findByEmail($email);
-        if ($firstName !== '' || $lastName !== '') {
-            $accounts = array_values(array_filter(
-                $accounts,
-                static fn (User $account): bool => $account->hasName($firstName, $lastName)
-            ));
-        }
-        // An address shared by several accounts needs the name to tell them apart.
+        // The name is always needed, so that unique, shared and unknown addresses look the same.
+        $accounts = $firstName !== '' && $lastName !== '' ? array_values(array_filter(
+            $this->userDao->findByEmail($email),
+            static fn (User $account): bool => $account->hasName($firstName, $lastName)
+        )) : [];
         $user = count($accounts) === 1 ? $accounts[0] : null;
 
         // The same message and the same effort for an unknown account, an ambiguous
@@ -147,12 +144,29 @@ final class AuthController
             password_verify($password, self::DUMMY_HASH);
             throw HttpException::unauthorized('E-Mail-Adresse oder Passwort ist falsch');
         }
+        $now = time();
+        if ($user->isLocked($now)) {
+            throw $this->lockedException($user, $now);
+        }
         if (!$user->verifyPassword($password)) {
+            $user->registerFailedLogin($now);
+            $this->userDao->save($user);
+            if ($user->isLocked($now)) {
+                throw $this->lockedException($user, $now);
+            }
             throw HttpException::unauthorized('E-Mail-Adresse oder Passwort ist falsch');
         }
         if (!$user->isActive()) {
             throw HttpException::forbidden('Dieses Konto ist deaktiviert');
         }
+        $hasPasskey = ($this->passkeyDao ?? new PasskeyDao())->findByPerson((string) $user->getId()) !== [];
+        if (!$user->mayLogInWithPassword($hasPasskey, $now)) {
+            throw HttpException::forbidden(
+                'Für deine Rolle ist die Anmeldung mit Passkey oder Chilis-Konto nötig. Mit dem Passwort kannst du dich nicht anmelden.'
+            );
+        }
+        $user->registerSuccessfulLogin();
+        $this->userDao->save($user);
 
         $this->session->login($user);
 
@@ -162,14 +176,13 @@ final class AuthController
     /**
      * Tells the login form which step comes next: `POST /api/auth/identify`.
      *
-     * Step 1 of the login asks for the e-mail address. When several accounts
-     * share it (a family), the form asks for the name as well, and so it does for an
-     * unknown address, so that guessing addresses reveals nothing. The answer is only a
-     * hint for the form: `login` checks everything again.
+     * Step 1 of the login asks for the e-mail address. The password login always asks for the name
+     * next, whether the address is unique, shared or unknown, so that guessing addresses reveals
+     * nothing. The answer is only a hint for the form: `login` checks everything again.
      *
      * @param Request $request Request with `email`.
      *
-     * @return Response `{"next": "password"}` or `{"next": "name"}`.
+     * @return Response `{"next": "name"}`.
      *
      * @throws HttpException When the e-mail address is missing.
      */
@@ -181,7 +194,7 @@ final class AuthController
             throw HttpException::badRequest('Bitte E-Mail-Adresse eingeben');
         }
 
-        return Response::ok(['next' => count($this->userDao->findByEmail($email)) === 1 ? 'password' : 'name']);
+        return Response::ok(['next' => 'name']);
     }
 
     /**
@@ -244,9 +257,27 @@ final class AuthController
             throw HttpException::forbidden('Dieses Konto ist deaktiviert');
         }
         ($this->passkeyDao ?? new PasskeyDao())->markUsed((string) $passkey['id'], $signCount);
-        $this->session->login($user);
+        $this->session->login($user, Session::METHOD_PASSKEY);
 
         return Response::ok(['user' => $user->toArray()]);
+    }
+
+    /**
+     * Builds the error for a locked password login.
+     *
+     * @param User $user The account.
+     * @param int  $now  The current time in seconds since 1970.
+     *
+     * @return HttpException The error with the waiting time.
+     */
+    private function lockedException(User $user, int $now): HttpException
+    {
+        $minutes = max(1, (int) ceil((($user->getLockedUntil() ?? $now) - $now) / 60));
+
+        return HttpException::tooManyRequests(
+            "Zu viele Fehlversuche. Die Anmeldung mit Passwort ist für etwa {$minutes} Minuten gesperrt."
+            . ' Passkey und Chilis-Konto funktionieren weiterhin.'
+        );
     }
 
     /**

@@ -4,7 +4,7 @@ Feature: Eigenes Profil im Browser
   Scenario: Passwort ändern und mit dem neuen Passwort anmelden
     Given I am logged in as admin
     When I open my profile
-    And I fill in "profile-current-password" with "geheim1234"
+    And I fill in "profile-current-password" with "geheimes-pw-1234"
     And I fill in "profile-new-password" with "neues-pw-123"
     And I fill in "profile-repeat-password" with "neues-pw-123"
     And I press "Passwort ändern"
@@ -16,7 +16,7 @@ Feature: Eigenes Profil im Browser
   Scenario: Falsches aktuelles Passwort zeigt eine Meldung am Feld
     Given I am logged in as admin
     When I open my profile
-    And I fill in "profile-current-password" with "falsch1234"
+    And I fill in "profile-current-password" with "falsches-pw-1234"
     And I fill in "profile-new-password" with "neues-pw-123"
     And I fill in "profile-repeat-password" with "neues-pw-123"
     And I press "Passwort ändern"
@@ -26,11 +26,11 @@ Feature: Eigenes Profil im Browser
     Given I am logged in as admin
     When I open my profile
     And I fill in "profile-email" with "neu@example.org"
-    And I fill in "profile-email-password" with "geheim1234"
+    And I fill in "profile-email-password" with "geheimes-pw-1234"
     And I press "E-Mail-Adresse speichern"
     Then I should eventually see "neu@example.org"
     When I log out
-    And I am logged in with "neu@example.org" and "geheim1234"
+    And I am logged in with "neu@example.org" and "geheimes-pw-1234"
     Then I should see "Abmelden"
 
   Scenario: Passkey anlegen und damit anmelden

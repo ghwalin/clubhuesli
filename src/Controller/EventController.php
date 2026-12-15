@@ -28,6 +28,12 @@ use DateTimeImmutable;
  */
 final class EventController
 {
+    /** Distance in days between the events of a series, by the value of `repeat`. */
+    private const REPEAT_DAYS = ['woechentlich' => 7, 'zweiwoechentlich' => 14];
+
+    /** Value of `scope` for «this event and all following of the series». */
+    private const SCOPE_FOLLOWING = 'folgende';
+
     /**
      * @param TeamEventDao    $eventDao Data access for events.
      * @param GroupDao        $groupDao Data access for groups.
@@ -71,12 +77,12 @@ final class EventController
     }
 
     /**
-     * Creates a training (possibly a weekly series) or a match: `POST /api/teams/{id}/termine`.
+     * Creates a training (possibly a weekly or fortnightly series) or a match: `POST /api/teams/{id}/termine`.
      *
      * @param Request               $request    Request with `art` (`training` or `match`), `date`, `startTime`, `endTime`,
      *                                          `location` and optionally `title`, `description`, `maxParticipants`,
      *                                          `deadline`; matches need `opponent` and `home`; trainings may have
-     *                                          `repeat` (`keine` or `woechentlich`) and `repeatUntil`.
+     *                                          `repeat` (`keine`, `woechentlich` or `zweiwoechentlich`) and `repeatUntil`.
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
      * @return Response The created events (several for a series).
@@ -106,7 +112,8 @@ final class EventController
 
         $repeat = strtolower(is_string($data['repeat'] ?? null) ? $data['repeat'] : 'keine');
         $dates  = [];
-        if ($repeat === 'woechentlich' && $kind === EventKind::TRAINING) {
+        $step   = self::REPEAT_DAYS[$repeat] ?? null;
+        if ($step !== null && $kind === EventKind::TRAINING) {
             $until = is_string($data['repeatUntil'] ?? null) ? trim($data['repeatUntil']) : '';
             $first = $event->getDate() !== null ? DateTimeImmutable::createFromFormat('!Y-m-d', $event->getDate()) : false;
             if ($until === '') {
@@ -116,7 +123,7 @@ final class EventController
             } elseif ($first !== false && $end < $first) {
                 $errors[] = ['field' => 'repeatUntil', 'message' => 'Das Enddatum der Wiederholung darf nicht vor dem ersten Termin liegen'];
             } elseif ($first !== false) {
-                for ($day = $first; $day <= $end; $day = $day->modify('+7 days')) {
+                for ($day = $first; $day <= $end; $day = $day->modify('+' . $step . ' days')) {
                     $dates[] = $day;
                 }
                 if (count($dates) > TeamEvent::MAX_SERIES) {
@@ -126,8 +133,8 @@ final class EventController
                     ];
                 }
             }
-        } elseif ($repeat !== 'keine' && $repeat !== 'woechentlich') {
-            $errors[] = ['field' => 'repeat', 'message' => 'Bitte «keine» oder «wöchentlich» wählen'];
+        } elseif ($repeat !== 'keine' && !isset(self::REPEAT_DAYS[$repeat])) {
+            $errors[] = ['field' => 'repeat', 'message' => 'Bitte «keine», «wöchentlich» oder «zweiwöchentlich» wählen'];
         }
         if ($errors !== []) {
             throw ValidationException::fromErrors($errors);
@@ -157,12 +164,14 @@ final class EventController
     }
 
     /**
-     * Changes one event: `PATCH /api/termine/{id}`. Of a series only this event changes.
+     * Changes an event: `PATCH /api/termine/{id}`. Of a series only this event changes, unless the query parameter
+     * `scope` is `folgende`: then this and all following events of the series change.
      *
-     * @param Request               $request    Request with the fields to change (as for creating).
+     * @param Request               $request    Request with the fields to change (as for creating) and the optional
+     *                                          query parameter `scope` (`dieser` or `folgende`).
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
-     * @return Response The changed event.
+     * @return Response The changed event (`event`) and all changed events (`events`).
      *
      * @throws HttpException       When the event does not exist, is not of the person's team or lies in the past.
      * @throws ValidationException When a rule is violated.
@@ -173,38 +182,78 @@ final class EventController
         $this->requireCoachOf((string) $stored->getTeamId());
         $this->assertChangeable($stored);
 
-        $event = clone $stored;
-        $data  = $request->getBody();
-        $event->fillFromArray($data);
-        // A deadline that followed the start (default) moves along when date or time change.
-        $moved = $event->getDate() !== $stored->getDate() || $event->getStartTime() !== $stored->getStartTime();
-        if (!array_key_exists('deadline', $data) && $moved && $stored->getDeadline() === $stored->defaultDeadline()
-            && $event->defaultDeadline() !== null) {
-            $event->setDeadline($event->defaultDeadline());
-        }
-        if ($event->getDeadline() === null) {
-            $event->setDeadline($event->defaultDeadline());
-        }
-        $errors = $event->validate(true);
-        if ($errors !== []) {
-            throw ValidationException::fromErrors($errors);
-        }
-        $this->eventDao->save($event);
-        if ($moved) {
-            // A moved event needs new answers: everybody is «offen» again.
-            $this->participation->reset($event);
+        $data    = $request->getBody();
+        $targets = $this->targets($stored, $request);
+
+        // Days the date moves (the following events keep their distance), 0 when the date stays.
+        $shift = 0;
+        if (array_key_exists('date', $data) && is_string($data['date']) && $stored->getDate() !== null) {
+            $new   = DateTimeImmutable::createFromFormat('!Y-m-d', trim($data['date']));
+            $old   = DateTimeImmutable::createFromFormat('!Y-m-d', $stored->getDate());
+            $shift = $new !== false && $old !== false ? (int) $old->diff($new)->format('%r%a') : 0;
         }
 
-        return Response::ok(['event' => $event->toArray()]);
+        $changed = [];
+        foreach ($targets as $target) {
+            $event   = clone $target;
+            $payload = $data;
+            if ($target !== $stored) {
+                $distance = (int) (new DateTimeImmutable((string) $stored->getDate()))
+                    ->diff(new DateTimeImmutable((string) $target->getDate()))->format('%r%a');
+                unset($payload['date']);
+                if (array_key_exists('date', $data)) {
+                    $payload['date'] = (new DateTimeImmutable((string) $target->getDate()))
+                        ->modify(sprintf('%+d days', $shift))->format('Y-m-d');
+                }
+                if (isset($data['deadline']) && is_string($data['deadline']) && trim($data['deadline']) !== '') {
+                    $deadline = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', trim($data['deadline']))
+                        ?: DateTimeImmutable::createFromFormat('!Y-m-d H:i', trim($data['deadline']));
+                    if ($deadline !== false) {
+                        $payload['deadline'] = $deadline->modify(sprintf('%+d days', $distance + $shift))->format('Y-m-d H:i');
+                    }
+                }
+            }
+            $event->fillFromArray($payload);
+            // A deadline that followed the start (default) moves along when date or time change.
+            $moved = $event->getDate() !== $target->getDate() || $event->getStartTime() !== $target->getStartTime();
+            if (!array_key_exists('deadline', $payload) && $moved && $target->getDeadline() === $target->defaultDeadline()
+                && $event->defaultDeadline() !== null) {
+                $event->setDeadline($event->defaultDeadline());
+            }
+            if ($event->getDeadline() === null) {
+                $event->setDeadline($event->defaultDeadline());
+            }
+            $errors = $event->validate(true);
+            if ($errors !== []) {
+                throw ValidationException::fromErrors($errors);
+            }
+            $changed[] = [$event, $moved];
+        }
+
+        $saved = [];
+        foreach ($changed as [$event, $moved]) {
+            $this->eventDao->save($event);
+            if ($moved) {
+                // A moved event needs new answers: everybody is «offen» again.
+                $this->participation->reset($event);
+            }
+            $saved[] = $event;
+        }
+
+        return Response::ok([
+            'event'  => $saved[0]->toArray(),
+            'events' => array_map(static fn (TeamEvent $item): array => $item->toArray(), $saved),
+        ]);
     }
 
     /**
-     * Cancels an event: `POST /api/termine/{id}/absagen`. It stays in the calendar.
+     * Cancels an event: `POST /api/termine/{id}/absagen`. It stays in the calendar. Of a series only this event is
+     * cancelled, unless the query parameter `scope` is `folgende`: then this and all following events.
      *
-     * @param Request               $request    The request.
+     * @param Request               $request    Request with the optional query parameter `scope` (`dieser` or `folgende`).
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
-     * @return Response The cancelled event.
+     * @return Response The cancelled event (`event`) and all cancelled events (`events`).
      *
      * @throws HttpException When the event does not exist, is not of the person's team or lies in the past.
      */
@@ -214,32 +263,114 @@ final class EventController
         $this->requireCoachOf((string) $stored->getTeamId());
         $this->assertChangeable($stored);
 
-        $event = clone $stored;
-        $event->setStatus(TeamEvent::STATUS_CANCELLED);
-        $this->eventDao->save($event);
+        $cancelled = [];
+        foreach ($this->targets($stored, $request) as $target) {
+            $event = clone $target;
+            $event->setStatus(TeamEvent::STATUS_CANCELLED);
+            $this->eventDao->save($event);
+            $cancelled[] = $event;
+        }
 
-        return Response::ok(['event' => $event->toArray()]);
+        return Response::ok([
+            'event'  => $cancelled[0]->toArray(),
+            'events' => array_map(static fn (TeamEvent $item): array => $item->toArray(), $cancelled),
+        ]);
     }
 
     /**
-     * Deletes an event for good: `DELETE /api/termine/{id}`. Of a series only this event goes.
+     * Deletes an event for good: `DELETE /api/termine/{id}`. An event with at least one answer (registration or
+     * cancellation) cannot be deleted, only cancelled. Of a series only this event goes, unless the query parameter
+     * `scope` is `folgende`: then this and all following events are deleted; those with answers are cancelled instead.
      *
-     * @param Request               $request    The request.
+     * @param Request               $request    Request with the optional query parameter `scope` (`dieser` or `folgende`).
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
-     * @return Response An empty response.
+     * @return Response An empty response for one event; the numbers `deleted` and `cancelled` for a series.
      *
-     * @throws HttpException When the event does not exist, is not of the person's team or lies in the past.
+     * @throws HttpException When the event does not exist, is not of the person's team, lies in the past or has answers.
      */
     public function destroy(Request $request, array $parameters): Response
     {
         $event = $this->loadEvent((string) $parameters['id']);
         $this->requireCoachOf((string) $event->getTeamId());
         $this->assertChangeable($event);
-        $this->participation->reset($event);
-        $this->eventDao->delete((string) $event->getId());
 
-        return Response::noContent();
+        $targets = $this->targets($event, $request);
+        if (!$this->isFollowing($event, $request)) {
+            if ($this->participation->hasAnswers($event)) {
+                throw new HttpException(409, 'Der Termin hat Teilnahmen und kann nur abgesagt, nicht gelöscht werden');
+            }
+            $this->eventDao->delete((string) $event->getId());
+
+            return Response::noContent();
+        }
+
+        $deleted   = 0;
+        $cancelled = 0;
+        foreach ($targets as $target) {
+            if ($this->participation->hasAnswers($target)) {
+                if ($target->getStatus() !== TeamEvent::STATUS_CANCELLED) {
+                    $copy = clone $target;
+                    $copy->setStatus(TeamEvent::STATUS_CANCELLED);
+                    $this->eventDao->save($copy);
+                }
+                ++$cancelled;
+            } else {
+                $this->eventDao->delete((string) $target->getId());
+                ++$deleted;
+            }
+        }
+
+        return Response::ok(['deleted' => $deleted, 'cancelled' => $cancelled]);
+    }
+
+    /**
+     * Tells whether the request addresses this and all following events of a series.
+     *
+     * @param TeamEvent $event   The event.
+     * @param Request   $request The request with the optional query parameter `scope`.
+     *
+     * @return bool True for `scope=folgende` and an event that belongs to a series.
+     *
+     * @throws ValidationException When `scope` has an unknown value.
+     */
+    private function isFollowing(TeamEvent $event, Request $request): bool
+    {
+        $scope = strtolower((string) $request->getQueryParam('scope', 'dieser'));
+        if ($scope !== 'dieser' && $scope !== self::SCOPE_FOLLOWING) {
+            throw new ValidationException('scope', 'Bitte «dieser» oder «folgende» wählen');
+        }
+
+        return $scope === self::SCOPE_FOLLOWING && $event->getSeriesId() !== null;
+    }
+
+    /**
+     * Returns the events a change applies to: the event itself, or with `scope=folgende` this and all
+     * following events of its series.
+     *
+     * @param TeamEvent $event   The event the request addresses.
+     * @param Request   $request The request with the optional query parameter `scope`.
+     *
+     * @return array<int, TeamEvent> The events, the addressed one first.
+     */
+    private function targets(TeamEvent $event, Request $request): array
+    {
+        if (!$this->isFollowing($event, $request)) {
+            return [$event];
+        }
+        $following = $this->eventDao->findSeriesFrom(
+            (string) $event->getSeriesId(),
+            (string) $event->getDate(),
+            (string) $event->getStartTime()
+        );
+        $result = [$event];
+        foreach ($following as $item) {
+            if ($item->getId() !== $event->getId()) {
+                $result[] = $item;
+            }
+        }
+
+        return $result;
     }
 
     /**

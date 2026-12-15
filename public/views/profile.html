@@ -81,9 +81,24 @@
                     <input type="tel" id="profile-phone" name="phone" maxlength="40" autocomplete="tel">
                     <p class="field-error" data-error-for="phone"></p>
                 </div>
+                <div class="field">
+                    <label for="profile-contact-email">Kontakt-E-Mail für Gruppen-Mails (optional)</label>
+                    <input type="email" id="profile-contact-email" name="contactEmail" maxlength="190" autocomplete="email">
+                    <p class="hint">Nur für Mails an deine Gruppen. Für die Anmeldung gilt weiter deine E-Mail-Adresse unten.</p>
+                    <p class="field-error" data-error-for="contactEmail"></p>
+                </div>
             </fieldset>
         </div>
-        <p class="hint">Geburtsdatum, Personennummer, AHV- und J+S-Nummer pflegt die Geschäftsstelle.</p>
+        <dl class="profile-facts" id="profile-details" hidden></dl>
+        <p class="hint">Diese Angaben pflegt die Geschäftsstelle; du siehst sie nur.</p>
+        <div class="field" id="profile-personal-password-field">
+            <label for="profile-personal-password">Aktuelles Passwort (zur Bestätigung)</label>
+            <input type="password" id="profile-personal-password" name="currentPassword" autocomplete="current-password">
+            <p class="field-error" data-error-for="currentPassword"></p>
+        </div>
+        <p class="hint" id="profile-personal-passkey-hint" hidden>
+            Du hast kein Passwort. Melde dich zur Bestätigung kurz vorher (höchstens 5 Minuten) mit Passkey oder Chilis-Konto an.
+        </p>
         <div class="actions">
             <button type="submit" class="button button--primary">Personalien speichern</button>
         </div>
@@ -131,7 +146,8 @@
         <form id="profile-password-form" novalidate>
             <p class="form-error" id="profile-password-error" hidden></p>
             <p class="hint" id="profile-password-state"></p>
-            <div class="field">
+            <p class="hint" id="profile-password-fresh" hidden>Zum Setzen eines ersten Passworts meldest du dich kurz vorher (höchstens 5 Minuten) mit Passkey an.</p>
+            <div class="field" id="profile-current-password-field">
                 <label for="profile-current-password">Aktuelles Passwort</label>
                 <input type="password" id="profile-current-password" name="currentPassword" autocomplete="current-password">
                 <p class="field-error" data-error-for="currentPassword"></p>
@@ -139,7 +155,7 @@
             <div class="field">
                 <label for="profile-new-password">Neues Passwort</label>
                 <input type="password" id="profile-new-password" name="newPassword" autocomplete="new-password">
-                <p class="hint">Mindestens 8 Zeichen.</p>
+                <p class="hint">Mindestens 12 Zeichen.</p>
                 <p class="field-error" data-error-for="newPassword"></p>
             </div>
             <div class="field">

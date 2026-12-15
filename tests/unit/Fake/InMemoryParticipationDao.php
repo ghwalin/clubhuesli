@@ -49,6 +49,14 @@ final class InMemoryParticipationDao extends ParticipationDao
     /**
      * {@inheritDoc}
      */
+    public function hasAnswers(string $eventId): bool
+    {
+        return $this->findByEvent($eventId) !== [];
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function deleteByEvent(string $eventId): void
     {
         foreach (array_keys($this->answers) as $key) {

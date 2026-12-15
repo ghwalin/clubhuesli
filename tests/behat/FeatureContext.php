@@ -195,7 +195,7 @@ final class FeatureContext implements Context
      */
     private function newUserDao(
         string $email = 'admin@example.org',
-        string $password = 'geheim1234',
+        string $password = 'geheimes-pw-1234',
         Role|array $role = Role::ADMIN,
         string $firstName = 'Admin',
         string $lastName = 'Example',
@@ -254,7 +254,7 @@ final class FeatureContext implements Context
     {
         $userDao = $this->newUserDao(
             'user@example.org',
-            'geheim1234',
+            'geheimes-pw-1234',
             self::roleOf($role)
         );
         $session = new Session($userDao);
@@ -284,9 +284,122 @@ final class FeatureContext implements Context
     #[When('/^ich mich mit "([^"]*)" und "([^"]*)" anmelde$/')]
     public function iLogIn(string $email, string $password): void
     {
+        [$firstName, $lastName] = $this->nameOfAccount($email);
+        $this->response = $this->kernel->handle(Request::create('POST', '/auth/login', [
+            'email' => $email, 'password' => $password, 'firstName' => $firstName, 'lastName' => $lastName,
+        ]));
+    }
+
+    /**
+     * Logs in with e-mail address and password only, without a name.
+     *
+     * @param string $email    Login e-mail address.
+     * @param string $password Password.
+     */
+    #[When('/^ich mich ohne Namen mit "([^"]*)" und "([^"]*)" anmelde$/')]
+    public function iLogInWithoutAName(string $email, string $password): void
+    {
         $this->response = $this->kernel->handle(
             Request::create('POST', '/auth/login', ['email' => $email, 'password' => $password])
         );
+    }
+
+    /**
+     * Logs in several times in a row (for the lock after failed attempts); the last response counts.
+     *
+     * @param string $times    Number of attempts.
+     * @param string $email    Login e-mail address.
+     * @param string $password Password.
+     */
+    #[When('/^ich mich (\d+)-mal mit "([^"]*)" und "([^"]*)" anmelde$/')]
+    public function iLogInSeveralTimes(string $times, string $email, string $password): void
+    {
+        for ($i = 0; $i < (int) $times; $i++) {
+            $this->iLogIn($email, $password);
+        }
+    }
+
+    /**
+     * Ends the lock of an account: the waiting time is over.
+     *
+     * @param string $email E-mail address of the only account.
+     */
+    #[Given('/^die Wartezeit der Sperre von "([^"]*)" ist abgelaufen$/')]
+    public function theLockOfTheAccountHasExpired(string $email): void
+    {
+        $user = $this->userDao->findByEmail($email)[0];
+        $user->restoreLoginState($user->getFailedAttempts(), time() - 1, $user->getLockoutLevel(), $user->getPrivilegedSince());
+        $this->userDao->save($user);
+    }
+
+    /**
+     * Checks the length of the current lock of an account.
+     *
+     * @param string $email   E-mail address of the only account.
+     * @param string $minutes Expected waiting time in minutes.
+     */
+    #[Then('/^ist die Passwort-Anmeldung von "([^"]*)" für (\d+) Minuten gesperrt$/')]
+    public function thePasswordLoginIsLockedFor(string $email, string $minutes): void
+    {
+        $lockedUntil = $this->userDao->findByEmail($email)[0]->getLockedUntil();
+        $remaining   = $lockedUntil === null ? 0 : $lockedUntil - time();
+        if (abs($remaining - (int) $minutes * 60) > 5) {
+            throw new RuntimeException("Erwartet {$minutes} Minuten Sperre, übrig {$remaining} Sekunden");
+        }
+    }
+
+    /**
+     * Checks that a message contains a text.
+     *
+     * @param string $text Text the message must contain.
+     */
+    #[Then('/^sehe ich eine Meldung, die "([^"]*)" enthält$/')]
+    public function iSeeAMessageContaining(string $text): void
+    {
+        $actual = (string) ($this->responseData()['error'] ?? '');
+        if (!str_contains($actual, $text)) {
+            throw new RuntimeException("Die Meldung «{$actual}» enthält «{$text}» nicht");
+        }
+    }
+
+    /**
+     * Gives an account a passkey (without a ceremony).
+     *
+     * @param string $email E-mail address of the only account.
+     */
+    #[Given('/^das Konto "([^"]*)" hat einen Passkey$/')]
+    public function theAccountHasAPasskey(string $email): void
+    {
+        $this->passkeyDao->add((string) $this->userDao->findByEmail($email)[0]->getId(), random_bytes(32), 'pem', 0, null);
+    }
+
+    /**
+     * Sets how long an account has had the role admin or office.
+     *
+     * @param string $email E-mail address of the only account.
+     * @param string $days  Days since the role was assigned.
+     */
+    #[Given('/^die Rolle des Kontos "([^"]*)" wurde vor (\d+) Tagen zugewiesen$/')]
+    public function theRoleWasAssignedDaysAgo(string $email, string $days): void
+    {
+        $user = $this->userDao->findByEmail($email)[0];
+        $user->restoreLoginState($user->getFailedAttempts(), $user->getLockedUntil(), $user->getLockoutLevel(), time() - (int) $days * 86400);
+        $this->userDao->save($user);
+    }
+
+    /**
+     * Returns the name of the only account with an e-mail address: the login always asks for the name, and the
+     * steps that name only the address fill it in here. Unknown or shared addresses give no name.
+     *
+     * @param string $email E-mail address.
+     *
+     * @return array{0: string, 1: string} First and last name, or two empty strings.
+     */
+    private function nameOfAccount(string $email): array
+    {
+        $accounts = $this->userDao->findByEmail($email);
+
+        return count($accounts) === 1 ? [(string) $accounts[0]->getFirstName(), (string) $accounts[0]->getLastName()] : ['', ''];
     }
 
     /**
@@ -478,6 +591,9 @@ final class FeatureContext implements Context
     {
         $firstName = explode(' ', $name, 2)[0];
         $lastName  = explode(' ', $name, 2)[1] ?? '';
+        if ($name === '') {
+            [$firstName, $lastName] = $this->nameOfAccount($email);
+        }
         $kernel    = $this->buildKernel($this->userDao, new Session($this->userDao));
         $response  = $kernel->handle(Request::create('POST', '/auth/login', [
             'email' => $email, 'password' => $password, 'firstName' => $firstName, 'lastName' => $lastName,
@@ -824,6 +940,132 @@ final class FeatureContext implements Context
     public function iLoadThePersonList(): void
     {
         $this->response = $this->kernel->handle(Request::create('GET', '/persons'));
+    }
+
+    /**
+     * Loads the person list filtered by the invitation status.
+     *
+     * @param string $status Filter: open, expired, active or none.
+     */
+    #[When('/^ich die Personenliste mit dem Einladungsstatus "([^"]*)" abrufe$/')]
+    public function iLoadThePersonListByInvitation(string $status): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/persons', [], ['invitation' => $status]));
+    }
+
+    /**
+     * Returns an entry of the person list of the last response.
+     *
+     * @param string $name Display name.
+     *
+     * @return array<string, mixed>|null The entry, or null when the person is not listed.
+     */
+    private function listEntry(string $name): ?array
+    {
+        foreach ($this->responseData()['persons'] ?? [] as $person) {
+            if (($person['displayName'] ?? null) === $name) {
+                return $person;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Checks the invitation status of a person in the list.
+     *
+     * @param string $name   Display name.
+     * @param string $status open, expired, active or none.
+     */
+    #[Then('/^zeigt die Personenliste bei "([^"]*)" den Einladungsstatus "([^"]*)"$/')]
+    public function theListShowsTheInvitationStatus(string $name, string $status): void
+    {
+        $entry = $this->listEntry($name);
+        if ($entry === null) {
+            throw new RuntimeException("«{$name}» steht nicht in der Personenliste");
+        }
+        $actual = $entry['invitationStatus'] ?? 'none';
+        if ($actual !== $status) {
+            throw new RuntimeException("Einladungsstatus von «{$name}»: erwartet «{$status}», erhalten «{$actual}»");
+        }
+    }
+
+    /**
+     * Checks that the list has no column for the invitation status.
+     */
+    #[Then('/^zeigt die Personenliste keinen Einladungsstatus$/')]
+    public function theListShowsNoInvitationStatus(): void
+    {
+        foreach ($this->responseData()['persons'] ?? [] as $person) {
+            if (array_key_exists('invitationStatus', $person)) {
+                throw new RuntimeException('Die Personenliste zeigt den Einladungsstatus');
+            }
+        }
+    }
+
+    /**
+     * Checks that a person is (not) in the list.
+     *
+     * @param string $name Display name.
+     * @param string $not  «nicht» when the person must be missing.
+     */
+    #[Then('/^zeigt die Personenliste die Person "([^"]*)"( nicht)?$/')]
+    public function theListShowsThePerson(string $name, string $not = ''): void
+    {
+        $listed = $this->listEntry($name) !== null;
+        if ($listed === ($not !== '')) {
+            throw new RuntimeException("«{$name}» " . ($listed ? 'steht unerwartet' : 'fehlt') . ' in der Personenliste');
+        }
+    }
+
+    /**
+     * Checks that the list does not carry a field of a person.
+     *
+     * @param string $name  Display name.
+     * @param string $field Field that must be missing.
+     */
+    #[Then('/^zeigt die Personenliste bei "([^"]*)" das Feld "([^"]*)" nicht$/')]
+    public function theListHidesTheField(string $name, string $field): void
+    {
+        $entry = $this->listEntry($name);
+        if ($entry === null) {
+            throw new RuntimeException("«{$name}» steht nicht in der Personenliste");
+        }
+        if (array_key_exists($field, $entry)) {
+            throw new RuntimeException("Die Personenliste zeigt bei «{$name}» das Feld «{$field}»");
+        }
+    }
+
+    /**
+     * Checks that the opened person does not carry a field.
+     *
+     * @param string $field Field that must be missing.
+     */
+    #[Then('/^enthält die Person das Feld "([^"]*)" nicht$/')]
+    public function thePersonHidesTheField(string $field): void
+    {
+        if (array_key_exists($field, $this->responseData()['person'] ?? [])) {
+            throw new RuntimeException("Die Person enthält das Feld «{$field}»");
+        }
+    }
+
+    /**
+     * Checks the assignment of a person to a team in the current season.
+     *
+     * @param string $name Display name.
+     * @param string $team Name of the team.
+     */
+    #[Then('/^ist "([^"]*)" dem Team "([^"]*)" als Spielerin zugeordnet$/')]
+    public function thePersonIsAssignedToTheTeam(string $name, string $team): void
+    {
+        $teamId = $this->groupId($team);
+        foreach ($this->membershipDao->findByPerson($this->idOf($name)) as $membership) {
+            if ($membership->getGroupId() === $teamId && $membership->getRole()->value === 'PLAYER') {
+                return;
+            }
+        }
+
+        throw new RuntimeException("«{$name}» ist dem Team «{$team}» nicht als Spielerin zugeordnet");
     }
 
     /**
@@ -1446,6 +1688,10 @@ final class FeatureContext implements Context
                     fn (string $name): string => $this->idOf(trim($name)),
                     array_filter(explode(',', $value), static fn (string $name): bool => trim($name) !== '')
                 );
+                continue;
+            }
+            if ($field === 'team') {
+                $payload['teamId'] = $this->groupId($value);
                 continue;
             }
             $payload[$field] = $this->value($value);
@@ -2568,9 +2814,35 @@ final class FeatureContext implements Context
         }
 
         $userDao = $this->newUserDao();
-        $user    = $userDao->addForPerson($person, 'geheim1234');
+        $user    = $userDao->addForPerson($person, 'geheimes-pw-1234');
         $session = new Session($userDao);
         $session->login($user);
+
+        $this->userDao = $userDao;
+        $this->kernel  = $this->buildKernel($userDao, $session);
+    }
+
+    /**
+     * Logs in a person that has no password (an admin with a passkey): the login by passkey was some minutes ago.
+     *
+     * @param string      $name    Display name of the person.
+     * @param string|null $minutes Minutes since the login (default: just now).
+     */
+    #[Given('/^ich bin als "(?P<name>[^"]*)" ohne Passwort mit Passkey angemeldet(?: vor (?P<minutes>\d+) Minuten)?$/')]
+    public function iAmLoggedInWithPasskeyOnly(string $name, ?string $minutes = null): void
+    {
+        $parts  = explode(' ', $name, 2);
+        $person = \Clubhuesli\Model\NaturalPerson::fromArray([
+            'firstName' => $parts[0],
+            'lastName'  => $parts[1] ?? 'Muster',
+            'email'     => mb_strtolower($parts[0] . '.' . ($parts[1] ?? 'muster')) . '@example.org',
+        ]);
+        $this->personDao->save($person);
+
+        $userDao = $this->newUserDao();
+        $user    = $userDao->addForPerson($person, '', Role::ADMIN);
+        $session = new Session($userDao);
+        $session->login($user, Session::METHOD_PASSKEY, time() - ((int) $minutes) * 60);
 
         $this->userDao = $userDao;
         $this->kernel  = $this->buildKernel($userDao, $session);
@@ -2625,7 +2897,7 @@ final class FeatureContext implements Context
         $this->theRecordIsSaved();
 
         $userDao = $this->newUserDao();
-        $user    = $userDao->addForPerson($person, 'geheim1234', $login === null ? [] : $login);
+        $user    = $userDao->addForPerson($person, 'geheimes-pw-1234', $login === null ? [] : $login);
         $session = new Session($userDao);
         $session->login($user);
 
@@ -2678,7 +2950,84 @@ final class FeatureContext implements Context
     #[When('/^ich meine Personalien wie folgt ändere:$/')]
     public function iChangeMyPersonalData(TableNode $table): void
     {
+        $this->response = $this->kernel->handle(Request::create(
+            'PUT',
+            '/me/profile',
+            $this->payload($table) + ['currentPassword' => 'geheimes-pw-1234']
+        ));
+    }
+
+    /**
+     * Changes own personal data without any confirmation.
+     *
+     * @param TableNode $table Fields to change.
+     */
+    #[When('/^ich meine Personalien ohne Bestätigung wie folgt ändere:$/')]
+    public function iChangeMyPersonalDataWithoutConfirmation(TableNode $table): void
+    {
         $this->response = $this->kernel->handle(Request::create('PUT', '/me/profile', $this->payload($table)));
+    }
+
+    /**
+     * Changes own personal data and confirms with a given password.
+     *
+     * @param string    $password Password sent as confirmation.
+     * @param TableNode $table    Fields to change.
+     */
+    #[When('/^ich meine Personalien mit dem Passwort "([^"]*)" wie folgt ändere:$/')]
+    public function iChangeMyPersonalDataWithPassword(string $password, TableNode $table): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'PUT',
+            '/me/profile',
+            $this->payload($table) + ['currentPassword' => $password]
+        ));
+    }
+
+    /**
+     * Sets a password for an account that has none (confirmed by a fresh login by passkey).
+     *
+     * @param string $new New password.
+     */
+    #[When('/^ich ohne bisheriges Passwort das Passwort "([^"]*)" setze$/')]
+    public function iSetAPasswordWithoutACurrentOne(string $new): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'PUT',
+            '/me/password',
+            ['newPassword' => $new, 'newPasswordRepeat' => $new]
+        ));
+    }
+
+    /**
+     * Checks a value of the data the person sees but cannot change (birth date, person number, J+S number, photo consent).
+     *
+     * @param string $field Field.
+     * @param string $value Expected value.
+     */
+    #[Then('/^zeigt das Profil bei den weiteren Angaben das Feld "([^"]*)" als "([^"]*)"$/')]
+    public function theProfileShowsDetail(string $field, string $value): void
+    {
+        $details = $this->kernel->handle(Request::create('GET', '/me/profile'))->getData()['profile']['details'] ?? [];
+        $actual  = $details[$field] ?? '';
+        $actual  = is_bool($actual) ? ($actual ? 'ja' : 'nein') : (string) $actual;
+        if ($actual !== $value) {
+            throw new RuntimeException("Weitere Angaben, {$field}: erwartet «{$value}», erhalten «{$actual}»");
+        }
+    }
+
+    /**
+     * Checks that the profile does not show a field at all (AHV number, note).
+     *
+     * @param string $field Field.
+     */
+    #[Then('/^zeigt das Profil das Feld "([^"]*)" nicht$/')]
+    public function theProfileHidesField(string $field): void
+    {
+        $json = json_encode($this->kernel->handle(Request::create('GET', '/me/profile'))->getData(), JSON_UNESCAPED_UNICODE);
+        if (str_contains((string) $json, '"' . $field . '"')) {
+            throw new RuntimeException("Das Profil enthält das Feld «{$field}»");
+        }
     }
 
     /**
@@ -2761,6 +3110,17 @@ final class FeatureContext implements Context
     public function iTryToReadThePersonList(): void
     {
         $this->response = $this->kernel->handle(Request::create('GET', '/persons'));
+    }
+
+    /**
+     * Tries to delete a person as the logged-in account.
+     *
+     * @param string $name Display name of the person.
+     */
+    #[When('/^ich versuche, die Person "([^"]*)" zu löschen$/')]
+    public function iTryToDeleteThePerson(string $name): void
+    {
+        $this->response = $this->kernel->handle(Request::create('DELETE', '/persons/' . $this->idOf($name)));
     }
 
     /**
@@ -2958,6 +3318,58 @@ final class FeatureContext implements Context
     }
 
     /**
+     * Changes an event and all following events of its series.
+     *
+     * @param string      $title Title of the event.
+     * @param TableNode   $table Fields to change.
+     * @param string|null $day   Day of the first event to change, when the title is not unique.
+     */
+    #[When('/^ich den Termin "(?P<title>[^"]*)"(?: vom (?P<day>[^:]*?))? mit folgenden Daten ändere \(diesen und alle folgenden\):$/')]
+    public function iChangeTheEventAndTheFollowing(string $title, TableNode $table, ?string $day = null): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'PATCH',
+            '/termine/' . $this->eventIdOf($title, $day !== '' ? $day : null),
+            $this->eventPayload($table),
+            ['scope' => 'folgende']
+        ));
+    }
+
+    /**
+     * Cancels an event and all following events of its series.
+     *
+     * @param string      $title Title of the event.
+     * @param string|null $day   Day of the first event to cancel, when the title is not unique.
+     */
+    #[When('/^ich den Termin "(?P<title>[^"]*)"(?: vom (?P<day>[^"]*?))? absage \(diesen und alle folgenden\)$/')]
+    public function iCancelTheEventAndTheFollowing(string $title, ?string $day = null): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'POST',
+            '/termine/' . $this->eventIdOf($title, $day !== '' ? $day : null) . '/absagen',
+            [],
+            ['scope' => 'folgende']
+        ));
+    }
+
+    /**
+     * Deletes an event and all following events of its series.
+     *
+     * @param string      $title Title of the event.
+     * @param string|null $day   Day of the first event to delete, when the title is not unique.
+     */
+    #[When('/^ich den Termin "(?P<title>[^"]*)"(?: vom (?P<day>[^"]*?))? lösche \(diesen und alle folgenden\)$/')]
+    public function iDeleteTheEventAndTheFollowing(string $title, ?string $day = null): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'DELETE',
+            '/termine/' . $this->eventIdOf($title, $day !== '' ? $day : null),
+            [],
+            ['scope' => 'folgende']
+        ));
+    }
+
+    /**
      * Opens the calendar of a team.
      *
      * @param string $team Name of the team.
@@ -3093,7 +3505,7 @@ final class FeatureContext implements Context
     {
         $person  = $this->personDao->find($this->idOf($name));
         $userDao = $this->newUserDao();
-        $user    = $userDao->addForPerson($person, 'geheim1234', Role::COACH);
+        $user    = $userDao->addForPerson($person, 'geheimes-pw-1234', Role::COACH);
         $session = new Session($userDao);
         $session->login($user);
 

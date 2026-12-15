@@ -54,7 +54,13 @@
                     <p class="hint" id="age-hint"></p>
                     <p class="field-error" data-error-for="birthDate"></p>
                 </div>
-                <div class="field field--checkbox" data-section="natural">
+                <div class="field" id="team-field" hidden>
+                    <label for="teamId">Team *</label>
+                    <select id="teamId" name="teamId"></select>
+                    <p class="hint">Die Person wird diesem Team als Spielerin zugeordnet.</p>
+                    <p class="field-error" data-error-for="teamId"></p>
+                </div>
+                <div class="field field--checkbox" data-section="natural" id="team-member-field">
                     <label>
                         <input type="checkbox" id="teamMember" name="teamMember">
                         Teammitglied (Spielerin oder Coach)
@@ -68,7 +74,7 @@
             <fieldset>
                 <legend>Kontaktdaten</legend>
 
-                <div class="field">
+                <div class="field" data-manager-only>
                     <label for="personNumber">Personennummer</label>
                     <input type="text" id="personNumber" name="personNumber" maxlength="20" autocomplete="off">
                     <p class="hint">Zum Abgleich mit der Buchhaltung, optional.</p>
@@ -129,7 +135,7 @@
         </div>
 
         <div class="fieldset-grid">
-        <fieldset data-section="teamMember">
+        <fieldset data-section="teamMember" data-manager-only>
             <legend>Teammitglied</legend>
             <div class="field">
                 <label for="ahvNumber">AHV-Nummer</label>
@@ -163,7 +169,7 @@
             </div>
         </fieldset>
 
-        <fieldset>
+        <fieldset data-manager-only>
             <legend>Weiteres</legend>
             <div class="field field--wide" data-section="legal">
                 <label for="support">Unterstützung (Sponsoren und Partner)</label>

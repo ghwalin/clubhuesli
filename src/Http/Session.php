@@ -24,6 +24,30 @@ final class Session
     /** Key under which the login time (ms since 1970) is kept in the session. */
     private const AUTH_KEY = 'auth_time';
 
+    /** Login with the password. */
+    public const METHOD_PASSWORD = 'password';
+
+    /** Login with a passkey (counts as a fresh, strong login for sensitive changes). */
+    public const METHOD_PASSKEY = 'passkey';
+
+    /** Login with the Chilis-Konto at Microsoft (counts as a fresh, strong login). */
+    public const METHOD_MICROSOFT = 'microsoft';
+
+    /** Seconds a login with passkey or Microsoft stays «fresh» (replaces the current password). */
+    public const FRESH_SECONDS = 300;
+
+    /** Key under which the way of the login is kept in the session. */
+    private const METHOD_KEY = 'login_method';
+
+    /** Key under which the time of the login (seconds since 1970) is kept in the session. */
+    private const LOGIN_AT_KEY = 'login_at';
+
+    /** @var string|null Way of the login of this session. */
+    private ?string $loginMethod = null;
+
+    /** @var int|null Time of the login of this session in seconds since 1970. */
+    private ?int $loginAt = null;
+
     /** @var User|null Account of the current request, loaded on demand. */
     private ?User $currentUser = null;
 
@@ -60,18 +84,41 @@ final class Session
     /**
      * Remembers the account as logged in.
      *
-     * @param User $user The account.
+     * @param User     $user   The account.
+     * @param string   $method Way of the login (`METHOD_PASSWORD`, `METHOD_PASSKEY` or `METHOD_MICROSOFT`).
+     * @param int|null $at     Time of the login in seconds since 1970; defaults to now (a parameter for tests).
      */
-    public function login(User $user): void
+    public function login(User $user, string $method = self::METHOD_PASSWORD, ?int $at = null): void
     {
         $this->start();
-        $this->authTime = (int) floor(microtime(true) * 1000);
+        $this->authTime    = (int) floor(microtime(true) * 1000);
+        $this->loginMethod = $method;
+        $this->loginAt     = $at ?? time();
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_regenerate_id(true);
-            $_SESSION[self::USER_KEY] = $user->getId();
-            $_SESSION[self::AUTH_KEY] = $this->authTime;
+            $_SESSION[self::USER_KEY]     = $user->getId();
+            $_SESSION[self::AUTH_KEY]     = $this->authTime;
+            $_SESSION[self::METHOD_KEY]   = $method;
+            $_SESSION[self::LOGIN_AT_KEY] = $this->loginAt;
         }
         $this->currentUser = $user;
+    }
+
+    /**
+     * Tells whether the person logged in just now with a passkey or Microsoft. Such a login replaces the
+     * current password for sensitive changes, for persons that have no password.
+     *
+     * @param int $maxAgeSeconds Longest time since the login; defaults to {@see Session::FRESH_SECONDS}.
+     *
+     * @return bool True for a login with passkey or Microsoft that is not older than that.
+     */
+    public function hasFreshStrongLogin(int $maxAgeSeconds = self::FRESH_SECONDS): bool
+    {
+        $method = $this->loginMethod ?? ($_SESSION[self::METHOD_KEY] ?? null);
+        $at     = $this->loginAt ?? ($_SESSION[self::LOGIN_AT_KEY] ?? null);
+
+        return in_array($method, [self::METHOD_PASSKEY, self::METHOD_MICROSOFT], true)
+            && is_int($at) && time() - $at <= $maxAgeSeconds;
     }
 
     /**
@@ -130,6 +177,8 @@ final class Session
         }
         $this->currentUser = null;
         $this->authTime    = null;
+        $this->loginMethod = null;
+        $this->loginAt     = null;
     }
 
     /**

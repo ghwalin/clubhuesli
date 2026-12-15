@@ -35,7 +35,7 @@ final class ProfileApiTest extends TestCase
     protected function setUp(): void
     {
         $_SESSION         = [];
-        $this->userDao    = new InMemoryUserDao('anna@muster.ch', 'geheim1234', Role::OFFICE, 'Anna', 'Muster');
+        $this->userDao    = new InMemoryUserDao('anna@muster.ch', 'geheimes-pw-1234', Role::OFFICE, 'Anna', 'Muster');
         $this->passkeyDao = new InMemoryPasskeyDao();
         $this->webAuthn   = new WebAuthn('localhost', 'http://localhost');
         $this->session    = new Session($this->userDao);
@@ -66,7 +66,7 @@ final class ProfileApiTest extends TestCase
 
     public function testChangingTheEmailNeedsTheCurrentPassword(): void
     {
-        $response = $this->call('PUT', '/me/email', ['email' => 'neu@muster.ch', 'currentPassword' => 'falsch1234']);
+        $response = $this->call('PUT', '/me/email', ['email' => 'neu@muster.ch', 'currentPassword' => 'falsches-pw-1234']);
 
         self::assertSame(422, $response->getStatus());
         self::assertSame('Das aktuelle Passwort ist falsch', $response->getData()['error']);
@@ -75,7 +75,7 @@ final class ProfileApiTest extends TestCase
 
     public function testTheEmailIsChangedAndNormalised(): void
     {
-        $response = $this->call('PUT', '/me/email', ['email' => ' Neu@Muster.CH ', 'currentPassword' => 'geheim1234']);
+        $response = $this->call('PUT', '/me/email', ['email' => ' Neu@Muster.CH ', 'currentPassword' => 'geheimes-pw-1234']);
 
         self::assertSame(200, $response->getStatus());
         self::assertSame('neu@muster.ch', $response->getData()['profile']['email']);
@@ -86,7 +86,7 @@ final class ProfileApiTest extends TestCase
     public function testAnInvalidOrMissingEmailIsRefused(): void
     {
         foreach (['kein-email', '', 'a@b'] as $email) {
-            $response = $this->call('PUT', '/me/email', ['email' => $email, 'currentPassword' => 'geheim1234']);
+            $response = $this->call('PUT', '/me/email', ['email' => $email, 'currentPassword' => 'geheimes-pw-1234']);
             self::assertSame(422, $response->getStatus(), $email);
             self::assertSame('email', $response->getData()['errors'][0]['field']);
         }
@@ -94,9 +94,9 @@ final class ProfileApiTest extends TestCase
 
     public function testTheSameAddressAndNameAsAnotherAccountIsRefused(): void
     {
-        $this->userDao->add('familie@muster.ch', 'andere12345', Role::OFFICE, 'Anna', 'Muster');
+        $this->userDao->add('familie@muster.ch', 'andere-pw-12345', Role::OFFICE, 'Anna', 'Muster');
 
-        $response = $this->call('PUT', '/me/email', ['email' => 'familie@muster.ch', 'currentPassword' => 'geheim1234']);
+        $response = $this->call('PUT', '/me/email', ['email' => 'familie@muster.ch', 'currentPassword' => 'geheimes-pw-1234']);
 
         self::assertSame(422, $response->getStatus());
         self::assertSame('Diese Kombination aus E-Mail-Adresse und Name hat bereits ein Konto', $response->getData()['error']);
@@ -104,9 +104,9 @@ final class ProfileApiTest extends TestCase
 
     public function testASharedAddressWithAnotherNameIsAllowed(): void
     {
-        $this->userDao->add('familie@muster.ch', 'andere12345', Role::OFFICE, 'Peter', 'Muster');
+        $this->userDao->add('familie@muster.ch', 'andere-pw-12345', Role::OFFICE, 'Peter', 'Muster');
 
-        $response = $this->call('PUT', '/me/email', ['email' => 'familie@muster.ch', 'currentPassword' => 'geheim1234']);
+        $response = $this->call('PUT', '/me/email', ['email' => 'familie@muster.ch', 'currentPassword' => 'geheimes-pw-1234']);
 
         self::assertSame(200, $response->getStatus());
         self::assertCount(2, $this->userDao->findByEmail('familie@muster.ch'));
@@ -114,33 +114,33 @@ final class ProfileApiTest extends TestCase
 
     public function testThePasswordIsChanged(): void
     {
-        $response = $this->password('geheim1234', 'neues-pw-123');
+        $response = $this->password('geheimes-pw-1234', 'neues-pw-123');
 
         self::assertSame(200, $response->getStatus());
         $user = $this->userDao->find((string) $this->userDao->getUser()->getId());
         self::assertTrue($user?->verifyPassword('neues-pw-123'));
-        self::assertFalse($user?->verifyPassword('geheim1234'));
+        self::assertFalse($user?->verifyPassword('geheimes-pw-1234'));
     }
 
     public function testAWrongCurrentPasswordChangesNothing(): void
     {
-        $response = $this->password('falsch1234', 'neues-pw-123');
+        $response = $this->password('falsches-pw-1234', 'neues-pw-123');
 
         self::assertSame(422, $response->getStatus());
         self::assertSame('currentPassword', $response->getData()['errors'][0]['field']);
-        self::assertTrue($this->userDao->find((string) $this->userDao->getUser()->getId())?->verifyPassword('geheim1234'));
+        self::assertTrue($this->userDao->find((string) $this->userDao->getUser()->getId())?->verifyPassword('geheimes-pw-1234'));
     }
 
     public function testAnInvalidNewPasswordIsRefused(): void
     {
-        self::assertSame('Passwort: mindestens 8 Zeichen', $this->password('geheim1234', 'kurz')->getData()['error']);
+        self::assertSame('Passwort: mindestens 12 Zeichen', $this->password('geheimes-pw-1234', 'kurz')->getData()['error']);
         self::assertSame(
             'Die Passwörter stimmen nicht überein',
-            $this->password('geheim1234', 'neues-pw-123', 'anderes-pw-123')->getData()['error']
+            $this->password('geheimes-pw-1234', 'neues-pw-123', 'anderes-pw-123')->getData()['error']
         );
         self::assertSame(
             'Das neue Passwort muss sich vom aktuellen unterscheiden',
-            $this->password('geheim1234', 'geheim1234')->getData()['error']
+            $this->password('geheimes-pw-1234', 'geheimes-pw-1234')->getData()['error']
         );
     }
 
@@ -151,7 +151,7 @@ final class ProfileApiTest extends TestCase
         self::assertNotNull($other->getCurrentUser());
         usleep(2000);
 
-        $this->password('geheim1234', 'neues-pw-123');
+        $this->password('geheimes-pw-1234', 'neues-pw-123');
 
         self::assertNull($other->getCurrentUser());
         self::assertNotNull($this->session->getCurrentUser());
@@ -255,7 +255,7 @@ final class ProfileApiTest extends TestCase
 
     public function testNobodyCanRemoveAnotherPersonsPasskey(): void
     {
-        $other = $this->userDao->add('peter@muster.ch', 'geheim5678', Role::OFFICE, 'Peter', 'Muster');
+        $other = $this->userDao->add('peter@muster.ch', 'geheimes-pw-5678', Role::OFFICE, 'Peter', 'Muster');
         $id    = $this->passkeyDao->add((string) $other->getId(), 'cred', 'pem', 0, null);
 
         self::assertSame(404, $this->call('DELETE', '/me/passkeys/' . $id)->getStatus());
@@ -270,8 +270,8 @@ final class ProfileApiTest extends TestCase
 
         self::assertTrue($this->call('GET', '/me/profile')->getData()['profile']['microsoftLinked']);
         foreach ([
-            ['PUT', '/me/email', ['email' => 'x@y.ch', 'currentPassword' => 'geheim1234']],
-            ['PUT', '/me/password', ['currentPassword' => 'geheim1234', 'newPassword' => 'neues-pw-123', 'newPasswordRepeat' => 'neues-pw-123']],
+            ['PUT', '/me/email', ['email' => 'x@y.ch', 'currentPassword' => 'geheimes-pw-1234']],
+            ['PUT', '/me/password', ['currentPassword' => 'geheimes-pw-1234', 'newPassword' => 'neues-pw-123', 'newPasswordRepeat' => 'neues-pw-123']],
             ['POST', '/me/passkeys/options', []],
         ] as [$method, $path, $body]) {
             self::assertSame(403, $this->call($method, $path, $body)->getStatus(), "$method $path");

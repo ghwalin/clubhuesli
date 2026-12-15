@@ -82,6 +82,28 @@ final class InvitationController
     }
 
     /**
+     * Returns the invitation status shown in the person list: `active` (the person has a password or a Microsoft
+     * link), `open` (valid link), `expired` (link expired, no account yet) or null (never invited).
+     *
+     * @param string $personId Id of the person (UUID).
+     *
+     * @return string|null The status.
+     */
+    public function listStatus(string $personId): ?string
+    {
+        $account = $this->userDao->find($personId);
+        if ($account !== null && ($account->getPasswordHash() !== null || $account->getExternalId() !== null)) {
+            return 'active';
+        }
+
+        return match ($this->invitations->statusOf($personId)['status']) {
+            InvitationService::VALID   => 'open',
+            InvitationService::EXPIRED => 'expired',
+            default                    => null,
+        };
+    }
+
+    /**
      * Shows the status of the invitation of a person, never the link: `GET /api/persons/{id}/invitation`.
      *
      * @param Request               $request    The request.

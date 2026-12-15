@@ -22,7 +22,7 @@ use Clubhuesli\Model\User;
  * Test data of the browser suite, written into the freshly emptied test schema before every scenario.
  *
  * Names are chosen so that they do not collide with the data the scenarios create themselves
- * (for example the current season «Aktuell» and the group «Funktionäre»). All passwords are `geheim1234`.
+ * (for example the current season «Aktuell» and the group «Funktionäre»). All passwords are `geheimes-pw-1234`.
  *
  * | Person            | E-mail                      | Account                                        |
  * |-------------------|-----------------------------|------------------------------------------------|
@@ -36,7 +36,7 @@ use Clubhuesli\Model\User;
 final class Fixtures
 {
     /** Password of every seeded account. */
-    public const PASSWORD = 'geheim1234';
+    public const PASSWORD = 'geheimes-pw-1234';
 
     /**
      * Creates the test data.

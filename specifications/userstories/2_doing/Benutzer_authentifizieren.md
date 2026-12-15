@@ -6,6 +6,8 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
+> **Status (Sprint 3):** Neu umgesetzt und getestet (`tests/behat/features/login.feature`, `tests/unit/PersonApiTest.php`): Der Name wird bei der Passwort-Anmeldung immer verlangt (Szenarien 4, 4a, 5a; `POST /auth/identify` antwortet immer mit `name`), die Sperre nach 3 Fehlversuchen mit 5, 10, 20 … Minuten bis höchstens 24 Stunden (Szenario 6; `429` mit der Wartezeit) und Passkey oder Microsoft für Admin und Geschäftsstelle mit 14 Tagen Frist für das Passwort (Szenarien 13, 13a). Datenbank: `database/migrate_login_security.sql`. Offen: Refresh-Token (7, 8), Rate-Limiting pro IP, Protokollierung, der Admin-Reset des Zugangs (13a, letzter Punkt) und der Hinweis zur Passkey-Einrichtung in der Oberfläche.
+>
 > **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 3, 4, 4a, 5, 10 und 11, umgesetzt (ohne eigenen Test) Szenario 9 (`tests/behat/features/login.feature`, `tests/behat/ui/login.feature`, `tests/unit/MicrosoftOAuthTest.php`, Passkey: `tests/unit/ProfileApiTest.php`, `tests/unit/WebAuthnTest.php`, `tests/behat/ui/profil.feature`). Neu umgesetzt und getestet (`tests/behat/features/login.feature`): Szenario 5a (unbekannte E-Mail-Adresse führt ebenfalls zur Frage nach dem Namen) und Szenario 12 (Anmeldung ohne Rolle, Basiszugang). Offen: Szenario 6 (Sperre nach Fehlversuchen), 7 und 8 (Refresh-Token: heute gilt eine PHP-Session).
 
 ## 📖 User Story
@@ -55,12 +57,12 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
     - **Wenn** ich «Mit Passkey anmelden» wähle und die Prüfung auf meinem Gerät bestätige (Biometrie, PIN oder Sicherheitsschlüssel),
     - **Dann** bin ich angemeldet, ohne E-Mail-Adresse und Passwort einzugeben.
 
-- [ ] **Szenario 4:** Anmeldung mit E-Mail-Adresse, Name und Passwort *(Änderung: der Name wird immer verlangt)*
+- [x] **Szenario 4:** Anmeldung mit E-Mail-Adresse, Name und Passwort *(Änderung: der Name wird immer verlangt)*
     - **Gegeben** ich habe ein Konto mit Passwort (auch wenn meine E-Mail-Adresse von keinem anderen Konto verwendet wird) und bin kein Admin und nicht in der Geschäftsstelle,
     - **Wenn** ich meine E-Mail-Adresse, meinen Namen (Vor- und Nachname, Gross-/Kleinschreibung egal) und das richtige Passwort eingebe,
     - **Dann** bin ich angemeldet. Der Schritt «Name» entfällt nicht, damit eindeutige, gemeinsame und unbekannte Adressen gleich aussehen. *(Bisher entfiel der Name bei einer eindeutigen Adresse.)*
 
-- [ ] **Szenario 4a:** Gemeinsame E-Mail-Adresse *(gleicher Ablauf wie Szenario 4; es gibt keine Auswahlliste)*
+- [x] **Szenario 4a:** Gemeinsame E-Mail-Adresse *(gleicher Ablauf wie Szenario 4; es gibt keine Auswahlliste)*
     - **Gegeben** mehrere Personen (z. B. eine Familie, auch ein Kind mit der Adresse der Eltern) haben ein Konto mit derselben E-Mail-Adresse,
     - **Wenn** ich E-Mail-Adresse, Namen und mein eigenes Passwort eingebe,
     - **Dann** bin ich als diese Person angemeldet. Das Passwort einer anderen Person funktioniert nicht.
@@ -70,12 +72,12 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
     - **Wenn** ich ungültige Zugangsdaten eingebe (unbekannte E-Mail-Adresse, falscher Name oder falsches Passwort),
     - **Dann** erscheint dieselbe allgemeine Fehlermeldung («E-Mail-Adresse oder Passwort ist falsch»), die nicht verrät, ob das Konto existiert.
 
-- [ ] **Szenario 5a:** Unbekannte E-Mail-Adresse *(Änderung: der Name wird bei der Passwort-Anmeldung bei jeder Adresse verlangt)*
+- [x] **Szenario 5a:** Unbekannte E-Mail-Adresse *(Änderung: der Name wird bei der Passwort-Anmeldung bei jeder Adresse verlangt)*
     - **Gegeben** ich gebe eine E-Mail-Adresse ein, die kein Konto verwendet,
     - **Wenn** ich den Schritt bestätige,
     - **Dann** werde ich — wie bei jeder anderen Adresse — nach meinem Namen gefragt und erst nach der Eingabe des Passworts mit der allgemeinen Fehlermeldung abgewiesen. So lässt sich durch Raten von Adressen nicht erkennen, ob eine Adresse im System vorkommt, und das Fehlen der Namensfrage verrät auch nicht, dass eine Adresse genau einem Konto gehört. Bei Passkey und Microsoft gibt es keine Namensfrage.
 
-- [ ] **Szenario 6:** Schutz vor wiederholten Fehlversuchen
+- [x] **Szenario 6:** Schutz vor wiederholten Fehlversuchen
     - **Gegeben** es gab 3 aufeinanderfolgende fehlgeschlagene Passwort-Anmeldungen für dasselbe Konto,
     - **Wenn** der dritte Fehlversuch erfolgt,
     - **Dann** wird die Passwort-Anmeldung dieses Kontos für eine Wartezeit gesperrt und die Person darüber informiert (ohne zu verraten, ob das Konto existiert),
@@ -115,14 +117,14 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
     - **Wenn** ich mich anmelde,
     - **Dann** bin ich angemeldet und sehe meinen Basiszugang: Ich bearbeite meine **eigenen Personalien** (Name, Adresse, Telefon, E-Mail) und **sehe** meine Gruppenzuordnungen, kann sie aber nicht ändern (siehe [Story] Eigenes_Profil_bearbeiten). Funktionen für andere Personen und die Verwaltung werden nicht angeboten und vom Backend mit `403 Forbidden` abgelehnt.
 
-- [ ] **Szenario 13:** Passkey oder Microsoft für Admin und Geschäftsstelle
+- [x] **Szenario 13:** Passkey oder Microsoft für Admin und Geschäftsstelle
     - **Gegeben** ich habe die Rolle Admin oder Geschäftsstelle,
     - **Wenn** ich mich mit E-Mail-Adresse, Name und Passwort anmelden will,
     - **Dann** wird die Anmeldung abgelehnt mit dem Hinweis, dass für meine Rolle Passkey oder Microsoft-Anmeldung nötig ist,
     - **Und** mit Passkey oder «Mit Chilis-Konto anmelden» kann ich mich normal anmelden,
     - **Und** Personen ohne diese Rollen können weiterhin das Passwort verwenden.
 
-- [ ] **Szenario 13a:** Übergang und Notfallzugang
+- [ ] **Szenario 13a:** Übergang und Notfallzugang *(Frist umgesetzt; offen: Aufforderung zur Passkey-Einrichtung, Reset durch einen anderen Admin)*
     - **Gegeben** ich habe neu die Rolle Admin oder Geschäftsstelle und noch keinen Passkey und keine Microsoft-Verknüpfung,
     - **Wenn** ich mich mit dem Passwort anmelde,
     - **Dann** darf ich mich bis zu einer Frist (Vorschlag: 14 Tage ab Rollenzuweisung) mit dem Passwort anmelden und werde aufgefordert, einen Passkey einzurichten oder Microsoft zu verknüpfen,
@@ -146,7 +148,7 @@ Regel: Zwei Konten dürfen nicht dieselbe E-Mail-Adresse **und** denselben Namen
 
 **Passkey (Tabelle `passkey`)**, umgesetzt: `id`, `person_id`, `credential_id` (eindeutig), `public_key` (PEM), `sign_count`, `label`, `created_at`, `last_used_at` (siehe [Story] Eigenes_Profil_bearbeiten). Zusätzlich `person.credentials_changed_at`: Zeitpunkt der letzten Änderung der Zugangsdaten; ältere Sitzungen enden.
 
-**Noch nicht umgesetzt:** `failedAttempts`, `lockedUntil`, `lockoutLevel` (Anzahl bisheriger Sperren, bestimmt die nächste Wartezeit: 5 Minuten · 2^Stufe, höchstens 24 Stunden), `lastLoginAt` (Szenario 6) und Refresh-Token (`refresh_token` mit Familie und Ablauf, Szenarien 7, 8).
+**Umgesetzt (Sprint 3):** `failedAttempts`, `lockedUntil`, `lockoutLevel` (Anzahl bisheriger Sperren, bestimmt die nächste Wartezeit: 5 Minuten · 2^Stufe, höchstens 24 Stunden) und `privilegedSince` (seit wann die Person Admin oder Geschäftsstelle ist; Frist für das Passwort). **Noch nicht umgesetzt:** `lastLoginAt` und Refresh-Token (`refresh_token` mit Familie und Ablauf, Szenarien 7, 8).
 
 ## 🛠️ Technische Hinweise
 

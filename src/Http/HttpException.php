@@ -89,4 +89,16 @@ class HttpException extends RuntimeException
     {
         return new self(405, $message);
     }
+
+    /**
+     * Creates a «429 Too Many Requests» error.
+     *
+     * @param string $message Message shown to the user.
+     *
+     * @return self The error.
+     */
+    public static function tooManyRequests(string $message = 'Zu viele Anfragen'): self
+    {
+        return new self(429, $message);
+    }
 }

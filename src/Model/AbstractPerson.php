@@ -28,6 +28,9 @@ abstract class AbstractPerson
     /** @var string|null Contact e-mail address; not unique. */
     private ?string $email = null;
 
+    /** @var string|null Contact e-mail address for group mails; the login keeps using `email`. */
+    private ?string $contactEmail = null;
+
     /** @var string|null Phone number. */
     private ?string $phone = null;
 
@@ -142,6 +145,38 @@ abstract class AbstractPerson
     public function setEmail(?string $email): void
     {
         $this->email = Validator::optionalEmail($email);
+    }
+
+    /**
+     * Returns the separate contact e-mail address for group mails.
+     *
+     * @return string|null The address, or null when mails go to the normal address.
+     */
+    public function getContactEmail(): ?string
+    {
+        return $this->contactEmail;
+    }
+
+    /**
+     * Sets the contact e-mail address for group mails. It does not count for the login.
+     *
+     * @param string|null $contactEmail The address, or null to use the normal address.
+     *
+     * @throws ValidationException When the format is invalid.
+     */
+    public function setContactEmail(?string $contactEmail): void
+    {
+        $this->contactEmail = Validator::optionalEmail($contactEmail, 'contactEmail');
+    }
+
+    /**
+     * Returns the address group mails go to: the contact address, otherwise the normal one.
+     *
+     * @return string|null The address, or null when none is known.
+     */
+    public function getMailAddress(): ?string
+    {
+        return $this->contactEmail ?? $this->email;
     }
 
     /**
@@ -362,6 +397,7 @@ abstract class AbstractPerson
         $this->setCountry(self::readString($data, 'country'));
         $this->setPersonNumber(self::readString($data, 'personNumber'));
         $this->setEmail(self::readString($data, 'email'));
+        $this->setContactEmail(self::readString($data, 'contactEmail'));
         $this->setPhone(self::readString($data, 'phone'));
         $this->setStreet(self::readString($data, 'street'));
         $this->setHouseNumber(self::readString($data, 'houseNumber'));
@@ -420,6 +456,7 @@ abstract class AbstractPerson
             'displayName'     => $this->getDisplayName(),
             'personNumber'    => $this->getPersonNumber(),
             'email'           => $this->getEmail(),
+            'contactEmail'    => $this->getContactEmail(),
             'phone'           => $this->getPhone(),
             'street'          => $this->getStreet(),
             'houseNumber'     => $this->getHouseNumber(),

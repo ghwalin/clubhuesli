@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Controller;
 
+use Clubhuesli\Dao\GroupDao;
+use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Http\HttpException;
 use Clubhuesli\Http\Request;
@@ -11,31 +13,53 @@ use Clubhuesli\Http\Response;
 use Clubhuesli\Http\Session;
 use Clubhuesli\Model\AbstractPerson;
 use Clubhuesli\Model\LegalPerson;
+use Clubhuesli\Model\Membership;
 use Clubhuesli\Model\NaturalPerson;
 use Clubhuesli\Model\PersonType;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Model\TeamMember;
 use Clubhuesli\Model\User;
+use Clubhuesli\Service\MembershipReader;
 use Clubhuesli\Validation\ValidationException;
 
 /**
  * REST endpoints for the person master data: natural persons, team members and
  * legal persons including their postal and e-mail addresses.
  *
- * Only the roles admin and office may read and write person master data. A coach
- * may capture persons and hand out their invitation link, nothing more.
+ * The roles admin and office read and write all person master data. A coach captures
+ * persons only with an assignment to one of the own teams, and sees and changes name, contact
+ * details, birth date and team assignment of the persons of the own teams, nothing more.
  */
 final class PersonController
 {
+    /** Keys a coach may send and read; everything else is hidden from a coach. */
+    private const COACH_FIELDS = [
+        'id', 'personType', 'personTypeLabel', 'displayName', 'firstName', 'lastName', 'birthDate', 'isMinor',
+        'teamMember', 'email', 'contactEmail', 'phone', 'street', 'houseNumber', 'addressAddition', 'zip', 'city',
+        'country',
+    ];
+
+    /** Keys of a payload that a coach may set. */
+    private const COACH_INPUT = [
+        'personType', 'teamMember', 'firstName', 'lastName', 'birthDate', 'email', 'contactEmail', 'phone', 'street',
+        'houseNumber', 'addressAddition', 'zip', 'city', 'country',
+    ];
+
     /**
      * @param PersonDao $personDao Data access for persons.
      * @param Session   $session   Session of the current request.
      * @param InvitationController|null $invitations Creates the invitation link of a new natural person.
+     * @param MembershipReader|null     $reader      Tells the teams of a coach.
+     * @param MembershipDao|null        $membershipDao Data access for memberships (the team of a new person).
+     * @param GroupDao|null             $groupDao    Data access for groups.
      */
     public function __construct(
         private readonly PersonDao $personDao,
         private readonly Session $session,
         private readonly ?InvitationController $invitations = null,
+        private readonly ?MembershipReader $reader = null,
+        private readonly ?MembershipDao $membershipDao = null,
+        private readonly ?GroupDao $groupDao = null,
     ) {
     }
 
@@ -51,15 +75,29 @@ final class PersonController
      */
     public function index(Request $request): Response
     {
-        $user       = $this->requireManager();
+        $user       = $this->requireReader();
         $personType = $this->parsePersonType($request->getQueryParam('personType'));
+        $own        = $user->mayManagePersons() ? null : array_flip($this->personIdsOfOwnTeams($user));
+        $invitation = $user->mayManagePersons() ? $request->getQueryParam('invitation') : null;
+        if ($invitation !== null && !in_array($invitation, ['open', 'expired', 'active', 'none'], true)) {
+            throw HttpException::badRequest('Ungültiger Filter für den Einladungsstatus');
+        }
 
         $activeIds = array_flip($this->personDao->findActiveIds());
         $persons   = [];
         foreach ($this->personDao->findAll($request->getQueryParam('search'), $personType) as $person) {
+            if ($own !== null && !isset($own[$person->getId()])) {
+                continue;
+            }
             $data           = $this->serialise($person, $user);
             $data['active'] = isset($activeIds[$person->getId()]);
-            $persons[]      = $data;
+            if ($user->mayManagePersons() && $this->invitations !== null && $person instanceof NaturalPerson) {
+                $data['invitationStatus'] = $this->invitations->listStatus((string) $person->getId());
+            }
+            if ($invitation !== null && ($data['invitationStatus'] ?? null) !== ($invitation === 'none' ? null : $invitation)) {
+                continue;
+            }
+            $persons[] = $data;
         }
 
         return Response::ok(['persons' => $persons]);
@@ -78,7 +116,8 @@ final class PersonController
      */
     public function show(Request $request, array $parameters): Response
     {
-        $user   = $this->requireManager();
+        $user   = $this->requireReader();
+        $this->assertOwnTeams($user, (string) $parameters['id']);
         $person = $this->loadPerson((string) $parameters['id']);
 
         return Response::ok(['person' => $this->serialise($person, $user, true)]);
@@ -103,6 +142,13 @@ final class PersonController
             throw HttpException::forbidden();
         }
         $body   = $request->getBody();
+        $team   = null;
+        if (!$user->mayManagePersons()) {
+            $team = $this->ownTeamOf($user, $body['teamId'] ?? null);
+            $body = array_intersect_key($body, array_flip(self::COACH_INPUT)) + ['teamMember' => true];
+            $body['teamMember'] = true;
+            $body['personType'] = PersonType::NATURAL->value;
+        }
         $person = $this->createPerson($body);
         $this->applyGuardians($person, $body);
 
@@ -111,6 +157,9 @@ final class PersonController
         $this->personDao->save($person);
 
         $id = $person->getId();
+        if ($team !== null && $id !== null) {
+            $this->assignToTeam($person, $team);
+        }
 
         $payload = ['person' => $this->serialise($id === null ? $person : $this->loadPerson($id), $user, true)];
         if ($this->invitations !== null && $person instanceof NaturalPerson) {
@@ -132,11 +181,16 @@ final class PersonController
      */
     public function update(Request $request, array $parameters): Response
     {
-        $user     = $this->requireManager();
+        $user     = $this->requireReader();
         $id       = (string) $parameters['id'];
+        $this->assertOwnTeams($user, $id);
         $existing = $this->loadPerson($id);
 
-        $body   = $request->getBody();
+        $body = $request->getBody();
+        if (!$user->mayManagePersons()) {
+            // A coach changes only its fields; everything else stays as stored.
+            $body = array_intersect_key($body, array_flip(self::COACH_INPUT)) + $existing->toArray();
+        }
         $person = $this->createPerson($body, $existing->getPersonType());
         $person->setId($id);
         $this->applyGuardians($person, $body);
@@ -221,6 +275,118 @@ final class PersonController
             'personTypes'    => $personTypes,
             'ageOfMajority'  => NaturalPerson::AGE_OF_MAJORITY,
         ]);
+    }
+
+    /**
+     * Checks that somebody who may read persons is logged in: admin and office read all, a coach the own teams.
+     *
+     * @return User The logged-in account.
+     *
+     * @throws HttpException When nobody is logged in or the person has no matching role.
+     */
+    private function requireReader(): User
+    {
+        $user = $this->session->requireUser();
+        if (!$user->mayCapturePersons()) {
+            throw HttpException::forbidden();
+        }
+
+        return $user;
+    }
+
+    /**
+     * Returns the ids of the persons that belong to a team of the coach in the current season.
+     *
+     * @param User $user The coach.
+     *
+     * @return array<int, string> Ids of the persons.
+     */
+    private function personIdsOfOwnTeams(User $user): array
+    {
+        $season = $this->reader?->currentSeason();
+        $teams  = $this->reader?->coachedTeamIds((string) $user->getPersonId()) ?? [];
+        if ($season === null || $teams === [] || $this->membershipDao === null) {
+            return [];
+        }
+        $ids = [];
+        foreach ($this->membershipDao->findByGroups($teams, $season->getId()) as $membership) {
+            if ($membership->hasNotLeftOn()) {
+                $ids[$membership->getPersonId()] = $membership->getPersonId();
+            }
+        }
+
+        return array_values($ids);
+    }
+
+    /**
+     * Lets a coach work only with persons of the own teams.
+     *
+     * @param User   $user The account.
+     * @param string $id   Id of the person (UUID).
+     *
+     * @throws HttpException When a coach asks for a person outside the own teams.
+     */
+    private function assertOwnTeams(User $user, string $id): void
+    {
+        if (!$user->mayManagePersons() && !in_array($id, $this->personIdsOfOwnTeams($user), true)) {
+            throw HttpException::forbidden();
+        }
+    }
+
+    /**
+     * Returns the team a coach captures a person for: it must be one of the own teams.
+     *
+     * @param User  $user   The coach.
+     * @param mixed $teamId Id from the payload.
+     *
+     * @return \Clubhuesli\Model\Group The team.
+     *
+     * @throws ValidationException When there is no team or it is not one of the own teams.
+     */
+    private function ownTeamOf(User $user, mixed $teamId): \Clubhuesli\Model\Group
+    {
+        if (!is_string($teamId) || $teamId === '') {
+            throw new ValidationException('teamId', 'Bitte ein Team wählen: Personen werden immer einem deiner Teams zugeordnet');
+        }
+        $own = array_map('strtolower', $this->reader?->coachedTeamIds((string) $user->getPersonId()) ?? []);
+        if (!in_array(strtolower($teamId), $own, true)) {
+            throw new ValidationException('teamId', 'Du kannst Personen nur deinen eigenen Teams zuordnen');
+        }
+        $team = $this->groupDao?->find($teamId);
+        if ($team === null || !$team->isActive()) {
+            throw new ValidationException('teamId', 'Das Team ist nicht verfügbar');
+        }
+
+        return $team;
+    }
+
+    /**
+     * Assigns a newly captured person to the team as player in the current season. When this fails the
+     * person is removed again, so that no person without team remains.
+     *
+     * @param AbstractPerson            $person The stored person.
+     * @param \Clubhuesli\Model\Group $team   The team.
+     *
+     * @throws ValidationException When the assignment is invalid.
+     */
+    private function assignToTeam(AbstractPerson $person, \Clubhuesli\Model\Group $team): void
+    {
+        $season = $this->reader?->currentSeason();
+        if ($season === null || $this->membershipDao === null) {
+            $this->personDao->delete((string) $person->getId());
+            throw new ValidationException('teamId', 'Es gibt keine aktuelle Saison');
+        }
+        $membership = new Membership();
+        $membership->setGroupId((string) $team->getId());
+        $membership->setPersonId((string) $person->getId());
+        $membership->setSeasonId($season->getId());
+        $membership->fillFromArray(['role' => 'PLAYER']);
+        $errors = $membership->validateAgainst($team, $season, $person);
+        if ($errors !== []) {
+            $this->personDao->delete((string) $person->getId());
+            throw ValidationException::fromErrors($errors);
+        }
+        $this->membershipDao->save($membership);
     }
 
     /**
@@ -382,6 +548,9 @@ final class PersonController
     private function serialise(AbstractPerson $person, User $user, bool $withDetail = false): array
     {
         $data = $person->toArray();
+        if (!$user->mayManagePersons()) {
+            return array_intersect_key($data, array_flip(self::COACH_FIELDS));
+        }
 
         if (array_key_exists('ahvNumber', $data) && !$user->maySeeAhvNumber()) {
             unset($data['ahvNumber']);

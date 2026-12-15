@@ -4,6 +4,7 @@
  */
 
 import { api, ApiError } from './api.js';
+import { createPasskey, passkeysSupported } from './webauthn.js';
 
 /** Texts for the status of an invitation (the server decides the status). */
 const STATUS_TEXT = {
@@ -92,7 +93,12 @@ export async function renderInvitationPage(ctx, token, hooks) {
             data.email = email;
         }
         try {
-            hooks.onActivated(await api.completeInvitation(data));
+            const result = await api.completeInvitation(data);
+            if (!passkeysSupported()) {
+                hooks.onActivated(result);
+                return;
+            }
+            offerPasskey(ctx, form, result, hooks);
         } catch (error) {
             if (!(error instanceof ApiError)) {
                 ctx.setMessage('invitation-error', 'Speichern fehlgeschlagen');
@@ -115,6 +121,43 @@ export async function renderInvitationPage(ctx, token, hooks) {
                 }
             });
             ctx.setMessage('invitation-error', shownAtField ? null : error.message);
+        }
+    });
+}
+
+/**
+ * Offers to set up a passkey right after the password was created: one passkey, optional, the
+ * person can add more in the profile. The person is already logged in at this point.
+ *
+ * @param {{setMessage: Function, showToast: Function}} ctx Application helpers.
+ * @param {HTMLFormElement} form The password form, which is replaced by the offer.
+ * @param {object} result The answer of the API (the logged-in account).
+ * @param {{onActivated: Function}} hooks Called when the person leaves the page.
+ */
+function offerPasskey(ctx, form, result, hooks) {
+    form.hidden = true;
+    const offer = document.getElementById('invitation-passkey');
+    offer.hidden = false;
+    const roles = result?.user?.roles ?? [];
+    document.getElementById('invitation-passkey-required').hidden = !(roles.includes('admin') || roles.includes('office'));
+
+    const finish = () => hooks.onActivated(result);
+    document.getElementById('invitation-passkey-skip').addEventListener('click', finish);
+    document.getElementById('invitation-passkey-add').addEventListener('click', async () => {
+        ctx.setMessage('invitation-passkey-error', null);
+        try {
+            const { options } = await api.passkeyOptions();
+            const credential = await createPasskey(options);
+            await api.addPasskey(credential, document.getElementById('invitation-passkey-label').value.trim());
+            ctx.showToast('Passkey hinzugefügt.');
+            finish();
+        } catch (error) {
+            ctx.setMessage(
+                'invitation-passkey-error',
+                error instanceof ApiError
+                    ? error.message
+                    : 'Der Passkey wurde nicht angelegt (abgebrochen oder fehlgeschlagen). Du kannst es erneut versuchen oder später im Profil nachholen.',
+            );
         }
     });
 }

@@ -60,6 +60,7 @@ export async function renderProfile(ctx, hooks) {
         'profile-city': 'city',
         'profile-country': 'country',
         'profile-phone': 'phone',
+        'profile-contact-email': 'contactEmail',
     };
 
     /**
@@ -73,6 +74,35 @@ export async function renderProfile(ctx, hooks) {
             const source = key === 'firstName' || key === 'lastName' ? profile : (profile.personal ?? {});
             document.getElementById(id).value = source[key] ?? '';
         });
+        document.getElementById('profile-personal-password').value = '';
+        document.getElementById('profile-personal-password-field').hidden = !profile.hasPassword;
+        document.getElementById('profile-personal-passkey-hint').hidden = profile.hasPassword;
+        fillDetails(profile.details);
+    };
+
+    /** Labels of the read-only details: key in the profile → label. */
+    const detailLabels = {
+        birthDate: 'Geburtsdatum',
+        personNumber: 'Personennummer',
+        jsNumber: 'J+S-Nummer',
+        photoConsent: 'Foto-Einwilligung',
+    };
+
+    /**
+     * Shows birth date, person number, J+S number and photo consent (read-only). AHV number and note are never sent.
+     *
+     * @param {object|null|undefined} details The details of the profile.
+     */
+    const fillDetails = (details) => {
+        const list = document.getElementById('profile-details');
+        const rows = Object.entries(detailLabels)
+            .filter(([key]) => details && details[key] !== undefined && details[key] !== null && details[key] !== '')
+            .map(([key, label]) => {
+                const value = key === 'photoConsent' ? (details[key] ? 'ja' : 'nein') : String(details[key]);
+                return `<dt>${ctx.escapeHtml(label)}</dt><dd>${ctx.escapeHtml(value)}</dd>`;
+            });
+        list.innerHTML = rows.join('');
+        list.hidden = rows.length === 0;
     };
 
     /**
@@ -90,6 +120,8 @@ export async function renderProfile(ctx, hooks) {
         const readonly = document.getElementById('profile-email-readonly');
         readonly.hidden = !profile.microsoftLinked;
         readonly.textContent = profile.microsoftLinked ? `E-Mail-Adresse: ${profile.email}` : '';
+        document.getElementById('profile-current-password-field').hidden = !profile.hasPassword;
+        document.getElementById('profile-password-fresh').hidden = profile.hasPassword;
         document.getElementById('profile-password-state').textContent = profile.hasPassword
             ? ''
             : 'Es ist noch kein Passwort gesetzt. Die Anmeldung läuft über Passkey.';
@@ -141,6 +173,7 @@ export async function renderProfile(ctx, hooks) {
         Object.entries(personalFields).forEach(([id, key]) => {
             data[key] = document.getElementById(id).value.trim();
         });
+        data.currentPassword = document.getElementById('profile-personal-password').value;
         try {
             const { profile } = await api.updatePersonalData(data);
             fill(profile);

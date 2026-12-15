@@ -26,7 +26,7 @@
         <div class="field">
             <label for="invitation-password">Passwort</label>
             <input type="password" id="invitation-password" name="password" autocomplete="new-password">
-            <p class="hint">Mindestens 8 Zeichen.</p>
+            <p class="hint">Mindestens 12 Zeichen.</p>
             <p class="field-error" data-error-for="password"></p>
         </div>
         <div class="field">
@@ -38,4 +38,22 @@
             <button type="submit" class="button button--primary">Passwort speichern und anmelden</button>
         </div>
     </form>
+
+    <div id="invitation-passkey" hidden>
+        <p><strong>Dein Konto ist aktiviert.</strong> Richte jetzt einen Passkey ein, dann meldest du dich künftig ohne Passwort an:
+           Du bestätigst nur auf deinem Gerät (Fingerabdruck, Gesichtserkennung, PIN oder Sicherheitsschlüssel).</p>
+        <p class="hint" id="invitation-passkey-required" hidden>
+            Für deine Rolle (Admin oder Geschäftsstelle) ist ein Passkey nötig: Das Passwort gilt nur noch 14 Tage ab der Rollenzuweisung.
+        </p>
+        <p class="form-error" id="invitation-passkey-error" hidden></p>
+        <div class="field">
+            <label for="invitation-passkey-label">Bezeichnung (optional)</label>
+            <input type="text" id="invitation-passkey-label" maxlength="50" placeholder="z. B. iPhone von Anna">
+        </div>
+        <div class="actions">
+            <button type="button" class="button button--primary" id="invitation-passkey-add">Passkey einrichten</button>
+            <button type="button" class="button" id="invitation-passkey-skip">Später im Profil</button>
+        </div>
+        <p class="hint">Weitere Passkeys (z. B. für Laptop oder Desktop) legst du später im Profil an.</p>
+    </div>
 </section>

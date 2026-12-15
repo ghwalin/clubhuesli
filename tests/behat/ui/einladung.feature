@@ -15,13 +15,13 @@ Feature: Konto per Einladung im Browser
     And I open the remembered invitation link
     Then I should eventually see "Konto aktivieren"
     And the address does not contain the token
-    When I fill in "invitation-password" with "geheim4321"
-    And I fill in "invitation-repeat" with "geheim4321"
+    When I fill in "invitation-password" with "geheimes-pw-4321"
+    And I fill in "invitation-repeat" with "geheimes-pw-4321"
     And I press "Passwort speichern und anmelden"
     Then I should eventually see "Meine Personalien"
     And I should see "Basiszugang"
     When I log out
-    And I am logged in with "nina@neu.example.org" and "geheim4321"
+    And I am logged in with "nina@neu.example.org" and "geheimes-pw-4321"
     Then I should see "Abmelden"
 
   Scenario: Szenario 3 – Abweichende Wiederholung wird am Feld gemeldet
@@ -34,11 +34,11 @@ Feature: Konto per Einladung im Browser
     And I remember the invitation link
     And I log out
     And I open the remembered invitation link
-    And I fill in "invitation-password" with "geheim4321"
-    And I fill in "invitation-repeat" with "geheim0000"
+    And I fill in "invitation-password" with "geheimes-pw-4321"
+    And I fill in "invitation-repeat" with "geheimes-pw-0000"
     And I press "Passwort speichern und anmelden"
     Then I should eventually see "Die Passwörter stimmen nicht überein"
-    When I fill in "invitation-repeat" with "geheim4321"
+    When I fill in "invitation-repeat" with "geheimes-pw-4321"
     And I press "Passwort speichern und anmelden"
     Then I should eventually see "Meine Personalien"
 
@@ -52,8 +52,8 @@ Feature: Konto per Einladung im Browser
     And I remember the invitation link
     And I log out
     And I open the remembered invitation link
-    And I fill in "invitation-password" with "geheim4321"
-    And I fill in "invitation-repeat" with "geheim4321"
+    And I fill in "invitation-password" with "geheimes-pw-4321"
+    And I fill in "invitation-repeat" with "geheimes-pw-4321"
     And I press "Passwort speichern und anmelden"
     And I should eventually see "Meine Personalien"
     And I open the remembered invitation link
@@ -89,8 +89,8 @@ Feature: Konto per Einladung im Browser
     Then I should eventually see "Dieser Einladungslink ist ungültig"
 
   Scenario: Szenario 7 – Ein Trainer erfasst eine Person und sieht den Link
-    Given a coach account "cora@example.org" with the password "geheim1234" exists
-    And I am logged in with "cora@example.org" and "geheim1234"
+    Given a coach account "cora@example.org" with the password "geheimes-pw-1234" exists
+    And I am logged in with "cora@example.org" and "geheimes-pw-1234"
     Then I should eventually see "Meine Teams"
     And the navigation offers "Meine Teams"
     And the navigation offers "Person erfassen"
@@ -107,7 +107,7 @@ Feature: Konto per Einladung im Browser
     When I remember the invitation link
     And I log out
     And I open the remembered invitation link
-    And I fill in "invitation-password" with "geheim4321"
-    And I fill in "invitation-repeat" with "geheim4321"
+    And I fill in "invitation-password" with "geheimes-pw-4321"
+    And I fill in "invitation-repeat" with "geheimes-pw-4321"
     And I press "Passwort speichern und anmelden"
     Then I should eventually see "Meine Personalien"

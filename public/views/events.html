@@ -90,6 +90,7 @@
                 <select id="event-repeat" name="repeat">
                     <option value="keine">keine</option>
                     <option value="woechentlich">wöchentlich</option>
+                    <option value="zweiwoechentlich">zweiwöchentlich</option>
                 </select>
                 <p class="field-error" data-error-for="repeat"></p>
             </div>
@@ -97,6 +98,14 @@
                 <label for="event-repeat-until">Wiederholen bis <span class="required">*</span></label>
                 <input type="date" id="event-repeat-until" name="repeatUntil">
                 <p class="field-error" data-error-for="repeatUntil"></p>
+            </div>
+            <div class="field" id="event-scope-field" hidden>
+                <label for="event-scope">Änderung gilt für</label>
+                <select id="event-scope" name="scope">
+                    <option value="dieser">nur diesen Termin</option>
+                    <option value="folgende">diesen und alle folgenden der Serie</option>
+                </select>
+                <p class="hint">Bei «alle folgenden» verschiebt sich auch das Datum der späteren Termine um dieselbe Anzahl Tage.</p>
             </div>
             <div class="field">
                 <label for="event-description">Beschreibung</label>

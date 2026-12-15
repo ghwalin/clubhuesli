@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Clubhuesli\Model;
 
 use Clubhuesli\Uuid;
+use Clubhuesli\Validation\CommonPasswords;
 use Clubhuesli\Validation\ValidationException;
 use Clubhuesli\Validation\Validator;
 
@@ -22,7 +23,19 @@ use Clubhuesli\Validation\Validator;
 final class User
 {
     /** Minimum length of a password. */
-    public const MIN_PASSWORD_LENGTH = 8;
+    public const MIN_PASSWORD_LENGTH = 12;
+
+    /** Failed password logins in a row that lock the login. */
+    public const MAX_FAILED_ATTEMPTS = 3;
+
+    /** Length of the first lock in seconds (5 minutes); every further lock doubles it. */
+    public const FIRST_LOCK_SECONDS = 300;
+
+    /** Longest lock in seconds (24 hours). */
+    public const MAX_LOCK_SECONDS = 86400;
+
+    /** Seconds after the assignment of the role admin or office in which the password still works (14 days). */
+    public const PASSWORD_GRACE_SECONDS = 1209600;
 
     /** @var string|null Id (UUID) of the person behind the account. */
     private ?string $id = null;
@@ -50,6 +63,18 @@ final class User
 
     /** @var int|null Milliseconds since 1970 of the last change of password or passkeys; older sessions are ended. */
     private ?int $credentialsChangedAt = null;
+
+    /** @var int Failed password logins in a row since the last success or lock. */
+    private int $failedAttempts = 0;
+
+    /** @var int|null Time (seconds since 1970) until which the password login is locked. */
+    private ?int $lockedUntil = null;
+
+    /** @var int Number of locks so far; it sets the length of the next one. */
+    private int $lockoutLevel = 0;
+
+    /** @var int|null Time (seconds since 1970) since when the person has the role admin or office. */
+    private ?int $privilegedSince = null;
 
     /**
      * Creates the (not yet existing) account of a stored natural person.
@@ -234,7 +259,7 @@ final class User
      *
      * @param string $password The clear-text password.
      *
-     * @throws ValidationException When the password is too short.
+     * @throws ValidationException When the password is too short or too common.
      */
     public function setPassword(string $password): void
     {
@@ -243,6 +268,9 @@ final class User
                 'password',
                 sprintf('Passwort: mindestens %d Zeichen', self::MIN_PASSWORD_LENGTH)
             );
+        }
+        if (CommonPasswords::isCommon($password)) {
+            throw new ValidationException('password', 'Dieses Passwort ist zu häufig');
         }
         $this->setPasswordHash(password_hash($password, PASSWORD_DEFAULT));
     }
@@ -292,6 +320,144 @@ final class User
             Role::cases(),
             static fn (Role $case): bool => isset($selected[$case->value])
         ));
+        if (!$this->requiresStrongLogin()) {
+            $this->privilegedSince = null;
+        } elseif ($this->privilegedSince === null) {
+            $this->privilegedSince = time();
+        }
+    }
+
+    /**
+     * Tells whether the roles demand a login with passkey or Microsoft (admin and office).
+     *
+     * @return bool True for admin and office.
+     */
+    public function requiresStrongLogin(): bool
+    {
+        foreach ($this->roles as $role) {
+            if ($role === Role::ADMIN || $role === Role::OFFICE) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Tells whether the password may still be used to log in. Admin and office must use a passkey or
+     * Microsoft; until they have one, the password works for 14 days after the role was assigned.
+     *
+     * @param bool $hasPasskey Whether the account has at least one passkey.
+     * @param int  $now        The current time in seconds since 1970.
+     *
+     * @return bool True when the password login is allowed.
+     */
+    public function mayLogInWithPassword(bool $hasPasskey, int $now): bool
+    {
+        if (!$this->requiresStrongLogin()) {
+            return true;
+        }
+        if ($hasPasskey || $this->externalId !== null) {
+            return false;
+        }
+
+        return $this->privilegedSince !== null && $now < $this->privilegedSince + self::PASSWORD_GRACE_SECONDS;
+    }
+
+    /**
+     * Tells whether the password login is locked after failed attempts.
+     *
+     * @param int $now The current time in seconds since 1970.
+     *
+     * @return bool True while the lock lasts.
+     */
+    public function isLocked(int $now): bool
+    {
+        return $this->lockedUntil !== null && $now < $this->lockedUntil;
+    }
+
+    /**
+     * Counts a failed password login. The third one in a row locks the login for 5 minutes; every
+     * further lock lasts twice as long, at most 24 hours.
+     *
+     * @param int $now The current time in seconds since 1970.
+     */
+    public function registerFailedLogin(int $now): void
+    {
+        $this->failedAttempts++;
+        if ($this->failedAttempts < self::MAX_FAILED_ATTEMPTS) {
+            return;
+        }
+        $seconds = (int) min(self::MAX_LOCK_SECONDS, self::FIRST_LOCK_SECONDS * (2 ** min($this->lockoutLevel, 20)));
+        $this->lockedUntil    = $now + $seconds;
+        $this->lockoutLevel++;
+        $this->failedAttempts = 0;
+    }
+
+    /**
+     * Resets counter, lock and lock level after a successful password login.
+     */
+    public function registerSuccessfulLogin(): void
+    {
+        $this->failedAttempts = 0;
+        $this->lockedUntil    = null;
+        $this->lockoutLevel   = 0;
+    }
+
+    /**
+     * Restores the state of the login protection (from the database).
+     *
+     * @param int      $failedAttempts  Failed attempts in a row.
+     * @param int|null $lockedUntil     End of the lock in seconds since 1970.
+     * @param int      $lockoutLevel    Number of locks so far.
+     * @param int|null $privilegedSince Since when the person has the role admin or office.
+     */
+    public function restoreLoginState(int $failedAttempts, ?int $lockedUntil, int $lockoutLevel, ?int $privilegedSince): void
+    {
+        $this->failedAttempts  = $failedAttempts;
+        $this->lockedUntil     = $lockedUntil;
+        $this->lockoutLevel    = $lockoutLevel;
+        $this->privilegedSince = $privilegedSince;
+    }
+
+    /**
+     * Returns the failed password logins in a row.
+     *
+     * @return int The number.
+     */
+    public function getFailedAttempts(): int
+    {
+        return $this->failedAttempts;
+    }
+
+    /**
+     * Returns the end of the current lock.
+     *
+     * @return int|null Seconds since 1970, or null.
+     */
+    public function getLockedUntil(): ?int
+    {
+        return $this->lockedUntil;
+    }
+
+    /**
+     * Returns the number of locks so far.
+     *
+     * @return int The level.
+     */
+    public function getLockoutLevel(): int
+    {
+        return $this->lockoutLevel;
+    }
+
+    /**
+     * Returns since when the person has the role admin or office.
+     *
+     * @return int|null Seconds since 1970, or null.
+     */
+    public function getPrivilegedSince(): ?int
+    {
+        return $this->privilegedSince;
     }
 
     /**

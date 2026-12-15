@@ -62,7 +62,7 @@ final class PersonApiTest extends TestCase
 
         $response = $kernel->handle(Request::create('POST', '/auth/login', [
             'email'    => 'admin@example.org',
-            'password' => 'falsch1234',
+            'password' => 'falsches-pw-1234',
         ]));
 
         self::assertSame(401, $response->getStatus());
@@ -78,8 +78,10 @@ final class PersonApiTest extends TestCase
         $kernel  = new ApiKernel(new InMemoryPersonDao(), $userDao, new Session($userDao));
 
         $response = $kernel->handle(Request::create('POST', '/auth/login', [
-            'email'    => 'admin@example.org',
-            'password' => 'geheim1234',
+            'email'     => 'admin@example.org',
+            'firstName' => $userDao->getUser()->getFirstName(),
+            'lastName'  => $userDao->getUser()->getLastName(),
+            'password'  => 'geheimes-pw-1234',
         ]));
 
         self::assertSame(200, $response->getStatus());

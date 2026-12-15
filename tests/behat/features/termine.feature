@@ -198,6 +198,23 @@ Funktionalität: Trainings und Matches eines Teams erfassen, ändern, absagen un
       | title     | home |
       | Cup-Spiel | nein |
 
+  Szenario: Szenario 5 – Zweiwöchentliches Training
+    Angenommen ich bin als Coach des Teams "U12" angemeldet
+    Wenn ich im Team "U12" ein Training erstelle mit:
+      | title       | Techniktraining |
+      | date        | in 7 Tagen      |
+      | startTime   | 18:00           |
+      | endTime     | 19:30           |
+      | location    | Sportplatz Nord |
+      | repeat      | zweiwoechentlich |
+      | repeatUntil | in 35 Tagen     |
+    Dann wird gespeichert
+    Und zeigt der Kalender des Teams "U12":
+      | title           | date        |
+      | Techniktraining | in 7 Tagen  |
+      | Techniktraining | in 21 Tagen |
+      | Techniktraining | in 35 Tagen |
+
   # === Bearbeiten ==========================================================
 
   Szenario: Szenario 6 – Training bearbeiten
@@ -239,6 +256,64 @@ Funktionalität: Trainings und Matches eines Teams erfassen, ändern, absagen un
       | in 7 Tagen  | Sportplatz Nord |
       | in 14 Tagen | Sporthalle Süd  |
 
+  Szenario: Szenario 6 – Bei einer Serie ändern sich dieser und alle folgenden Termine
+    Angenommen ich bin als Coach des Teams "U12" angemeldet
+    Und ich im Team "U12" ein Training erstelle mit:
+      | title       | Techniktraining |
+      | date        | in 7 Tagen      |
+      | startTime   | 18:00           |
+      | endTime     | 19:30           |
+      | location    | Sportplatz Nord |
+      | repeat      | woechentlich    |
+      | repeatUntil | in 21 Tagen     |
+    Wenn ich den Termin "Techniktraining" vom in 14 Tagen mit folgenden Daten ändere (diesen und alle folgenden):
+      | location  | Sporthalle Süd |
+      | startTime | 19:00          |
+      | endTime   | 20:30          |
+    Dann wird gespeichert
+    Und zeigt der Kalender des Teams "U12":
+      | date        | location        | startTime | deadline          |
+      | in 7 Tagen  | Sportplatz Nord | 18:00     | in 6 Tagen 18:00  |
+      | in 14 Tagen | Sporthalle Süd  | 19:00     | in 13 Tagen 19:00 |
+      | in 21 Tagen | Sporthalle Süd  | 19:00     | in 20 Tagen 19:00 |
+
+  Szenario: Szenario 6 – Das Datum verschiebt alle folgenden Termine um dieselbe Anzahl Tage
+    Angenommen ich bin als Coach des Teams "U12" angemeldet
+    Und ich im Team "U12" ein Training erstelle mit:
+      | title       | Techniktraining |
+      | date        | in 7 Tagen      |
+      | startTime   | 18:00           |
+      | endTime     | 19:30           |
+      | location    | Sportplatz Nord |
+      | repeat      | woechentlich    |
+      | repeatUntil | in 21 Tagen     |
+    Wenn ich den Termin "Techniktraining" vom in 14 Tagen mit folgenden Daten ändere (diesen und alle folgenden):
+      | date | in 15 Tagen |
+    Dann wird gespeichert
+    Und zeigt der Kalender des Teams "U12":
+      | date        | deadline          |
+      | in 7 Tagen  | in 6 Tagen 18:00  |
+      | in 15 Tagen | in 14 Tagen 18:00 |
+      | in 22 Tagen | in 21 Tagen 18:00 |
+
+  Szenario: Szenario 6 – Eine ungültige Änderung für alle folgenden ändert nichts
+    Angenommen ich bin als Coach des Teams "U12" angemeldet
+    Und ich im Team "U12" ein Training erstelle mit:
+      | title       | Techniktraining |
+      | date        | in 7 Tagen      |
+      | startTime   | 18:00           |
+      | endTime     | 19:30           |
+      | location    | Sportplatz Nord |
+      | repeat      | woechentlich    |
+      | repeatUntil | in 14 Tagen     |
+    Wenn ich den Termin "Techniktraining" vom in 7 Tagen mit folgenden Daten ändere (diesen und alle folgenden):
+      | endTime | 17:00 |
+    Dann wird nicht gespeichert und ich sehe die Meldung "Die Endzeit muss nach der Startzeit liegen"
+    Und zeigt der Kalender des Teams "U12":
+      | date        | endTime |
+      | in 7 Tagen  | 19:30   |
+      | in 14 Tagen | 19:30   |
+
   # === Absagen =============================================================
 
   Szenario: Szenario 7 – Termin absagen
@@ -249,6 +324,24 @@ Funktionalität: Trainings und Matches eines Teams erfassen, ändern, absagen un
     Und zeigt der Kalender des Teams "U12":
       | title           | status   |
       | Techniktraining | abgesagt |
+
+  Szenario: Szenario 7 – Bei einer Serie werden dieser und alle folgenden Termine abgesagt
+    Angenommen ich bin als Coach des Teams "U12" angemeldet
+    Und ich im Team "U12" ein Training erstelle mit:
+      | title       | Techniktraining |
+      | date        | in 7 Tagen      |
+      | startTime   | 18:00           |
+      | endTime     | 19:30           |
+      | location    | Sportplatz Nord |
+      | repeat      | woechentlich    |
+      | repeatUntil | in 21 Tagen     |
+    Wenn ich den Termin "Techniktraining" vom in 14 Tagen absage (diesen und alle folgenden)
+    Dann wird gespeichert
+    Und zeigt der Kalender des Teams "U12":
+      | date        | status   |
+      | in 7 Tagen  | geplant  |
+      | in 14 Tagen | abgesagt |
+      | in 21 Tagen | abgesagt |
 
   # === Löschen =============================================================
 
@@ -277,6 +370,22 @@ Funktionalität: Trainings und Matches eines Teams erfassen, ändern, absagen un
       | date        |
       | in 7 Tagen  |
       | in 21 Tagen |
+
+  Szenario: Szenario 8 – Bei einer Serie werden dieser und alle folgenden Termine gelöscht
+    Angenommen ich bin als Coach des Teams "U12" angemeldet
+    Und ich im Team "U12" ein Training erstelle mit:
+      | title       | Techniktraining |
+      | date        | in 7 Tagen      |
+      | startTime   | 18:00           |
+      | endTime     | 19:30           |
+      | location    | Sportplatz Nord |
+      | repeat      | woechentlich    |
+      | repeatUntil | in 21 Tagen     |
+    Wenn ich den Termin "Techniktraining" vom in 14 Tagen lösche (diesen und alle folgenden)
+    Dann wird gespeichert
+    Und zeigt der Kalender des Teams "U12":
+      | date       |
+      | in 7 Tagen |
 
   # === Vergangene Termine ==================================================
 

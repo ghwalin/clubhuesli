@@ -191,11 +191,11 @@ final class UiContext extends MinkContext
     #[Given('I am logged in as admin')]
     public function iAmLoggedInAsAdmin(): void
     {
-        $this->iAmLoggedInWith('admin@example.org', 'geheim1234');
+        $this->iAmLoggedInWith('admin@example.org', 'geheimes-pw-1234');
     }
 
     /**
-     * Logs in through the login form (unique e-mail address).
+     * Logs in through the login form (e-mail address, name from the database, password).
      *
      * @param string $email    E-mail address.
      * @param string $password Password.
@@ -206,6 +206,16 @@ final class UiContext extends MinkContext
         $this->iAmOnTheLoginPage();
         $this->pressButton('E-Mail');
         $this->fillField('E-Mail', $email);
+        $this->pressButton('Weiter');
+        // The login always asks for the name; it is read from the database here.
+        $statement = Database::connection()->prepare(
+            'SELECT n.first_name, n.last_name FROM person p JOIN natural_person n ON n.person_id = p.id WHERE p.email = :email'
+        );
+        $statement->execute(['email' => $email]);
+        $name = $statement->fetch();
+        $this->iShouldEventuallySee('Vorname');
+        $this->fillField('login-first-name', (string) $name['first_name']);
+        $this->fillField('login-last-name', (string) $name['last_name']);
         $this->pressButton('Weiter');
         $this->iShouldEventuallySee('Passwort');
         $this->fillField('Passwort', $password);

@@ -42,6 +42,18 @@ final class InMemoryTeamEventDao extends TeamEventDao
     /**
      * {@inheritDoc}
      */
+    public function findSeriesFrom(string $seriesId, string $date, string $startTime): array
+    {
+        $found = array_filter($this->events, static fn (TeamEvent $event): bool => $event->getSeriesId() === $seriesId
+            && ([$event->getDate(), $event->getStartTime()] >= [$date, $startTime]));
+        usort($found, static fn (TeamEvent $a, TeamEvent $b): int => [$a->getDate(), $a->getStartTime()] <=> [$b->getDate(), $b->getStartTime()]);
+
+        return array_values($found);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function save(TeamEvent $event): string
     {
         $id = $event->getId() ?? Uuid::generate();

@@ -233,6 +233,18 @@ final class ParticipationService
     }
 
     /**
+     * Tells whether somebody has registered or cancelled for the event.
+     *
+     * @param TeamEvent $event The event.
+     *
+     * @return bool True when at least one answer exists.
+     */
+    public function hasAnswers(TeamEvent $event): bool
+    {
+        return $this->participationDao->hasAnswers((string) $event->getId());
+    }
+
+    /**
      * Returns the answer of a player.
      *
      * @param TeamEvent $event    The event.

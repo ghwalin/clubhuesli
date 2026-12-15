@@ -171,8 +171,8 @@ final class MicrosoftOAuthTest extends TestCase
 
     public function testASharedEmailAddressIsNotUsedForTheFirstMicrosoftLogin(): void
     {
-        $userDao = new InMemoryUserDao('familie@muster.ch', 'geheim1234', \Clubhuesli\Model\Role::OFFICE, 'Peter', 'Muster');
-        $userDao->add('familie@muster.ch', 'geheim1234', \Clubhuesli\Model\Role::OFFICE, 'Lea', 'Muster');
+        $userDao = new InMemoryUserDao('familie@muster.ch', 'geheimes-pw-1234', \Clubhuesli\Model\Role::OFFICE, 'Peter', 'Muster');
+        $userDao->add('familie@muster.ch', 'geheimes-pw-1234', \Clubhuesli\Model\Role::OFFICE, 'Lea', 'Muster');
         [$controller, $session, $attempt] = $this->controller('familie@muster.ch', 'oid-9', $userDao);
 
         $response = $controller->microsoftCallback(Request::create('GET', '/auth/microsoft/callback', [], [

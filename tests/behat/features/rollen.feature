@@ -16,10 +16,10 @@ Funktionalität: Rollen zuweisen
     Dann hat "Anna Muster" die Rolle keine
 
   Szenario: Admin weist die Rolle Geschäftsstelle mit Passwort zu
-    Wenn ich "Anna Muster" die Rolle Geschäftsstelle gebe mit dem Passwort "geheim1234"
+    Wenn ich "Anna Muster" die Rolle Geschäftsstelle gebe mit dem Passwort "geheimes-pw-1234"
     Dann wird gespeichert
     Und hat "Anna Muster" die Rolle Geschäftsstelle
-    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheim1234" anmelden
+    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheimes-pw-1234" anmelden
 
   Szenario: Jede natürliche Person kann Admin werden, auch ein Teammitglied
     Angenommen die Person ist erfasst:
@@ -29,12 +29,12 @@ Funktionalität: Rollen zuweisen
       | lastName   | Meier           |
       | birthDate  | vor 30 Jahren   |
       | email      | lea@meier.ch    |
-    Wenn ich "Lea Meier" die Rolle Admin gebe mit dem Passwort "geheim1234"
+    Wenn ich "Lea Meier" die Rolle Admin gebe mit dem Passwort "geheimes-pw-1234"
     Dann hat "Lea Meier" die Rolle Admin
 
   Szenario: Ein zu kurzes Passwort wird abgelehnt
     Wenn ich "Anna Muster" die Rolle Admin gebe mit dem Passwort "kurz"
-    Dann wird nicht gespeichert und ich sehe die Meldung "Passwort: mindestens 8 Zeichen"
+    Dann wird nicht gespeichert und ich sehe die Meldung "Passwort: mindestens 12 Zeichen"
     Und hat "Anna Muster" die Rolle keine
 
   Szenario: Ohne E-Mail-Adresse kann kein Konto angelegt werden
@@ -64,39 +64,39 @@ Funktionalität: Rollen zuweisen
     Dann wird nicht gespeichert und ich sehe die Meldung "Nur natürliche Personen können ein Konto haben"
 
   Szenario: Eine Person kann mehrere Rollen haben
-    Wenn ich "Anna Muster" die Rollen Admin und Geschäftsstelle gebe mit dem Passwort "geheim1234"
+    Wenn ich "Anna Muster" die Rollen Admin und Geschäftsstelle gebe mit dem Passwort "geheimes-pw-1234"
     Dann wird gespeichert
     Und hat "Anna Muster" die Rollen Admin und Geschäftsstelle
-    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheim1234" anmelden
+    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheimes-pw-1234" anmelden
 
   Szenario: Eine Rolle entziehen lässt die anderen Rollen und das Passwort bestehen
-    Angenommen ich "Anna Muster" die Rollen Admin und Geschäftsstelle gebe mit dem Passwort "geheim1234"
+    Angenommen ich "Anna Muster" die Rollen Admin und Geschäftsstelle gebe mit dem Passwort "geheimes-pw-1234"
     Wenn ich "Anna Muster" die Rolle Admin entziehe
     Dann wird gespeichert
     Und hat "Anna Muster" die Rolle Geschäftsstelle
-    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheim1234" anmelden
+    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheimes-pw-1234" anmelden
 
   Szenario: Szenario 5 – Mit der letzten entzogenen Rolle bleibt der Basiszugang
-    Angenommen ich "Anna Muster" die Rolle Geschäftsstelle gebe mit dem Passwort "geheim1234"
+    Angenommen ich "Anna Muster" die Rolle Geschäftsstelle gebe mit dem Passwort "geheimes-pw-1234"
     Wenn ich "Anna Muster" die Rolle Geschäftsstelle entziehe
     Dann wird gespeichert
     Und hat "Anna Muster" die Rolle keine
-    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheim1234" anmelden
+    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheimes-pw-1234" anmelden
 
   Szenario: Konto sperren verhindert die Anmeldung
-    Angenommen ich "Anna Muster" die Rolle Geschäftsstelle gebe mit dem Passwort "geheim1234"
+    Angenommen ich "Anna Muster" die Rolle Geschäftsstelle gebe mit dem Passwort "geheimes-pw-1234"
     Wenn ich das Konto von "Anna Muster" auf inaktiv setze
     Dann wird gespeichert
-    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheim1234" nicht anmelden
+    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheimes-pw-1234" nicht anmelden
     Wenn ich das Konto von "Anna Muster" auf aktiv setze
-    Dann kann sich "Anna Muster" mit "anna@muster.ch" und "geheim1234" anmelden
+    Dann kann sich "Anna Muster" mit "anna@muster.ch" und "geheimes-pw-1234" anmelden
 
   Szenario: Szenario 5 – Wer sich gar nicht mehr anmelden soll, wird auf inaktiv gesetzt
-    Angenommen ich "Anna Muster" die Rolle Geschäftsstelle gebe mit dem Passwort "geheim1234"
+    Angenommen ich "Anna Muster" die Rolle Geschäftsstelle gebe mit dem Passwort "geheimes-pw-1234"
     Und ich "Anna Muster" die Rolle Geschäftsstelle entziehe
     Wenn ich das Konto von "Anna Muster" auf inaktiv setze
     Dann wird gespeichert
-    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheim1234" nicht anmelden
+    Und kann sich "Anna Muster" mit "anna@muster.ch" und "geheimes-pw-1234" nicht anmelden
     Und erscheint "Anna Muster" in der Personenliste
 
   Szenario: Szenario 3 – Die Rolle Coach steht zur Auswahl
@@ -114,10 +114,10 @@ Funktionalität: Rollen zuweisen
       | email      | carla@keller.ch |
     Und die Gruppe "U18" der Art TEAM ist erfasst
     Und "Carla Keller" ist in der Saison "Aktuell" der Gruppe "U18" zugeordnet als COACH
-    Wenn ich "Carla Keller" die Rolle Coach gebe mit dem Passwort "geheim1234"
+    Wenn ich "Carla Keller" die Rolle Coach gebe mit dem Passwort "geheimes-pw-1234"
     Dann wird gespeichert
     Und hat "Carla Keller" die Rolle Coach
-    Und kann sich "Carla Keller" mit "carla@keller.ch" und "geheim1234" anmelden
+    Und kann sich "Carla Keller" mit "carla@keller.ch" und "geheimes-pw-1234" anmelden
 
   Szenario: Szenario 3 – Die Rollen Coach und Geschäftsstelle gelten zusammen
     Angenommen die aktuelle Saison "Aktuell" ist erfasst
@@ -130,7 +130,7 @@ Funktionalität: Rollen zuweisen
       | email      | carla@keller.ch |
     Und die Gruppe "U18" der Art TEAM ist erfasst
     Und "Carla Keller" ist in der Saison "Aktuell" der Gruppe "U18" zugeordnet als COACH
-    Wenn ich "Carla Keller" die Rollen Geschäftsstelle und Coach gebe mit dem Passwort "geheim1234"
+    Wenn ich "Carla Keller" die Rollen Geschäftsstelle und Coach gebe mit dem Passwort "geheimes-pw-1234"
     Dann hat "Carla Keller" die Rollen Geschäftsstelle und Coach
 
   Szenario: Szenario 3a – Coach ohne Teamzuordnung wird abgelehnt
@@ -142,7 +142,7 @@ Funktionalität: Rollen zuweisen
       | lastName   | Keller          |
       | birthDate  | vor 30 Jahren   |
       | email      | carla@keller.ch |
-    Wenn ich "Carla Keller" die Rolle Coach gebe mit dem Passwort "geheim1234"
+    Wenn ich "Carla Keller" die Rolle Coach gebe mit dem Passwort "geheimes-pw-1234"
     Dann wird nicht gespeichert und ich sehe die Meldung "Für die Rolle Coach braucht die Person mindestens eine Teamzuordnung als Coach"
     Und hat "Carla Keller" die Rolle keine
 
@@ -157,7 +157,7 @@ Funktionalität: Rollen zuweisen
       | email      | carla@keller.ch |
     Und die Gruppe "U18" der Art TEAM ist erfasst
     Und "Carla Keller" ist in der Saison "Aktuell" der Gruppe "U18" zugeordnet als PLAYER
-    Wenn ich "Carla Keller" die Rolle Coach gebe mit dem Passwort "geheim1234"
+    Wenn ich "Carla Keller" die Rolle Coach gebe mit dem Passwort "geheimes-pw-1234"
     Dann wird nicht gespeichert und ich sehe die Meldung "Für die Rolle Coach braucht die Person mindestens eine Teamzuordnung als Coach"
 
   Szenario: Szenario 3a – Eine Coach-Zuordnung in einer anderen Saison genügt nicht
@@ -172,7 +172,7 @@ Funktionalität: Rollen zuweisen
     Und die vergangene Saison "Vorjahr" ist erfasst
     Und die Gruppe "U18" der Art TEAM ist erfasst
     Und "Carla Keller" ist in der Saison "Vorjahr" der Gruppe "U18" zugeordnet als COACH
-    Wenn ich "Carla Keller" die Rolle Coach gebe mit dem Passwort "geheim1234"
+    Wenn ich "Carla Keller" die Rolle Coach gebe mit dem Passwort "geheimes-pw-1234"
     Dann wird nicht gespeichert und ich sehe die Meldung "Für die Rolle Coach braucht die Person mindestens eine Teamzuordnung als Coach"
 
   Szenario: Die Geschäftsstelle sieht und ändert keine Rollen

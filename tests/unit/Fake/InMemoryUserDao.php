@@ -33,7 +33,7 @@ final class InMemoryUserDao extends UserDao implements AccountFixture
      */
     public function __construct(
         string $email = 'admin@example.org',
-        string $password = 'geheim1234',
+        string $password = 'geheimes-pw-1234',
         Role|array $role = Role::ADMIN,
         string $firstName = 'Admin',
         string $lastName = 'Example',

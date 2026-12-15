@@ -45,7 +45,7 @@ final class InvitationApiTest extends TestCase
      */
     private function kernel(?Role $role): ApiKernel
     {
-        $users   = $role === null ? $this->userDao : new InMemoryUserDao('staff@example.org', 'geheim1234', $role);
+        $users   = $role === null ? $this->userDao : new InMemoryUserDao('staff@example.org', 'geheimes-pw-1234', $role);
         $session = new Session($users);
         if ($role !== null) {
             $session->login($users->getUser());
@@ -117,7 +117,7 @@ final class InvitationApiTest extends TestCase
         $visitor = $this->kernel(null);
 
         $done = $visitor->handle(Request::create('POST', '/auth/invitation/complete', [
-            'token' => $token, 'password' => 'geheim4321', 'passwordRepeat' => 'geheim4321',
+            'token' => $token, 'password' => 'geheimes-pw-4321', 'passwordRepeat' => 'geheimes-pw-4321',
         ]));
 
         self::assertSame(200, $done->getStatus());
@@ -125,15 +125,15 @@ final class InvitationApiTest extends TestCase
         self::assertSame([], $done->getData()['user']['roles']);
         self::assertSame(200, $visitor->handle(Request::create('GET', '/me/profile'))->getStatus());
         $account = $this->userDao->findByEmail('anna@muster.ch')[0];
-        self::assertTrue($account->verifyPassword('geheim4321'));
-        self::assertNotSame('geheim4321', $account->getPasswordHash());
+        self::assertTrue($account->verifyPassword('geheimes-pw-4321'));
+        self::assertNotSame('geheimes-pw-4321', $account->getPasswordHash());
         self::assertSame('used', $visitor->handle(Request::create('POST', '/auth/invitation/check', ['token' => $token]))->getData()['status']);
 
         $again = $visitor->handle(Request::create('POST', '/auth/invitation/complete', [
-            'token' => $token, 'password' => 'anderes5678', 'passwordRepeat' => 'anderes5678',
+            'token' => $token, 'password' => 'anderes-pw-5678', 'passwordRepeat' => 'anderes-pw-5678',
         ]));
         self::assertSame(410, $again->getStatus());
-        self::assertTrue($this->userDao->findByEmail('anna@muster.ch')[0]->verifyPassword('geheim4321'));
+        self::assertTrue($this->userDao->findByEmail('anna@muster.ch')[0]->verifyPassword('geheimes-pw-4321'));
     }
 
     public function testAnInvalidTokenGetsTheSameAnswerWhateverItLooksLike(): void
@@ -144,7 +144,7 @@ final class InvitationApiTest extends TestCase
 
         foreach (['', 'abc', str_repeat('x', 43)] as $token) {
             $response = $visitor->handle(Request::create('POST', '/auth/invitation/complete', [
-                'token' => $token, 'password' => 'geheim4321', 'passwordRepeat' => 'geheim4321',
+                'token' => $token, 'password' => 'geheimes-pw-4321', 'passwordRepeat' => 'geheimes-pw-4321',
             ]));
             self::assertSame(404, $response->getStatus());
             self::assertSame('Dieser Einladungslink ist ungültig.', $response->getData()['error']);
@@ -159,25 +159,38 @@ final class InvitationApiTest extends TestCase
             Request::create('POST', '/auth/invitation/complete', ['token' => $token, 'password' => $password, 'passwordRepeat' => $repeat])
         );
 
-        self::assertSame('Passwort: mindestens 8 Zeichen', $post('kurz', 'kurz')->getData()['error']);
-        self::assertSame('Die Passwörter stimmen nicht überein', $post('geheim4321', 'geheim0000')->getData()['error']);
+        self::assertSame('Passwort: mindestens 12 Zeichen', $post('kurz', 'kurz')->getData()['error']);
+        self::assertSame('Die Passwörter stimmen nicht überein', $post('geheimes-pw-4321', 'geheimes-pw-0000')->getData()['error']);
         self::assertSame('valid', $visitor->handle(Request::create('POST', '/auth/invitation/check', ['token' => $token]))->getData()['status']);
-        self::assertSame(200, $post('geheim4321', 'geheim4321')->getStatus());
+        self::assertSame(200, $post('geheimes-pw-4321', 'geheimes-pw-4321')->getStatus());
     }
 
-    public function testACoachCapturesAPersonButSeesNothingElse(): void
+    public function testACoachCannotCaptureAPersonWithoutATeam(): void
     {
         $coach    = $this->kernel(Role::COACH);
         $response = $this->capture($coach);
-        $id       = (string) $response->getData()['person']['id'];
 
-        self::assertSame(201, $response->getStatus());
-        self::assertArrayNotHasKey('ahvNumber', $response->getData()['person']);
-        self::assertSame(403, $coach->handle(Request::create('GET', '/persons'))->getStatus());
-        self::assertSame(403, $coach->handle(Request::create('GET', '/persons/' . $id))->getStatus());
-        self::assertSame(403, $coach->handle(Request::create('PUT', '/persons/' . $id, ['personType' => 'NATURAL', 'firstName' => 'Anna', 'lastName' => 'Muster', 'email' => 'anna@muster.ch']))->getStatus());
-        self::assertSame(403, $coach->handle(Request::create('DELETE', '/persons/' . $id))->getStatus());
-        self::assertSame(201, $coach->handle(Request::create('POST', '/persons/' . $id . '/invitation'))->getStatus());
+        self::assertSame(422, $response->getStatus());
+        self::assertSame('teamId', $response->getData()['errors'][0]['field']);
+        self::assertSame(403, $coach->handle(Request::create('GET', '/persons/' . \Clubhuesli\Uuid::generate()))->getStatus());
+        self::assertSame(200, $coach->handle(Request::create('GET', '/persons'))->getStatus());
+        self::assertSame([], $coach->handle(Request::create('GET', '/persons'))->getData()['persons']);
+    }
+
+    public function testTheListShowsAnActivatedAccountAsActive(): void
+    {
+        $admin = $this->kernel(Role::ADMIN);
+        $token = self::tokenOf($this->capture($admin));
+        $list  = static fn (): array => $admin->handle(Request::create('GET', '/persons'))->getData()['persons'];
+
+        self::assertSame('open', $list()[0]['invitationStatus']);
+
+        $visitor  = $this->kernel(null);
+        $response = $visitor->handle(Request::create('POST', '/auth/invitation/complete', [
+            'token' => $token, 'password' => 'geheimes-pw-4321', 'passwordRepeat' => 'geheimes-pw-4321',
+        ]));
+        self::assertSame(200, $response->getStatus());
+        self::assertSame('active', $list()[0]['invitationStatus']);
     }
 
     public function testACoachHasNoAccessToInvitationsOfOtherPersons(): void
@@ -220,7 +233,7 @@ final class InvitationApiTest extends TestCase
         $this->tokens->age((string) $created->getData()['person']['id'], 49);
 
         $response = $this->kernel(null)->handle(Request::create('POST', '/auth/invitation/complete', [
-            'token' => self::tokenOf($created), 'password' => 'geheim4321', 'passwordRepeat' => 'geheim4321',
+            'token' => self::tokenOf($created), 'password' => 'geheimes-pw-4321', 'passwordRepeat' => 'geheimes-pw-4321',
         ]));
 
         self::assertSame(410, $response->getStatus());

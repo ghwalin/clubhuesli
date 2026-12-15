@@ -36,7 +36,7 @@ final class MysqlUserDao extends UserDao implements AccountFixture
         PDO $connection,
         private readonly PersonDao $personDao,
         string $email = 'admin@example.org',
-        string $password = 'geheim1234',
+        string $password = 'geheimes-pw-1234',
         Role|array $role = Role::ADMIN,
         string $firstName = 'Admin',
         string $lastName = 'Example',

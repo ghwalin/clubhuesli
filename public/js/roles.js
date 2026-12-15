@@ -37,8 +37,8 @@ export async function renderPersonRoles(ctx, person) {
         document.getElementById('account-unlink').checked = false;
         document.getElementById('account-microsoft').hidden = !account.microsoftLinked;
         document.getElementById('account-password-hint').textContent = account.hasPassword
-            ? 'Ein Passwort ist gesetzt. Leer lassen, um es nicht zu ändern (mindestens 8 Zeichen).'
-            : 'Kein Passwort gesetzt: Die Person legt es über den Einladungslink selbst an. Ein Passwort setzen nur im Support-Fall (mindestens 8 Zeichen).';
+            ? 'Ein Passwort ist gesetzt. Leer lassen, um es nicht zu ändern (mindestens 12 Zeichen).'
+            : 'Kein Passwort gesetzt: Die Person legt es über den Einladungslink selbst an. Ein Passwort setzen nur im Support-Fall (mindestens 12 Zeichen).';
         document.getElementById('account-email-hint').textContent = person.email
             ? `Anmeldung mit der E-Mail-Adresse ${person.email}.`
             : 'Ohne E-Mail-Adresse bei der Person kann kein Konto angelegt werden (bei der Aktivierung über den Einladungslink gibt die Person sie an).';

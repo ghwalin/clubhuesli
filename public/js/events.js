@@ -64,7 +64,8 @@ export async function renderTeamEvents(ctx, teamId, { canEdit }) {
         document.querySelectorAll('[data-training-only]').forEach((element) => {
             element.hidden = match || !creating;
         });
-        document.getElementById('event-repeat-until-field').hidden = match || !creating || repeatSelect.value !== 'woechentlich';
+        document.getElementById('event-repeat-until-field').hidden = match || !creating || repeatSelect.value === 'keine';
+        document.getElementById('event-scope-field').hidden = creating || !document.getElementById('event-scope').dataset.series;
     }
     artSelect.addEventListener('change', updateForm);
     repeatSelect.addEventListener('change', updateForm);
@@ -74,6 +75,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit }) {
         form.reset();
         idField.value = '';
         delete document.getElementById('event-deadline').dataset.initial;
+        delete document.getElementById('event-scope').dataset.series;
         artSelect.disabled = false;
         document.getElementById('event-form-title').textContent = 'Termin erstellen';
         document.getElementById('event-save').textContent = 'Erstellen';
@@ -104,9 +106,10 @@ export async function renderTeamEvents(ctx, teamId, { canEdit }) {
         document.getElementById('event-deadline').value = (event.deadline ?? '').replace(' ', 'T');
         document.getElementById('event-deadline').dataset.initial = (event.deadline ?? '').replace(' ', 'T');
         document.getElementById('event-description').value = event.description ?? '';
-        document.getElementById('event-form-title').textContent = event.seriesId
-            ? 'Termin ändern (nur dieser Termin der Serie)'
-            : 'Termin ändern';
+        if (event.seriesId) {
+            document.getElementById('event-scope').dataset.series = '1';
+        }
+        document.getElementById('event-form-title').textContent = event.seriesId ? 'Termin einer Serie ändern' : 'Termin ändern';
         document.getElementById('event-save').textContent = 'Speichern';
         document.getElementById('event-cancel').hidden = false;
         updateForm();
@@ -170,14 +173,35 @@ export async function renderTeamEvents(ctx, teamId, { canEdit }) {
         rows.querySelectorAll('[data-edit]').forEach((button) => button.addEventListener('click', () => {
             startEdit(events.find((item) => item.id === button.dataset.edit));
         }));
-        rows.querySelectorAll('[data-cancel]').forEach((button) => button.addEventListener('click', () =>
-            confirmInline(button.closest('table'), 'Termin wirklich absagen? Er bleibt im Kalender sichtbar.', 'Ja, absagen', async () => {
-                await act(() => api.cancelEvent(button.dataset.cancel), 'Termin abgesagt.');
-            })));
-        rows.querySelectorAll('[data-delete]').forEach((button) => button.addEventListener('click', () =>
-            confirmInline(button.closest('table'), 'Termin wirklich löschen? Bei einer Serie wird nur dieser Termin gelöscht.', 'Ja, löschen', async () => {
-                await act(() => api.deleteEvent(button.dataset.delete), 'Termin gelöscht.');
-            })));
+        rows.querySelectorAll('[data-cancel]').forEach((button) => button.addEventListener('click', () => {
+            const id = button.dataset.cancel;
+            const series = events.find((item) => item.id === id)?.seriesId;
+            confirmInline(button.closest('table'), 'Termin wirklich absagen? Er bleibt im Kalender sichtbar.', [
+                { label: series ? 'Nur diesen absagen' : 'Ja, absagen', run: () => act(() => api.cancelEvent(id), 'Termin abgesagt.') },
+                ...(series ? [{ label: 'Diesen und alle folgenden absagen', run: () => act(() => api.cancelEvent(id, 'folgende'), 'Termine abgesagt.') }] : []),
+            ]);
+        }));
+        rows.querySelectorAll('[data-delete]').forEach((button) => button.addEventListener('click', () => {
+            const id = button.dataset.delete;
+            const series = events.find((item) => item.id === id)?.seriesId;
+            confirmInline(
+                button.closest('table'),
+                'Termin wirklich löschen? Ein Termin mit Teilnahmen kann nur abgesagt werden.',
+                [
+                    { label: series ? 'Nur diesen löschen' : 'Ja, löschen', danger: true, run: () => act(() => api.deleteEvent(id), 'Termin gelöscht.') },
+                    ...(series ? [{
+                        label: 'Diesen und alle folgenden löschen',
+                        danger: true,
+                        run: () => act(async () => {
+                            const result = await api.deleteEvent(id, 'folgende');
+                            if (result?.cancelled) {
+                                ctx.showToast(`${result.deleted} gelöscht, ${result.cancelled} mit Teilnahmen nur abgesagt.`);
+                            }
+                        }, 'Termine gelöscht.'),
+                    }] : []),
+                ],
+            );
+        }));
     }
 
     /**
@@ -256,14 +280,14 @@ export async function renderTeamEvents(ctx, teamId, { canEdit }) {
                 if (body.deadline === document.getElementById('event-deadline').dataset.initial) {
                     delete body.deadline;
                 }
-                await api.updateEvent(idField.value, body);
+                await api.updateEvent(idField.value, body, document.getElementById('event-scope').value);
                 ctx.showToast('Termin gespeichert.');
             } else {
                 await api.createEvent(teamId, {
                     ...body,
                     art: artSelect.value,
                     repeat: match ? 'keine' : repeatSelect.value,
-                    repeatUntil: !match && repeatSelect.value === 'woechentlich' ? value('event-repeat-until') : null,
+                    repeatUntil: !match && repeatSelect.value !== 'keine' ? value('event-repeat-until') : null,
                 });
                 ctx.showToast('Termin erstellt.');
             }
@@ -283,10 +307,9 @@ export async function renderTeamEvents(ctx, teamId, { canEdit }) {
  *
  * @param {HTMLElement} anchor Element after which the confirmation appears.
  * @param {string} message Message.
- * @param {string} yesLabel Label of the confirm button.
- * @param {() => Promise<void>} onYes Action to run.
+ * @param {Array<{label: string, danger?: boolean, run: () => Promise<void>}>} choices Buttons that run an action.
  */
-function confirmInline(anchor, message, yesLabel, onYes) {
+function confirmInline(anchor, message, choices) {
     document.querySelectorAll('.confirm[data-inline]').forEach((element) => element.remove());
     const box = document.createElement('div');
     box.className = 'confirm';
@@ -294,12 +317,22 @@ function confirmInline(anchor, message, yesLabel, onYes) {
     const text = document.createElement('p');
     text.textContent = message;
     box.append(text);
-    box.insertAdjacentHTML('beforeend', `<button type="button" class="button button--danger" data-yes>${yesLabel}</button>
-        <button type="button" class="button" data-no>Abbrechen</button>`);
-    anchor.insertAdjacentElement('afterend', box);
-    box.querySelector('[data-no]').addEventListener('click', () => box.remove());
-    box.querySelector('[data-yes]').addEventListener('click', async () => {
-        box.remove();
-        await onYes();
+    choices.forEach((choice) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = choice.danger === false || choice.danger === undefined ? 'button' : 'button button--danger';
+        button.textContent = choice.label;
+        button.addEventListener('click', async () => {
+            box.remove();
+            await choice.run();
+        });
+        box.append(button, ' ');
     });
+    const no = document.createElement('button');
+    no.type = 'button';
+    no.className = 'button';
+    no.textContent = 'Abbrechen';
+    no.addEventListener('click', () => box.remove());
+    box.append(no);
+    anchor.insertAdjacentElement('afterend', box);
 }

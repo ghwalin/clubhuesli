@@ -14,63 +14,101 @@ Funktionalität: Eigenes Profil bearbeiten
     Und zeigt das Profil als Rollen "Admin"
 
   Szenario: Szenario 2 – E-Mail-Adresse ändern
-    Wenn ich meine E-Mail-Adresse auf "neu@example.org" ändere und mit dem Passwort "geheim1234" bestätige
+    Wenn ich meine E-Mail-Adresse auf "neu@example.org" ändere und mit dem Passwort "geheimes-pw-1234" bestätige
     Dann wird gespeichert
     Und zeigt das Profil als E-Mail-Adresse "neu@example.org"
-    Und kann ich mich mit "neu@example.org" und "geheim1234" anmelden
-    Und kann ich mich mit "user@example.org" und "geheim1234" nicht anmelden
+    Und kann ich mich mit "neu@example.org" und "geheimes-pw-1234" anmelden
+    Und kann ich mich mit "user@example.org" und "geheimes-pw-1234" nicht anmelden
 
   Szenario: Szenario 3 – Ungültige E-Mail-Adresse
-    Wenn ich meine E-Mail-Adresse auf "keine-adresse" ändere und mit dem Passwort "geheim1234" bestätige
+    Wenn ich meine E-Mail-Adresse auf "keine-adresse" ändere und mit dem Passwort "geheimes-pw-1234" bestätige
     Dann wird nicht gespeichert
     Und wird das Feld "email" markiert
 
   Szenario: Szenario 3 – Ohne E-Mail-Adresse
-    Wenn ich meine E-Mail-Adresse auf "" ändere und mit dem Passwort "geheim1234" bestätige
+    Wenn ich meine E-Mail-Adresse auf "" ändere und mit dem Passwort "geheimes-pw-1234" bestätige
     Dann wird nicht gespeichert und ich sehe die Meldung "Bitte E-Mail-Adresse eingeben"
 
   Szenario: Szenario 4 – Adresse mit demselben Namen ist bereits vergeben
     Angenommen die Personen teilen sich die E-Mail-Adresse "familie@example.org" und haben ein Konto:
       | firstName | lastName | password   |
-      | Admin     | Example  | vater12345 |
-    Wenn ich meine E-Mail-Adresse auf "familie@example.org" ändere und mit dem Passwort "geheim1234" bestätige
+      | Admin     | Example  | vater-pw-12345 |
+    Wenn ich meine E-Mail-Adresse auf "familie@example.org" ändere und mit dem Passwort "geheimes-pw-1234" bestätige
     Dann wird nicht gespeichert und ich sehe die Meldung "Diese Kombination aus E-Mail-Adresse und Name hat bereits ein Konto"
 
   Szenario: Szenario 5 – Gemeinsame E-Mail-Adresse mit anderem Namen
     Angenommen die Personen teilen sich die E-Mail-Adresse "familie@example.org" und haben ein Konto:
       | firstName | lastName | password   |
-      | Peter     | Muster   | vater12345 |
-    Wenn ich meine E-Mail-Adresse auf "familie@example.org" ändere und mit dem Passwort "geheim1234" bestätige
+      | Peter     | Muster   | vater-pw-12345 |
+    Wenn ich meine E-Mail-Adresse auf "familie@example.org" ändere und mit dem Passwort "geheimes-pw-1234" bestätige
     Dann wird gespeichert
     Wenn ich im ersten Schritt die E-Mail-Adresse "familie@example.org" eingebe
     Dann werde ich nach dem Namen gefragt
 
   Szenario: Szenario 6 – Falsches aktuelles Passwort ändert nichts
-    Wenn ich meine E-Mail-Adresse auf "neu@example.org" ändere und mit dem Passwort "falsch1234" bestätige
+    Wenn ich meine E-Mail-Adresse auf "neu@example.org" ändere und mit dem Passwort "falsches-pw-1234" bestätige
     Dann wird nicht gespeichert und ich sehe die Meldung "Das aktuelle Passwort ist falsch"
-    Und kann ich mich mit "user@example.org" und "geheim1234" anmelden
-    Wenn ich mein Passwort von "falsch1234" auf "neues-pw-123" ändere
+    Und kann ich mich mit "user@example.org" und "geheimes-pw-1234" anmelden
+    Wenn ich mein Passwort von "falsches-pw-1234" auf "neues-pw-123" ändere
     Dann wird nicht gespeichert und ich sehe die Meldung "Das aktuelle Passwort ist falsch"
+
+  Szenario: Szenario 6 – Personalien brauchen die Bestätigung mit dem Passwort
+    Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
+    Wenn ich meine Personalien ohne Bestätigung wie folgt ändere:
+      | phone | 079 123 45 67 |
+    Dann wird nicht gespeichert und ich sehe die Meldung "Das aktuelle Passwort ist falsch"
+    Wenn ich meine Personalien mit dem Passwort "falsches-pw-1234" wie folgt ändere:
+      | phone | 079 123 45 67 |
+    Dann wird nicht gespeichert und ich sehe die Meldung "Das aktuelle Passwort ist falsch"
+    Und hat der Personen-Datensatz von "Anna Muster" bei "phone" den Wert ""
+    Wenn ich meine Personalien mit dem Passwort "geheimes-pw-1234" wie folgt ändere:
+      | phone | 079 123 45 67 |
+    Dann wird gespeichert
+    Und hat der Personen-Datensatz von "Anna Muster" bei "phone" den Wert "079 123 45 67"
+
+  Szenario: Szenario 6 – Ohne Passwort bestätigt eine frische Anmeldung mit Passkey
+    Angenommen ich bin als "Paula Passkey" ohne Passwort mit Passkey angemeldet
+    Wenn ich meine Personalien ohne Bestätigung wie folgt ändere:
+      | phone | 079 123 45 67 |
+    Dann wird gespeichert
+    Und zeigt das Profil bei den Personalien das Feld "phone" als "079 123 45 67"
+
+  Szenario: Szenario 6 – Eine ältere Anmeldung mit Passkey genügt nicht
+    Angenommen ich bin als "Paula Passkey" ohne Passwort mit Passkey angemeldet vor 6 Minuten
+    Wenn ich meine Personalien ohne Bestätigung wie folgt ändere:
+      | phone | 079 123 45 67 |
+    Dann wird nicht gespeichert und ich sehe die Meldung "Bitte melde dich erneut mit Passkey oder Microsoft an, um diese Änderung zu bestätigen"
+    Und hat der Personen-Datensatz von "Paula Passkey" bei "phone" den Wert ""
 
   Szenario: Szenario 7 – Passwort ändern beendet die anderen Sitzungen
     Angenommen ich bin zusätzlich in einer zweiten Sitzung angemeldet
-    Wenn ich mein Passwort von "geheim1234" auf "neues-pw-123" ändere
+    Wenn ich mein Passwort von "geheimes-pw-1234" auf "neues-pw-123" ändere
     Dann wird gespeichert
     Und kann ich mich mit "user@example.org" und "neues-pw-123" anmelden
-    Und kann ich mich mit "user@example.org" und "geheim1234" nicht anmelden
+    Und kann ich mich mit "user@example.org" und "geheimes-pw-1234" nicht anmelden
     Und ist die zweite Sitzung beendet
     Und bleibt meine Sitzung aktiv
 
   Szenario: Szenario 8 – Zu kurzes neues Passwort
-    Wenn ich mein Passwort von "geheim1234" auf "kurz" ändere
-    Dann wird nicht gespeichert und ich sehe die Meldung "Passwort: mindestens 8 Zeichen"
+    Wenn ich mein Passwort von "geheimes-pw-1234" auf "kurz" ändere
+    Dann wird nicht gespeichert und ich sehe die Meldung "Passwort: mindestens 12 Zeichen"
+
+  Szenario: Szenario 8 – Zu häufiges neues Passwort
+    Wenn ich mein Passwort von "geheimes-pw-1234" auf "passwort12345" ändere
+    Dann wird nicht gespeichert und ich sehe die Meldung "Dieses Passwort ist zu häufig"
+    Wenn ich mein Passwort von "geheimes-pw-1234" auf "123456789012" ändere
+    Dann wird nicht gespeichert und ich sehe die Meldung "Dieses Passwort ist zu häufig"
+
+  Szenario: Szenario 8 – Ein Passwort mit genau 12 Zeichen ist gültig
+    Wenn ich mein Passwort von "geheimes-pw-1234" auf "neues-pw-123" ändere
+    Dann wird gespeichert
 
   Szenario: Szenario 8 – Wiederholung stimmt nicht überein
-    Wenn ich mein Passwort von "geheim1234" auf "neues-pw-123" mit der Wiederholung "anderes-pw-1" ändere
+    Wenn ich mein Passwort von "geheimes-pw-1234" auf "neues-pw-123" mit der Wiederholung "anderes-pw-1" ändere
     Dann wird nicht gespeichert und ich sehe die Meldung "Die Passwörter stimmen nicht überein"
 
   Szenario: Szenario 8 – Neues Passwort gleich dem aktuellen
-    Wenn ich mein Passwort von "geheim1234" auf "geheim1234" ändere
+    Wenn ich mein Passwort von "geheimes-pw-1234" auf "geheimes-pw-1234" ändere
     Dann wird nicht gespeichert und ich sehe die Meldung "Das neue Passwort muss sich vom aktuellen unterscheiden"
 
   Szenario: Szenario 9 – Passkey anlegen und damit anmelden
@@ -107,9 +145,9 @@ Funktionalität: Eigenes Profil bearbeiten
     Angenommen mein Konto ist mit einem Chilis-Konto verknüpft
     Wenn ich mein Profil öffne
     Dann wird gespeichert
-    Wenn ich meine E-Mail-Adresse auf "neu@example.org" ändere und mit dem Passwort "geheim1234" bestätige
+    Wenn ich meine E-Mail-Adresse auf "neu@example.org" ändere und mit dem Passwort "geheimes-pw-1234" bestätige
     Dann wird die Anfrage abgewiesen
-    Wenn ich mein Passwort von "geheim1234" auf "neues-pw-123" ändere
+    Wenn ich mein Passwort von "geheimes-pw-1234" auf "neues-pw-123" ändere
     Dann wird die Anfrage abgewiesen
     Wenn ich einen Passkey hinzufüge
     Dann wird die Anfrage abgewiesen
@@ -118,7 +156,7 @@ Funktionalität: Eigenes Profil bearbeiten
     Angenommen ich bin nicht angemeldet
     Wenn ich mein Profil öffne
     Dann wird die Anfrage abgewiesen
-    Wenn ich mein Passwort von "geheim1234" auf "neues-pw-123" ändere
+    Wenn ich mein Passwort von "geheimes-pw-1234" auf "neues-pw-123" ändere
     Dann wird die Anfrage abgewiesen
 
   Szenario: Szenario 17 – Eigene Personalien bearbeiten, auch ohne Rolle
@@ -143,7 +181,7 @@ Funktionalität: Eigenes Profil bearbeiten
     Dann wird gespeichert
     Und zeigt das Profil bei den Personalien das Feld "firstName" als "Annemarie"
     Und zeigt das Profil als Name "Annemarie Meier"
-    Und kann sich "Annemarie Meier" mit "anna.muster@example.org" und "geheim1234" anmelden
+    Und kann sich "Annemarie Meier" mit "anna.muster@example.org" und "geheimes-pw-1234" anmelden
 
   Szenario: Szenario 17 – Dieselbe Validierung wie im Personenformular
     Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
@@ -174,11 +212,80 @@ Funktionalität: Eigenes Profil bearbeiten
       | phone | 079 123 45 67 |
     Dann wird die Anfrage abgewiesen
 
+  Szenario: Szenario 20 – Kontakt-E-Mail für Gruppen-Mails hinterlegen
+    Angenommen ich bin als "Anna Muster" mit der E-Mail-Adresse "anna@example.org" ohne Rolle angemeldet
+    Wenn ich meine Personalien wie folgt ändere:
+      | contactEmail | anna.privat@example.org |
+    Dann wird gespeichert
+    Und zeigt das Profil bei den Personalien das Feld "contactEmail" als "anna.privat@example.org"
+    Und zeigt das Profil als E-Mail-Adresse "anna@example.org"
+    Und hat der Personen-Datensatz von "Anna Muster" bei "contactEmail" den Wert "anna.privat@example.org"
+    Und kann sich "Anna Muster" mit "anna@example.org" und "geheimes-pw-1234" anmelden
+
+  Szenario: Szenario 20 – Die Kontakt-E-Mail zählt nicht für die Anmeldung und darf leer bleiben
+    Angenommen ich bin als "Anna Muster" mit der E-Mail-Adresse "anna@example.org" ohne Rolle angemeldet
+    Wenn ich meine Personalien wie folgt ändere:
+      | contactEmail | anna.privat@example.org |
+    Dann wird gespeichert
+    Und kann sich "Anna Muster" mit "anna.privat@example.org" und "geheimes-pw-1234" nicht anmelden
+    Wenn ich meine Personalien wie folgt ändere:
+      | contactEmail |  |
+    Dann wird gespeichert
+    Und zeigt das Profil bei den Personalien das Feld "contactEmail" als ""
+
+  Szenario: Szenario 20 – Ungültige Kontakt-E-Mail
+    Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
+    Wenn ich meine Personalien wie folgt ändere:
+      | contactEmail | keine-adresse |
+    Dann wird nicht gespeichert
+    Und wird das Feld "contactEmail" markiert
+
+  Szenario: Szenario 21 – Passwort ohne bisheriges Passwort nach frischer Anmeldung mit Passkey
+    Angenommen ich bin als "Paula Passkey" ohne Passwort mit Passkey angemeldet
+    Wenn ich ohne bisheriges Passwort das Passwort "neues-pw-1234" setze
+    Dann wird gespeichert
+    Und kann sich "Paula Passkey" mit "paula.passkey@example.org" und "neues-pw-1234" anmelden
+
+  Szenario: Szenario 21 – Das neue Passwort folgt denselben Regeln
+    Angenommen ich bin als "Paula Passkey" ohne Passwort mit Passkey angemeldet
+    Wenn ich ohne bisheriges Passwort das Passwort "kurz" setze
+    Dann wird nicht gespeichert und ich sehe die Meldung "Passwort: mindestens 12 Zeichen"
+    Wenn ich ohne bisheriges Passwort das Passwort "passwort12345" setze
+    Dann wird nicht gespeichert und ich sehe die Meldung "Dieses Passwort ist zu häufig"
+
+  Szenario: Szenario 21 – Nach mehr als 5 Minuten braucht es eine erneute Anmeldung
+    Angenommen ich bin als "Paula Passkey" ohne Passwort mit Passkey angemeldet vor 6 Minuten
+    Wenn ich ohne bisheriges Passwort das Passwort "neues-pw-1234" setze
+    Dann wird nicht gespeichert und ich sehe die Meldung "Bitte melde dich erneut mit Passkey oder Microsoft an, um diese Änderung zu bestätigen"
+
+  Szenario: Szenario 22 – Weitere Angaben sind nur lesend sichtbar, AHV-Nummer und Notiz nicht
+    Angenommen die Person ist erfasst:
+      | personType   | NATURAL            |
+      | teamMember   | true               |
+      | firstName    | Lea                |
+      | lastName     | Meier              |
+      | birthDate    | vor 30 Jahren      |
+      | email        | lea@meier.ch       |
+      | personNumber | 4711               |
+      | jsNumber     | 1234567            |
+      | ahvNumber    | 756.1234.5678.97   |
+      | note         | Interne Notiz      |
+    Und ich bin als "Lea Meier" ohne Rolle angemeldet
+    Wenn ich mein Profil öffne
+    Dann zeigt das Profil bei den weiteren Angaben das Feld "personNumber" als "4711"
+    Und zeigt das Profil bei den weiteren Angaben das Feld "jsNumber" als "1234567"
+    Und zeigt das Profil das Feld "ahvNumber" nicht
+    Und zeigt das Profil das Feld "note" nicht
+    Wenn ich meine Personalien wie folgt ändere:
+      | jsNumber | 7654321 |
+    Dann wird gespeichert
+    Und zeigt das Profil bei den weiteren Angaben das Feld "jsNumber" als "1234567"
+
   Szenario: Szenario 18 – Namensänderung mit Konflikt bei gemeinsamer E-Mail-Adresse
     Angenommen ich bin als "Anna Muster" mit der E-Mail-Adresse "familie@muster.ch" ohne Rolle angemeldet
     Und die Personen teilen sich die E-Mail-Adresse "familie@muster.ch" und haben ein Konto:
       | firstName | lastName | password   |
-      | Lea       | Muster   | tochter123 |
+      | Lea       | Muster   | tochter-pw-123 |
     Wenn ich meine Personalien wie folgt ändere:
       | firstName | Lea    |
       | lastName  | Muster |
@@ -191,12 +298,12 @@ Funktionalität: Eigenes Profil bearbeiten
     Angenommen ich bin als "Anna Muster" mit der E-Mail-Adresse "familie@muster.ch" ohne Rolle angemeldet
     Und die Personen teilen sich die E-Mail-Adresse "familie@muster.ch" und haben ein Konto:
       | firstName | lastName | password   |
-      | Lea       | Muster   | tochter123 |
+      | Lea       | Muster   | tochter-pw-123 |
     Wenn ich meine Personalien wie folgt ändere:
       | lastName | Meier |
     Dann wird gespeichert
-    Und kann sich "Anna Meier" mit "familie@muster.ch" und "geheim1234" anmelden
-    Und kann sich "Anna Muster" mit "familie@muster.ch" und "geheim1234" nicht anmelden
+    Und kann sich "Anna Meier" mit "familie@muster.ch" und "geheimes-pw-1234" anmelden
+    Und kann sich "Anna Muster" mit "familie@muster.ch" und "geheimes-pw-1234" nicht anmelden
 
   Szenario: Szenario 19 – Gruppenzuordnungen sind nur lesend sichtbar
     Angenommen die aktuelle Saison "Aktuell" ist erfasst

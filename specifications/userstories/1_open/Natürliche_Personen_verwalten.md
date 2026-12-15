@@ -113,7 +113,7 @@ assignees: []
     - **Gegeben** ich bin als Admin, Geschäftsstelle oder Trainer angemeldet
     - **Wenn** ich eine neue natürliche Person erfasse und speichere
     - **Dann** wird automatisch ein Einladungslink erzeugt und mir mit dem Ablaufzeitpunkt angezeigt; die Person legt damit innerhalb von **48 Stunden** ihr Passwort selbst an. Danach erzeuge ich bei Bedarf einen neuen Link; der alte ist ungültig
-- [ ] **Szenario 14:** Trainer erfasst eine Person *(Sprint 2, mit der neuen Rolle Coach)*
+- [x] **Szenario 14:** Trainer erfasst eine Person *(Sprint 2, mit der neuen Rolle Coach)*
     - **Gegeben** ich bin als Trainer (Coach) angemeldet
     - **Wenn** ich eine neue Person erfasse, einem meiner Teams zuordne und speichere
     - **Dann** wird sie gespeichert und ich sehe ihren Einladungslink
