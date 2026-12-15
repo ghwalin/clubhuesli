@@ -115,8 +115,10 @@ assignees: []
     - **Dann** wird automatisch ein Einladungslink erzeugt und mir mit dem Ablaufzeitpunkt angezeigt; die Person legt damit innerhalb von **48 Stunden** ihr Passwort selbst an. Danach erzeuge ich bei Bedarf einen neuen Link; der alte ist ungültig
 - [ ] **Szenario 14:** Trainer erfasst eine Person *(Sprint 2, mit der neuen Rolle Coach)*
     - **Gegeben** ich bin als Trainer (Coach) angemeldet
-    - **Wenn** ich eine neue Person erfasse und speichere
-    - **Dann** wird sie gespeichert und ich sehe ihren Einladungslink; ohne passende Rolle wird das Erfassen abgelehnt (`403 Forbidden`)
+    - **Wenn** ich eine neue Person erfasse, einem meiner Teams zuordne und speichere
+    - **Dann** wird sie gespeichert und ich sehe ihren Einladungslink
+    - **Und** ohne Zuordnung zu einem meiner Teams wird nicht gespeichert (eine Person ganz ohne Team kann ich nicht anlegen); ohne passende Rolle wird das Erfassen abgelehnt (`403 Forbidden`)
+    - **Und** ich sehe und ändere nur Name, Kontaktangaben (E-Mail, Telefon, Adresse), Geburtsdatum und Teamzuordnung der Personen meiner Teams; Personennummer, AHV- und J+S-Nummer, Notiz, Einwilligung Foto und Rollen sind mir nicht zugänglich
 
 ## 🗂️ Datenanforderungen / Attribute
 

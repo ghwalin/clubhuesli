@@ -51,13 +51,13 @@ Regeln dieser Story:
 
 - [x] **Szenario 2:** Passwort über den Link anlegen
     - **Gegeben** ich habe einen gültigen Einladungslink erhalten,
-    - **Wenn** ich ihn öffne, ein Passwort (mindestens 8 Zeichen) eingebe, es wiederhole und bestätige,
+    - **Wenn** ich ihn öffne, ein Passwort (mindestens 12 Zeichen) eingebe, es wiederhole und bestätige,
     - **Dann** ist mein Passwort gespeichert (gehasht), mein Konto ist aktiv, ich bin angemeldet und sehe mein Profil. Der Link ist damit verbraucht.
 
 - [x] **Szenario 3:** Schwaches oder abweichendes Passwort
     - **Gegeben** ich lege über den Einladungslink mein Passwort an,
-    - **Wenn** es weniger als 8 Zeichen hat oder von der Wiederholung abweicht,
-    - **Dann** wird es abgelehnt, der Grund wird erklärt («Passwort: mindestens 8 Zeichen», «Die Passwörter stimmen nicht überein») und der Link bleibt gültig.
+    - **Wenn** es weniger als 12 Zeichen hat, auf der Liste häufiger Passwörter steht oder von der Wiederholung abweicht,
+    - **Dann** wird es abgelehnt, der Grund wird erklärt («Passwort: mindestens 12 Zeichen», «Die Passwörter stimmen nicht überein») und der Link bleibt gültig.
 
 - [x] **Szenario 4:** Link abgelaufen
     - **Gegeben** mein Einladungslink ist älter als 48 Stunden,
@@ -76,8 +76,8 @@ Regeln dieser Story:
 
 - [x] **Szenario 7:** Trainer erfasst eine Person *(Rolle Coach, neu in Sprint 2)*
     - **Gegeben** ich bin als Trainer (Coach) angemeldet,
-    - **Wenn** ich eine neue Person erfasse,
-    - **Dann** wird sie gespeichert und ich sehe ihren Einladungslink; ich kann für sie auch einen neuen Link erzeugen. Weitere Personendaten darf ich nur im Rahmen meiner Rolle sehen und ändern.
+    - **Wenn** ich eine neue Person erfasse und sie einem meiner Teams zuordne,
+    - **Dann** wird sie gespeichert und ich sehe ihren Einladungslink; ich kann für sie auch einen neuen Link erzeugen. Ohne Zuordnung zu einem meiner Teams wird nicht gespeichert. Weitere Personendaten darf ich nur im Rahmen meiner Rolle sehen und ändern: Name, Kontaktangaben, Geburtsdatum und Teamzuordnung der Personen meiner Teams, nicht Personennummer, AHV- und J+S-Nummer, Notiz, Einwilligung Foto und Rollen.
 
 - [x] **Szenario 8:** Link nur für Berechtigte
     - **Gegeben** ich bin nicht angemeldet oder habe keine passende Rolle,
@@ -87,7 +87,7 @@ Regeln dieser Story:
 - [x] **Szenario 9:** Person ohne E-Mail-Adresse
     - **Gegeben** ich erfasse eine Person ohne E-Mail-Adresse (z. B. ein minderjähriges Teammitglied),
     - **Wenn** ich speichere,
-    - **Dann** wird der Einladungslink erzeugt und angezeigt, damit ich ihn direkt weitergeben kann. Für die Aktivierung muss die Person eine E-Mail-Adresse erfassen, weil ein Konto ohne Adresse nicht anmeldbar ist (siehe [Story] Benutzerrollen_zuweisen, Szenario 13).
+    - **Dann** wird der Einladungslink erzeugt und angezeigt, damit ich ihn direkt weitergeben kann. Für die Aktivierung muss die Person eine E-Mail-Adresse erfassen (bei einem Kind ohne eigene Adresse die einer erziehungsberechtigten Person, siehe Szenario 11), weil ein Konto ohne Adresse nicht anmeldbar ist (siehe [Story] Benutzerrollen_zuweisen, Szenario 13).
 
 - [x] **Szenario 10:** Gesperrtes Konto
     - **Gegeben** das Konto einer Person ist auf «inaktiv» gesetzt,
@@ -103,6 +103,29 @@ Regeln dieser Story:
     - **Gegeben** ich habe über den Einladungslink mein Passwort angelegt und habe keine Rolle,
     - **Wenn** ich mich anmelde,
     - **Dann** bearbeite ich meine **eigenen Personalien** (Name, Adresse, Telefon, E-Mail) und **sehe** meine Gruppenzuordnungen, ohne sie ändern zu können. Funktionen für andere Personen werden nicht angeboten (`403 Forbidden`).
+
+- [ ] **Szenario 13:** Passkey nach dem Passwort anbieten
+    - **Gegeben** ich habe über den Einladungslink mein Passwort angelegt (Szenario 2),
+    - **Wenn** mein Konto aktiviert ist,
+    - **Dann** wird mir direkt das Anlegen eines Passkeys angeboten (Prüfung auf dem Gerät, optionale Bezeichnung); ich kann es überspringen und später im Profil nachholen (siehe [Story] Eigenes_Profil_bearbeiten, Szenario 9),
+    - **Und** über die Einladung lege ich höchstens einen Passkey an, weitere folgen im Profil,
+    - **Und** habe ich die Rolle Admin oder Geschäftsstelle, ist der Passkey Pflicht bzw. nur bis zur Frist überspringbar (siehe [Story] Benutzer_authentifizieren, Szenarien 13 und 13a),
+    - **Und** unterstützt mein Browser keine Passkeys, wird das Angebot nicht angezeigt (siehe Eigenes_Profil_bearbeiten, Szenario 11).
+
+- [ ] **Szenario 14:** Einladung per E-Mail senden *(sobald der E-Mail-Versand steht)*
+    - **Gegeben** ich habe eine Person erfasst und sehe ihren Einladungslink,
+    - **Wenn** ich «Einladung per E-Mail senden» wähle,
+    - **Dann** geht eine E-Mail mit dem Link und dem Ablaufzeitpunkt an die E-Mail-Adresse der Person (bei einem Kind ohne eigene Adresse an die Adresse der erziehungsberechtigten Person),
+    - **Und** die Einladung wird nur auf diese Aktion hin verschickt, nie automatisch,
+    - **Und** der Link bleibt für mich weiterhin sichtbar und kann persönlich weitergegeben werden,
+    - **Und** hat die Person keine E-Mail-Adresse, ist die Schaltfläche nicht verfügbar.
+
+- [ ] **Szenario 15:** Einladungsstatus in der Personenliste
+    - **Gegeben** ich bin als Admin oder Geschäftsstelle angemeldet,
+    - **Wenn** ich die Personenliste öffne,
+    - **Dann** sehe ich pro Person den Einladungsstatus «Eingeladen (offen)» (gültiger, nicht verwendeter Link), «Abgelaufen» (Link abgelaufen, noch kein Passwort) oder «Aktiviert» (Konto mit Passwort bzw. Microsoft-Verknüpfung),
+    - **Und** ich kann die Liste nach diesem Status filtern, um offene Einladungen nachzufassen,
+    - **Und** Coaches sehen diese Spalte nicht.
 
 ## 🗂️ Datenanforderungen / Attribute
 
@@ -133,12 +156,14 @@ Regeln:
 - **Link:** Liegt ausserhalb von `/api`: `<Anwendung>/?einladung=<token>` (umgesetzt mit Query-Parameter `einladung`), und braucht keine Anmeldung. Die Seite merkt sich den Token im Speicher und ersetzt die Adresse sofort durch `#/einladung`, damit er nicht in der Browser-History oder im Referrer bleibt.
 - **Keine Rückschlüsse:** Es wird nie angezeigt, zu welcher Person oder E-Mail-Adresse ein Token gehört, bevor er eingelöst wird; ein unbekannter Token ist «ungültig». Damit die Szenarien 4 und 5 funktionieren, unterscheidet die Prüfung (`/auth/invitation/check`) zusätzlich «abgelaufen» und «verwendet» — bei einem 256-Bit-Token verrät das nichts. Rate-Limiting pro IP auf das Einlösen: **noch offen**.
 - **Konto:** Das Einlösen setzt das Passwort der Person; damit hat sie ein Konto, auch ohne Rolle. `HAS_ACCOUNT` in `src/Dao/UserDao.php` prüft heute nur `person_role` und muss auf «`password_hash` oder `external_id` gesetzt» erweitert werden. Welche Funktionen über den Basiszugang hinaus angeboten werden, hängt an den Rollen (siehe [Story] Benutzerrollen_zuweisen).
-- **Passwort:** Hashing mit bcrypt (`PASSWORD_DEFAULT`), Mindestlänge 8 Zeichen — gleiche Regeln wie im Profil (siehe [Story] Eigenes_Profil_bearbeiten, Szenario 8).
+- **Passwort:** Hashing mit bcrypt (`PASSWORD_DEFAULT`), Mindestlänge 12 Zeichen mit Abgleich häufiger Passwörter — gleiche Regeln wie im Profil (siehe [Story] Eigenes_Profil_bearbeiten, Szenario 8).
 - **Berechtigung:** Einladung erzeugen und anzeigen darf, wer Personen erfassen darf (Admin, Geschäftsstelle, Trainer). Prüfung im Backend bei jedem Request, nicht nur im UI.
 - **Protokollierung:** Erzeugen und Einlösen einer Einladung loggen (wer, wann, für wen), ohne das Token selbst.
 - **API (Vorschlag):**
   - `POST /persons/{id}/invitation`: Einladung erzeugen (beim Erfassen der Person geschieht das automatisch: `POST /persons` liefert `invitation` mit); Antwort enthält den Link **einmalig** im Klartext (`link`, relativ zur Anwendung, oder absolut mit `app.url`) und `validUntil`. Ein Coach darf das nur für Personen, die er selbst erfasst hat
   - `GET /persons/{id}/invitation`: Status der offenen Einladung (gültig bis, verwendet) — **ohne** Token
+  - `POST /persons/{id}/invitation/send`: Einladung per E-Mail senden (nur auf Knopfdruck, braucht den E-Mail-Versand; Szenario 14)
+  - `GET /persons?invitation=open|expired|active`: Filter der Personenliste nach Einladungsstatus (Admin und Geschäftsstelle; Szenario 15). Der Status ergibt sich aus `account_token` und dem Konto der Person, es braucht kein neues Feld.
   - `POST /auth/invitation/check`: Prüft einen Token (gültig / abgelaufen / verwendet)
   - `POST /auth/invitation/complete`: Body `token`, `password`, `passwordRepeat`; setzt das Passwort und meldet die Person an
 - **Tests:** Behat-Feature für Erzeugen, Einlösen, Ablauf (48 h) und neuen Link (`tests/behat/features/einladung.feature`), Unit-Test für Token-Erzeugung und -Prüfung.
@@ -148,10 +173,10 @@ Regeln:
 - [x] Wer löst die Einladung aus: automatisch beim Erfassen der Person oder manuell? → **Automatisch beim Erfassen**, ein neuer Link manuell (Szenario 6).
 - [x] Wie lange ist der Link gültig? → **48 Stunden**, danach neuer Link.
 - [x] **Konto ohne Rolle:** Gilt das Passwort als Konto, oder braucht es eine Basisrolle? → **Das Passwort genügt.** Ein Konto ohne Rolle kann sich anmelden, bearbeitet die eigenen Personalien (Name, Adresse, Telefon, …) und sieht seine Gruppenzuordnungen, ohne sie zu ändern (Szenario 12).
-- [ ] Welche Felder gehören zu den «eigenen Personalien»? Geburtsdatum, Personennummer, AHV- und J+S-Nummer, Notiz und Einwilligung Foto sind heute Sache von Admin und Geschäftsstelle (siehe [Story] Eigenes_Profil_bearbeiten).
-- [ ] **Umfang der Trainer-Berechtigung:** Darf ein Trainer jede Person erfassen oder nur Teammitglieder seiner Teams, und welche Daten darf er danach sehen und ändern?
-- [ ] Soll eine Person über die Einladung direkt **mehrere** Passkeys anlegen können, oder genügt das Passwort und danach das Profil (dort sind mehrere Passkeys möglich)?
-- [ ] Soll die Person die Einladung zusätzlich per E-Mail erhalten, sobald der E-Mail-Versand steht (Betreff, Absender, Text)?
-- [ ] Wie werden Minderjährige ohne eigene E-Mail-Adresse eingeladen — über die Adresse der Erziehungsberechtigten?
-- [ ] Soll die Einladung auch einen Passkey direkt anlegen können, statt nur ein Passwort?
-- [ ] Sollen Admin und Geschäftsstelle sehen, ob eine Einladung noch offen, verwendet oder abgelaufen ist (Spalte in der Personenliste)?
+- [x] Welche Felder gehören zu den «eigenen Personalien»? Geburtsdatum, Personennummer, AHV- und J+S-Nummer, Notiz und Einwilligung Foto sind heute Sache von Admin und Geschäftsstelle (siehe [Story] Eigenes_Profil_bearbeiten). → **Name, Adresse, Telefon, E-Mail-Adresse und Kontakt-E-Mail.** Geburtsdatum, Personennummer, J+S-Nummer und Einwilligung Foto sieht die Person nur lesend, AHV-Nummer und Notiz gar nicht (siehe [Story] Eigenes_Profil_bearbeiten, Szenarien 17, 20 und 22).
+- [x] **Umfang der Trainer-Berechtigung:** Darf ein Trainer jede Person erfassen oder nur Teammitglieder seiner Teams, und welche Daten darf er danach sehen und ändern? → **Nur mit Zuordnung zu einem seiner Teams.** Er sieht und ändert Name, Kontaktangaben (E-Mail, Telefon, Adresse), Geburtsdatum und Teamzuordnung der Personen seiner Teams; Personennummer, AHV- und J+S-Nummer, Notiz, Einwilligung Foto und Rollen bleiben ihm verborgen (siehe [Story] Benutzerrollen_zuweisen).
+- [x] Soll eine Person über die Einladung direkt **mehrere** Passkeys anlegen können, oder genügt das Passwort und danach das Profil (dort sind mehrere Passkeys möglich)? → **Nein, ein Passkey genügt über die Einladung.** Weitere Passkeys legt die Person danach im Profil an (siehe [Story] Eigenes_Profil_bearbeiten, Szenario 9).
+- [x] Soll die Person die Einladung zusätzlich per E-Mail erhalten, sobald der E-Mail-Versand steht (Betreff, Absender, Text)? → **Ja, aber nur auf Knopfdruck.** Sobald der E-Mail-Versand steht, gibt es neben dem Link die Schaltfläche «Einladung per E-Mail senden»; die erfassende Person entscheidet. Der Link bleibt weiterhin sichtbar und kann persönlich weitergegeben werden. Betreff, Absender und Text werden mit der Benachrichtigungs-Story festgelegt.
+- [x] Wie werden Minderjährige ohne eigene E-Mail-Adresse eingeladen — über die Adresse der Erziehungsberechtigten? → **Über die E-Mail-Adresse einer erziehungsberechtigten Person** (gemeinsame Adresse; die Anmeldung erfragt den Namen, siehe [Story] Benutzer_authentifizieren). Die Beziehung Eltern ↔ Kind folgt mit der eigenen Eltern-Story.
+- [x] Soll die Einladung auch einen Passkey direkt anlegen können, statt nur ein Passwort? → **Ja, zusätzlich zum Passwort.** Das Passwort bleibt Pflicht; nach dem Setzen wird der Person direkt das Anlegen eines Passkeys angeboten (freiwillig, ausser für Admin und Geschäftsstelle, siehe [Story] Benutzer_authentifizieren, Szenario 13). Noch nicht umgesetzt; Szenarien sind zu ergänzen.
+- [x] Sollen Admin und Geschäftsstelle sehen, ob eine Einladung noch offen, verwendet oder abgelaufen ist (Spalte in der Personenliste)? → **Ja.** Die Personenliste hat eine filterbare Spalte mit dem Status «Eingeladen (offen)», «Abgelaufen» oder «Aktiviert» (ein Konto mit Passwort). Sichtbar für Admin und Geschäftsstelle, nicht für Coaches. Noch nicht umgesetzt; Szenarien sind zu ergänzen.

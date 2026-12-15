@@ -49,12 +49,12 @@ Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erf
 - [x] **Szenario 3:** Rolle Coach *(neu in Sprint 2)*
     - **Gegeben** ich bin als Admin angemeldet und öffne eine natürliche Person (Tab «Rollen»),
     - **Wenn** ich ihr die Rolle «Coach» zuweise,
-    - **Dann** ist die Rolle gespeichert und die Person darf Personen erfassen und einladen (siehe [Story] Konto_per_Einladung_aktivieren, Szenario 7) sowie die Daten **ihrer eigenen Teams** sehen. Die Teams ergeben sich aus den Teamzuordnungen der Person (`membership.role = 'COACH'`, aktuelle Saison), es gibt kein zusätzliches Feld.
+    - **Dann** ist die Rolle gespeichert und die Person darf Personen **mit Zuordnung zu einem ihrer Teams** erfassen und einladen (siehe [Story] Konto_per_Einladung_aktivieren, Szenario 7) sowie Name, Kontaktangaben (E-Mail, Telefon, Adresse), Geburtsdatum und Teamzuordnung der Personen **ihrer eigenen Teams** sehen und ändern, dazu Termine und Teilnahmen ihrer Teams. Personennummer, AHV- und J+S-Nummer, Notiz, Einwilligung Foto und Rollen bleiben ihr verborgen. Die Teams ergeben sich aus den Teamzuordnungen der Person (`membership.role = 'COACH'`, aktuelle Saison), es gibt kein zusätzliches Feld.
 
 - [x] **Szenario 3a:** Coach ohne Teamzuordnung *(neu in Sprint 2)*
     - **Gegeben** die Person ist in der aktuellen Saison in keinem Team als Coach zugeordnet,
     - **Wenn** ich ihr die Rolle «Coach» zuweisen will,
-    - **Dann** wird nicht gespeichert und ich sehe die Meldung «Für die Rolle Coach braucht die Person mindestens eine Teamzuordnung als Coach». Fällt die letzte Teamzuordnung später weg, hat die Rolle keine Wirkung mehr (ausser dem Erfassen von Personen).
+    - **Dann** wird nicht gespeichert und ich sehe die Meldung «Für die Rolle Coach braucht die Person mindestens eine Teamzuordnung als Coach». Fällt die letzte Teamzuordnung später weg, hat die Rolle keine Wirkung mehr: Die Person sieht keine Personen und Termine mehr und kann auch keine Personen erfassen.
 
 - [ ] **Szenario 4:** Eltern/Helfer mit Spielerin verknüpfen *(nach Einführung der Rolle Eltern/Helfer)*
     - **Gegeben** ich weise die Rolle «Eltern/Helfer» zu,
@@ -64,7 +64,8 @@ Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erf
 - [ ] **Szenario 4a:** Helferkoordinatorin zuweisen *(nach Einführung der Rolle Helferkoordinatorin)*
     - **Gegeben** ich weise einer Person die Rolle «Helferkoordinatorin» zu,
     - **Wenn** ich speichere, ohne ein Team oder eine Spielerin auszuwählen,
-    - **Dann** wird die Rolle gespeichert — sie braucht keinen Bezug — und die Person darf Einsatzarten, Anlassarten, Anlässe und Pflichteinsätze pflegen sowie Ausschreibungen versenden. Mehrere Personen können die Rolle gleichzeitig haben.
+    - **Dann** wird die Rolle gespeichert — sie braucht keinen Bezug — und die Person darf Einsatzarten, Anlassarten, Anlässe und Pflichteinsätze pflegen sowie Ausschreibungen versenden. Mehrere Personen können die Rolle gleichzeitig haben,
+    - **Und** sie sieht von **allen Mitgliedern** Name, E-Mail und Telefon sowie das **Alter** (berechnet, für altersabhängige Helfereinsätze), aber keine weiteren Personalien (Adresse, Geburtsdatum, Personennummer, AHV- und J+S-Nummer, Notiz, Einwilligung Foto).
 
 - [x] **Szenario 5:** Rolle entziehen *(angepasst in Sprint 2: das Konto bleibt bestehen)*
     - **Gegeben** eine Person besitzt eine oder mehrere Rollen,
@@ -103,7 +104,7 @@ Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erf
 
 - [x] **Szenario 12:** Passwort setzen und ändern *(Support-Fall; normalerweise legt die Person ihr Passwort über den Einladungslink an, siehe [Story] [Konto_per_Einladung_aktivieren](Konto_per_Einladung_aktivieren.md))*
     - **Gegeben** ich bearbeite die Rollen einer Person,
-    - **Wenn** ich ein Passwort eingebe (mindestens 8 Zeichen),
+    - **Wenn** ich ein Passwort eingebe (mindestens 12 Zeichen),
     - **Dann** wird es gespeichert (gehasht) und die Person kann sich damit anmelden; bleibt das Feld leer, bleibt das bisherige Passwort. Ein zu kurzes Passwort wird abgelehnt. Ohne Passwort ist nur die Anmeldung mit Microsoft möglich.
 
 - [x] **Szenario 13:** Konto braucht eine E-Mail-Adresse
@@ -153,11 +154,11 @@ Die Rolle `coach` braucht **kein** zusätzliches Feld: Die Teams ergeben sich au
 
 - [x] Darf die Geschäftsstelle Rollen zuweisen? → Nein, nur Admins sehen und ändern Rollen.
 - [x] Kann eine Person mehrere Rollen haben? → Ja (Tabelle `person_role`).
-- [ ] Sollen Coach-Rollen automatisch mit Saisonende ablaufen?
-- [ ] Soll die Rolle «Spielerin» automatisch aus der Teamzugehörigkeit abgeleitet werden?
-- [ ] Wie wird die Beziehung Eltern ↔ Kind bei mehreren Kindern oder getrennten Eltern abgebildet?
-- [ ] Braucht es einen Co-Coach oder Assistenz-Coach mit eingeschränkten Rechten?
-- [ ] Darf die Helferkoordinatorin auch Personendaten (z. B. Telefonnummern aller Spielerinnen) sehen, oder nur die Kontaktangaben der angemeldeten Helfer?
-- [ ] Wird die zugewiesene Person über die neue Rolle benachrichtigt?
-- [ ] Welche Rechte hat ein Trainer über das Erfassen von Personen hinaus (nur eigene Teams, welche Felder)?
-- [ ] Darf ein Coach eine Person erfassen, die (noch) keinem seiner Teams zugeordnet ist?
+- [x] Sollen Coach-Rollen automatisch mit Saisonende ablaufen? → **Nein, die Rolle bleibt.** Die Teamrechte ergeben sich aus der Coach-Zuordnung in der aktuellen Saison; ohne sie hat die Person keine Teamrechte (wie umgesetzt).
+- [x] Soll die Rolle «Spielerin» automatisch aus der Teamzugehörigkeit abgeleitet werden? → **Ja, abgeleitet, es gibt keine Rolle `player` in `person_role`.** Wer in der aktuellen Saison einem Team als Spieler/in zugeordnet ist, hat die Spielerrechte (wie bei «Meine Termine»). Die Rolle «Spielerin» wird also nirgends zugewiesen; im Rollenüberblick und im Tab «Rollen» erscheint sie nicht.
+- [x] Wie wird die Beziehung Eltern ↔ Kind bei mehreren Kindern oder getrennten Eltern abgebildet? → **Später, in der eigenen Eltern-Story** (Beziehung Eltern ↔ Kind, siehe auch [Story] Benutzer_authentifizieren). Szenario 4 bleibt bis dahin offen.
+- [x] Braucht es einen Co-Coach oder Assistenz-Coach mit eingeschränkten Rechten? → **Nein.** Es gibt nur die Rolle Coach; mehrere Coaches pro Team haben dieselben Rechte.
+- [x] Darf die Helferkoordinatorin auch Personendaten (z. B. Telefonnummern aller Spielerinnen) sehen, oder nur die Kontaktangaben der angemeldeten Helfer? → **Ja, die Kontaktangaben aller Mitglieder** (Name, E-Mail, Telefon) **und zusätzlich das Alter**, weil es für einige Helfereinsätze relevant ist. Alle weiteren Personalien (Adresse, Geburtsdatum, Personennummer, AHV- und J+S-Nummer, Notiz, Einwilligung Foto) bleiben ihr verborgen. Das Alter wird berechnet und angezeigt, das Geburtsdatum nicht.
+- [x] Wird die zugewiesene Person über die neue Rolle benachrichtigt? → **Nein, vorerst nicht.** Die Rolle gilt ab der nächsten Anfrage. Eine Mitteilung kann mit den Benachrichtigungen (späterer Sprint) folgen.
+- [x] Welche Rechte hat ein Trainer über das Erfassen von Personen hinaus (nur eigene Teams, welche Felder)? → **Nur eigene Teams.** Trainer sehen und ändern **Name, Kontaktangaben (E-Mail, Telefon, Adresse), Geburtsdatum und Teamzuordnung** der Personen ihrer Teams sowie Termine und Teilnahmen ihrer Teams. **Nicht** zugänglich sind Personennummer, AHV- und J+S-Nummer, Notiz, Einwilligung Foto und die Rollen (nur Admin). Noch nicht umgesetzt.
+- [x] Darf ein Coach eine Person erfassen, die (noch) keinem seiner Teams zugeordnet ist? → **Ja, aber nur mit Zuordnung zu einem seiner Teams.** Beim Erfassen ordnet der Coach die Person einem seiner Teams zu; eine Person ganz ohne Team kann er nicht anlegen. Danach gehört sie zu seinem Zuständigkeitsbereich (siehe Rechte oben).

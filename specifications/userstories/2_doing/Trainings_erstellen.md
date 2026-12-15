@@ -56,26 +56,29 @@ Coaches organisieren Trainings und Matches heute über verschiedene Kanäle (Cha
 
 - [ ] **Szenario 5:** Wiederkehrendes Training
     - **Gegeben** ich erstelle ein neues Training,
-    - **Wenn** ich «wöchentlich wiederholen» wähle und ein Enddatum setze,
-    - **Dann** werden alle Termine bis zum Enddatum im Kalender erstellt.
+    - **Wenn** ich «wöchentlich» oder «zweiwöchentlich wiederholen» wähle und ein Enddatum setze,
+    - **Dann** werden alle Termine im gewählten Rhythmus (jede bzw. jede zweite Woche, am selben Wochentag) bis zum Enddatum im Kalender erstellt.
     - Matches wiederholen sich nicht.
 
 - [ ] **Szenario 6:** Termin bearbeiten
     - **Gegeben** ein Training oder Match meines Teams existiert,
     - **Wenn** ich Datum, Zeit, Ort oder (bei Matches) den Gegner ändere und speichere,
-    - **Dann** wird der Termin aktualisiert (bei einer Serie nur dieser Termin),
-    - **Und** bei geänderter Zeit oder geändertem Datum werden die bisherigen Teilnahmen auf «offen» zurückgesetzt.
+    - **Dann** wird der Termin aktualisiert,
+    - **Und** gehört er zu einer Serie, werde ich gefragt, ob die Änderung nur für diesen Termin oder für diesen und alle folgenden der Serie gilt,
+    - **Und** bei geänderter Zeit oder geändertem Datum werden die bisherigen Teilnahmen der betroffenen Termine auf «offen» zurückgesetzt.
 
 - [ ] **Szenario 7:** Termin absagen
     - **Gegeben** ein Training oder Match meines Teams existiert,
     - **Wenn** ich den Termin absage,
-    - **Dann** wird er im Kalender als «abgesagt» angezeigt und bleibt erhalten.
+    - **Dann** wird er im Kalender als «abgesagt» angezeigt und bleibt erhalten,
+    - **Und** gehört er zu einer Serie, werde ich gefragt, ob nur dieser Termin oder dieser und alle folgenden abgesagt werden.
 
 - [ ] **Szenario 8:** Termin löschen
     - **Gegeben** ein Training oder Match meines Teams existiert,
     - **Wenn** ich den Termin lösche und die Rückfrage bestätige,
-    - **Dann** verschwindet er aus dem Kalender und die zugehörigen Teilnahmen werden gelöscht,
-    - **Und** bei einer Serie wird nur dieser Termin gelöscht.
+    - **Dann** verschwindet er aus dem Kalender,
+    - **Und** gehört er zu einer Serie, werde ich gefragt, ob nur dieser Termin oder dieser und alle folgenden gelöscht werden,
+    - **Und** ein Termin, zu dem schon eine Teilnahme (Anmeldung oder Abmeldung) erfasst ist, kann nicht gelöscht werden, sondern nur abgesagt (bei «dieser und alle folgenden» gilt das für jeden betroffenen Termin: solche Termine werden abgesagt statt gelöscht, die übrigen gelöscht).
 
 - [ ] **Szenario 9:** Vergangene Termine
     - **Gegeben** ein Termin liegt in der Vergangenheit,
@@ -101,7 +104,7 @@ Trainings und Matches teilen sich dieselbe Struktur und unterscheiden sich durch
 | `heimspiel` | Boolean | bedingt | Pflicht bei `art = match` (Heim oder Auswärts) |
 | `maxTeilnehmende` | Integer | nein | Leer heisst unbegrenzt |
 | `anmeldeschluss` | DateTime | nein | Muss vor dem Beginn liegen; Default: 24 Stunden vor dem Start |
-| `wiederholung` | Enum (`keine`, `woechentlich`) | ja | Default: `keine`; nur bei Trainings |
+| `wiederholung` | Enum (`keine`, `woechentlich`, `zweiwoechentlich`) | ja | Default: `keine`; nur bei Trainings |
 | `wiederholungBis` | Date | bedingt | Pflicht, wenn `wiederholung` ≠ `keine` |
 | `serieId` | UUID | nein | Verknüpft die Termine einer Serie |
 | `status` | Enum (`geplant`, `abgesagt`) | ja | Default: `geplant` |
@@ -125,8 +128,8 @@ Trainings und Matches teilen sich dieselbe Struktur und unterscheiden sich durch
 
 ## ❓ Offene Fragen
 
-- [ ] Brauchen wir neben «wöchentlich» weitere Wiederholungen (z. B. zweiwöchentlich)?
-- [ ] Soll bei einer Serie später gewählt werden können, ob eine Änderung nur diesen Termin oder alle folgenden betrifft?
-- [ ] Soll der Ort ein Freitext sein oder aus einer Liste von Sportanlagen gewählt werden?
-- [ ] Sollen sich Termine verschiedener Teams am selben Ort überschneiden dürfen, oder braucht es eine Warnung?
-- [ ] Soll ein Termin mit bereits erfassten Teilnahmen ohne weiteres gelöscht werden dürfen?
+- [x] Brauchen wir neben «wöchentlich» weitere Wiederholungen (z. B. zweiwöchentlich)? → **Ja, zusätzlich «zweiwöchentlich».** Das Enum `wiederholung` bekommt den Wert `zweiwoechentlich` (noch nicht umgesetzt).
+- [x] Soll bei einer Serie später gewählt werden können, ob eine Änderung nur diesen Termin oder alle folgenden betrifft? → **Ja.** Bei Terminen einer Serie fragt die Oberfläche beim Bearbeiten, Absagen und Löschen, ob nur dieser Termin oder dieser und alle folgenden betroffen sind (noch nicht umgesetzt; heute gilt immer nur dieser Termin).
+- [x] Soll der Ort ein Freitext sein oder aus einer Liste von Sportanlagen gewählt werden? → **Freitext**, wie umgesetzt.
+- [x] Sollen sich Termine verschiedener Teams am selben Ort überschneiden dürfen, oder braucht es eine Warnung? → **Überschneidungen sind erlaubt, ohne Warnung** (der Ort ist Freitext), wie umgesetzt.
+- [x] Soll ein Termin mit bereits erfassten Teilnahmen ohne weiteres gelöscht werden dürfen? → **Nein, nur absagen.** Ein Termin mit mindestens einer Teilnahme (Anmeldung oder Abmeldung) kann nicht gelöscht, sondern nur abgesagt werden; löschen darf man nur Termine ohne Teilnahmen. Das ändert Szenario 8 (heute werden die Teilnahmen mitgelöscht) und ist noch nicht umgesetzt.

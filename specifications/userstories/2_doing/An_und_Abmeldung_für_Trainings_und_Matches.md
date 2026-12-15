@@ -5,15 +5,15 @@ title: "[Story] Teilnahme_an_abmelden"
 labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
-> **Sprint 3:** Trainings **und** von Hand erfasste Matches (siehe [Trainings_erstellen](Trainings_erstellen.md)). Ohne Aufgebot melden sich alle Teammitglieder frei an; Szenario 6 (Aufgebot) folgt mit dem Import und dem Aufgebot. **Benachrichtigungen** (Szenarien 5 und 8: «dem Coach gemeldet», «benachrichtigt») sind zurückgestellt: Der Coach sieht die Änderung und die Markierung «kurzfristig» im Kalender.
+> **Sprint 3:** Trainings **und** von Hand erfasste Matches (siehe [Trainings_erstellen](Trainings_erstellen.md)). Es gibt kein Aufgebot: Alle Teammitglieder melden sich bei Trainings und Matches frei an (Szenario 6). **Benachrichtigungen** (Szenarien 5 und 8: «dem Coach gemeldet», «benachrichtigt») sind zurückgestellt: Der Coach sieht die Änderung und die Markierung «kurzfristig» im Kalender.
 
-> **Status (Sprint 3):** Umgesetzt und getestet (`tests/behat/features/teilnahme.feature`): die Szenarien 1 bis 5, 7, 8 und 9 für Trainings und von Hand erfasste Matches. Oberfläche: «Meine Termine» (`#/termine`, für jede angemeldete Person; sichtbar sind die Termine der Teams, in denen sie in der aktuellen Saison Spielerin ist) und die Schaltfläche «Teilnahme» im Kalender des Coaches. Datenbank: `database/migrate_participation.sql` (Tabellen `participation` und `absence`, nach `migrate_events.sql`). **Entscheide:** «offen» ergibt sich aus einem fehlenden Eintrag; nach dem Anmeldeschluss ist nur die Abmeldung möglich (als «kurzfristig» markiert); ein verschobener Termin (Datum oder Startzeit) setzt alle Antworten zurück, ein gelöschter nimmt sie mit; eine Abwesenheit für einen Zeitraum gilt auch für später erfasste Termine. Abmeldegründe und Kommentare sehen nur die Coaches des Teams, andere sehen die Anzahl Anmeldungen. **Ansicht «Meine Termine»:** Kalender der nächsten 4 Wochen (ab dem Montag der aktuellen Woche), der Hintergrund eines Tages zeigt den eigenen Status (kein Termin: weiss, «offen»: hellrot, «abgemeldet»: hellblau, «angemeldet»: hellgrün; bei mehreren Terminen am Tag gewinnt «offen», dann «angemeldet»; abgesagte und bereits begonnene unbeantwortete Termine zählen nicht); ein Klick auf den Tag zeigt dessen Termine, darunter die kompakte Liste der nächsten 4 Termine mit den Schaltflächen «Dabei» und «Nicht dabei». **Offen:** Szenario 6 (Aufgebot), Benachrichtigungen (Szenarien 5 und 8), `maxTeilnehmende` und Warteliste (der Wert wird erfasst, aber nicht durchgesetzt), Anmeldung durch Eltern oder Coach (`geaendertVon` ist heute immer die Person selbst).
+> **Status (Sprint 3):** Umgesetzt und getestet (`tests/behat/features/teilnahme.feature`): die Szenarien 1 bis 9 für Trainings und von Hand erfasste Matches. Oberfläche: «Meine Termine» (`#/termine`, für jede angemeldete Person; sichtbar sind die Termine der Teams, in denen sie in der aktuellen Saison Spielerin ist) und die Schaltfläche «Teilnahme» im Kalender des Coaches. Datenbank: `database/migrate_participation.sql` (Tabellen `participation` und `absence`, nach `migrate_events.sql`). **Entscheide:** «offen» ergibt sich aus einem fehlenden Eintrag; nach dem Anmeldeschluss ist nur die Abmeldung möglich (als «kurzfristig» markiert); ein verschobener Termin (Datum oder Startzeit) setzt alle Antworten zurück, ein gelöschter nimmt sie mit; eine Abwesenheit für einen Zeitraum gilt auch für später erfasste Termine. Abmeldegründe und Kommentare sehen nur die Coaches des Teams, andere sehen die Anzahl Anmeldungen. **Ansicht «Meine Termine»:** Kalender der nächsten 4 Wochen (ab dem Montag der aktuellen Woche), der Hintergrund eines Tages zeigt den eigenen Status (kein Termin: weiss, «offen»: hellrot, «abgemeldet»: hellblau, «angemeldet»: hellgrün; bei mehreren Terminen am Tag gewinnt «offen», dann «angemeldet»; abgesagte und bereits begonnene unbeantwortete Termine zählen nicht); ein Klick auf den Tag zeigt dessen Termine, darunter die kompakte Liste der nächsten 4 Termine mit den Schaltflächen «Dabei» und «Nicht dabei». **Offen:** Benachrichtigungen (Szenarien 5 und 8), `maxTeilnehmende` und Warteliste (der Wert wird erfasst, aber nicht durchgesetzt), Anmeldung durch Eltern (eigene Story) oder Coach (`geaendertVon` ist heute immer die Person selbst).
 
 ## 📖 User Story
 
 **Als** Spieler/in
 **möchte ich** mich für Trainings und Matches meines Teams an- oder abmelden,
-**damit** der Coach weiss, wer dabei ist, und Trainings sowie Aufgebote besser planen kann.
+**damit** der Coach weiss, wer dabei ist, und Trainings sowie Matches besser planen kann.
 
 ## 🧭 Kontext & Hintergrund
 
@@ -57,11 +57,11 @@ Heute melden sich Spieler/innen über Chat, Telefon oder gar nicht ab. Der Coach
     - **Dann** kann ich mich nicht mehr anmelden,
     - **Und** eine Abmeldung ist weiterhin möglich, wird aber als «kurzfristige Abmeldung» markiert und dem Coach gemeldet.
 
-- [ ] **Szenario 6:** Matches nur mit Aufgebot
-    - **Gegeben** für ein Match wurde ein Aufgebot erstellt,
-    - **Wenn** ich aufgeboten bin,
-    - **Dann** kann ich das Aufgebot bestätigen oder mit Grund absagen,
-    - **Und** wenn ich nicht aufgeboten bin, sehe ich das Match nur zur Information.
+- [ ] **Szenario 6:** Matches ohne Aufgebot
+    - **Gegeben** ein Match meines Teams existiert,
+    - **Wenn** ich «Match» unter «Meine Termine» öffne,
+    - **Dann** kann ich mich wie bei einem Training frei an- oder abmelden, ohne dass ich aufgeboten werden muss,
+    - **Und** alle Spieler/innen des Teams haben dieselben Möglichkeiten (kein Aufgebot, keine «nur zur Information»-Ansicht).
 
 - [ ] **Szenario 7:** Abgesagte oder vergangene Termine
     - **Gegeben** ein Termin ist abgesagt oder liegt in der Vergangenheit,
@@ -98,7 +98,7 @@ Heute melden sich Spieler/innen über Chat, Telefon oder gar nicht ab. Der Coach
 
 **Abhängigkeiten aus anderen Stories**
 - Training: `anmeldeschluss`, `maxTeilnehmende`, `status`
-- Match: `anmeldeschluss` (neu), `status`, Aufgebot (Story «Aufgebot_erstellen»)
+- Match: `anmeldeschluss` (neu), `status` (ein Aufgebot gibt es nicht)
 
 ## 🛠️ Technische Hinweise
 
@@ -115,9 +115,9 @@ Heute melden sich Spieler/innen über Chat, Telefon oder gar nicht ab. Der Coach
 
 ## ❓ Offene Fragen
 
-- [ ] Wie lange vor dem Termin ist der Standard-Anmeldeschluss (z. B. 24 Stunden)?
-- [ ] Dürfen Eltern ihre Kinder an- und abmelden (Juniorenteams)? Braucht es dafür eine Rolle «Elternteil»?
-- [ ] Sollen andere Spieler/innen sehen, wer angemeldet ist, oder nur die Anzahl?
-- [ ] Soll eine Abmeldung nach Anmeldeschluss noch möglich sein oder nur über den Coach?
-- [ ] Wann und wie oft sollen Spieler/innen ohne Antwort erinnert werden (eigene Story)?
-- [ ] Gibt es Matches ohne Aufgebot, bei denen sich alle Spieler/innen frei anmelden können?
+- [x] Wie lange vor dem Termin ist der Standard-Anmeldeschluss (z. B. 24 Stunden)? → **24 Stunden vor dem Start**, pro Termin änderbar (wie umgesetzt).
+- [x] Dürfen Eltern ihre Kinder an- und abmelden (Juniorenteams)? Braucht es dafür eine Rolle «Elternteil»? → **Später, in einer eigenen Story**, zusammen mit der Beziehung Eltern ↔ Kind (siehe [Story] Benutzerrollen_zuweisen). Hier meldet sich weiterhin die Person selbst an.
+- [x] Sollen andere Spieler/innen sehen, wer angemeldet ist, oder nur die Anzahl? → **Nur die Anzahl der Anmeldungen.** Namen, Status, Gründe und Kommentare sehen nur die Coaches des Teams (wie umgesetzt).
+- [x] Soll eine Abmeldung nach Anmeldeschluss noch möglich sein oder nur über den Coach? → **Ja, die Person meldet sich selbst ab**, die Abmeldung wird als «kurzfristig» markiert. Eine Anmeldung nach dem Schluss ist nicht mehr möglich (wie umgesetzt).
+- [x] Wann und wie oft sollen Spieler/innen ohne Antwort erinnert werden (eigene Story)? → **Pro Team einstellbar**, Standard 10 und 5 Tage vorher. Umsetzung in [Story] Terminerinnerungen_per_Mail (Benachrichtigungen sind nicht Teil von Sprint 3).
+- [x] Gibt es Matches ohne Aufgebot, bei denen sich alle Spieler/innen frei anmelden können? → **Ja, alle Matches und Trainings sind grundsätzlich ohne Aufgebot.** Die Spieler/innen des Teams melden sich frei an (wie umgesetzt). Szenario 6 beschreibt deshalb die freie Anmeldung zu Matches.

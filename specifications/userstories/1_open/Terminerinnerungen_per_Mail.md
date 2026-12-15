@@ -1,6 +1,6 @@
 ---
 name: Terminerinnerungen per Mail
-about: Personen ohne Zu- oder Absage 10 und 5 Tage vor dem Termin per E-Mail erinnern
+about: Personen ohne Zu- oder Absage zu einstellbaren Zeitpunkten (Standard 10 und 5 Tage) vor dem Termin per E-Mail erinnern
 title: "[Story] Terminerinnerungen_per_Mail"
 labels: ["user-story", "needs-refinement"]
 assignees: []
@@ -8,14 +8,14 @@ assignees: []
 ## 📖 User Story
 
 **Als** Spieler/in
-**möchte ich** 10 und 5 Tage vor einem Training oder Match eine E-Mail erhalten, falls ich noch weder zu- noch abgesagt habe, und direkt aus der Mail antworten können,
+**möchte ich** vor einem Training (Standard: 10 und 5 Tage vorher) oder Match eine E-Mail erhalten, falls ich noch weder zu- noch abgesagt habe, und direkt aus der Mail antworten können,
 **damit** ich meine Anmeldung nicht vergesse und der Coach früh weiss, wer kommt.
 
 ## 🧭 Kontext & Hintergrund
 
 Erinnerungen sollen **nicht über den Kalender** laufen: `VALARM` in Einladungen wird von Google und Outlook meist ignoriert, und eine erneute Einladung wirkt wie eine geänderte Einladung. Stattdessen verschickt ein Cron-Job normale E-Mails mit Links zum Zu- oder Absagen.
 
-Dies ist Etappe 2 der Kalenderanbindung. Sie führt den E-Mail-Versand ein, der später auch für die Einladungen gebraucht wird. Sprint 3 stellt «Benachrichtigungen» bewusst zurück, diese Story ist ein gezielter Teil davon.
+Die Zeitpunkte sind **pro Team einstellbar** (Standard 10 und 5 Tage vorher). Dies ist Etappe 2 der Kalenderanbindung. Sie führt den E-Mail-Versand ein, der später auch für die Einladungen gebraucht wird. Sprint 3 stellt «Benachrichtigungen» bewusst zurück, diese Story ist ein gezielter Teil davon.
 
 - Epic: Kalenderanbindung (Training und Matches)
 - Verwandte Stories:
@@ -25,9 +25,9 @@ Dies ist Etappe 2 der Kalenderanbindung. Sie führt den E-Mail-Versand ein, der 
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Erinnerung 10 und 5 Tage vorher
+- [ ] **Szenario 1:** Erinnerung zu den eingestellten Zeitpunkten
     - **Gegeben** ich habe zu einem Termin weder zu- noch abgesagt,
-    - **Wenn** der Termin in 10 bzw. 5 Tagen stattfindet,
+    - **Wenn** der Termin in so vielen Tagen stattfindet, wie das Team als Erinnerungszeitpunkt eingestellt hat (Standard 10 und 5 Tage),
     - **Dann** erhalte ich je eine E-Mail mit den Termindaten und den Buttons «Ich komme» und «Ich komme nicht».
 
 - [ ] **Szenario 2:** Keine unnötigen Erinnerungen
@@ -54,19 +54,32 @@ Dies ist Etappe 2 der Kalenderanbindung. Sie führt den E-Mail-Versand ein, der 
 - [ ] **Szenario 6:** Spät erfasster Termin
     - **Gegeben** ein Termin wird erst 7 Tage vorher erfasst,
     - **Wenn** der Cron-Job läuft,
-    - **Dann** entfällt die 10-Tage-Erinnerung, weil sie schon vorbei ist, und es gibt nur noch die 5-Tage-Erinnerung.
+    - **Dann** entfallen Erinnerungszeitpunkte, die schon vorbei sind (Standard: die 10-Tage-Erinnerung), und es gibt nur noch die übrigen (Standard: die 5-Tage-Erinnerung).
 
 - [ ] **Szenario 7:** Kein Doppelversand
     - **Gegeben** eine Erinnerung wurde für Termin, Person und Art schon verschickt,
     - **Wenn** der Cron-Job erneut läuft,
     - **Dann** wird sie nicht nochmals verschickt.
 
-- [ ] **Szenario 8:** Erinnerungen abschalten
+- [ ] **Szenario 8:** Erinnerungszeitpunkte pro Team einstellen
+    - **Gegeben** ich bin Coach eines Teams,
+    - **Wenn** ich in den Teameinstellungen die Erinnerungszeitpunkte ändere (Anzahl Tage vor dem Termin, mehrere möglich, leer = keine Erinnerungen),
+    - **Dann** gelten sie für alle künftigen Erinnerungen der Termine dieses Teams,
+    - **Und** bereits verschickte Erinnerungen werden nicht erneut verschickt,
+    - **Und** ohne Einstellung gelten die Standardwerte 10 und 5 Tage.
+
+- [ ] **Szenario 9:** Erinnerungen abschalten
     - **Gegeben** ich möchte keine Erinnerungen,
     - **Wenn** ich sie in meinem Profil deaktiviere,
     - **Dann** erhalte ich keine Erinnerungs-E-Mails mehr.
 
 ## 🗂️ Datenanforderungen / Attribute
+
+**Erweiterung Team (Einstellung)**
+
+| Attribut | Typ | Pflicht | Beschreibung |
+|---|---|---|---|
+| `reminder_days` | Liste von Ganzzahlen (Tage vor dem Termin) | nein | Erinnerungszeitpunkte, z. B. `10,5`. Leer = keine Erinnerungen. Default `10,5`. |
 
 **Neu: `event_notification`** (Protokoll und Schutz vor Doppelversand)
 
@@ -74,7 +87,8 @@ Dies ist Etappe 2 der Kalenderanbindung. Sie führt den E-Mail-Versand ein, der 
 |---|---|---|---|
 | `event_id` | BINARY(16) | ja | Teil des Primärschlüssels |
 | `person_id` | BINARY(16) | ja | Teil des Primärschlüssels |
-| `kind` | Enum (`INVITE`, `REMINDER_10`, `REMINDER_5`, `UPDATE`, `CANCEL`) | ja | Teil des Primärschlüssels. In dieser Story werden `REMINDER_10` und `REMINDER_5` genutzt, die übrigen Werte folgen mit «Kalendereinladungen_iMIP». |
+| `kind` | Enum (`INVITE`, `REMINDER`, `UPDATE`, `CANCEL`) | ja | Teil des Primärschlüssels. In dieser Story wird `REMINDER` genutzt, die übrigen Werte folgen mit «Kalendereinladungen_iMIP». |
+| `days_before` | SMALLINT UNSIGNED | bedingt | Teil des Primärschlüssels bei `REMINDER`: der Zeitpunkt (z. B. 10 oder 5), damit jeder Zeitpunkt nur einmal verschickt wird. |
 | `sequence` | INT UNSIGNED | ja | Teil des Primärschlüssels, aus `team_event.sequence` |
 | `sent_at` | DATETIME | ja | |
 | `rsvp_token_hash` | CHAR(64) | nein | Hash des Antwort-Tokens (Token selbst wird nicht gespeichert) |
@@ -100,7 +114,7 @@ Dies ist Etappe 2 der Kalenderanbindung. Sie führt den E-Mail-Versand ein, der 
 - [ ] Welcher Versandweg wird verwendet (eigener SMTP, Mail-Anbieter)?
 - [ ] Gelten die Erinnerungen für alle Personen oder nur bei bestimmtem `calendar_mode`?
 - [ ] Sollen Coaches ebenfalls erinnert werden?
-- [ ] Sollen die Zeitpunkte (10 und 5 Tage) pro Team einstellbar sein?
+- [x] Sollen die Zeitpunkte (10 und 5 Tage) pro Team einstellbar sein? → **Ja.** Der Coach legt die Zeitpunkte pro Team fest, Standard sind 10 und 5 Tage vorher. Siehe Szenario 8 und die Datenanforderung `reminder_days`.
 - [ ] Wie gehen wir mit Eltern und Kindern um?
 
 ## 📏 Schätzung & Priorität

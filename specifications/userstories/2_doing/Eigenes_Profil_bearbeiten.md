@@ -62,20 +62,22 @@ Wichtig für die Regeln:
     - **Wenn** ich dieselbe Adresse als meine eingebe,
     - **Dann** wird sie gespeichert. Bei der Anmeldung werde ich danach zusätzlich nach meinem Namen gefragt.
 
-- [x] **Szenario 6:** Bestätigung mit dem Passwort
-    - **Gegeben** ich ändere meine E-Mail-Adresse oder mein Passwort,
+- [ ] **Szenario 6:** Bestätigung mit dem Passwort *(Änderung: gilt neu für jede Änderung der Personalien)*
+    - **Gegeben** ich ändere meine E-Mail-Adresse, mein Passwort oder meine Personalien (Name, Adresse, Telefon, Kontakt-E-Mail),
     - **Wenn** das eingegebene aktuelle Passwort falsch ist,
-    - **Dann** wird nicht gespeichert und ich sehe die Meldung «Das aktuelle Passwort ist falsch». Es wird nichts geändert.
+    - **Dann** wird nicht gespeichert und ich sehe die Meldung «Das aktuelle Passwort ist falsch». Es wird nichts geändert,
+    - **Und** habe ich kein Passwort, bestätige ich stattdessen mit einer frischen Anmeldung (Szenario 21).
+    - Sobald der E-Mail-Versand steht, gilt eine geänderte E-Mail-Adresse erst nach dem Bestätigungslink an die neue Adresse; bis dahin gilt die alte.
 
 - [x] **Szenario 7:** Passwort ändern
     - **Gegeben** ich bin angemeldet und habe ein Passwort,
     - **Wenn** ich mein aktuelles Passwort, ein neues Passwort und dessen Wiederholung eingebe und speichere,
     - **Dann** ist das neue Passwort gespeichert (gehasht). Meine anderen Sitzungen werden beendet, die aktuelle bleibt bestehen. Mit dem alten Passwort kann ich mich nicht mehr anmelden.
 
-- [x] **Szenario 8:** Neues Passwort ungültig
+- [ ] **Szenario 8:** Neues Passwort ungültig *(Änderung: 12 Zeichen, Prüfung auf häufige Passwörter)*
     - **Gegeben** ich setze ein neues Passwort,
-    - **Wenn** es zu kurz ist (weniger als 8 Zeichen), mit dem aktuellen Passwort übereinstimmt oder von der Wiederholung abweicht,
-    - **Dann** wird es abgelehnt und der Grund erklärt («Passwort: mindestens 8 Zeichen», «Die Passwörter stimmen nicht überein»).
+    - **Wenn** es zu kurz ist (weniger als 12 Zeichen), auf der Liste häufiger Passwörter steht, mit dem aktuellen Passwort übereinstimmt oder von der Wiederholung abweicht,
+    - **Dann** wird es abgelehnt und der Grund erklärt («Passwort: mindestens 12 Zeichen», «Dieses Passwort ist zu häufig», «Die Passwörter stimmen nicht überein»). Bestehende Passwörter mit 8 bis 11 Zeichen bleiben gültig, bis sie geändert werden.
 
 - [x] **Szenario 9:** Passkey anlegen
     - **Gegeben** ich bin angemeldet und mein Browser unterstützt Passkeys,
@@ -100,7 +102,7 @@ Wichtig für die Regeln:
 - [x] **Szenario 13:** Chilis-Konto
     - **Gegeben** ich melde mich mit dem Chilis-Konto an (Microsoft),
     - **Wenn** ich mein Profil öffne,
-    - **Dann** sehe ich meine Rollen nur lesend und einen Hinweis, dass meine Zugangsdaten bei Microsoft verwaltet werden. Passwort, Passkey und E-Mail-Adresse werden nicht angeboten; meine übrigen Personalien (Adresse, Telefon) kann ich wie alle anderen bearbeiten (Szenario 17).
+    - **Dann** sehe ich meine Rollen nur lesend und einen Hinweis, dass meine Zugangsdaten bei Microsoft verwaltet werden. Passwort, Passkey und E-Mail-Adresse werden nicht angeboten; meine übrigen Personalien (Adresse, Telefon) und meine Kontakt-E-Mail kann ich wie alle anderen bearbeiten (Szenarien 17 und 20), bestätigt mit einer frischen Anmeldung (Szenario 21).
 
 - [x] **Szenario 14:** Nur das eigene Profil
     - **Gegeben** ich bin angemeldet,
@@ -117,9 +119,9 @@ Wichtig für die Regeln:
     - **Wenn** die Änderung gespeichert wird,
     - **Dann** erhalte ich eine Benachrichtigung an meine (bei einer Adressänderung: bisherige) E-Mail-Adresse.
 
-- [x] **Szenario 17:** Eigene Personalien bearbeiten *(neu in Sprint 2)*
+- [ ] **Szenario 17:** Eigene Personalien bearbeiten *(neu in Sprint 2; Änderung: mit Bestätigung)*
     - **Gegeben** ich bin angemeldet — auch ohne Rolle,
-    - **Wenn** ich in meinem Profil Vorname, Nachname, Adresse oder Telefonnummer ändere und speichere,
+    - **Wenn** ich in meinem Profil Vorname, Nachname, Adresse oder Telefonnummer ändere, mit dem aktuellen Passwort (bzw. einer frischen Anmeldung, Szenario 21) bestätige und speichere,
     - **Dann** sind die Änderungen gespeichert und überall sichtbar (es ist derselbe Personen-Datensatz, den die Geschäftsstelle pflegt). Die Validierung ist dieselbe wie im Personenformular (siehe [Story] [Natürliche_Personen_verwalten](../1_open/Natürliche_Personen_verwalten.md)).
 
 - [x] **Szenario 18:** Namensänderung mit Konflikt *(neu in Sprint 2)*
@@ -132,6 +134,31 @@ Wichtig für die Regeln:
     - **Wenn** ich mein Profil öffne,
     - **Dann** sehe ich meine Gruppen- und Teamzuordnungen der aktuellen Saison (mit Rolle, z. B. Spielerin oder Coach) **nur lesend**: Es gibt keine Möglichkeit, sie zu ändern, und das Backend lehnt solche Anfragen ab (`403 Forbidden`). Für Änderungen wende ich mich an die Geschäftsstelle.
 
+- [ ] **Szenario 20:** Kontakt-E-Mail hinterlegen
+    - **Gegeben** ich bin angemeldet (mit Passwort, Passkey oder Chilis-Konto),
+    - **Wenn** ich im Profil eine abweichende Kontakt-E-Mail-Adresse eingebe, bestätige und speichere,
+    - **Dann** gehen Gruppen-Mails an diese Adresse, während die Anmeldung weiterhin über meine Konto-E-Mail bzw. das Chilis-Konto läuft,
+    - **Und** lasse ich das Feld leer, gehen die Mails an meine normale E-Mail-Adresse,
+    - **Und** die Kontakt-E-Mail muss ein gültiges Format haben und zählt nicht für die Anmeldung (keine Namensfrage, keine Eindeutigkeitsprüfung).
+
+- [ ] **Szenario 21:** Passwort setzen ohne bisheriges Passwort
+    - **Gegeben** ich habe kein Passwort (nur Passkey oder Chilis-Konto) und habe mich vor höchstens 5 Minuten mit Passkey oder Microsoft angemeldet,
+    - **Wenn** ich ein neues Passwort mit Wiederholung eingebe und speichere,
+    - **Dann** wird es ohne Angabe eines aktuellen Passworts gespeichert (Regeln wie Szenario 8),
+    - **Und** ist meine Anmeldung älter als 5 Minuten, muss ich mich zuerst erneut mit Passkey oder Microsoft anmelden.
+    - Dieselbe frische Anmeldung ersetzt das aktuelle Passwort bei der Bestätigung von E-Mail- und Personalienänderungen (Szenario 6).
+
+- [ ] **Szenario 22:** Weitere Angaben lesend sehen
+    - **Gegeben** ich bin angemeldet,
+    - **Wenn** ich mein Profil öffne,
+    - **Dann** sehe ich Geburtsdatum, Personennummer, J+S-Nummer und Einwilligung Foto nur lesend; Änderungen macht die Geschäftsstelle,
+    - **Und** AHV-Nummer und interne Notiz sehe ich nicht (auch nicht über die API).
+
+- [ ] **Szenario 23:** Eltern informieren bei Änderungen Minderjähriger *(folgt mit den Benachrichtigungen und der Eltern-Story)*
+    - **Gegeben** ich bin minderjährig, habe ein eigenes Konto und meine Erziehungsberechtigten sind erfasst,
+    - **Wenn** ich mein Profil ändere,
+    - **Dann** werden meine Erziehungsberechtigten über die Änderung informiert. Bis dahin ändern Minderjährige ihr Profil ohne Information.
+
 ## 🗂️ Datenanforderungen / Attribute
 
 Es gibt keine neuen Tabellen für E-Mail-Adresse und Passwort: Sie liegen in der Tabelle `person` (siehe [Story] Benutzer_authentifizieren). Neu sind der Passkey und der Zeitpunkt der letzten Änderung der Zugangsdaten (`person.credentials_changed_at`).
@@ -143,19 +170,21 @@ Es gibt keine neuen Tabellen für E-Mail-Adresse und Passwort: Sie liegen in der
 | Name (Vor-/Nachname) | Text | ja | je 2 – 50 Zeichen; Kombination mit der E-Mail-Adresse darf bei Konten nicht doppelt sein (Szenario 18) |
 | Adresse | siehe «Adressen verwalten» | ja | optional; gleiche Validierung wie im Personenformular |
 | Telefon | Text | ja | gleiche Validierung wie im Personenformular |
-| E-Mail-Adresse | Text | ja | gültiges Format, Pflicht; **nicht eindeutig**, aber Kombination mit dem Namen darf bei Konten nicht doppelt sein; Bestätigung mit dem aktuellen Passwort |
+| E-Mail-Adresse | Text | ja | gültiges Format, Pflicht; **nicht eindeutig**, aber Kombination mit dem Namen darf bei Konten nicht doppelt sein; Bestätigung mit dem aktuellen Passwort (später zusätzlich Link an die neue Adresse) |
+| Kontakt-E-Mail | Text | ja | optional; gültiges Format; für Gruppen-Mails; nicht für die Anmeldung (Szenario 20) |
 | Rollen | Liste | nein | nur lesend; ein Admin ändert sie (siehe [Story] Benutzerrollen_zuweisen) |
-| Passwort | Text | ja | mindestens 8 Zeichen (Anhebung auf 12 siehe offene Fragen); aktuelles Passwort und Wiederholung nötig; nur als Hash gespeichert |
+| Passwort | Text | ja | mindestens 12 Zeichen, nicht auf der Liste häufiger Passwörter; aktuelles Passwort (bzw. frische Anmeldung) und Wiederholung nötig; nur als Hash gespeichert |
 | Passkeys | Liste | hinzufügen, entfernen | pro Person **mehrere** (ein Gerät = ein Passkey), keine Obergrenze; Bezeichnung optional, max. 50 Zeichen |
 | Gruppen- und Teamzuordnungen | Liste | nein | nur lesend (Szenario 19); gepflegt von der Geschäftsstelle |
-| Geburtsdatum, Personennummer, AHV-/J+S-Nummer, Einwilligung Foto, Notiz | – | nein | nur Admin und Geschäftsstelle (siehe offene Fragen) |
+| Geburtsdatum, Personennummer, J+S-Nummer, Einwilligung Foto | – | nein | nur lesend; ändern kann nur Admin und Geschäftsstelle (Szenario 22) |
+| AHV-Nummer, Notiz | – | nein | nicht sichtbar; nur Admin und Geschäftsstelle |
 
 **Passkey (Tabelle `passkey`)**: `id`, `person_id`, `credential_id` (eindeutig), `public_key` (PEM), `sign_count`, `label`, `created_at`, `last_used_at`.
 
 ## 🛠️ Technische Hinweise
 
 - **Eigenes Profil:** Alle Endpunkte unter `/me` und ohne Person-ID; das Backend nimmt immer die angemeldete Person aus der Sitzung.
-- **Frische Authentifizierung:** E-Mail-Adresse und Passwort ändern verlangt das aktuelle Passwort (Re-Authentication). Das Passwort wird nie in Antworten zurückgegeben.
+- **Frische Authentifizierung:** E-Mail-Adresse, Passwort und Personalien ändern verlangt das aktuelle Passwort (Re-Authentication); wer kein Passwort hat, bestätigt mit einer Anmeldung per Passkey oder Microsoft, die höchstens 5 Minuten zurückliegt (Zeitpunkt der letzten Anmeldung in der Sitzung). Das Passwort wird nie in Antworten zurückgegeben.
 - **Passkey:** WebAuthn-Registrierung (`navigator.credentials.create`) mit serverseitiger Challenge: einmalig, 5 Minuten gültig, an die Sitzung gebunden. Unterstützt sind ES256 und RS256; die Attestation wird nicht geprüft («none»). Der Passkey wird als auffindbare Anmeldedaten (discoverable credential) angelegt, damit die Anmeldung ohne E-Mail-Adresse klappt. Server speichert `credentialId` und `publicKey`, prüft Origin und RP-ID. `excludeCredentials` verhindert doppelte Passkeys pro Gerät. WebAuthn funktioniert nur über HTTPS (oder `localhost`).
 - **Sitzungen beenden:** Der Zeitpunkt der letzten Änderung der Zugangsdaten steht an der Person (`credentials_changed_at`, Millisekunden). Eine Sitzung merkt sich ihren Anmeldezeitpunkt; ist die Änderung jünger, gilt die Sitzung nicht mehr. Die Sitzung, in der das Passwort geändert wird, bleibt gültig. Dasselbe gilt für gesperrte Konten: sie beenden laufende Sitzungen.
 - **Doppelte Konten:** Die Prüfung «E-Mail-Adresse und Name» läuft in der Anwendung (wie bei der Rollenzuweisung), weil MySQL sie nicht tabellenübergreifend erzwingen kann.
@@ -175,12 +204,12 @@ Es gibt keine neuen Tabellen für E-Mail-Adresse und Passwort: Sie liegen in der
 
 ## ❓ Offene Fragen
 
-- [ ] Muss eine geänderte E-Mail-Adresse bestätigt werden (Link an die neue Adresse), bevor sie gilt? Das braucht den E-Mail-Versand; bis dahin gilt die Bestätigung mit dem Passwort.
-- [ ] Darf eine Person mit Chilis-Konto eine abweichende Kontakt-E-Mail-Adresse für Gruppen-Mails hinterlegen?
-- [ ] Soll das Mindestpasswort 8 oder 12 Zeichen sein (siehe [Story] Passkey_und_Passwort_verwalten) und gegen eine Liste häufiger Passwörter geprüft werden?
-- [ ] Wie legt eine Person ohne Passwort (z. B. nur Passkey) ein Passwort an, ohne das aktuelle Passwort zu kennen? (Vorschlag: frische Anmeldung mit dem Passkey statt aktuelles Passwort.)
+- [x] Muss eine geänderte E-Mail-Adresse bestätigt werden (Link an die neue Adresse), bevor sie gilt? Das braucht den E-Mail-Versand; bis dahin gilt die Bestätigung mit dem Passwort. → **Vorerst genügt die Bestätigung mit dem Passwort.** Sobald der E-Mail-Versand steht, kommt zusätzlich ein Bestätigungslink an die neue Adresse; bis zur Bestätigung gilt die alte Adresse.
+- [x] Darf eine Person mit Chilis-Konto eine abweichende Kontakt-E-Mail-Adresse für Gruppen-Mails hinterlegen? → **Ja.** Es gibt ein zusätzliches Feld «Kontakt-E-Mail» (optional): Gruppen-Mails gehen an diese Adresse, die Anmeldung bleibt über die Chilis-Adresse bzw. die Konto-E-Mail. Noch nicht umgesetzt; Szenarien und Datenanforderungen sind zu ergänzen.
+- [x] Soll das Mindestpasswort 8 oder 12 Zeichen sein (siehe [Story] Passkey_und_Passwort_verwalten) und gegen eine Liste häufiger Passwörter geprüft werden? → **12 Zeichen**, geprüft gegen eine Liste häufiger Passwörter, keine weiteren Komplexitätsregeln. Bestehende Passwörter bleiben gültig, bis sie geändert werden. Noch nicht umgesetzt (heute 8 Zeichen); gilt auch für den Einladungslink und für die Story Passkey_und_Passwort_verwalten.
+- [x] Wie legt eine Person ohne Passwort (z. B. nur Passkey) ein Passwort an, ohne das aktuelle Passwort zu kennen? (Vorschlag: frische Anmeldung mit dem Passkey statt aktuelles Passwort.) → **Über eine frische Anmeldung mit Passkey oder Microsoft** (nicht älter als wenige Minuten, Vorschlag 5 Minuten) statt des aktuellen Passworts. Ist die Anmeldung älter, wird sie erneut bestätigt. Noch nicht umgesetzt.
 - [x] Soll die Person Vor- und Nachname selbst ändern dürfen (z. B. bei Heirat)? → **Ja** (Szenario 17); weil der Name Teil der Anmeldung ist, wird die Kombination mit der E-Mail-Adresse geprüft (Szenario 18).
 - [x] Soll auch die Postadresse oder Telefonnummer im Profil änderbar sein? → **Ja**, sie gehören zu den eigenen Personalien (Szenario 17).
-- [ ] Welche weiteren Felder gehören dazu — Geburtsdatum, Personennummer, AHV- und J+S-Nummer, Einwilligung Foto? Vorschlag: nur lesend bzw. gar nicht sichtbar, weil sie Verwaltung und Abrechnung betreffen (die AHV-Nummer ist besonders sensibel).
-- [ ] Braucht eine Änderung der Personalien (anders als bei E-Mail-Adresse und Passwort) ebenfalls die Bestätigung mit dem Passwort?
-- [ ] Sollen Minderjährige mit eigenem Konto ihr Profil ohne Wissen der Erziehungsberechtigten ändern dürfen?
+- [x] Welche weiteren Felder gehören dazu — Geburtsdatum, Personennummer, AHV- und J+S-Nummer, Einwilligung Foto? Vorschlag: nur lesend bzw. gar nicht sichtbar, weil sie Verwaltung und Abrechnung betreffen (die AHV-Nummer ist besonders sensibel). → **Lesend sichtbar:** Geburtsdatum, Personennummer, J+S-Nummer und Einwilligung Foto; Änderungen macht die Geschäftsstelle. **Nicht sichtbar:** AHV-Nummer und interne Notiz. Noch nicht umgesetzt; die Zeile in den Datenanforderungen ist anzupassen.
+- [x] Braucht eine Änderung der Personalien (anders als bei E-Mail-Adresse und Passwort) ebenfalls die Bestätigung mit dem Passwort? → **Ja, bei jeder Änderung.** Auch Name, Adresse und Telefon werden mit dem aktuellen Passwort bestätigt, bei Personen ohne Passwort mit einer frischen Anmeldung per Passkey oder Microsoft (siehe oben). Noch nicht umgesetzt; Szenario 17 ist anzupassen.
+- [x] Sollen Minderjährige mit eigenem Konto ihr Profil ohne Wissen der Erziehungsberechtigten ändern dürfen? → **Sie dürfen ihr Profil ändern, die Erziehungsberechtigten werden darüber informiert.** Das braucht Benachrichtigungen (späterer Sprint) und die Beziehung Eltern ↔ Kind (eigene Eltern-Story); bis dahin ändern Minderjährige ihr Profil ohne Information.
