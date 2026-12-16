@@ -757,6 +757,7 @@ export async function renderHelperEvents(ctx) {
  */
 export async function renderHelperSignup(ctx) {
     await ctx.showView('helper-signup');
+    const isManagerView = ctx.isHelperManager();
 
     const box = document.getElementById('signup-box');
     const form = document.getElementById('signup-form');
@@ -808,12 +809,18 @@ export async function renderHelperSignup(ctx) {
     const refresh = async () => {
         ctx.setMessage('signup-error', null);
         try {
-            const [mine, events] = await Promise.all([api.myHelperAssignments(), api.availableHelperAssignments()]);
+            const filter = {
+                onlyOpen: document.getElementById('filter-open').checked,
+                includeConflicts: document.getElementById('filter-conflicts').checked,
+                includeCancelled: document.getElementById('filter-cancelled').checked,
+                from: document.getElementById('filter-past').checked ? '2000-01-01' : '',
+            };
+            const [mine, events] = await Promise.all([api.myHelperAssignments(), api.availableHelperAssignments(filter)]);
             const rows = document.getElementById('my-assignment-rows');
             rows.innerHTML = mine.length === 0
                 ? '<tr><td colspan="4" class="hint">Du bist für keinen Einsatz angemeldet.</td></tr>'
                 : mine.map((assignment) => `<tr>
-                        <td>${ctx.escapeHtml(when(assignment))}</td>
+                        <td>${ctx.escapeHtml(when(assignment))}${assignment.overlap ? '<br><span class="form-error">Überlappt mit einem anderen Einsatz</span>' : ''}</td>
                         <td>${ctx.escapeHtml(assignment.label)}<br><span class="hint">${ctx.escapeHtml(assignment.eventLabel)}${assignment.location ? `, ${ctx.escapeHtml(assignment.location)}` : ''}${assignment.substituteName ? `<br>Vertretung: ${ctx.escapeHtml(assignment.substituteName)}` : ''}${assignment.remark ? `<br>${ctx.escapeHtml(assignment.remark)}` : ''}</span></td>
                         <td>${assignment.creditedName ? ctx.escapeHtml(assignment.creditedName) : '–'}</td>
                         <td class="table__actions">${assignment.canWithdraw
@@ -834,16 +841,20 @@ export async function renderHelperSignup(ctx) {
             }));
 
             const host = document.getElementById('available-events');
-            host.innerHTML = events.length === 0 ? '<p class="hint">Zurzeit gibt es keine Anlässe.</p>' : events.map((event) => `<h3>${ctx.escapeHtml(event.label)}</h3>
-                <p class="hint">${event.date} ${event.startTime}–${event.endTime}${event.location ? `, ${ctx.escapeHtml(event.location)}` : ''}</p>
+            host.innerHTML = events.length === 0 ? '<p class="hint">Zurzeit gibt es keine Anlässe.</p>' : events.map((event) => `<h3>${ctx.escapeHtml(event.label)}${event.status === 'abgesagt' ? ' <span class="form-error">abgesagt</span>' : ''}</h3>
+                <p class="hint">${event.date} ${event.startTime}–${event.endTime}${event.location ? `, ${ctx.escapeHtml(event.location)}` : ''}
+                    – ${event.covered} von ${event.total} abgedeckt${event.conflict ? ' – kollidiert mit einem eigenen Spiel oder Training' : ''}
+                    ${isManagerView ? ` <a href="#/helper/print/${event.id}">Druckansicht</a>` : ''}</p>
                 ${event.shifts.map((shift) => `${event.shifts.length > 1 ? `<h4>Schicht ${shift.number}: ${shift.startTime}–${shift.endTime}</h4>` : ''}
                 <table class="table"><tbody>${shift.assignments.map((assignment) => `<tr>
-                    <td>${ctx.escapeHtml(assignment.label)}${assignment.minimumAge ? `<br><span class="hint">ab ${assignment.minimumAge} Jahren</span>` : ''}</td>
+                    <td>${ctx.escapeHtml(assignment.label)}${assignment.ageHint ? `<br><span class="hint">${ctx.escapeHtml(assignment.ageHint)}</span>` : ''}
+                        ${assignment.helperName ? `<br><span class="hint">${ctx.escapeHtml(assignment.helperName)}${assignment.substituteName ? ` (Vertretung: ${ctx.escapeHtml(assignment.substituteName)})` : ''}</span>` : ''}</td>
                     <td>${ctx.escapeHtml(when(assignment))}</td>
-                    <td class="table__actions">${assignment.state === 'meiner' ? 'Mein Einsatz'
-                        : assignment.state === 'besetzt' ? '<span class="hint">besetzt</span>'
+                    <td class="table__actions">${assignment.state === 'meiner' ? '<strong>Mein Einsatz</strong>'
+                        : assignment.state === 'besetzt' ? '<span class="hint">abgedeckt</span>'
+                        : event.status === 'abgesagt' ? '<span class="hint">offen</span>'
                         : assignment.eligible ? `<button type="button" class="button button--small" data-signup="${assignment.id}">Anmelden</button>`
-                        : `<span class="hint">${ctx.escapeHtml(assignment.blockReason)}</span>`}</td>
+                        : `<span class="hint">offen – ${ctx.escapeHtml(assignment.blockReason)}</span>`}</td>
                 </tr>`).join('')}</tbody></table>`).join('')}`).join('');
             host.querySelectorAll('[data-signup]').forEach((button) => button.addEventListener('click', () => {
                 for (const event of events) {
@@ -861,6 +872,7 @@ export async function renderHelperSignup(ctx) {
         }
     };
 
+    ['filter-open', 'filter-conflicts', 'filter-cancelled', 'filter-past'].forEach((id) => document.getElementById(id).addEventListener('change', refresh));
     document.getElementById('signup-cancel').addEventListener('click', closeBox);
     form.addEventListener('submit', async (submitEvent) => {
         submitEvent.preventDefault();
@@ -907,4 +919,83 @@ export async function renderHelperSignup(ctx) {
     });
 
     await refresh();
+}
+
+/**
+ * Renders the statistics of the helper assignments: one row per event, with the numbers per type and shift on demand.
+ *
+ * @param {{showView: Function, setMessage: Function, escapeHtml: Function}} ctx Application helpers.
+ * @returns {Promise<void>}
+ */
+export async function renderHelperStatistics(ctx) {
+    await ctx.showView('helper-statistics');
+    const rows = document.getElementById('statistics-rows');
+    const table = (title, list, key) => `<table class="table"><thead><tr><th>${title}</th><th>Vorgegeben</th><th>Angemeldet</th><th>Offen</th><th>Abdeckung</th></tr></thead><tbody>`
+        + list.map((row) => `<tr><td>${ctx.escapeHtml(String(row[key]))}</td><td>${row.planned}</td><td>${row.registered}</td><td>${row.open}</td><td>${row.coverage} %</td></tr>`).join('')
+        + '</tbody></table>';
+
+    const refresh = async () => {
+        ctx.setMessage('statistics-error', null);
+        try {
+            const list = await api.helperStatistics({
+                onlyOpen: document.getElementById('statistics-only-open').checked,
+                from: document.getElementById('statistics-past').checked ? '2000-01-01' : '',
+            });
+            rows.innerHTML = list.length === 0 ? '<tr><td colspan="7" class="hint">Keine Anlässe.</td></tr>' : list.map((event) => `<tr>
+                    <td>${ctx.escapeHtml(event.label)}${event.status === 'abgesagt' ? ' (abgesagt)' : ''}</td>
+                    <td>${event.date}</td><td>${event.planned}</td><td>${event.registered}</td><td>${event.open}</td><td>${event.coverage} %</td>
+                    <td class="table__actions">
+                        <button type="button" class="button button--small" data-details="${event.id}">Details</button>
+                        <a class="button button--small" href="#/helper/print/${event.id}">Druckansicht</a>
+                    </td></tr>
+                    <tr hidden data-detail-row="${event.id}"><td colspan="7"></td></tr>
+                    ${event.withSubstitute || event.withoutCredit ? `<tr><td colspan="7" class="hint">davon ${event.withSubstitute} mit Vertretung, ${event.withoutCredit} ohne Gutschrift${event.done || event.noShow ? `; geleistet ${event.done}, nicht erschienen ${event.noShow}` : ''}</td></tr>` : ''}`).join('');
+            rows.querySelectorAll('[data-details]').forEach((button) => button.addEventListener('click', async () => {
+                const row = rows.querySelector(`[data-detail-row="${button.dataset.details}"]`);
+                if (!row.hidden) {
+                    row.hidden = true;
+                    return;
+                }
+                try {
+                    const { statistics } = await api.helperEventStatistics(button.dataset.details);
+                    row.firstElementChild.innerHTML = table('Einsatzart', statistics.byType, 'label') + table('Schicht', statistics.byShift, 'shift');
+                    row.hidden = false;
+                } catch (error) {
+                    ctx.setMessage('statistics-error', error instanceof ApiError ? error.message : 'Details konnten nicht geladen werden');
+                }
+            }));
+        } catch (error) {
+            ctx.setMessage('statistics-error', error instanceof ApiError ? error.message : 'Statistik konnte nicht geladen werden');
+        }
+    };
+    ['statistics-only-open', 'statistics-past'].forEach((id) => document.getElementById(id).addEventListener('change', refresh));
+    await refresh();
+}
+
+/**
+ * Renders the print view of an event for the helper coordinator: shifts with time, task, helper, substitute and a column for remarks.
+ *
+ * @param {{showView: Function, setMessage: Function, escapeHtml: Function}} ctx Application helpers.
+ * @param {string} id Id of the event.
+ * @returns {Promise<void>}
+ */
+export async function renderHelperPrint(ctx, id) {
+    await ctx.showView('helper-print');
+    document.getElementById('print-button').addEventListener('click', () => window.print());
+    try {
+        const event = await api.helperEventPrint(id);
+        document.getElementById('print-title').textContent = event.label;
+        document.getElementById('print-meta').textContent = `${event.date}, ${event.startTime}–${event.endTime}${event.location ? `, ${event.location}` : ''}`;
+        document.getElementById('print-shifts').innerHTML = event.shifts.map((shift) => `<h2>Schicht ${shift.number}: ${shift.startTime}–${shift.endTime}</h2>
+            <table class="table"><thead><tr><th>Zeit</th><th>Aufgabe</th><th>Helfer</th><th>Vertretung</th><th>Bemerkungen</th></tr></thead><tbody>
+            ${shift.assignments.map((assignment) => `<tr>
+                <td>${assignment.startAt.slice(11)}–${assignment.endAt.slice(11)}</td>
+                <td>${ctx.escapeHtml(assignment.label)}</td>
+                <td>${assignment.helperName ? ctx.escapeHtml(assignment.helperName) : 'offen'}</td>
+                <td>${assignment.substituteName ? ctx.escapeHtml(assignment.substituteName) : ''}</td>
+                <td>${assignment.remark ? ctx.escapeHtml(assignment.remark) : ''}</td></tr>`).join('')}
+            </tbody></table>`).join('');
+    } catch (error) {
+        document.getElementById('print-meta').textContent = error instanceof ApiError ? error.message : 'Die Druckansicht konnte nicht geladen werden';
+    }
 }

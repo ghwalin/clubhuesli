@@ -11,7 +11,7 @@ import { renderMyEvents } from './attendance.js';
 import { renderInvitationPage, renderInvitationPanel } from './invitation.js';
 import { renderProfile } from './profile.js';
 import { renderLicenses } from './licenses.js';
-import { renderAssignmentTypes, renderEventTypes, renderHelperEvents, renderHelperSignup } from './helpers.js';
+import { renderAssignmentTypes, renderEventTypes, renderHelperEvents, renderHelperPrint, renderHelperSignup, renderHelperStatistics } from './helpers.js';
 import { passkeysSupported, usePasskey } from './webauthn.js';
 import {
     renderGroupDetail,
@@ -100,6 +100,7 @@ const viewContext = {
     formatDate: (isoDate) => formatDate(isoDate),
     showToast: (message) => showToast(message),
     navigate: (hash) => navigate(hash),
+    isHelperManager: () => isHelperManager(),
 };
 
 /**
@@ -1078,6 +1079,14 @@ async function route() {
     }
     if (segments[0] === 'helper' && segments[1] === 'events' && isHelperManager()) {
         await renderHelperEvents(viewContext);
+        return;
+    }
+    if (segments[0] === 'helper' && segments[1] === 'statistics' && isHelperManager()) {
+        await renderHelperStatistics(viewContext);
+        return;
+    }
+    if (segments[0] === 'helper' && segments[1] === 'print' && segments[2] && isHelperManager()) {
+        await renderHelperPrint(viewContext, segments[2]);
         return;
     }
     if (segments[0] === 'helper' && segments[1] === 'event-types' && isHelperManager()) {

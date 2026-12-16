@@ -1,0 +1,22 @@
+<section class="card">
+    <nav class="tabs" aria-label="Helfereinsätze">
+        <a class="tabs__tab" href="#/helper/events">Anlässe</a>
+        <a class="tabs__tab" href="#/helper/assignment-types">Einsatzarten</a>
+        <a class="tabs__tab" href="#/helper/event-types">Anlassarten</a>
+        <a class="tabs__tab" href="#/helper/statistics" aria-selected="true">Statistik</a>
+    </nav>
+    <header class="card__header">
+        <h1>Statistik der Einsätze</h1>
+    </header>
+    <p class="form-error" id="statistics-error" hidden></p>
+    <div class="field">
+        <label class="switch"><input type="checkbox" id="statistics-only-open"> Nur Anlässe mit offenen Einsätzen</label>
+        <label class="switch"><input type="checkbox" id="statistics-past"> Auch vergangene Anlässe</label>
+    </div>
+    <table class="table">
+        <thead>
+            <tr><th>Anlass</th><th>Datum</th><th>Vorgegeben</th><th>Angemeldet</th><th>Offen</th><th>Abdeckung</th><th class="table__actions">Aktionen</th></tr>
+        </thead>
+        <tbody id="statistics-rows"></tbody>
+    </table>
+</section>

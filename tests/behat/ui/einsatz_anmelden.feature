@@ -10,8 +10,9 @@ Feature: Für einen Einsatz anmelden
 
   Scenario: Ein Benutzer ohne Rolle meldet sich für einen Einsatz an
     When I follow "Einsätze"
-    Then I should eventually see "Offene Einsätze"
+    Then I should eventually see "Anlässe und Einsätze"
     And I should eventually see "Heimspiel Chilis"
+    And I should eventually see "0 von 1 abgedeckt"
     When I press "Anmelden"
     Then I should eventually see "Anmelden: Kuchenbuffet"
     When I fill in "signup-remark" with "komme später"
@@ -19,3 +20,4 @@ Feature: Für einen Einsatz anmelden
     Then I should eventually see "Du bist angemeldet."
     And I should eventually see "komme später"
     And I should eventually see "Mein Einsatz"
+    And I should eventually see "1 von 1 abgedeckt"

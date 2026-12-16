@@ -3753,7 +3753,7 @@ final class FeatureContext implements Context
      * @param string $role  PLAYER or COACH.
      * @param string $group Name of the team.
      */
-    private function storeTeamMember(string $name, string $role, string $group): void
+    private function storeTeamMember(string $name, string $role, string $group, int $age = 20): void
     {
         [$first, $last] = explode(' ', $name, 2) + [1 => 'Muster'];
         $this->response = $this->kernel->handle(Request::create('POST', '/persons', [
@@ -3762,7 +3762,7 @@ final class FeatureContext implements Context
             'firstName'  => $first,
             'lastName'   => $last,
             'email'      => mb_strtolower($first . '.' . $last) . '@example.org',
-            'birthDate'  => (new \DateTimeImmutable('-20 years'))->format('Y-m-d'),
+            'birthDate'  => (new \DateTimeImmutable("-{$age} years"))->format('Y-m-d'),
         ]));
         $this->thePersonIsSaved();
         $this->iAssignThePerson($name, $group, 'Aktuell', $role);
@@ -3798,6 +3798,18 @@ final class FeatureContext implements Context
     public function thePlayerIsInTheTeam(string $name, string $group): void
     {
         $this->storeTeamMember($name, 'PLAYER', $group);
+    }
+
+    /**
+     * Stores a minor player of a team (14 years old).
+     *
+     * @param string $name  Display name.
+     * @param string $group Name of the team.
+     */
+    #[Given('/^"([^"]*)" ist minderjährige Spielerin im Team "([^"]*)"$/')]
+    public function theMinorPlayerIsInTheTeam(string $name, string $group): void
+    {
+        $this->storeTeamMember($name, 'PLAYER', $group, 14);
     }
 
     /**

@@ -47,46 +47,6 @@ final class HelperSignupController
     }
 
     /**
-     * Lists the events that still have assignments to take: `GET /api/helper/available`.
-     *
-     * No names of other helpers are shown; an assignment is open, taken or the own one.
-     *
-     * @param Request $request The request.
-     *
-     * @return Response The upcoming events with their shifts and assignments.
-     */
-    public function available(Request $request): Response
-    {
-        $user = $this->session->requireUser();
-        $now  = $this->service->now();
-        $list = [];
-        foreach ($this->events->findAll($now->format('Y-m-d')) as $event) {
-            if ($event->getStatus() === HelperEventStatus::CANCELLED) {
-                continue;
-            }
-            $shifts = [];
-            foreach ($event->getShifts() as $shift) {
-                if ($this->service->shiftEnd($event, $shift) < $now) {
-                    continue;
-                }
-                $assignments = [];
-                foreach ($shift->getAssignments() as $assignment) {
-                    $assignments[] = $this->describe($event, $assignment, $user);
-                }
-                $shifts[] = [
-                    'number' => $shift->getNumber(), 'startTime' => $shift->getStartTime(), 'endTime' => $shift->getEndTime(),
-                    'assignments' => $assignments,
-                ];
-            }
-            if ($shifts !== []) {
-                $list[] = $event->toArray() + ['shifts' => $shifts];
-            }
-        }
-
-        return Response::ok(['events' => $list]);
-    }
-
-    /**
      * Lists the own assignments: `GET /api/helper/my-assignments`.
      *
      * @param Request $request The request.
@@ -101,7 +61,7 @@ final class HelperSignupController
         foreach ($this->events->findAssignmentsOfHelper((string) $user->getPersonId()) as $row) {
             $event = $row['event'];
             $shift = $event->shiftOf((string) $row['assignment']->getId());
-            if ($shift === null) {
+            if ($shift === null || ($request->getQueryParam('all') !== '1' && $this->service->shiftEnd($event, $shift) < $now)) {
                 continue;
             }
             $until  = $this->service->withdrawUntil($event, $shift);
@@ -113,7 +73,16 @@ final class HelperSignupController
                 'creditedName'  => $this->service->nameOf($row['assignment']->getCreditedPersonId()),
                 'canWithdraw'   => $event->getStatus() !== HelperEventStatus::CANCELLED && $until > $now,
                 'withdrawUntil' => $until->format('Y-m-d H:i'),
+                'overlap'       => false,
             ];
+        }
+        usort($rows, static fn (array $a, array $b): int => [$a['startAt'], $a['label']] <=> [$b['startAt'], $b['label']]);
+        foreach ($rows as $index => $row) {
+            foreach ($rows as $other) {
+                if ($other['id'] !== $row['id'] && $other['startAt'] < $row['endAt'] && $row['startAt'] < $other['endAt']) {
+                    $rows[$index]['overlap'] = true;
+                }
+            }
         }
 
         return Response::ok(['assignments' => $rows]);
@@ -325,35 +294,6 @@ final class HelperSignupController
         $this->events->save($event);
 
         return Response::ok(['assignment' => $assignment->toArray()]);
-    }
-
-    /**
-     * Describes an assignment for the list of open assignments without naming the helper.
-     *
-     * @param HelperEvent      $event      The event.
-     * @param HelperAssignment $assignment The assignment.
-     * @param User             $user       The logged-in account.
-     *
-     * @return array<string, mixed> The description.
-     */
-    private function describe(HelperEvent $event, HelperAssignment $assignment, User $user): array
-    {
-        $personId = (string) $user->getPersonId();
-        $own      = $assignment->getHelperId() === strtolower($personId);
-        $block    = $assignment->hasHelper() ? null : $this->service->groupBlock($event, $assignment, $personId);
-
-        return [
-            'id'          => $assignment->getId(),
-            'label'       => $assignment->getLabel(),
-            'startAt'     => $assignment->getStartAt(),
-            'endAt'       => $assignment->getEndAt(),
-            'description' => $assignment->getDescription(),
-            'infoUrl'     => $assignment->getInfoUrl(),
-            'minimumAge'  => $assignment->getMinimumAge(),
-            'state'       => $own ? 'meiner' : ($assignment->hasHelper() ? 'besetzt' : 'offen'),
-            'eligible'    => $block === null,
-            'blockReason' => $block,
-        ];
     }
 
     /**

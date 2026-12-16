@@ -1313,6 +1313,73 @@ trait HelperSteps
     }
 
     /**
+     * Opens the list of the events with filters.
+     *
+     * @param string $query Query string, e.g. «includeConflicts=1&onlyOpen=1».
+     */
+    #[When('/^ich die Anlässe mit dem Filter "([^"]*)" abrufe$/')]
+    public function iListFiltered(string $query): void
+    {
+        parse_str($query, $params);
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/available', [], $params));
+    }
+
+    /**
+     * Opens the statistics of an event.
+     *
+     * @param string $label Label of the event.
+     */
+    #[When('/^ich die Statistik des Anlasses "([^"]*)" abrufe$/')]
+    public function iOpenTheStatistics(string $label): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/events/' . $this->helperEventByLabel($label)->getId() . '/statistics'));
+    }
+
+    /**
+     * Opens the statistics of all events.
+     *
+     * @param string $query Query string, may be empty.
+     */
+    #[When('/^ich die Statistik aller Anlässe(?: mit dem Filter "([^"]*)")? abrufe$/')]
+    public function iOpenTheOverview(string $query = ''): void
+    {
+        parse_str($query, $params);
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/statistics', [], $params));
+    }
+
+    /**
+     * Opens the print view of an event.
+     *
+     * @param string $label Label of the event.
+     */
+    #[When('/^ich die Druckansicht des Anlasses "([^"]*)" abrufe$/')]
+    public function iOpenThePrintView(string $label): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/events/' . $this->helperEventByLabel($label)->getId() . '/print'));
+    }
+
+    /**
+     * Stores that a person cancelled for a training or match.
+     *
+     * @param string $name  Name of the player.
+     * @param string $title Title of the training or match.
+     */
+    #[Given('/^"([^"]*)" hat für den Termin "([^"]*)" abgesagt$/')]
+    public function thePlayerCancelled(string $name, string $title): void
+    {
+        $this->participationDao->save(new \Clubhuesli\Model\Participation(
+            $this->eventIdOf($title),
+            $this->idOf($name),
+            \Clubhuesli\Model\Participation::CANCELLED,
+            \Clubhuesli\Model\AbsenceReason::SICK,
+            null,
+            false,
+            new \DateTimeImmutable(),
+            null
+        ));
+    }
+
+    /**
      * Opens the list of the own assignments.
      */
     #[When('/^ich meine Einsätze abrufe$/')]
@@ -1446,7 +1513,7 @@ trait HelperSteps
             }
         }
         if ($actual !== $count) {
-            throw new RuntimeException("Übersicht «{$label}»: erwartet {$count}× «{$assignment}» «{$state}», erhalten {$actual}");
+            throw new RuntimeException("Übersicht «{$label}»: erwartet {$count}× «{$assignment}» «{$state}», erhalten {$actual} " . substr(json_encode($this->responseData()), 0, 600));
         }
     }
 
@@ -1660,5 +1727,121 @@ trait HelperSteps
         }
 
         return $payload;
+    }
+
+    /**
+     * Checks that the overview shows an event.
+     *
+     * @param string $label Label of the event.
+     */
+    #[Then('/^zeigt die Übersicht den Anlass "([^"]*)"$/')]
+    public function theOverviewShowsTheEvent(string $label): void
+    {
+        if (!in_array($label, array_column($this->responseData()['events'] ?? [], 'label'), true)) {
+            throw new RuntimeException("Die Übersicht zeigt den Anlass «{$label}» nicht");
+        }
+    }
+
+    /**
+     * Checks the state of the coverage of an event.
+     *
+     * @param string $label    Label of the event.
+     * @param int    $covered  Covered assignments.
+     * @param int    $total    All assignments.
+     */
+    #[Then('/^zeigt die Übersicht beim Anlass "([^"]*)" den Stand (\d+) von (\d+)$/')]
+    public function theOverviewShowsTheState(string $label, int $covered, int $total): void
+    {
+        foreach ($this->responseData()['events'] ?? [] as $event) {
+            if ($event['label'] === $label) {
+                if ($event['covered'] !== $covered || $event['total'] !== $total) {
+                    throw new RuntimeException("Stand von «{$label}»: erwartet {$covered} von {$total}, erhalten {$event['covered']} von {$event['total']}");
+                }
+
+                return;
+            }
+        }
+        throw new RuntimeException("Die Übersicht zeigt den Anlass «{$label}» nicht");
+    }
+
+    /**
+     * Checks the collision flag of an event.
+     *
+     * @param string $label Label of the event.
+     */
+    #[Then('/^ist der Anlass "([^"]*)" als kollidierend gekennzeichnet$/')]
+    public function theEventIsMarkedAsConflict(string $label): void
+    {
+        foreach ($this->responseData()['events'] ?? [] as $event) {
+            if ($event['label'] === $label && $event['conflict'] === true) {
+                return;
+            }
+        }
+        throw new RuntimeException("Der Anlass «{$label}» ist nicht als kollidierend gekennzeichnet");
+    }
+
+    /**
+     * Checks that a text occurs in the response.
+     *
+     * @param string $text Text that must appear.
+     */
+    #[Then('/^nennt die Antwort "([^"]*)"$/')]
+    public function theResponseContains(string $text): void
+    {
+        if (!str_contains((string) json_encode($this->responseData(), JSON_UNESCAPED_UNICODE), $text)) {
+            throw new RuntimeException("Die Antwort nennt «{$text}» nicht");
+        }
+    }
+
+    /**
+     * Checks that a text does not occur in the response.
+     *
+     * @param string $text Text that must not appear.
+     */
+    #[Then('/^nennt die Antwort "([^"]*)" nicht$/')]
+    public function theResponseDoesNotContain(string $text): void
+    {
+        if (str_contains((string) json_encode($this->responseData(), JSON_UNESCAPED_UNICODE), $text)) {
+            throw new RuntimeException("Die Antwort nennt «{$text}»");
+        }
+    }
+
+    /**
+     * Checks values of the statistics.
+     *
+     * @param TableNode $table Rows key (dot path) and value.
+     */
+    #[Then('/^zeigt die Statistik:$/')]
+    public function theStatisticsShow(TableNode $table): void
+    {
+        $this->theCheckShows($table);
+    }
+
+    /**
+     * Checks which events the statistics overview lists.
+     *
+     * @param string $labels Labels separated by commas.
+     */
+    #[Then('/^zeigt die Statistikübersicht die Anlässe "([^"]*)"$/')]
+    public function theOverviewListsTheEvents(string $labels): void
+    {
+        $actual   = array_column($this->responseData()['events'] ?? [], 'label');
+        $expected = array_values(array_filter(array_map('trim', explode(',', $labels))));
+        sort($actual);
+        sort($expected);
+        if ($actual !== $expected) {
+            throw new RuntimeException('Anlässe: erwartet «' . implode(', ', $expected) . '», erhalten «' . implode(', ', $actual) . '»');
+        }
+    }
+
+    /**
+     * Checks that the first of the own assignments is marked as overlapping.
+     */
+    #[Then('/^ist der erste Einsatz meiner Liste als überlappend gekennzeichnet$/')]
+    public function theFirstMineOverlaps(): void
+    {
+        if (($this->responseData()['assignments'][0]['overlap'] ?? false) !== true) {
+            throw new RuntimeException('Der erste Einsatz ist nicht als überlappend gekennzeichnet');
+        }
     }
 }

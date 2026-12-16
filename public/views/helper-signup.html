@@ -55,7 +55,13 @@
 
 <section class="card">
     <header class="card__header">
-        <h2>Offene Einsätze</h2>
+        <h2>Anlässe und Einsätze</h2>
     </header>
+    <div class="field">
+        <label class="switch"><input type="checkbox" id="filter-open"> Nur offene Einsätze</label>
+        <label class="switch"><input type="checkbox" id="filter-conflicts"> Auch kollidierende Anlässe anzeigen</label>
+        <label class="switch"><input type="checkbox" id="filter-cancelled"> Abgesagte anzeigen</label>
+        <label class="switch"><input type="checkbox" id="filter-past"> Vergangene anzeigen</label>
+    </div>
     <div id="available-events"></div>
 </section>

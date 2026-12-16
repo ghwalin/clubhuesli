@@ -649,8 +649,42 @@ export const api = {
      *
      * @returns {Promise<Array<object>>} The events with shifts and assignments.
      */
-    async availableHelperAssignments() {
-        return (await request('helper/available')).events;
+    async availableHelperAssignments(filter = {}) {
+        const query = new URLSearchParams(Object.entries(filter).filter(([, value]) => value !== '' && value !== null && value !== false && value !== undefined)
+            .map(([key, value]) => [key, value === true ? '1' : value])).toString();
+        return (await request(`helper/available${query === '' ? '' : `?${query}`}`)).events;
+    },
+
+    /**
+     * Lists the numbers of every event (helper coordinator, admin).
+     *
+     * @param {object} filter onlyOpen, seasonId, from, to.
+     * @returns {Promise<Array<object>>} One row per event.
+     */
+    async helperStatistics(filter = {}) {
+        const query = new URLSearchParams(Object.entries(filter).filter(([, value]) => value !== '' && value !== false)
+            .map(([key, value]) => [key, value === true ? '1' : value])).toString();
+        return (await request(`helper/statistics${query === '' ? '' : `?${query}`}`)).events;
+    },
+
+    /**
+     * Returns the numbers of one event by assignment type and shift.
+     *
+     * @param {string} id Id of the event.
+     * @returns {Promise<object>} The event and its statistics.
+     */
+    async helperEventStatistics(id) {
+        return request(`helper/events/${id}/statistics`);
+    },
+
+    /**
+     * Returns the data of the print view of an event.
+     *
+     * @param {string} id Id of the event.
+     * @returns {Promise<object>} The event with all assignments and names.
+     */
+    async helperEventPrint(id) {
+        return (await request(`helper/events/${id}/print`)).event;
     },
 
     /**
