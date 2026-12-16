@@ -12,3 +12,5 @@ config/config.local.php
 /database/migrate_person_roles.sql
 /database/migrate_profile.sql
 /database/migrate_invitation.sql
+/var/mails/
+/bin/smtp_sink.py

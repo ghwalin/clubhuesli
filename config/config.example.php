@@ -28,6 +28,11 @@ return [
     // Einladungslink: Gültigkeit in Stunden (Standard 48) und Adresse der Anwendung für den vollständigen Link
     // 'invitation' => ['ttl_hours' => 48],
     // 'app' => ['url' => 'https://clubadmin.example.org'],
+    // E-Mail-Versand über SMTP (optional; ohne 'host' wird das Mailsystem des Servers genutzt).
+    // Lokal: python3 bin/smtp_sink.py nimmt Mails an, ohne sie zu versenden (Ablage in var/mails/).
+    // 'smtp' => ['host' => '127.0.0.1', 'port' => 1025, 'encryption' => 'none', 'user' => '', 'pass' => ''],
     'debug'     => false,
     'mail_from' => 'club@example.org',
+    // Mails der Ausschreibungen: bin/send_mails.php (Cron) versendet pro Lauf höchstens so viele (Standard 30)
+    // 'mail_batch_size' => 30,
 ];

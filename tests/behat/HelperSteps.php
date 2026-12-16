@@ -40,6 +40,12 @@ trait HelperSteps
     /** @var \Clubhuesli\Dao\HelperCalloutDao Callouts of the scenario. */
     private \Clubhuesli\Dao\HelperCalloutDao $helperCalloutDao;
 
+    /** @var \Clubhuesli\Dao\MailQueueDao Queue of the mails of the callouts. */
+    private \Clubhuesli\Dao\MailQueueDao $mailQueueDao;
+
+    /** @var array<string, int> Result of the last run of the mail queue. */
+    private array $lastQueueRun = ['sent' => 0, 'failed' => 0];
+
     /** @var PDO|null Connection of the MySQL backend, null for the in-memory backend. */
     private ?PDO $helperPdo = null;
 
@@ -51,6 +57,7 @@ trait HelperSteps
     private function resetHelperData(?PDO $pdo): void
     {
         $this->helperPdo     = $pdo;
+        $this->mailQueueDao = $pdo !== null ? new \Clubhuesli\Dao\MailQueueDao($pdo) : new \Clubhuesli\Tests\Fake\InMemoryMailQueueDao();
         $this->helperQuotaDao = $pdo !== null ? new \Clubhuesli\Dao\HelperQuotaDao($pdo) : new \Clubhuesli\Tests\Fake\InMemoryHelperQuotaDao();
         $this->helperCalloutDao = $pdo !== null ? new \Clubhuesli\Dao\HelperCalloutDao($pdo) : new \Clubhuesli\Tests\Fake\InMemoryHelperCalloutDao();
         $this->helperTypeDao = $pdo !== null ? new HelperAssignmentTypeDao($pdo) : new InMemoryHelperAssignmentTypeDao();
@@ -1661,6 +1668,63 @@ trait HelperSteps
             '/helper/events/' . $this->helperEventByLabel($label)->getId() . '/callouts',
             $this->calloutPayload($mode, $table?->getRowsHash() ?? [])
         ));
+    }
+
+    /**
+     * Runs the cron job that sends the next package of the queued mails.
+     *
+     * @param int|null $size Package size; default is the configured size.
+     */
+    #[When('/^die E-Mail-Warteschlange abgearbeitet wird(?: mit Paketgrösse (\d+))?$/')]
+    public function theMailQueueIsRun(?int $size = null): void
+    {
+        $this->lastQueueRun = (new \Clubhuesli\Service\MailQueueSender($this->mailQueueDao, $this->mails))->run($size ?? 30);
+    }
+
+    /**
+     * Checks the result of the last run of the mail queue.
+     *
+     * @param int $sent   Mails sent.
+     * @param int $failed Mails that failed.
+     */
+    #[When('/^die E-Mail-Warteschlange (\d+) Mal abgearbeitet wird$/')]
+    public function theMailQueueIsRunTimes(int $times): void
+    {
+        for ($i = 0; $i < $times; $i++) {
+            $this->theMailQueueIsRun();
+        }
+    }
+
+    /**
+     * Checks the result of the last run (see above).
+     *
+     * @param int $sent   Mails sent.
+     * @param int $failed Mails that failed.
+     */
+    #[Then('/^hat der Lauf (\d+) Mails? versendet und (\d+) fehlgeschlagen$/')]
+    public function theQueueRunResult(int $sent, int $failed): void
+    {
+        if ($this->lastQueueRun !== ['sent' => $sent, 'failed' => $failed]) {
+            throw new RuntimeException('Lauf: ' . json_encode($this->lastQueueRun));
+        }
+    }
+
+    /**
+     * Checks how many mails of a callout have which status in the history.
+     *
+     * @param string $label  Label of the event.
+     * @param int    $count  Number of mails.
+     * @param string $status «wartende», «versendete» or «fehlgeschlagene».
+     */
+    #[Then('/^zeigt der Versandverlauf des Anlasses "([^"]*)" (\d+) (wartende|versendete|fehlgeschlagene) Mails?$/')]
+    public function theHistoryShowsMails(string $label, int $count, string $status): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/events/' . $this->helperEventByLabel($label)->getId() . '/callouts'));
+        $key    = ['wartende' => 'pending', 'versendete' => 'sent', 'fehlgeschlagene' => 'failed'][$status];
+        $actual = array_sum(array_column($this->responseData()['callouts'] ?? [], $key));
+        if ($actual !== $count) {
+            throw new RuntimeException("Versandverlauf: erwartet {$count} {$status}, erhalten {$actual}");
+        }
     }
 
     /**

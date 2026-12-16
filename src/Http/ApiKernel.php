@@ -29,6 +29,7 @@ use Clubhuesli\Dao\HelperEventDao;
 use Clubhuesli\Dao\HelperCalloutDao;
 use Clubhuesli\Dao\HelperEventTypeDao;
 use Clubhuesli\Dao\HelperQuotaDao;
+use Clubhuesli\Dao\MailQueueDao;
 use Clubhuesli\Service\HelperCalloutService;
 use Clubhuesli\Service\HelperQuotaService;
 use Clubhuesli\Service\HelperSignupService;
@@ -99,6 +100,7 @@ final class ApiKernel
         ?HelperEventDao $helperEventDao = null,
         ?HelperQuotaDao $helperQuotaDao = null,
         ?HelperCalloutDao $helperCalloutDao = null,
+        ?MailQueueDao $mailQueueDao = null,
     ) {
         $personDao     = $personDao ?? new PersonDao();
         $userDao       = $userDao ?? new UserDao();
@@ -170,7 +172,8 @@ final class ApiKernel
             $helperCalloutDao,
             $helperEventDao,
             new HelperSignupService($reader, $membershipDao, $groupDao, $personDao),
-            $session
+            $session,
+            $mailQueueDao ?? new MailQueueDao()
         );
         $helperOverview  = new HelperOverviewController(
             $helperEventDao,

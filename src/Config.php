@@ -53,6 +53,7 @@ final class Config
                 ],
                 'debug'     => false,
                 'mail_from' => 'club@example.org',
+                'mail_batch_size' => 30,
             ];
 
             foreach (['config.php', 'config.local.php'] as $file) {

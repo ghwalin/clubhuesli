@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Clubhuesli\Controller;
 
 use Clubhuesli\Dao\HelperCalloutDao;
+use Clubhuesli\Dao\MailQueueDao;
 use Clubhuesli\Dao\HelperEventDao;
 use Clubhuesli\Http\HttpException;
 use Clubhuesli\Http\Request;
@@ -20,7 +21,7 @@ use Clubhuesli\Validation\ValidationException;
 /**
  * REST endpoints for the callouts (Ausschreibungen) of the open assignments: preview of the recipients, protocol and history.
  *
- * The mails themselves are not sent yet; a callout is stored as protocol with its recipients.
+ * A callout queues the mail for every recipient and stores the protocol; `bin/send_mails.php` (cron) sends the queued mails in packages.
  */
 final class HelperCalloutController
 {
@@ -30,6 +31,7 @@ final class HelperCalloutController
      * @param HelperEventDao       $events   Helper events.
      * @param HelperSignupService  $signup   The clock.
      * @param Session              $session  Session of the current request.
+     * @param MailQueueDao         $queue    Queue of the outgoing mails.
      */
     public function __construct(
         private readonly HelperCalloutService $service,
@@ -37,6 +39,7 @@ final class HelperCalloutController
         private readonly HelperEventDao $events,
         private readonly HelperSignupService $signup,
         private readonly Session $session,
+        private readonly MailQueueDao $queue,
     ) {
     }
 
@@ -67,15 +70,15 @@ final class HelperCalloutController
     }
 
     /**
-     * Records a callout: `POST /api/helper/events/{id}/callouts`.
+     * Queues the mails of a callout and records it: `POST /api/helper/events/{id}/callouts`.
      *
      * @param Request               $request    Request with the same options as the preview (`recipientMode`, `exclude` as list, `message`)
      *                                          and `confirmNoOpen`.
      * @param array<string, string> $parameters Route parameters with `id`.
      *
-     * @return Response The callout.
+     * @return Response The callout with `recipientCount`, `queued` (mails, with the copies for the coaches) and `sent` (always false: the cron job sends).
      *
-     * @throws HttpException       When the event is cancelled, nothing is open without confirmation or nobody is addressed.
+     * @throws HttpException       When the event is cancelled, nothing is open without confirmation, or nobody is addressed.
      * @throws ValidationException When an option is invalid.
      */
     public function store(Request $request, array $parameters): Response
@@ -95,9 +98,17 @@ final class HelperCalloutController
             throw new HttpException(409, 'Keine Empfänger für diesen Modus; bitte einen anderen Modus wählen');
         }
 
-        $rows = [];
+        $mail   = $this->service->mail($event, $options['message']);
+        $rows   = [];
+        $queued = [];
         foreach ($result['recipients'] as $recipient) {
-            $rows[] = ['personId' => $recipient['personId'], 'email' => $recipient['email'], 'excluded' => false, 'reason' => null];
+            $rows[]   = ['personId' => $recipient['personId'], 'email' => $recipient['email'], 'excluded' => false, 'reason' => null];
+            $queued[] = ['to' => $recipient['email'], 'subject' => $mail['subject'], 'body' => $mail['body']];
+        }
+        if ($options['copyCoaches']) {
+            foreach ($result['coaches'] as $coach) {
+                $queued[] = ['to' => $coach['email'], 'subject' => 'Kopie: ' . $mail['subject'], 'body' => $mail['body']];
+            }
         }
         foreach ($result['excluded'] as $excluded) {
             $rows[] = ['personId' => $excluded['personId'], 'email' => null, 'excluded' => true, 'reason' => $excluded['type'] === 'interval' ? 'Mindestabstand' : $excluded['type']];
@@ -107,8 +118,9 @@ final class HelperCalloutController
             'copyCoaches' => $options['copyCoaches'], 'overrideMinInterval' => $options['overrideInterval'], 'message' => $options['message'],
             'sentAt' => gmdate('Y-m-d H:i:s'), 'sentBy' => $user->getPersonId(),
         ], $rows);
+        $this->queue->enqueue($queued, $id);
 
-        return Response::created(['callout' => ['id' => $id, 'recipientCount' => count($result['recipients']), 'sent' => false]]);
+        return Response::created(['callout' => ['id' => $id, 'recipientCount' => count($result['recipients']), 'queued' => count($queued), 'sent' => false]]);
     }
 
     /**
@@ -117,14 +129,17 @@ final class HelperCalloutController
      * @param Request               $request    The request.
      * @param array<string, string> $parameters Route parameters with `id`.
      *
-     * @return Response The callouts, the latest first.
+     * @return Response The callouts, the latest first, with `pending`, `sent` and `failed` mails.
      */
     public function index(Request $request, array $parameters): Response
     {
         $this->requireManager();
         $event = $this->event($parameters['id']);
 
-        return Response::ok(['callouts' => $this->callouts->findByEvent((string) $event->getId())]);
+        $callouts = $this->callouts->findByEvent((string) $event->getId());
+        $status   = $this->queue->statusByCallout(array_column($callouts, 'id'));
+
+        return Response::ok(['callouts' => array_map(static fn (array $callout): array => $callout + $status[$callout['id']], $callouts)]);
     }
 
     /**

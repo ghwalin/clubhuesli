@@ -1,7 +1,7 @@
 # language: de
 Funktionalität: Helfereinsätze ausschreiben
   Als Helferkoordinatorin sehe ich vor der Ausschreibung, wer angeschrieben wird, und protokolliere die Ausschreibung.
-  (Der E-Mail-Versand selbst ist noch nicht umgesetzt: es gibt Vorschau, Protokoll und Verlauf.)
+  Beim Versenden werden die E-Mails vorgemerkt und protokolliert; ein Cron-Job versendet sie in Paketen.
 
   Grundlage:
     Angenommen ich bin mit der Rolle Admin angemeldet
@@ -120,6 +120,67 @@ Funktionalität: Helfereinsätze ausschreiben
     Wenn ich die Vorschau der Ausschreibung für den Anlass "Heimspiel NLB" mit Modus 2 öffne:
       | copyCoaches | ja |
     Dann nennt die Vorschau die Coaches "Carla Coach"
+
+  Szenario: Versand – die Mails werden vorgemerkt und erst vom Cron-Job versendet
+    Angenommen im Team "U17" gibt es ein Training "Training U17" in 20 Tagen
+    Wenn ich die Ausschreibung für den Anlass "Heimspiel NLB" mit Modus 2 versende
+    Dann wird gespeichert
+    Und wurden 0 Mails verschickt
+    Und zeigt der Versandverlauf des Anlasses "Heimspiel NLB" 1 wartende Mail
+    Wenn die E-Mail-Warteschlange abgearbeitet wird
+    Dann hat der Lauf 1 Mail versendet und 0 fehlgeschlagen
+    Und wurden 1 Mails verschickt
+    Und enthält die Mail an "nina.frei@example.org" den Text "Helfer gesucht: Heimspiel NLB"
+    Und enthält die Mail an "nina.frei@example.org" den Text "Kuchenbuffet (ab 16 Jahren)"
+    Und enthält die Mail an "nina.frei@example.org" den Text "Schicht 1"
+    Und zeigt der Versandverlauf des Anlasses "Heimspiel NLB" 1 versendete Mail
+
+  Szenario: Versand – Begleittext und Erziehungsberechtigte
+    Wenn ich die Ausschreibung für den Anlass "Heimspiel NLB" mit Modus 2 versende:
+      | message | Bitte helft mit |
+    Und die E-Mail-Warteschlange abgearbeitet wird
+    Dann wurden 5 Mails verschickt
+    Und enthält die Mail an "peter.muster@example.org" den Text "Bitte helft mit"
+
+  Szenario: Versand – Kopie an die Coaches nur auf Wunsch
+    Wenn ich die Ausschreibung für den Anlass "Heimspiel NLB" mit Modus 2 versende
+    Und die E-Mail-Warteschlange abgearbeitet wird
+    Dann wurden 5 Mails verschickt
+    Wenn ich die Ausschreibung für den Anlass "Heimspiel NLB" mit Modus 2 versende:
+      | copyCoaches      | ja |
+      | overrideInterval | ja |
+    Und die E-Mail-Warteschlange abgearbeitet wird
+    Dann wurden 11 Mails verschickt
+    Und enthält die Mail an "carla.coach@example.org" den Text "Kopie: Helfer gesucht: Heimspiel NLB"
+
+  Szenario: Pakete – pro Lauf werden höchstens so viele Mails versendet, wie die Paketgrösse erlaubt
+    Wenn ich die Ausschreibung für den Anlass "Heimspiel NLB" mit Modus 2 versende
+    Und die E-Mail-Warteschlange abgearbeitet wird mit Paketgrösse 2
+    Dann hat der Lauf 2 Mails versendet und 0 fehlgeschlagen
+    Und zeigt der Versandverlauf des Anlasses "Heimspiel NLB" 3 wartende Mails
+    Wenn die E-Mail-Warteschlange abgearbeitet wird mit Paketgrösse 2
+    Und die E-Mail-Warteschlange abgearbeitet wird mit Paketgrösse 2
+    Dann wurden 5 Mails verschickt
+    Und zeigt der Versandverlauf des Anlasses "Heimspiel NLB" 0 wartende Mails
+    Und zeigt der Versandverlauf des Anlasses "Heimspiel NLB" 5 versendete Mails
+
+  Szenario: Mailserver nicht erreichbar – die Mails bleiben in der Warteschlange und werden wieder versucht
+    Angenommen der Mailserver ist nicht erreichbar
+    Wenn ich die Ausschreibung für den Anlass "Heimspiel NLB" mit Modus 2 versende
+    Und die E-Mail-Warteschlange abgearbeitet wird
+    Dann hat der Lauf 0 Mails versendet und 5 fehlgeschlagen
+    Und zeigt der Versandverlauf des Anlasses "Heimspiel NLB" 5 wartende Mails
+    Angenommen der Mailserver ist erreichbar
+    Wenn die E-Mail-Warteschlange abgearbeitet wird
+    Dann hat der Lauf 5 Mails versendet und 0 fehlgeschlagen
+    Und zeigt der Versandverlauf des Anlasses "Heimspiel NLB" 5 versendete Mails
+
+  Szenario: Mailserver dauerhaft nicht erreichbar – nach 5 Versuchen wird aufgegeben
+    Angenommen der Mailserver ist nicht erreichbar
+    Wenn ich die Ausschreibung für den Anlass "Heimspiel NLB" mit Modus 2 versende
+    Und die E-Mail-Warteschlange 5 Mal abgearbeitet wird
+    Dann zeigt der Versandverlauf des Anlasses "Heimspiel NLB" 0 wartende Mails
+    Und zeigt der Versandverlauf des Anlasses "Heimspiel NLB" 5 fehlgeschlagene Mails
 
   Szenario: Szenario 14 – Alle Einsätze besetzt
     Angenommen "Hans Helfer" ist für den Einsatz "Kuchenbuffet" im Anlass "Heimspiel NLB" angemeldet

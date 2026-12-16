@@ -18,7 +18,7 @@ use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\PersonNotificationDao;
 use Clubhuesli\Dao\SeasonDao;
 use Clubhuesli\Dao\UserDao;
-use Clubhuesli\Mail\PhpMailTransport;
+use Clubhuesli\Mail\MailTransportFactory;
 use Clubhuesli\Service\MembershipReader;
 use Clubhuesli\Service\OfficeNotifier;
 
@@ -28,7 +28,7 @@ $notifier  = new OfficeNotifier(
     $personDao,
     new UserDao(),
     new MembershipReader(new GroupDao(), new SeasonDao(), new MembershipDao(), $personDao),
-    new PhpMailTransport()
+    MailTransportFactory::create()
 );
 
 $result = $notifier->run();

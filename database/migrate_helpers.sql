@@ -218,3 +218,21 @@ CREATE TABLE IF NOT EXISTS helper_callout_recipient
     CONSTRAINT fk_helper_recipient_callout FOREIGN KEY (callout_id) REFERENCES helper_callout (id) ON DELETE CASCADE,
     CONSTRAINT fk_helper_recipient_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
+
+-- Outgoing mails (callouts); bin/send_mails.php sends them in packages (config `mail_batch_size`)
+CREATE TABLE IF NOT EXISTS mail_queue
+(
+    id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    callout_id BINARY(16) NULL,
+    recipient  VARCHAR(255) NOT NULL,
+    subject    VARCHAR(255) NOT NULL,
+    body       TEXT         NOT NULL,
+    status     VARCHAR(10)  NOT NULL DEFAULT 'pending' COMMENT 'pending, sent, failed',
+    attempts   INT UNSIGNED NOT NULL DEFAULT 0,
+    last_error VARCHAR(250) NULL,
+    created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    sent_at    DATETIME NULL,
+    INDEX idx_mail_queue_pending (status, id),
+    INDEX idx_mail_queue_callout (callout_id),
+    CONSTRAINT fk_mail_queue_callout FOREIGN KEY (callout_id) REFERENCES helper_callout (id) ON DELETE CASCADE
+) ENGINE = InnoDB;

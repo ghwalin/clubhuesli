@@ -1106,8 +1106,9 @@ export async function renderHelperCallout(ctx, eventId) {
     const history = async () => {
         const rows = await api.helperCallouts(eventId);
         const labels = { 1: 'Offene Pflichteinsätze', 2: 'Alle Spielerinnen', 3: 'Alle' };
-        document.getElementById('callout-history').innerHTML = rows.length === 0 ? '<tr><td colspan="3" class="hint">Noch keine Ausschreibung.</td></tr>'
-            : rows.map((row) => `<tr><td>${ctx.escapeHtml(row.sentAt)} UTC</td><td>${labels[row.recipientMode]}</td><td>${row.recipientCount}</td></tr>`).join('');
+        document.getElementById('callout-history').innerHTML = rows.length === 0 ? '<tr><td colspan="4" class="hint">Noch keine Ausschreibung.</td></tr>'
+            : rows.map((row) => `<tr><td>${ctx.escapeHtml(row.sentAt)} UTC</td><td>${labels[row.recipientMode]}</td><td>${row.recipientCount}</td>
+                <td>${row.sent} versendet, ${row.pending} wartend, ${row.failed} fehlgeschlagen</td></tr>`).join('');
     };
 
     const preview = async () => {
@@ -1142,7 +1143,7 @@ export async function renderHelperCallout(ctx, eventId) {
         ctx.setMessage('callout-error', null);
         try {
             const callout = await api.sendHelperCallout(eventId, options());
-            ctx.showToast(`Ausschreibung protokolliert (${callout.recipientCount} Empfänger).`);
+            ctx.showToast(`Ausschreibung für ${callout.recipientCount} Empfänger vorgemerkt; der Versand erfolgt in Paketen.`);
             await history();
             await preview();
         } catch (error) {
