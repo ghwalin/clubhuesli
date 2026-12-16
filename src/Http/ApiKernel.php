@@ -9,6 +9,7 @@ use Clubhuesli\Controller\AccountController;
 use Clubhuesli\Controller\AuthController;
 use Clubhuesli\Controller\EventController;
 use Clubhuesli\Controller\GroupController;
+use Clubhuesli\Controller\HelperAssignmentTypeController;
 use Clubhuesli\Controller\InvitationController;
 use Clubhuesli\Controller\MembershipController;
 use Clubhuesli\Controller\ParticipationController;
@@ -17,6 +18,7 @@ use Clubhuesli\Controller\ProfileController;
 use Clubhuesli\Controller\SeasonController;
 use Clubhuesli\Dao\AccountTokenDao;
 use Clubhuesli\Dao\GroupDao;
+use Clubhuesli\Dao\HelperAssignmentTypeDao;
 use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\PasskeyDao;
 use Clubhuesli\Dao\PersonNotificationDao;
@@ -60,6 +62,8 @@ final class ApiKernel
      * @param AccountTokenDao|null $accountTokenDao Data access for invitation tokens.
      * @param TeamEventDao|null $eventDao Data access for trainings and matches.
      * @param ParticipationDao|null $participationDao Data access for registrations and absences.
+     * @param PersonNotificationDao|null $personNotificationDao Data access for the mails to the office.
+     * @param HelperAssignmentTypeDao|null $helperAssignmentTypeDao Data access for the assignment types of the helper assignments.
      */
     public function __construct(
         ?PersonDao $personDao = null,
@@ -74,6 +78,7 @@ final class ApiKernel
         ?TeamEventDao $eventDao = null,
         ?ParticipationDao $participationDao = null,
         ?PersonNotificationDao $personNotificationDao = null,
+        ?HelperAssignmentTypeDao $helperAssignmentTypeDao = null,
     ) {
         $personDao     = $personDao ?? new PersonDao();
         $userDao       = $userDao ?? new UserDao();
@@ -104,6 +109,12 @@ final class ApiKernel
         $events        = new EventController($eventDao, $groupDao, $reader, $session, $participation);
         $attendance    = new ParticipationController($participation, $eventDao, $groupDao, $personDao, $reader, $session);
         $memberships = new MembershipController($groupDao, $seasonDao, $membershipDao, $personDao, $reader, $session);
+
+        $assignmentTypes = new HelperAssignmentTypeController(
+            $helperAssignmentTypeDao ?? new HelperAssignmentTypeDao(),
+            $groupDao,
+            $session
+        );
 
         $this->router = new Router();
 
@@ -178,6 +189,19 @@ final class ApiKernel
             'POST',
             '/persons/{id}/leave-club',
             static fn (Request $r, array $p): Response => $memberships->leaveClub($r, $p)
+        );
+
+        $this->router->add('GET', '/helper/assignment-types', static fn (Request $r): Response => $assignmentTypes->index($r));
+        $this->router->add('POST', '/helper/assignment-types', static fn (Request $r): Response => $assignmentTypes->store($r));
+        $this->router->add(
+            'PUT',
+            '/helper/assignment-types/{id}',
+            static fn (Request $r, array $p): Response => $assignmentTypes->update($r, $p)
+        );
+        $this->router->add(
+            'DELETE',
+            '/helper/assignment-types/{id}',
+            static fn (Request $r, array $p): Response => $assignmentTypes->destroy($r, $p)
         );
 
         $this->router->add('GET', '/seasons', static fn (): Response => $seasons->index());

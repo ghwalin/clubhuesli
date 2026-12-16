@@ -22,11 +22,15 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | DELETE  | `/api/me/passkeys/{id}`      | Passkey entfernen (nie die letzte Anmeldemethode) |
 | GET     | `/api/persons`               | Personenliste (`search`, `personType`)          |
 | GET     | `/api/persons/{id}/account`  | Konto/Rolle einer natürlichen Person, **nur Admin** |
-| PUT     | `/api/persons/{id}/account`  | Rollen zuweisen (`roles`: Liste aus `admin`, `office`, `coach`; `coach` braucht eine Teamzuordnung als Coach in der aktuellen Saison; eine leere Liste nimmt alle Rollen weg, Passwort und Microsoft-Verknüpfung bleiben = Basiszugang; dazu `active`, `password`, `unlinkMicrosoft`), **nur Admin** |
+| PUT     | `/api/persons/{id}/account`  | Rollen zuweisen (`roles`: Liste aus `admin`, `office`, `coach`, `helper_coordinator`; `coach` braucht eine Teamzuordnung als Coach in der aktuellen Saison; eine leere Liste nimmt alle Rollen weg, Passwort und Microsoft-Verknüpfung bleiben = Basiszugang; dazu `active`, `password`, `unlinkMicrosoft`), **nur Admin** |
 | POST    | `/api/persons/{id}/invitation` | Neuen Einladungslink erzeugen (frühere werden ungültig); Admin, Geschäftsstelle, Coach (nur für selbst erfasste Personen); der Link steht nur in dieser Antwort |
 | GET     | `/api/persons/{id}/invitation` | Status der Einladung (`none`, `valid`, `expired`, `used`), nie der Link |
 | POST    | `/api/auth/invitation/check` | Einladungslink prüfen (`token`) → `valid`, `expired`, `used`, `invalid`; ohne Anmeldung |
 | POST    | `/api/auth/invitation/complete` | Passwort über den Link anlegen (`token`, `password`, `passwordRepeat`, bei Personen ohne Adresse `email`); meldet die Person an; ohne Anmeldung |
+| GET     | `/api/helper/assignment-types` | Einsatzarten (Vorlagen der Helferaufgaben) mit Gruppen und `inUse`; Filter `status` (`aktiv`/`inaktiv`); **Helferkoordinatorin und Admin** |
+| POST    | `/api/helper/assignment-types` | Einsatzart erfassen (`label`, `startOffsetMinutes`, `durationHours`, `description`, `infoUrl`, `minimumAge`, `groupIds` = eine davon genügt, `status`) |
+| PUT     | `/api/helper/assignment-types/{id}` | Einsatzart ändern (wirkt nur auf künftig generierte Einsätze; deaktivieren mit `status`) |
+| DELETE  | `/api/helper/assignment-types/{id}` | Einsatzart löschen; `409`, solange eine Anlassart oder ein Einsatz sie verwendet |
 | POST    | `/api/persons`               | Person erfassen                                 |
 | GET     | `/api/persons/{id}`          | Person inkl. Erziehungsberechtigte und Kinder   |
 | PUT     | `/api/persons/{id}`          | Person ändern                                   |

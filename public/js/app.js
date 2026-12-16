@@ -11,6 +11,7 @@ import { renderMyEvents } from './attendance.js';
 import { renderInvitationPage, renderInvitationPanel } from './invitation.js';
 import { renderProfile } from './profile.js';
 import { renderLicenses } from './licenses.js';
+import { renderAssignmentTypes } from './helpers.js';
 import { passkeysSupported, usePasskey } from './webauthn.js';
 import {
     renderGroupDetail,
@@ -43,6 +44,16 @@ function isManager() {
 }
 
 /**
+ * Tells whether the logged-in account manages the helper assignments (admin, helper coordinator).
+ *
+ * @returns {boolean} True for admin and helper coordinator.
+ */
+function isHelperManager() {
+    const roles = state.user?.roles ?? [];
+    return roles.includes('admin') || roles.includes('helper_coordinator');
+}
+
+/**
  * Tells whether the logged-in account is a coach (reads the lists of its own teams).
  *
  * @returns {boolean} True for a coach.
@@ -70,7 +81,10 @@ function landingHash() {
     if (isManager()) {
         return '#/persons';
     }
-    return isCoach() ? '#/groups' : '#/profile';
+    if (isCoach()) {
+        return '#/groups';
+    }
+    return isHelperManager() ? '#/helper/assignment-types' : '#/profile';
 }
 
 /** @type {Map<string, string>} Cache of the loaded view templates. */
@@ -195,7 +209,8 @@ function renderTopbar() {
     const loggedIn = state.user !== null;
     const manager = loggedIn && isManager();
     // Without a role the person has the basic access: the own profile only.
-    nav.hidden = !loggedIn || !(manager || canCapture());
+    nav.hidden = !loggedIn || !(manager || canCapture() || isHelperManager());
+    document.getElementById('nav-helper').hidden = !(loggedIn && isHelperManager());
     document.getElementById('nav-seasons').hidden = !manager;
     document.getElementById('nav-licenses').hidden = !manager;
     // A coach sees the persons of the own teams.
@@ -1051,6 +1066,10 @@ async function route() {
     }
     if (segments[0] === 'termine') {
         await renderMyEvents(viewContext);
+        return;
+    }
+    if (segments[0] === 'helper' && segments[1] === 'assignment-types' && isHelperManager()) {
+        await renderAssignmentTypes(viewContext);
         return;
     }
     // Without admin or Geschäftsstelle role only the profile and, for a coach, the form for new persons and the own teams are open.

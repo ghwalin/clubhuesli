@@ -449,6 +449,49 @@ export const api = {
         await request(`seasons/${id}`, { method: 'DELETE' });
     },
 
+    /* ------------------------ helper assignments ------------------------ */
+
+    /**
+     * Lists the assignment types (Einsatzarten) of the helper assignments.
+     *
+     * @param {boolean} onlyActive True for the active ones only.
+     * @returns {Promise<Array<object>>} The types with their groups.
+     */
+    async assignmentTypes(onlyActive = false) {
+        return (await request('helper/assignment-types', { query: onlyActive ? { status: 'aktiv' } : {} })).assignmentTypes;
+    },
+
+    /**
+     * Creates an assignment type.
+     *
+     * @param {object} type Attributes of the type.
+     * @returns {Promise<object>} The created type.
+     */
+    async createAssignmentType(type) {
+        return (await request('helper/assignment-types', { method: 'POST', body: type })).assignmentType;
+    },
+
+    /**
+     * Updates an assignment type.
+     *
+     * @param {string} id Id of the type.
+     * @param {object} type Attributes of the type.
+     * @returns {Promise<object>} The updated type.
+     */
+    async updateAssignmentType(id, type) {
+        return (await request(`helper/assignment-types/${id}`, { method: 'PUT', body: type })).assignmentType;
+    },
+
+    /**
+     * Deletes an assignment type that nothing refers to.
+     *
+     * @param {string} id Id of the type.
+     * @returns {Promise<void>}
+     */
+    async deleteAssignmentType(id) {
+        await request(`helper/assignment-types/${id}`, { method: 'DELETE' });
+    },
+
     /* ------------------------------ groups ----------------------------- */
 
     /**

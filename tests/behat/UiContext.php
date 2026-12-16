@@ -243,6 +243,21 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Creates a person with the role Helferkoordinatorin through the API.
+     *
+     * @param string $email    E-mail address (also the login).
+     * @param string $password Password.
+     */
+    #[Given('a helper coordinator account :email with the password :password exists')]
+    public function aHelperCoordinatorAccountExists(string $email, string $password): void
+    {
+        $person = $this->api('POST', '/persons', [
+            'personType' => 'NATURAL', 'firstName' => 'Helfer', 'lastName' => 'Koordination', 'email' => $email,
+        ]);
+        $this->api('PUT', '/persons/' . $person['person']['id'] . '/account', ['roles' => ['helper_coordinator'], 'password' => $password]);
+    }
+
+    /**
      * Stores a natural person through the API.
      *
      * @param string $name  «First Last».

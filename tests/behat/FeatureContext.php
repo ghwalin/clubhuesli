@@ -54,6 +54,8 @@ use RuntimeException;
  */
 final class FeatureContext implements Context
 {
+    use HelperSteps;
+
     /** @var PersonDao Data access for persons. */
     private PersonDao $personDao;
 
@@ -236,6 +238,7 @@ final class FeatureContext implements Context
             $this->membershipDao    = new MembershipDao($pdo);
             $this->eventDao         = new TeamEventDao($pdo);
             $this->participationDao = new ParticipationDao($pdo);
+            $this->resetHelperData($pdo);
         } else {
             $this->personDao        = new InMemoryPersonDao();
             $this->passkeyDao       = new InMemoryPasskeyDao();
@@ -246,6 +249,7 @@ final class FeatureContext implements Context
             $this->membershipDao    = new InMemoryMembershipDao();
             $this->eventDao         = new \Clubhuesli\Tests\Fake\InMemoryTeamEventDao();
             $this->participationDao = new \Clubhuesli\Tests\Fake\InMemoryParticipationDao();
+            $this->resetHelperData(null);
         }
         $userDao             = $this->newUserDao();
         $this->userDao       = $userDao;
@@ -1513,7 +1517,8 @@ final class FeatureContext implements Context
             $this->tokenDao,
             $this->eventDao,
             $this->participationDao,
-            $this->notificationDao
+            $this->notificationDao,
+            $this->helperTypeDao
         );
     }
 
