@@ -1,0 +1,28 @@
+<section class="card">
+    <nav class="tabs" aria-label="Helfereinsätze">
+        <a class="tabs__tab" href="#/helper/events">Anlässe</a>
+        <a class="tabs__tab" href="#/helper/assignment-types">Einsatzarten</a>
+        <a class="tabs__tab" href="#/helper/event-types">Anlassarten</a>
+        <a class="tabs__tab" href="#/helper/statistics">Statistik</a>
+        <a class="tabs__tab" href="#/helper/quotas" aria-selected="true">Pflichteinsätze</a>
+    </nav>
+    <header class="card__header">
+        <h1>Pflichteinsätze</h1>
+    </header>
+    <p class="form-error" id="quota-error" hidden></p>
+    <div class="field">
+        <label for="quota-season">Saison</label>
+        <select id="quota-season"></select>
+    </div>
+    <h2>Anzahl pro Team</h2>
+    <table class="table">
+        <thead><tr><th>Team</th><th>Pflichteinsätze</th><th class="table__actions">Aktionen</th></tr></thead>
+        <tbody id="quota-teams"></tbody>
+    </table>
+    <h2>Stand der Spielerinnen und Spieler</h2>
+    <p class="hint" id="quota-without-credit"></p>
+    <table class="table">
+        <thead><tr><th>Name</th><th>Team</th><th>Pflicht</th><th>Geleistet</th><th>Geplant</th><th>Offen</th><th class="table__actions">Überschreiben</th></tr></thead>
+        <tbody id="quota-players"></tbody>
+    </table>
+</section>

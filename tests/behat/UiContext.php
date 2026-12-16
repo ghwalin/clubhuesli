@@ -466,6 +466,32 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Stores a player (a natural person) and assigns it to a team as player.
+     *
+     * @param string $name   «First Last».
+     * @param string $group  Team name.
+     * @param string $season Season name.
+     */
+    #[Given('the player :name is assigned to the team :group in the season :season')]
+    public function thePlayerIsAssigned(string $name, string $group, string $season): void
+    {
+        [$first, $last] = explode(' ', $name, 2);
+        $person = $this->api('POST', '/persons', [
+            'personType' => 'NATURAL', 'teamMember' => true, 'firstName' => $first, 'lastName' => $last,
+            'email' => 'spielerin@example.org', 'birthDate' => (new \DateTimeImmutable('-20 years'))->format('Y-m-d'),
+        ]);
+        $seasonId = null;
+        foreach ($this->api('GET', '/seasons')['seasons'] ?? [] as $row) {
+            if ($row['name'] === $season) {
+                $seasonId = $row['id'];
+            }
+        }
+        $this->api('POST', '/memberships', [
+            'groupId' => $this->groupId($group), 'personId' => $person['person']['id'], 'seasonId' => $seasonId, 'role' => 'PLAYER',
+        ]);
+    }
+
+    /**
      * Opens the detail page of a group and waits for its members.
      *
      * @param string $name Group name.

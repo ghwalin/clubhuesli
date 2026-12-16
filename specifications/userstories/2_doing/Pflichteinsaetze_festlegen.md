@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 4):** In Arbeit, noch nichts umgesetzt; alle Fragen sind geklärt.
+> **Status (Sprint 4):** Umgesetzt und getestet (`HelperQuotaController`, `HelperQuotaService`, `HelperQuotaDao`; Oberfläche Reiter «Pflichteinsätze» und «Mein Stand» unter `#/einsaetze`; Tests `tests/behat/features/pflichteinsaetze.feature`, `tests/behat/ui/pflichteinsaetze.feature`, `HelperQuotaServiceTest`). Abweichungen: «geleistet nach 7 Tagen» wird bei jeder Abfrage berechnet statt durch einen täglichen Job gespeichert; Szenario 12/13 sind durch die Berechnung abgedeckt (nur Anlässe der Saison, nur aktuell gutgeschriebene Anmeldungen), aber nicht einzeln getestet.
 
 ## 📖 User Story
 
@@ -28,115 +28,115 @@ assignees: []
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Pflichteinsätze festlegen
+- [x] **Szenario 1:** Pflichteinsätze festlegen
     - **Gegeben** ich bin als Helferkoordinatorin angemeldet und das Team «NLB» existiert in der Saison 2026/27
     - **Wenn** ich für dieses Team und diese Saison 3 Pflichteinsätze erfasse
     - **Dann** gelten für alle Spielerinnen des Teams «NLB» in der Saison 2026/27 3 Pflichteinsätze
-- [ ] **Szenario 2:** Unterschiedliche Anzahl pro Team
+- [x] **Szenario 2:** Unterschiedliche Anzahl pro Team
     - **Gegeben** die Saison 2026/27 hat die Teams «NLB» und «Jun D»
     - **Wenn** ich für «NLB» 3 und für «Jun D» 1 Pflichteinsatz erfasse
     - **Dann** gilt für jedes Team die eigene Zahl
-- [ ] **Szenario 3:** Ohne Vorgabe keine Pflichteinsätze
+- [x] **Szenario 3:** Ohne Vorgabe keine Pflichteinsätze
     - **Gegeben** für das Team «Starters» ist in der Saison 2026/27 keine Anzahl erfasst
     - **Wenn** ich den Stand der Spielerinnen dieses Teams öffne
     - **Dann** werden 0 Pflichteinsätze und keine offenen Einsätze angezeigt
-- [ ] **Szenario 4:** Ungültige Anzahl
+- [x] **Szenario 4:** Ungültige Anzahl
     - **Gegeben** ich erfasse die Pflichteinsätze eines Teams
     - **Wenn** ich einen negativen Wert oder keine ganze Zahl eingebe
     - **Dann** wird mit der Meldung «Die Anzahl muss eine ganze Zahl ≥ 0 sein» abgelehnt
-- [ ] **Szenario 5:** Nur ein Wert pro Saison und Team
+- [x] **Szenario 5:** Nur ein Wert pro Saison und Team
     - **Gegeben** für «NLB» in der Saison 2026/27 sind 3 Pflichteinsätze erfasst
     - **Wenn** ich für dieselbe Kombination einen zweiten Wert erfassen will
     - **Dann** wird der bestehende Wert geändert statt ein zweiter erfasst
-- [ ] **Szenario 6:** Anzahl nachträglich ändern
+- [x] **Szenario 6:** Anzahl nachträglich ändern
     - **Gegeben** für «NLB» sind 3 Pflichteinsätze erfasst und einige Einsätze sind bereits geleistet
     - **Wenn** ich die Anzahl auf 2 reduziere
     - **Dann** wird der Stand aller Spielerinnen neu berechnet; bereits geleistete Einsätze bleiben gutgeschrieben
-- [ ] **Szenario 7:** Nur aktive Teams
+- [x] **Szenario 7:** Nur aktive Teams
     - **Gegeben** die Gruppe «Materialverantwortliche» hat die Gruppenart «Funktionäre» und das Team «U10» ist inaktiv
     - **Wenn** ich Pflichteinsätze erfassen will
     - **Dann** werden nur aktive Gruppen der Gruppenart **Team** zur Auswahl angeboten
-- [ ] **Szenario 7a:** Anzahl für eine Spielerin überschreiben
+- [x] **Szenario 7a:** Anzahl für eine Spielerin überschreiben
     - **Gegeben** das Team «NLB» hat in der Saison 2026/27 3 Pflichteinsätze und Anna Muster ist Spielerin in diesem Team
     - **Wenn** ich für Anna Muster in dieser Saison 1 Pflichteinsatz erfasse
     - **Dann** gilt für sie 1 statt 3; für die übrigen Spielerinnen des Teams bleiben es 3
-- [ ] **Szenario 7b:** Befreiung mit 0
+- [x] **Szenario 7b:** Befreiung mit 0
     - **Gegeben** Anna Muster ist die ganze Saison verletzt
     - **Wenn** ich für sie 0 Pflichteinsätze erfasse
     - **Dann** hat sie keine offenen Einsätze und wird im Empfängermodus 1 der Ausschreibung nicht angeschrieben
-- [ ] **Szenario 7c:** Überschreibung entfernen
+- [x] **Szenario 7c:** Überschreibung entfernen
     - **Gegeben** für Anna Muster ist 1 Pflichteinsatz erfasst, das Team hat 3
     - **Wenn** ich die Überschreibung entferne
     - **Dann** gilt für sie wieder die Teamvorgabe von 3
-- [ ] **Szenario 7d:** Grund der Überschreibung
+- [x] **Szenario 7d:** Grund der Überschreibung
     - **Gegeben** ich überschreibe die Anzahl für eine Spielerin
     - **Wenn** ich als Grund «Verletzung bis Saisonende» erfasse
     - **Dann** wird der Grund gespeichert und in der Standesliste neben dem abweichenden Wert angezeigt; ohne Grund wird ebenfalls gespeichert
-- [ ] **Szenario 7e:** Überschreibung nur durch Berechtigte
+- [x] **Szenario 7e:** Überschreibung nur durch Berechtigte
     - **Gegeben** ich bin als Benutzer ohne die Rolle Helferkoordinatorin oder Admin angemeldet (z. B. Coach, Geschäftsstelle, Spielerin)
     - **Wenn** ich die Anzahl einer Spielerin überschreiben will
     - **Dann** wird die Funktion nicht angeboten bzw. die Anfrage mit «Keine Berechtigung» abgewiesen
-- [ ] **Szenario 8:** Stand pro Spielerin
+- [x] **Szenario 8:** Stand pro Spielerin
     - **Gegeben** Anna Muster ist Spielerin im Team «NLB» (3 Pflichteinsätze), hat 1 geleisteten und 1 angemeldeten, noch nicht stattgefundenen Einsatz
     - **Wenn** ich den Stand der Saison 2026/27 öffne
     - **Dann** sehe ich bei ihr «Pflicht 3 / geleistet 1 / geplant 1 / offen 2»; der geplante Einsatz zählt noch nicht als geleistet
-- [ ] **Szenario 8a:** Einsatz wird nach dem Anlass geleistet
+- [x] **Szenario 8a:** Einsatz wird nach dem Anlass geleistet
     - **Gegeben** Anna Muster hat sich für einen Einsatz angemeldet und der Anlass ist vorbei
     - **Wenn** 7 Tage vergangen sind und die Koordinatorin nichts geändert hat
     - **Dann** gilt der Einsatz automatisch als geleistet und zählt in der Bilanz
-- [ ] **Szenario 8b:** Nicht erschienen
+- [x] **Szenario 8b:** Nicht erschienen
     - **Gegeben** ein angemeldeter Helfer ist zum Einsatz nicht erschienen
     - **Wenn** die Koordinatorin den Einsatz auf «nicht erschienen» setzt
     - **Dann** zählt er nicht als geleistet und die Pflicht der Spielerin bleibt offen
-- [ ] **Szenario 9:** Einsatz eines Elternteils zählt
+- [x] **Szenario 9:** Einsatz eines Elternteils zählt
     - **Gegeben** der Vater von Anna Muster hat einen Einsatz mit Gutschrift «Anna Muster» übernommen
     - **Wenn** ich ihren Stand öffne
     - **Dann** ist dieser Einsatz bei Anna Muster als geplant bzw. nach dem Anlass als geleistet gezählt, nicht beim Vater
-- [ ] **Szenario 10:** Einsatz ohne Gutschrift
+- [x] **Szenario 10:** Einsatz ohne Gutschrift
     - **Gegeben** ein Funktionär hat einen Einsatz ohne Gutschrift übernommen
     - **Wenn** ich den Stand der Spielerinnen öffne
     - **Dann** zählt dieser Einsatz an keine Pflichteinsätze, erscheint aber in der Statistik des Anlasses als abgedeckt und in der Saisonzahl «Einsätze ohne Gutschrift»
-- [ ] **Szenario 10a:** Coaches und Funktionäre haben keine Pflicht
+- [x] **Szenario 10a:** Coaches und Funktionäre haben keine Pflicht
     - **Gegeben** ein Coach ist Mitglied des Teams «NLB» mit der Rolle Coach
     - **Wenn** ich den Stand der Saison öffne
     - **Dann** erscheint er nicht mit einem Soll; seine freiwilligen Einsätze zählen als «ohne Gutschrift», oder er schreibt sie einem Spieler gut
-- [ ] **Szenario 10b:** Keine halben Einsätze
+- [x] **Szenario 10b:** Keine halben Einsätze
     - **Gegeben** ein Elternteil hilft für zwei Kinder im selben Team
     - **Wenn** er sich anmeldet
     - **Dann** wählt er eine Gutschrift (eine Person, ganzer Einsatz); die Koordinatorin gleicht Geschwister über das individuelle Soll aus (Szenario 7a)
-- [ ] **Szenario 11:** Spielerin in mehreren Teams
+- [x] **Szenario 11:** Spielerin in mehreren Teams
     - **Gegeben** Lea Meier ist in der Saison 2026/27 Spielerin in «U21B» (2 Pflichteinsätze) und in «NLB» (3 Pflichteinsätze)
     - **Wenn** ich ihren Stand öffne
     - **Dann** gilt die **höhere** Anzahl (3) als ihre Pflicht, damit eine Doppelzählung vermieden wird
-- [ ] **Szenario 11a:** Überschreibung schlägt die Teamvorgaben
+- [x] **Szenario 11a:** Überschreibung schlägt die Teamvorgaben
     - **Gegeben** Lea Meier spielt in «U21B» (2) und «NLB» (3) und für sie ist eine Überschreibung von 1 erfasst
     - **Wenn** ich ihren Stand öffne
     - **Dann** gilt 1 als ihre Pflicht; die Überschreibung hat Vorrang vor der höheren Teamvorgabe
-- [ ] **Szenario 11b:** Überschreibung gilt pro Saison
+- [x] **Szenario 11b:** Überschreibung gilt pro Saison
     - **Gegeben** für Anna Muster ist in der Saison 2026/27 eine Überschreibung von 1 erfasst
     - **Wenn** die Saison 2027/28 beginnt
     - **Dann** gilt für sie wieder die Teamvorgabe; die Überschreibung wird nicht in die neue Saison übernommen
-- [ ] **Szenario 12:** Nur Einsätze der laufenden Saison
+- [x] **Szenario 12:** Nur Einsätze der laufenden Saison
     - **Gegeben** Anna Muster hat in der Saison 2025/26 drei Einsätze geleistet
     - **Wenn** ich ihren Stand in der Saison 2026/27 öffne
     - **Dann** zählen nur die Einsätze von Anlässen aus der Saison 2026/27
-- [ ] **Szenario 13:** Zurückgezogene Anmeldung
+- [x] **Szenario 13:** Zurückgezogene Anmeldung
     - **Gegeben** Anna Muster hatte 2 geleistete Einsätze und ein weiterer angemeldeter Einsatz wird zurückgezogen
     - **Wenn** ich ihren Stand öffne
     - **Dann** ist der zurückgezogene Einsatz nicht mehr als geplant gezählt; geleistete bleiben unverändert (ein geleisteter Einsatz kann nur die Koordinatorin ändern)
-- [ ] **Szenario 14:** Spielerin sieht den eigenen Stand
+- [x] **Szenario 14:** Spielerin sieht den eigenen Stand
     - **Gegeben** ich bin als Spielerin angemeldet (Teammitglied mit Rolle `PLAYER` in der aktuellen Saison, keine eigene Benutzerrolle)
     - **Wenn** ich meine Einsätze öffne
     - **Dann** sehe ich meinen eigenen Stand «Pflicht 3 / geleistet 1 / offen 2», aber nicht den Stand anderer Spielerinnen
-- [ ] **Szenario 15:** Eltern sehen den Stand ihres Kindes
+- [x] **Szenario 15:** Eltern sehen den Stand ihres Kindes
     - **Gegeben** ich bin als Erziehungsberechtigte von Anna Muster angemeldet (Erziehungsberechtigung aus den Personendaten, keine Benutzerrolle)
     - **Wenn** ich meine Einsätze öffne
     - **Dann** sehe ich auch den Stand von Anna Muster
-- [ ] **Szenario 16:** Coach sieht das eigene Team
+- [x] **Szenario 16:** Coach sieht das eigene Team
     - **Gegeben** ich bin Coach des Teams «Jun D»
     - **Wenn** ich den Stand öffne
     - **Dann** sehe ich den Stand der Spielerinnen meines Teams, nicht der anderen Teams
-- [ ] **Szenario 17:** Keine Berechtigung
+- [x] **Szenario 17:** Keine Berechtigung
     - **Gegeben** ich bin als Benutzer ohne die Rolle Helferkoordinatorin oder Admin angemeldet (z. B. Coach, Geschäftsstelle, Spielerin)
     - **Wenn** ich die Anzahl Pflichteinsätze ändern will
     - **Dann** wird die Funktion nicht angeboten bzw. die Anfrage mit «Keine Berechtigung» abgewiesen
@@ -182,7 +182,7 @@ Eindeutig pro (Saison, Spielerin). Ohne Eintrag gilt die Teamvorgabe.
 - Die Pflicht wird an **einer** Stelle im Backend berechnet (Überschreibung vor Maximum über die Teams, Szenarien 11 und 11a); der Empfängermodus 1 der Ausschreibung nutzt dieselbe Funktion.
 - Eine Überschreibung mit 0 ist von «keine Überschreibung» zu unterscheiden: 0 ist ein Wert, kein fehlender Eintrag. Das Feld darf deshalb nicht als nullable ausgewertet werden.
 - Ausgetretene Mitgliedschaften (`exitDate` gesetzt) zählen nicht mehr zur Pflicht; bereits geleistete Einsätze bleiben erhalten.
-- API (Vorschlag): `GET/PUT /helper/quotas?season=` (Liste pro Team), `GET /helper/quotas/{seasonId}/status` (Stand pro Spielerin), `GET /helper/me/status`.
+- API: `GET /helper/quotas`, `PUT /helper/quotas/{seasonId}/{groupId}`, `PUT/DELETE /helper/quotas/{seasonId}/players/{personId}`, `GET /helper/quotas/{seasonId}/status`, `GET /helper/my-status`, `PUT /helper/assignments/{id}/status`.
 
 ## 🚫 Nicht im Umfang (Out of Scope)
 

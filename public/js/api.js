@@ -656,6 +656,82 @@ export const api = {
     },
 
     /**
+     * Lists the seasons and the active teams with their number of mandatory assignments.
+     *
+     * @param {number|string} seasonId Id of the season, empty for the current one.
+     * @returns {Promise<{seasonId: number, seasons: Array<object>, teams: Array<object>}>} The seasons and the teams of the season.
+     */
+    async helperQuotas(seasonId = '') {
+        return request(`helper/quotas?seasonId=${seasonId}`);
+    },
+
+    /**
+     * Sets the number of mandatory assignments of a team.
+     *
+     * @param {number|string} seasonId Id of the season.
+     * @param {string} groupId Id of the team.
+     * @param {string|number} count The number.
+     * @returns {Promise<void>}
+     */
+    async setHelperQuota(seasonId, groupId, count) {
+        await request(`helper/quotas/${seasonId}/${groupId}`, { method: 'PUT', body: { requiredAssignments: count === '' ? null : Number(count) } });
+    },
+
+    /**
+     * Overrides the number of a player.
+     *
+     * @param {number|string} seasonId Id of the season.
+     * @param {string} personId Id of the player.
+     * @param {string|number} count The number.
+     * @param {string} reason Reason.
+     * @returns {Promise<void>}
+     */
+    async overrideHelperQuota(seasonId, personId, count, reason) {
+        await request(`helper/quotas/${seasonId}/players/${personId}`, { method: 'PUT', body: { requiredAssignments: Number(count), reason } });
+    },
+
+    /**
+     * Removes the override of a player.
+     *
+     * @param {number|string} seasonId Id of the season.
+     * @param {string} personId Id of the player.
+     * @returns {Promise<void>}
+     */
+    async removeHelperQuotaOverride(seasonId, personId) {
+        await request(`helper/quotas/${seasonId}/players/${personId}`, { method: 'DELETE' });
+    },
+
+    /**
+     * Returns the stand of the players of a season.
+     *
+     * @param {number|string} seasonId Id of the season.
+     * @returns {Promise<object>} `players` and `withoutCredit`.
+     */
+    async helperStand(seasonId) {
+        return request(`helper/quotas/${seasonId}/status`);
+    },
+
+    /**
+     * Returns the own stand and the stand of the own children (current season).
+     *
+     * @returns {Promise<Array<object>>} The players.
+     */
+    async myHelperStand() {
+        return (await request('helper/my-status')).players;
+    },
+
+    /**
+     * Sets the status of an assignment (managers).
+     *
+     * @param {string} id Id of the assignment.
+     * @param {string} status `angemeldet`, `geleistet` or `nicht_erschienen`.
+     * @returns {Promise<object>} The assignment.
+     */
+    async setHelperAssignmentStatus(id, status) {
+        return (await request(`helper/assignments/${id}/status`, { method: 'PUT', body: { status } })).assignment;
+    },
+
+    /**
      * Lists the numbers of every event (helper coordinator, admin).
      *
      * @param {object} filter onlyOpen, seasonId, from, to.

@@ -46,6 +46,13 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | PUT     | `/api/helper/assignments/{id}` | Zeiten übersteuern (`startAt`, `endAt` als `JJJJ-MM-TT HH:MM`) oder `remark` |
 | DELETE  | `/api/helper/assignments/{id}` | Einsatz entfernen; mit angemeldetem Helfer nur mit `?confirm=1` |
 | GET     | `/api/helper/available`      | Anlässe mit Schichten und Einsätzen (`state`: `offen`, `besetzt`, `meiner`; `eligible`/`blockReason`; `covered`/`total`; `conflict`). Query: `from` (zeigt auch Vergangenes), `to`, `seasonId`, `onlyOpen=1`, `includeCancelled=1`, `includeConflicts=1`. Anlässe, die mit einem eigenen Spiel/Training (oder dem der Kinder; «Absage» zählt nicht) am selben Tag kollidieren, fehlen standardmässig; Helferkoordinatorin/Admin sehen alle. Namen, Vertretung und Bemerkung nur für sie und für den eigenen Einsatz; **jedes Konto** |
+| GET     | `/api/helper/quotas`         | Saisons und aktive Teams mit Anzahl Pflichteinsätze (`?seasonId=`, sonst laufende Saison); Helferkoordinatorin/Admin |
+| PUT     | `/api/helper/quotas/{seasonId}/{groupId}` | Anzahl eines Teams setzen (`requiredAssignments` ganze Zahl ≥ 0, ersetzt den bestehenden Wert); Helferkoordinatorin/Admin |
+| PUT     | `/api/helper/quotas/{seasonId}/players/{personId}` | Anzahl einer Spielerin überschreiben (`requiredAssignments`, 0 = befreit, `reason` ≤ 200 Zeichen); Helferkoordinatorin/Admin |
+| DELETE  | `/api/helper/quotas/{seasonId}/players/{personId}` | Überschreibung entfernen; Helferkoordinatorin/Admin |
+| GET     | `/api/helper/quotas/{seasonId}/status` | Stand pro Spielerin (`required`, `done`, `planned`, `open`, `overridden`, `reason`) und `withoutCredit`; Helferkoordinatorin/Admin alle, Coach die eigenen Teams |
+| GET     | `/api/helper/my-status`      | Eigener Stand und der Stand der eigenen Kinder (laufende Saison); jedes Konto |
+| PUT     | `/api/helper/assignments/{id}/status` | Status setzen (`angemeldet`, `geleistet`, `nicht_erschienen`), geleistet/nicht erschienen erst nach dem Einsatz, mit Protokoll; Helferkoordinatorin/Admin |
 | GET     | `/api/helper/statistics`     | Zahlen pro Anlass (`planned`, `registered`, `open`, `coverage`, `done`, `noShow`, `withSubstitute`, `withoutCredit`); Query `seasonId`, `from`, `to`, `onlyOpen=1`; Helferkoordinatorin/Admin |
 | GET     | `/api/helper/events/{id}/statistics` | Zahlen eines Anlasses, zusätzlich `byType` und `byShift`; Helferkoordinatorin/Admin |
 | GET     | `/api/helper/events/{id}/print` | Daten der Druckansicht (alle Einsätze mit Name von Helfer und Vertretung, ohne Kontaktangaben); Helferkoordinatorin/Admin |

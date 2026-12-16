@@ -362,6 +362,16 @@ class HelperAssignment
     }
 
     /**
+     * Sets the status of a taken assignment (registered, done, no-show).
+     *
+     * @param HelperAssignmentStatus $status The new status.
+     */
+    public function setStatus(HelperAssignmentStatus $status): void
+    {
+        $this->status = $status;
+    }
+
+    /**
      * Takes the registration back: the assignment is open again and carries nothing of the helper.
      */
     public function release(): void

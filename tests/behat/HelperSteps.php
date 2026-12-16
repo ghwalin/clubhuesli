@@ -34,6 +34,9 @@ trait HelperSteps
     /** @var HelperEventDao Helper events (Anlässe) of the scenario. */
     private HelperEventDao $helperEventDao;
 
+    /** @var \Clubhuesli\Dao\HelperQuotaDao Mandatory assignments of the scenario. */
+    private \Clubhuesli\Dao\HelperQuotaDao $helperQuotaDao;
+
     /** @var PDO|null Connection of the MySQL backend, null for the in-memory backend. */
     private ?PDO $helperPdo = null;
 
@@ -45,6 +48,7 @@ trait HelperSteps
     private function resetHelperData(?PDO $pdo): void
     {
         $this->helperPdo     = $pdo;
+        $this->helperQuotaDao = $pdo !== null ? new \Clubhuesli\Dao\HelperQuotaDao($pdo) : new \Clubhuesli\Tests\Fake\InMemoryHelperQuotaDao();
         $this->helperTypeDao = $pdo !== null ? new HelperAssignmentTypeDao($pdo) : new InMemoryHelperAssignmentTypeDao();
         if ($pdo !== null) {
             $this->helperEventDao     = new HelperEventDao($pdo);
@@ -1380,6 +1384,217 @@ trait HelperSteps
     }
 
     /**
+     * Stores an assignment as done (test data, no rules).
+     *
+     * @param string      $name       Name of the helper.
+     * @param string      $assignment Label of the assignment.
+     * @param string      $label      Label of the event.
+     * @param string|null $credit     Name of the credited person.
+     * @param string|null $status     Status, default «geleistet».
+     */
+    #[Given('/^"([^"]*)" hat den Einsatz "([^"]*)" im Anlass "([^"]*)"(?: mit Gutschrift "([^"]*)")? (geleistet|nicht erschienen)$/')]
+    public function thePersonDidTheAssignment(string $name, string $assignment, string $label, ?string $credit, string $status): void
+    {
+        $this->thePersonIsRegistered($name, $assignment, $label, $credit);
+        $event = $this->helperEventByLabel($label);
+        $this->findRegisteredAssignment($event, $assignment, $this->idOf($name))
+            ->setStatus($status === 'geleistet' ? \Clubhuesli\Model\HelperAssignmentStatus::DONE : \Clubhuesli\Model\HelperAssignmentStatus::NO_SHOW);
+        $this->helperEventDao->save($event);
+    }
+
+    /**
+     * Sets the number of mandatory assignments of a team.
+     *
+     * @param string $team   Name of the team.
+     * @param string $season Name of the season.
+     * @param string $count  The number (text, to test invalid values).
+     */
+    #[When('/^ich für das Team "([^"]*)" in der Saison "([^"]*)" "([^"]*)" Pflichteinsätze erfasse$/')]
+    public function iSetTheQuota(string $team, string $season, string $count): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'PUT',
+            '/helper/quotas/' . $this->seasonId($season) . '/' . $this->groupId($team),
+            ['requiredAssignments' => ctype_digit($count) ? (int) $count : $count]
+        ));
+    }
+
+    /**
+     * Opens the numbers of the teams.
+     *
+     * @param string $season Name of the season.
+     */
+    #[When('/^ich die Pflichteinsätze der Saison "([^"]*)" abrufe$/')]
+    public function iListTheQuotas(string $season): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/quotas', [], ['seasonId' => (string) $this->seasonId($season)]));
+    }
+
+    /**
+     * Overrides the number of a player.
+     *
+     * @param string      $name   Name of the player.
+     * @param string      $season Name of the season.
+     * @param int         $count  The number.
+     * @param string|null $reason Reason.
+     */
+    #[When('/^ich für "([^"]*)" in der Saison "([^"]*)" (\d+) Pflicht(?:einsätze|einsatz)(?: mit dem Grund "([^"]*)")? überschreibe$/')]
+    public function iOverrideTheQuota(string $name, string $season, int $count, ?string $reason = null): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'PUT',
+            '/helper/quotas/' . $this->seasonId($season) . '/players/' . $this->idOf($name),
+            ['requiredAssignments' => $count, 'reason' => $reason]
+        ));
+    }
+
+    /**
+     * Removes the override of a player.
+     *
+     * @param string $name   Name of the player.
+     * @param string $season Name of the season.
+     */
+    #[When('/^ich die Überschreibung für "([^"]*)" in der Saison "([^"]*)" entferne$/')]
+    public function iRemoveTheOverride(string $name, string $season): void
+    {
+        $this->response = $this->kernel->handle(Request::create('DELETE', '/helper/quotas/' . $this->seasonId($season) . '/players/' . $this->idOf($name)));
+    }
+
+    /**
+     * Opens the stand of the players.
+     *
+     * @param string $season Name of the season.
+     */
+    #[When('/^ich den Stand der Saison "([^"]*)" öffne$/')]
+    public function iOpenTheStand(string $season): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/quotas/' . $this->seasonId($season) . '/status'));
+    }
+
+    /**
+     * Opens the own stand.
+     */
+    #[When('/^ich meinen Stand öffne$/')]
+    public function iOpenMyStand(): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/my-status'));
+    }
+
+    /**
+     * Sets the status of an assignment.
+     *
+     * @param string $assignment Label of the assignment.
+     * @param string $label      Label of the event.
+     * @param string $status     The status.
+     */
+    #[When('/^ich den Einsatz "([^"]*)" im Anlass "([^"]*)" auf "([^"]*)" setze$/')]
+    public function iSetTheAssignmentStatus(string $assignment, string $label, string $status): void
+    {
+        $found = $this->findRegisteredAssignment($this->helperEventByLabel($label), $assignment);
+        $this->response = $this->kernel->handle(Request::create('PUT', '/helper/assignments/' . $found->getId() . '/status', ['status' => str_replace(' ', '_', $status)]));
+    }
+
+    /**
+     * Checks the stand of a player.
+     *
+     * @param string $name   Name of the player.
+     * @param string $values «Pflicht 3 / geleistet 1 / geplant 1 / offen 2».
+     */
+    #[Then('/^zeigt der Stand bei "([^"]*)" "(Pflicht \d+ \/ geleistet \d+ \/ geplant \d+ \/ offen \d+)"$/')]
+    public function theStandShows(string $name, string $values): void
+    {
+        foreach ($this->responseData()['players'] ?? [] as $row) {
+            if ($row['name'] === $name) {
+                $actual = "Pflicht {$row['required']} / geleistet {$row['done']} / geplant {$row['planned']} / offen {$row['open']}";
+                if ($actual !== $values) {
+                    throw new RuntimeException("Stand von {$name}: erwartet «{$values}», erhalten «{$actual}»");
+                }
+
+                return;
+            }
+        }
+        throw new RuntimeException("Der Stand nennt {$name} nicht");
+    }
+
+    /**
+     * Checks that the stand does not list a person.
+     *
+     * @param string $name Name of the person.
+     */
+    #[Then('/^zeigt der Stand "([^"]*)" nicht$/')]
+    public function theStandDoesNotShow(string $name): void
+    {
+        if (in_array($name, array_column($this->responseData()['players'] ?? [], 'name'), true)) {
+            throw new RuntimeException("Der Stand nennt {$name}");
+        }
+    }
+
+    /**
+     * Checks the number of assignments without credit.
+     *
+     * @param int $count The number.
+     */
+    #[Then('/^zeigt der Stand (\d+) Eins(?:ätze|atz) ohne Gutschrift$/')]
+    public function theStandShowsWithoutCredit(int $count): void
+    {
+        if (($this->responseData()['withoutCredit'] ?? null) !== $count) {
+            throw new RuntimeException('Einsätze ohne Gutschrift: erwartet ' . $count . ', erhalten ' . json_encode($this->responseData()['withoutCredit'] ?? null));
+        }
+    }
+
+    /**
+     * Checks the reason of an override in the stand.
+     *
+     * @param string $name   Name of the player.
+     * @param string $reason The reason.
+     */
+    #[Then('/^zeigt der Stand bei "([^"]*)" den Grund "([^"]*)"$/')]
+    public function theStandShowsTheReason(string $name, string $reason): void
+    {
+        foreach ($this->responseData()['players'] ?? [] as $row) {
+            if ($row['name'] === $name && $row['reason'] === $reason && $row['overridden'] === true) {
+                return;
+            }
+        }
+        throw new RuntimeException("Der Stand zeigt bei {$name} den Grund «{$reason}» nicht");
+    }
+
+    /**
+     * Checks the number of a team.
+     *
+     * @param string $team  Name of the team.
+     * @param string $count The number, empty for none.
+     */
+    #[Then('/^gilt für das Team "([^"]*)" die Anzahl "([^"]*)"$/')]
+    public function theTeamHasTheQuota(string $team, string $count): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/quotas'));
+        foreach ($this->responseData()['teams'] ?? [] as $row) {
+            if ($row['name'] === $team) {
+                if ((string) ($row['required'] ?? '') !== $count) {
+                    throw new RuntimeException("Team {$team}: erwartet «{$count}», erhalten «" . ($row['required'] ?? '') . '»');
+                }
+
+                return;
+            }
+        }
+        throw new RuntimeException("Das Team {$team} wird nicht angeboten");
+    }
+
+    /**
+     * Checks that the quota list offers a team.
+     *
+     * @param string $team Name of the team.
+     */
+    #[Then('/^bietet die Liste das Team "([^"]*)" nicht an$/')]
+    public function theListDoesNotOfferTheTeam(string $team): void
+    {
+        if (in_array($team, array_column($this->responseData()['teams'] ?? [], 'name'), true)) {
+            throw new RuntimeException("Die Liste bietet das Team {$team} an");
+        }
+    }
+
+    /**
      * Opens the list of the own assignments.
      */
     #[When('/^ich meine Einsätze abrufe$/')]
@@ -1395,12 +1610,12 @@ trait HelperSteps
      * @param string $assignment Label of the assignment.
      * @param string $label      Label of the event.
      */
-    #[Given('/^"([^"]*)" ist für den Einsatz "([^"]*)" im Anlass "([^"]*)" angemeldet$/')]
-    public function thePersonIsRegistered(string $name, string $assignment, string $label): void
+    #[Given('/^"([^"]*)" ist für den Einsatz "([^"]*)" im Anlass "([^"]*)"(?: mit Gutschrift "([^"]*)")? angemeldet$/')]
+    public function thePersonIsRegistered(string $name, string $assignment, string $label, ?string $credit = null): void
     {
         $found = $this->findOpenAssignment($this->helperEventByLabel($label), $assignment);
         $this->helperEventDao->register((string) $found->getId(), [
-            'helperId' => $this->idOf($name), 'creditedPersonId' => null, 'substituteName' => null, 'substitutePhone' => null,
+            'helperId' => $this->idOf($name), 'creditedPersonId' => $credit === null || $credit === '' ? null : $this->idOf($credit), 'substituteName' => null, 'substitutePhone' => null,
             'ageConfirmed' => false, 'substituteConfirmed' => false, 'remark' => null, 'signedUpAt' => gmdate('Y-m-d H:i:s'),
         ]);
     }

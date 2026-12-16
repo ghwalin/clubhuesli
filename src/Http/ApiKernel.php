@@ -13,6 +13,7 @@ use Clubhuesli\Controller\HelperAssignmentTypeController;
 use Clubhuesli\Controller\HelperEventController;
 use Clubhuesli\Controller\HelperEventTypeController;
 use Clubhuesli\Controller\HelperOverviewController;
+use Clubhuesli\Controller\HelperQuotaController;
 use Clubhuesli\Controller\HelperSignupController;
 use Clubhuesli\Controller\InvitationController;
 use Clubhuesli\Controller\MembershipController;
@@ -25,6 +26,8 @@ use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\HelperAssignmentTypeDao;
 use Clubhuesli\Dao\HelperEventDao;
 use Clubhuesli\Dao\HelperEventTypeDao;
+use Clubhuesli\Dao\HelperQuotaDao;
+use Clubhuesli\Service\HelperQuotaService;
 use Clubhuesli\Service\HelperSignupService;
 use Clubhuesli\Service\HelperStatistics;
 use Clubhuesli\Dao\MembershipDao;
@@ -91,6 +94,7 @@ final class ApiKernel
         ?HelperAssignmentTypeDao $helperAssignmentTypeDao = null,
         ?HelperEventTypeDao $helperEventTypeDao = null,
         ?HelperEventDao $helperEventDao = null,
+        ?HelperQuotaDao $helperQuotaDao = null,
     ) {
         $personDao     = $personDao ?? new PersonDao();
         $userDao       = $userDao ?? new UserDao();
@@ -132,6 +136,18 @@ final class ApiKernel
             $personDao,
             $seasonDao,
             new HelperSignupService($reader, $membershipDao, $groupDao, $personDao),
+            $session
+        );
+        $helperQuotaDao  = $helperQuotaDao ?? new HelperQuotaDao();
+        $helperQuota     = new HelperQuotaController(
+            $helperQuotaDao,
+            new HelperQuotaService($helperQuotaDao, $helperEventDao, $groupDao, $membershipDao, $personDao),
+            new HelperSignupService($reader, $membershipDao, $groupDao, $personDao),
+            $helperEventDao,
+            $seasonDao,
+            $membershipDao,
+            $personDao,
+            $reader,
             $session
         );
         $helperOverview  = new HelperOverviewController(
@@ -268,6 +284,13 @@ final class ApiKernel
         $this->router->add('DELETE', '/helper/assignments/{id}', static fn (Request $r, array $p): Response => $helperEvents->removeAssignment($r, $p));
 
         $this->router->add('GET', '/helper/available', static fn (Request $r): Response => $helperOverview->events($r));
+        $this->router->add('GET', '/helper/quotas', static fn (Request $r): Response => $helperQuota->index($r));
+        $this->router->add('PUT', '/helper/quotas/{seasonId}/players/{personId}', static fn (Request $r, array $p): Response => $helperQuota->setOverride($r, $p));
+        $this->router->add('DELETE', '/helper/quotas/{seasonId}/players/{personId}', static fn (Request $r, array $p): Response => $helperQuota->removeOverride($r, $p));
+        $this->router->add('GET', '/helper/quotas/{seasonId}/status', static fn (Request $r, array $p): Response => $helperQuota->status($r, $p));
+        $this->router->add('PUT', '/helper/quotas/{seasonId}/{groupId}', static fn (Request $r, array $p): Response => $helperQuota->setTeam($r, $p));
+        $this->router->add('GET', '/helper/my-status', static fn (Request $r): Response => $helperQuota->mine($r));
+        $this->router->add('PUT', '/helper/assignments/{id}/status', static fn (Request $r, array $p): Response => $helperQuota->setStatus($r, $p));
         $this->router->add('GET', '/helper/statistics', static fn (Request $r): Response => $helperOverview->overview($r));
         $this->router->add('GET', '/helper/events/{id}/statistics', static fn (Request $r, array $p): Response => $helperOverview->statistics($r, $p));
         $this->router->add('GET', '/helper/events/{id}/print', static fn (Request $r, array $p): Response => $helperOverview->print($r, $p));

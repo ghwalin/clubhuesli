@@ -815,7 +815,10 @@ export async function renderHelperSignup(ctx) {
                 includeCancelled: document.getElementById('filter-cancelled').checked,
                 from: document.getElementById('filter-past').checked ? '2000-01-01' : '',
             };
-            const [mine, events] = await Promise.all([api.myHelperAssignments(), api.availableHelperAssignments(filter)]);
+            const [mine, events, stand] = await Promise.all([api.myHelperAssignments(), api.availableHelperAssignments(filter), api.myHelperStand()]);
+            const standBox = document.getElementById('my-stand-box');
+            standBox.hidden = stand.length === 0;
+            document.getElementById('my-stand-rows').innerHTML = stand.map((row) => `<tr><td>${ctx.escapeHtml(row.name)}</td><td>${row.required}</td><td>${row.done}</td><td>${row.planned}</td><td>${row.open}</td></tr>`).join('');
             const rows = document.getElementById('my-assignment-rows');
             rows.innerHTML = mine.length === 0
                 ? '<tr><td colspan="4" class="hint">Du bist für keinen Einsatz angemeldet.</td></tr>'
@@ -987,15 +990,89 @@ export async function renderHelperPrint(ctx, id) {
         document.getElementById('print-title').textContent = event.label;
         document.getElementById('print-meta').textContent = `${event.date}, ${event.startTime}–${event.endTime}${event.location ? `, ${event.location}` : ''}`;
         document.getElementById('print-shifts').innerHTML = event.shifts.map((shift) => `<h2>Schicht ${shift.number}: ${shift.startTime}–${shift.endTime}</h2>
-            <table class="table"><thead><tr><th>Zeit</th><th>Aufgabe</th><th>Helfer</th><th>Vertretung</th><th>Bemerkungen</th></tr></thead><tbody>
+            <table class="table"><thead><tr><th>Zeit</th><th>Aufgabe</th><th>Helfer</th><th>Vertretung</th><th>Bemerkungen</th><th class="no-print">Status</th></tr></thead><tbody>
             ${shift.assignments.map((assignment) => `<tr>
                 <td>${assignment.startAt.slice(11)}–${assignment.endAt.slice(11)}</td>
                 <td>${ctx.escapeHtml(assignment.label)}</td>
                 <td>${assignment.helperName ? ctx.escapeHtml(assignment.helperName) : 'offen'}</td>
                 <td>${assignment.substituteName ? ctx.escapeHtml(assignment.substituteName) : ''}</td>
-                <td>${assignment.remark ? ctx.escapeHtml(assignment.remark) : ''}</td></tr>`).join('')}
+                <td>${assignment.remark ? ctx.escapeHtml(assignment.remark) : ''}</td>
+                <td class="no-print">${assignment.helperName ? `<select data-status="${assignment.id}" aria-label="Status ${ctx.escapeHtml(assignment.label)}">
+                    ${[['angemeldet', 'angemeldet'], ['geleistet', 'geleistet'], ['nicht_erschienen', 'nicht erschienen']].map(([value, text]) => `<option value="${value}"${assignment.status === value ? ' selected' : ''}>${text}</option>`).join('')}
+                    </select>` : ''}</td></tr>`).join('')}
             </tbody></table>`).join('');
+        document.querySelectorAll('[data-status]').forEach((field) => field.addEventListener('change', async () => {
+            try {
+                await api.setHelperAssignmentStatus(field.dataset.status, field.value);
+                document.getElementById('print-meta').textContent = 'Status gespeichert.';
+            } catch (error) {
+                document.getElementById('print-meta').textContent = error instanceof ApiError ? error.message : 'Der Status konnte nicht gespeichert werden';
+            }
+        }));
     } catch (error) {
         document.getElementById('print-meta').textContent = error instanceof ApiError ? error.message : 'Die Druckansicht konnte nicht geladen werden';
     }
+}
+
+/**
+ * Renders the mandatory assignments: the number per team, the stand of the players and the override per player.
+ *
+ * @param {{showView: Function, setMessage: Function, showToast: Function, escapeHtml: Function}} ctx Application helpers.
+ * @returns {Promise<void>}
+ */
+export async function renderHelperQuotas(ctx) {
+    await ctx.showView('helper-quotas');
+    const select = document.getElementById('quota-season');
+    const fail = (error, fallback) => ctx.setMessage('quota-error', error instanceof ApiError ? error.message : fallback);
+
+    const refresh = async () => {
+        ctx.setMessage('quota-error', null);
+        const season = select.value;
+        try {
+            const [{ teams }, stand] = await Promise.all([api.helperQuotas(season), api.helperStand(season)]);
+            document.getElementById('quota-teams').innerHTML = teams.map((team) => `<tr>
+                <td>${ctx.escapeHtml(team.name)}</td>
+                <td><input type="number" min="0" step="1" value="${team.required ?? ''}" data-team-input="${team.groupId}" name="quota-${ctx.escapeHtml(team.name)}" aria-label="Pflichteinsätze ${ctx.escapeHtml(team.name)}"></td>
+                <td class="table__actions"><button type="button" class="button button--small" data-team-save="${team.groupId}" name="save-quota-${ctx.escapeHtml(team.name)}">Speichern</button></td></tr>`).join('');
+            document.getElementById('quota-without-credit').textContent = `Einsätze ohne Gutschrift in dieser Saison: ${stand.withoutCredit}`;
+            document.getElementById('quota-players').innerHTML = stand.players.map((row) => `<tr>
+                <td>${ctx.escapeHtml(row.name)}</td><td>${ctx.escapeHtml(row.teams.join(', '))}</td>
+                <td>${row.required}${row.overridden ? ` <span class="hint">(abweichend${row.reason ? `: ${ctx.escapeHtml(row.reason)}` : ''})</span>` : ''}</td>
+                <td>${row.done}</td><td>${row.planned}</td><td>${row.open}</td>
+                <td class="table__actions">
+                    <input type="number" min="0" step="1" value="${row.overridden ? row.required : ''}" data-override-input="${row.personId}" name="override-${ctx.escapeHtml(row.name)}" aria-label="Überschreibung ${ctx.escapeHtml(row.name)}">
+                    <input type="text" maxlength="200" value="${row.reason ? ctx.escapeHtml(row.reason) : ''}" placeholder="Grund" data-override-reason="${row.personId}">
+                    <button type="button" class="button button--small" data-override-save="${row.personId}" name="save-override-${ctx.escapeHtml(row.name)}">Speichern</button>
+                    ${row.overridden ? `<button type="button" class="button button--small" data-override-remove="${row.personId}">Entfernen</button>` : ''}
+                </td></tr>`).join('');
+            const act = (selector, handler) => document.querySelectorAll(selector).forEach((button) => button.addEventListener('click', async () => {
+                try {
+                    await handler(button);
+                    ctx.showToast('Gespeichert.');
+                    await refresh();
+                } catch (error) {
+                    fail(error, 'Speichern fehlgeschlagen');
+                }
+            }));
+            act('[data-team-save]', (button) => api.setHelperQuota(season, button.dataset.teamSave,
+                document.querySelector(`[data-team-input="${button.dataset.teamSave}"]`).value));
+            act('[data-override-save]', (button) => api.overrideHelperQuota(season, button.dataset.overrideSave,
+                document.querySelector(`[data-override-input="${button.dataset.overrideSave}"]`).value,
+                document.querySelector(`[data-override-reason="${button.dataset.overrideSave}"]`).value));
+            act('[data-override-remove]', (button) => api.removeHelperQuotaOverride(season, button.dataset.overrideRemove));
+        } catch (error) {
+            fail(error, 'Die Pflichteinsätze konnten nicht geladen werden');
+        }
+    };
+
+    try {
+        const { seasons, seasonId } = await api.helperQuotas();
+        select.innerHTML = seasons.map((season) => `<option value="${season.id}">${ctx.escapeHtml(season.name)}</option>`).join('');
+        select.value = String(seasonId);
+    } catch (error) {
+        fail(error, 'Die Saisons konnten nicht geladen werden');
+        return;
+    }
+    select.addEventListener('change', refresh);
+    await refresh();
 }
