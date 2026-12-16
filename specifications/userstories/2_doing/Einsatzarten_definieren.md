@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status:** Offen.
+> **Status (Sprint 4):** In Arbeit, noch nichts umgesetzt; alle Fragen sind geklärt.
 
 ## 📖 User Story
 
@@ -20,6 +20,8 @@ assignees: []
 - Grundlage: `../../models/helpers.md` (Einsatzart: Bezeichnung, Startoffset, Dauer, Beschreibung, Voraussetzung)
 - Eine **Einsatzart** ist die Vorlage einer einzelnen Aufgabe («Spielsekretär», «Kuchenbuffet», «Schiedsrichterbetreuung»). Sie beschreibt, **wann** die Aufgabe relativ zum Schichtbeginn startet, **wie lange** sie dauert und **wer** sie übernehmen darf.
 - Die Zusammenstellung mehrerer Einsatzarten zu einem Anlass ist Thema von [Anlassarten definieren](Anlassarten_definieren.md).
+- Entscheid: Eine Einsatzart kann **mehrere Gruppen** als Voraussetzung haben; es genügt die Zugehörigkeit zu **mindestens einer** davon (ODER). Ohne Gruppe darf jede Person den Einsatz übernehmen.
+- Entscheid: Das **Mindestalter** ist nur eine **Warnung**, kein Block. Fehlt das Geburtsdatum, wird die Person wie «zu jung» behandelt.
 - Verwandte Stories: [Gruppen verwalten](../2_doing/Gruppen_verwalten.md) (die Voraussetzung ist eine Gruppe), [Natürliche Personen verwalten](../2_doing/Natürliche_Personen_verwalten.md) (Geburtsdatum für das Mindestalter)
 
 ## ✅ Akzeptanzkriterien
@@ -51,15 +53,23 @@ assignees: []
 - [ ] **Szenario 7:** Mindestalter erfassen
     - **Gegeben** die Einsatzart «Spielsekretär» verlangt erwachsene Helfer
     - **Wenn** ich ein Mindestalter von 16 Jahren erfasse
-    - **Dann** wird das Mindestalter bei jeder Anmeldung für einen Einsatz dieser Art geprüft (siehe [Für einen Einsatz anmelden](Fuer_Einsatz_anmelden.md))
+    - **Dann** wird das Mindestalter bei jeder Anmeldung für einen Einsatz dieser Art geprüft; wer es nicht erfüllt, erhält nur eine **Warnung** (siehe [Für einen Einsatz anmelden](Fuer_Einsatz_anmelden.md))
+- [ ] **Szenario 7a:** Warntext bei zu geringem Alter
+    - **Gegeben** die Einsatzart verlangt ein Mindestalter von 16 Jahren
+    - **Wenn** eine jüngere Person sich anmeldet
+    - **Dann** erscheint «Für diesen Einsatz musst du mindestens 16 Jahre alt sein. Akzeptiere nur, wenn ein Freund oder Familienmitglied den Einsatz für dich übernimmt»; die Anmeldung bleibt nach Bestätigung möglich
+- [ ] **Szenario 7b:** Geburtsdatum fehlt
+    - **Gegeben** die Einsatzart hat ein Mindestalter und bei der Person ist kein Geburtsdatum erfasst
+    - **Wenn** sie sich anmeldet
+    - **Dann** wird sie wie «zu jung» behandelt und erhält die Warnung (mit Hinweis, dass das Geburtsdatum fehlt)
 - [ ] **Szenario 8:** Ohne Mindestalter
     - **Gegeben** ich erfasse die Einsatzart «Kuchenbuffet»
     - **Wenn** ich das Mindestalter leer lasse
     - **Dann** wird gespeichert und bei der Anmeldung wird kein Alter geprüft
 - [ ] **Szenario 9:** Gruppe als Voraussetzung erfassen
-    - **Gegeben** die Gruppe «Spielsekretärin» existiert und ist aktiv
-    - **Wenn** ich sie bei der Einsatzart «Spielsekretär» als Voraussetzung setze
-    - **Dann** können sich nur Mitglieder dieser Gruppe für Einsätze dieser Art anmelden (harter Block, Reglement)
+    - **Gegeben** die Gruppen «Spielsekretärin» und «Funktionärin» existieren und sind aktiv
+    - **Wenn** ich beide bei der Einsatzart «Spielsekretär» als Voraussetzung setze
+    - **Dann** können sich nur Mitglieder von mindestens einer dieser Gruppen für Einsätze dieser Art anmelden (ODER-Verknüpfung, harter Block, Reglement); ohne Gruppe darf sich jede Person anmelden
 - [ ] **Szenario 10:** Nur aktive Gruppen als Voraussetzung
     - **Gegeben** die Gruppe «Materialwart» hat den Status «inaktiv»
     - **Wenn** ich eine Voraussetzung setzen will
@@ -68,10 +78,14 @@ assignees: []
     - **Gegeben** die Einsatzart «Spielsekretär» verlangt die Gruppe «Funktionärin» und Anna Muster ist Mitglied der Untergruppe «Spielsekretärin»
     - **Wenn** sie sich für einen Einsatz dieser Art anmeldet
     - **Dann** ist die Voraussetzung erfüllt, weil die Zugehörigkeit zur Obergruppe transitiv gilt (Grundregel 4 aus [Gruppen verwalten](../2_doing/Gruppen_verwalten.md))
-- [ ] **Szenario 12:** Beschreibung als URL erfassen
+- [ ] **Szenario 12:** Beschreibung als Freitext und URL erfassen
     - **Gegeben** es gibt eine Anleitung für den Spielsekretär im Intranet
-    - **Wenn** ich die URL bei der Einsatzart erfasse
-    - **Dann** wird sie dem Helfer beim Einsatz als Link angezeigt
+    - **Wenn** ich einen Beschreibungstext (max. 500 Zeichen, reiner Text mit Zeilenumbrüchen) und die URL bei der Einsatzart erfasse
+    - **Dann** wird der Text bei Anmeldung und Ausschreibung angezeigt und die URL als Link «Mehr Infos»; beide Felder sind freiwillig
+- [ ] **Szenario 12a:** Beschreibung zu lang
+    - **Gegeben** ich erfasse einen Beschreibungstext
+    - **Wenn** er mehr als 500 Zeichen hat
+    - **Dann** wird mit der Meldung «Die Beschreibung darf höchstens 500 Zeichen lang sein» abgelehnt
 - [ ] **Szenario 13:** Ungültige URL
     - **Gegeben** ich erfasse eine Beschreibung
     - **Wenn** der Wert keine gültige URL ist
@@ -89,7 +103,7 @@ assignees: []
     - **Wenn** ich sie lösche
     - **Dann** wird sie entfernt; andernfalls wird das Löschen mit der Meldung «Die Einsatzart ist in Verwendung und kann nur deaktiviert werden» abgelehnt
 - [ ] **Szenario 17:** Keine Berechtigung
-    - **Gegeben** ich bin als Coach, Spielerin oder Helfer angemeldet
+    - **Gegeben** ich bin als Benutzer ohne die Rolle Helferkoordinatorin oder Admin angemeldet (z. B. Coach, Geschäftsstelle, Spielerin)
     - **Wenn** ich Einsatzarten erfassen oder ändern will
     - **Dann** wird die Funktion nicht angeboten bzw. die Anfrage mit «Keine Berechtigung» abgewiesen
 
@@ -101,14 +115,15 @@ assignees: []
 | Bezeichnung   | Text         | ✅      | eindeutig, max. 100 Zeichen                                             | Spielsekretär             |
 | Startoffset   | Zahl (Min.)  | ✅      | ganze Zahl, negativ = vor Schichtbeginn, 0 = mit Schichtbeginn          | −60                       |
 | Dauer         | Dezimalzahl  | ✅      | Stunden, > 0, eine Dezimalstelle                                        | 3.5                       |
-| Beschreibung  | URL          | ❌      | gültige URL, max. 255 Zeichen                                           | https://intranet/spielsek |
-| Mindestalter  | Zahl (Jahre) | ❌      | ganze Zahl 6–99; leer = keine Prüfung                                   | 16                        |
-| Gruppe        | Verknüpfung  | ❌      | nur aktive Gruppen; transitive Zugehörigkeit gilt; harter Block         | Spielsekretärin           |
+| Beschreibung  | Text         | ❌      | reiner Text, max. 500 Zeichen                                           | Verkauf von Kuchen        |
+| Info-URL      | URL          | ❌      | gültige URL, max. 255 Zeichen                                           | https://intranet/spielsek |
+| Mindestalter  | Zahl (Jahre) | ❌      | ganze Zahl 6–99; leer = keine Prüfung; nur Warnung                      | 16                        |
+| Gruppen       | Liste        | ❌      | nur aktive Gruppen; mind. eine muss erfüllt sein (ODER); transitive Zugehörigkeit gilt; harter Block | Spielsekretärin, Funktionärin |
 | Status        | Enum         | ✅      | aktiv / inaktiv; Standard: aktiv                                        | aktiv                     |
 
 ## 🛠️ Technische Hinweise
 
-- Klasse `HelperAssignmentType` (`id`, `label`, `startOffsetMinutes`, `durationHours`, `descriptionUrl`, `minimumAge`, `requiredGroupId`, `status`). Das Präfix `Helper` vermeidet die Namenskollision mit `Event` aus `../../models/teamplan.md`.
+- Klasse `HelperAssignmentType` (`id`, `label`, `startOffsetMinutes`, `durationHours`, `description`, `infoUrl`, `minimumAge`, `requiredGroupIds`, `status`). Das Präfix `Helper` vermeidet die Namenskollision mit `Event` aus `../../models/teamplan.md`.
 - Validierung von Bezeichnung, Dauer, Mindestalter und URL in den Settern (Vorgabe aus `../../Clubadmin.md`), zusätzlich im Frontend.
 - Der `startOffsetMinutes` rechnet gegen die **Startzeit der Schicht**, nicht gegen die Anspielzeit. `../../models/helpers.md` ist entsprechend nachzuführen.
 - API (Vorschlag): `GET/POST /helper/assignment-types`, `PATCH/DELETE /helper/assignment-types/{id}`.
@@ -118,9 +133,9 @@ assignees: []
 
 - Zusammenstellung der Einsatzarten zu einer Anlassart (eigene Story)
 - Maximalalter oder weitere Voraussetzungen (z. B. Ausbildung, J+S-Nummer)
-- Mehrere Gruppen als Voraussetzung (UND/ODER-Verknüpfung)
+- UND-Verknüpfung mehrerer Gruppen (es gilt ODER)
+- Formatierter Text (Rich-Text) in der Beschreibung
 
 ## ❓ Offene Fragen
 
-- Braucht eine Einsatzart mehr als **eine** Gruppe als Voraussetzung?
-- Soll die Beschreibung alternativ als Freitext erfasst werden können (nicht nur als URL)?
+Keine.

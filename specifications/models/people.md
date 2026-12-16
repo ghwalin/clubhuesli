@@ -40,4 +40,6 @@ Nur Teammitglieder können Mitglied eines Teams (Gruppenart Team) sein; juristis
 
 ## Konto und Rollen (ab Sprint 2)
 
-Jede natürliche Person ist ein potenzieller Benutzer. Das Konto ist Teil der Person: `password_hash`, `active` und `external_id` (Microsoft-`oid`) stehen in der Tabelle `person`, die Rollen in `person_role` (eine Person kann mehrere Rollen haben). Eine Person ohne Rolle hat kein Konto. Juristische Personen haben kein Konto. Siehe `../sprints/sprint2_Modell.md`.
+Jede natürliche Person ist ein potenzieller Benutzer. Das Konto ist Teil der Person: `password_hash`, `active` und `external_id` (Microsoft-`oid`) stehen in der Tabelle `person`, die Rollen in `person_role` (eine Person kann mehrere Rollen haben). Das Konto entsteht mit dem Passwort oder der Microsoft-Verknüpfung; eine Person **ohne Rolle** hat den **Basiszugang** (eigene Personalien, Gruppenzuordnungen lesen, Helfereinsätze anzeigen und anmelden).
+
+**Rollen:** Admin, Geschäftsstelle, Coach und neu Helferkoordinatorin (`helper_coordinator`, ohne Team- oder Personenbezug). **Spielerin** ist keine Rolle, sondern ergibt sich aus der Teammitgliedschaft (`PLAYER`) in der aktuellen Saison; **Eltern, Freunde, Partner und Geschwister** sind ebenfalls keine Rolle. Wer für ein Kind handeln darf, ergibt sich aus der Erziehungsberechtigung (siehe oben). Juristische Personen haben kein Konto. Siehe `../sprints/sprint2_Modell.md`.

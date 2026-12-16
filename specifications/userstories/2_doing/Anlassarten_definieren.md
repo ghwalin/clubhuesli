@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status:** Offen.
+> **Status (Sprint 4):** In Arbeit, noch nichts umgesetzt; alle Fragen sind geklärt.
 
 ## 📖 User Story
 
@@ -20,6 +20,8 @@ assignees: []
 - Grundlage: `../../models/helpers.md` (Anlassart: Bezeichnung, Einsätze mit Einsatzart und Anzahl)
 - Eine **Anlassart** ist die Vorlage eines ganzen Anlasses: «Heimspiel NLB» braucht z. B. 1× Spielsekretär, 2× Kuchenbuffet und 1× Garderobendienst. Die einzelnen Aufgaben stammen aus [Einsatzarten definieren](Einsatzarten_definieren.md).
 - Die Vorlage wird beim Erfassen eines Anlasses **kopiert** (siehe [Anlass erfassen und Einsätze generieren](Anlass_erfassen_und_Einsaetze_generieren.md)).
+- Entscheid: Anlassarten sind **eigenständige Vorlagen** und werden nicht voneinander abgeleitet. Eine neue Art entsteht bei Bedarf durch **Duplizieren** einer bestehenden.
+- Entscheid: Die **Anzahl** einer Position ist die Sollbesetzung; es gibt keine separate Mindestbesetzung. Soll ein Platz nicht zwingend besetzt werden, passt die Koordinatorin die Anzahl beim Anlass an (die Vorlage wird kopiert).
 
 ## ✅ Akzeptanzkriterien
 
@@ -72,9 +74,17 @@ assignees: []
     - **Wenn** ich die Liste öffne
     - **Dann** sehe ich pro Anlassart die Bezeichnung, die Anzahl Einsätze insgesamt und den Status
 - [ ] **Szenario 13:** Keine Berechtigung
-    - **Gegeben** ich bin als Coach, Spielerin oder Helfer angemeldet
+    - **Gegeben** ich bin als Benutzer ohne die Rolle Helferkoordinatorin oder Admin angemeldet (z. B. Coach, Geschäftsstelle, Spielerin)
     - **Wenn** ich Anlassarten erfassen oder ändern will
     - **Dann** wird die Funktion nicht angeboten bzw. die Anfrage mit «Keine Berechtigung» abgewiesen
+- [ ] **Szenario 14:** Anlassart duplizieren
+    - **Gegeben** die Anlassart «Heimspiel NLB» mit 1× «Spielsekretär» und 2× «Kuchenbuffet» existiert
+    - **Wenn** ich sie dupliziere
+    - **Dann** entsteht eine Kopie «Heimspiel NLB (Kopie)» mit allen Einsätzen und Anzahlen, die ich vor dem Speichern umbenennen und anpassen muss (Bezeichnung bleibt eindeutig)
+- [ ] **Szenario 15:** Kopie ist unabhängig vom Original
+    - **Gegeben** ich habe «Heimturnier» durch Duplizieren von «Heimspiel NLB» erstellt
+    - **Wenn** ich später «Heimspiel NLB» ändere
+    - **Dann** bleibt «Heimturnier» unverändert (keine Verbindung nach dem Duplizieren)
 
 ## 🗂️ Datenanforderungen / Attribute
 
@@ -97,7 +107,7 @@ assignees: []
 ## 🛠️ Technische Hinweise
 
 - Klassen `HelperEventType` (`id`, `label`, `status`) und `HelperEventTypePosition` (`eventTypeId`, `assignmentTypeId`, `quantity`), eindeutig pro (`eventTypeId`, `assignmentTypeId`).
-- API (Vorschlag): `GET/POST /helper/event-types`, `PATCH/DELETE /helper/event-types/{id}`, Positionen als Teil des Objekts (vollständiges Ersetzen beim `PATCH`).
+- API (Vorschlag): `GET/POST /helper/event-types`, `PATCH/DELETE /helper/event-types/{id}`, `POST /helper/event-types/{id}/duplicate`, Positionen als Teil des Objekts (vollständiges Ersetzen beim `PATCH`).
 - Das Kopieren der Positionen in konkrete Einsätze gehört in [Anlass erfassen und Einsätze generieren](Anlass_erfassen_und_Einsaetze_generieren.md); diese Story speichert nur die Vorlage.
 
 ## 🚫 Nicht im Umfang (Out of Scope)
@@ -105,8 +115,9 @@ assignees: []
 - Erfassen der Einsatzarten selbst (eigene Story)
 - Anlassart pro Team oder Liga unterschiedlich ausgestalten
 - Reihenfolge bzw. Sortierung der Einsätze innerhalb der Anlassart
+- Ableitung bzw. Vererbung einer Anlassart von einer anderen (Ersatz: Duplizieren)
+- Mindestbesetzung pro Position (die Anzahl ist die Sollbesetzung)
 
 ## ❓ Offene Fragen
 
-- Soll eine Anlassart von einer anderen abgeleitet werden können («Heimturnier» = «Heimspiel» plus Zusatzeinsätze)?
-- Braucht es pro Position eine Mindestbesetzung (z. B. «mindestens 1 von 4 Plätzen muss besetzt sein»)?
+Keine.

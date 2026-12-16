@@ -6,7 +6,7 @@ labels: ["epic"]
 assignees: []
 ---
 
-> **Status:** Neu, noch nicht umgesetzt. Alle Sub-Stories sind offen.
+> **Status (Sprint 4):** In Arbeit, noch nichts umgesetzt. Alle Sub-Stories sind in Sprint 4 eingeplant, alle Fragen sind geklärt.
 
 ## 📖 EPIC: Helfereinsätze verwalten
 
@@ -35,17 +35,23 @@ assignees: []
 
 ## 📏 Grundregeln (gelten für alle Sub-Stories)
 
-1. Die **Helferkoordinatorin** pflegt Einsatzarten, Anlassarten, Anlässe und Pflichteinsätze. Admin und Geschäftsstelle dürfen dasselbe.
+1. Die **Helferkoordinatorin** pflegt Einsatzarten, Anlassarten, Anlässe und Pflichteinsätze. Der **Admin** darf dasselbe. Die **Geschäftsstelle** hat bei den Helfereinsätzen **keine besonderen Rechte** und wird wie ein normaler Benutzer behandelt.
+   - **Spielerin** ist keine Rolle: sie ergibt sich aus der Teammitgliedschaft (`PLAYER`) in der aktuellen Saison. **Eltern, Freunde, Partner, Geschwister** sind einfach Benutzer. **Helferkoordinatorin** ist eine eigene Rolle (`helper_coordinator`) mit den Rechten für die Verwaltung der Helfereinsätze, clubweit und ohne Bezug.
 2. Einsätze werden beim Zuweisen der Anlassart zum Anlass **kopiert** (instanziiert). Spätere Änderungen an Anlassart oder Einsatzart wirken **nicht** auf bereits erfasste Anlässe zurück.
 3. Hat ein Anlass mehr als eine Schicht, wird der Einsatzbestand der Anlassart **pro Schicht** kopiert. Jede Schicht hat eine eigene Start- und Endzeit.
-4. Die Voraussetzung **Gruppe** einer Einsatzart ist ein **harter Block** (Reglement): Wer nicht Mitglied der geforderten Gruppe ist, kann den Einsatz nicht übernehmen.
-5. Das **Mindestalter** ist **kein harter Block**: Ist der Helfer zu jung, wird er darauf hingewiesen und muss eine **Vertretung namentlich** erfassen, die den Einsatz an seiner Stelle mit dem geforderten Alter übernimmt.
+4. Die Voraussetzung **Gruppen** einer Einsatzart ist ein **harter Block** (Reglement): Wer in keiner der geforderten Gruppen Mitglied ist (ODER-Verknüpfung, transitiv), kann den Einsatz nicht übernehmen. Ohne Gruppe darf jede Person.
+5. Das **Mindestalter** ist **kein harter Block**: Ist der Helfer zu jung, erscheint die Warnung «Für diesen Einsatz musst du mindestens xx Jahre alt sein. Akzeptiere nur, wenn ein Freund oder Familienmitglied den Einsatz für dich übernimmt», und er muss eine **Vertretung namentlich** erfassen. Das System prüft die Vertretung nicht; der Helfer **bestätigt** ihre Voraussetzungen.
 6. Fehlt das **Geburtsdatum**, gilt die Person **immer als «zu jung»**.
 7. Ein Helfer meldet sich **nur in eigenem Namen** an (Entscheid aus `../../sprints/sprint2.md`). Die **Gutschrift** kann zu Gunsten **jeder** Spielerin erfolgen, nicht nur des eigenen Kindes.
 8. Die Anzahl **Pflichteinsätze** wird **pro Saison und Team** festgelegt und gilt für alle Spielerinnen des Teams. Sie kann **pro Spielerin überschrieben** werden (0 = Befreiung); die Überschreibung hat Vorrang.
 9. **Jeder angemeldete Benutzer** sieht pro Anlass die offenen und die abgedeckten Einsätze.
 10. Bei **Spielerinnen** sind in der Kommunikation immer auch deren **Erziehungsberechtigte** eingeschlossen.
-
+11. Eine Person kann sich für **mehrere Einsätze** anmelden, auch für überlappende oder gleichzeitige Schichten. Bei Überlappung erscheint eine **Warnung**, keine Sperre.
+12. Es gibt **keinen Anmeldeschluss**: Die Anmeldung ist bis zum **Ende der Schicht** möglich. Selbst zurückziehen kann sich der Helfer bis **10 Tage vor Schichtbeginn**; danach muss er die Koordinatorin kontaktieren. Die Koordinatorin darf Einträge jederzeit einfügen, ändern und löschen.
+13. Ein Einsatz hat den Status **offen**, **angemeldet**, **geleistet** oder **nicht erschienen**. Er zählt erst als **geleistet**, wenn der Anlass vorbei ist: Angemeldete Einsätze eines vergangenen Anlasses gelten **nach 7 Tagen automatisch als geleistet**, solange die Koordinatorin sie nicht auf «nicht erschienen» setzt. Die Pflichteinsatz-Bilanz zählt nur **geleistete** Einsätze; angemeldete werden als «geplant» separat angezeigt.
+14. Einsätze von Helfern **ohne Gutschrift** (z. B. Funktionäre, Alumni) füllen die Besetzung, zählen aber für keine Bilanz. Sie erscheinen als eigene Zahl «Einsätze ohne Gutschrift» pro Saison. Hilft ein Teammitglied für sich selbst, ist die Gutschrift mit ihm vorbelegt.
+15. Wird ein **Anlass abgesagt** oder die **Anzahl Schichten/Plätze reduziert**, werden die betroffenen Helfer informiert; die Einsätze verfallen und zählen weder als geplant noch als geleistet. Ein Anlass wird abgesagt (Status), nicht gelöscht.
+16. Die **Gutschrift** kann der Helfer bis zum Anlass selbst ändern; danach nur die Koordinatorin, mit Protokoll (Datum, Person).
 ## 🧩 Zugehörige User Stories
 
 - [ ] [Einsatzarten definieren](Einsatzarten_definieren.md) — Vorlagen für die einzelnen Aufgaben inkl. Voraussetzungen
@@ -59,7 +65,7 @@ assignees: []
 ## ✅ Epic ist abgeschlossen, wenn
 
 - [ ] alle zugehörigen User Stories erledigt sind
-- [ ] die Grundregeln 1–10 in allen Stories eingehalten werden
+- [ ] die Grundregeln 1–16 in allen Stories eingehalten werden
 - [ ] die Szenarien 3a und 3b von «Natürliche Personen verwalten» abgelöst und angepasst sind
 - [ ] die offenen Fragen «mehrere Schichten» und «Abgleich Pflichteinsätze» in `../../models/helpers.md` nachgeführt sind
 
@@ -68,8 +74,8 @@ assignees: []
 | Abhängigkeit | Woher | Bemerkung |
 |---|---|---|
 | Rolle **Helferkoordinatorin** | neu | In `../../Clubadmin.md` (Berechtigungen) und in [Benutzerrollen_zuweisen](../2_doing/Benutzerrollen_zuweisen.md) (Szenario 4a, Enum `helper_coordinator`) beschrieben, noch nicht umgesetzt |
-| Rollen **Spielerin** und **Eltern/Helfer** | [Benutzerrollen_zuweisen](../2_doing/Benutzerrollen_zuweisen.md) | In `../../sprints/sprint2.md` noch unter «Offene Punkte» |
-| Spiele und Trainings pro Team | [Trainings_erstellen](../3_done/Trainings_erstellen.md), [Matches_aus_Verbandsspielplan_importieren](Matches_aus_Verbandsspielplan_importieren.md) | Grundlage der Konfliktprüfung in «Helfereinsätze ausschreiben» |
+| **Spielerin** (aus der Teammitgliedschaft der Saison) | [Mitglied_einem_Team_zuordnen](../3_done/Mitglied_einem_Team_zuordnen.md) | Keine Rolle; umgesetzt. Eltern und Freunde brauchen keine Rolle, nur ein Konto (Basiszugang inkl. Helfereinsätze) |
+| Spiele und Trainings pro Team | [Trainings_erstellen](../3_done/Trainings_erstellen.md), [Matches_aus_Verbandsspielplan_importieren](../1_open/Matches_aus_Verbandsspielplan_importieren.md) | Grundlage der Konfliktprüfung in «Helfereinsätze ausschreiben» |
 | E-Mail-Versand | offen | Laut `../../sprints/sprint1.md` ist bisher nur die **Empfängerliste** umgesetzt, der Versand folgt mit einer eigenen Story |
 | Geburtsdatum / Erziehungsberechtigte | [Natürliche_Personen_verwalten](../2_doing/Natürliche_Personen_verwalten.md) | Umgesetzt |
 
@@ -77,7 +83,9 @@ assignees: []
 
 1. **Anlass:** `Anspielzeit` wird ersetzt durch `Startzeit` und `Endzeit`; neu `Anzahl Schichten`.
 2. **Schicht:** neue Klasse zwischen Anlass und Einsatz (`Nummer`, `Startzeit`, `Endzeit`).
-3. **Einsatz:** wird als **Kopie** der Einsatzart geführt (Bezeichnung, Startzeit, Dauer, Beschreibung, Mindestalter, Gruppe als Snapshot); neu `Vertretung` (Name, Telefon) und `Status`.
+3. **Einsatz:** wird als **Kopie** der Einsatzart geführt (Bezeichnung, Startzeit, Dauer, Beschreibung, Info-URL, Mindestalter, Gruppen als Snapshot); neu `Vertretung` (Name, Telefon, Bestätigung) und `Status` (offen / angemeldet / geleistet / nicht erschienen).
+3a. **Einsatzart:** `Beschreibung` (Text, max. 500 Zeichen) und `Info-URL`; `Gruppe` wird zur Liste `Gruppen` (ODER).
+3b. **Anlass:** Status aktiv / abgesagt; optionale Verknüpfung mit 0..n Spielen aus dem Teamplan.
 4. **Einsatzart:** `Startoffset` rechnet gegen die **Startzeit der Schicht** (bisher «gegenüber Anspielzeit»).
 5. **Pflichteinsätze:** neue Zuordnung Anzahl pro **Saison und Team**, plus Überschreibung pro **Saison und Spielerin** (mit Grund).
 
@@ -88,11 +96,9 @@ assignees: []
 - Abrechnung, Entschädigung oder Bussen für nicht geleistete Pflichteinsätze
 - Erinnerungen und Push-Benachrichtigungen vor dem Einsatz
 - Übernahme der Einsätze aus der Vorsaison
-- Anwesenheitskontrolle (ob der Einsatz tatsächlich geleistet wurde)
+- Detaillierte Anwesenheitskontrolle (Zeiterfassung); es genügt der Status geleistet / nicht erschienen
+- Strafen oder Bussen bei «nicht erschienen» oder kurzfristiger Abmeldung
 
 ## ❓ Offene Fragen
 
-- Zählt ein Einsatz als geleistet, sobald er angemeldet ist, oder braucht es eine Bestätigung nach dem Anlass?
-- Wie werden Einsätze von Helfern **ohne** Gutschrift an ein Teammitglied gezählt (z. B. Funktionäre, Alumni)?
-- Darf sich eine Person für mehrere Einsätze derselben Schicht anmelden?
-- Was passiert mit bereits angemeldeten Einsätzen, wenn ein Anlass abgesagt oder die Anzahl Schichten reduziert wird?
+Keine.

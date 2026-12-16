@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status:** Offen.
+> **Status (Sprint 4):** In Arbeit, noch nichts umgesetzt; alle Fragen sind geklärt.
 
 ## 📖 User Story
 
@@ -20,6 +20,8 @@ assignees: []
 - Grundlage: `../../models/helpers.md` (Anlass, Einsatz); die Anlassart stammt aus [Anlassarten definieren](Anlassarten_definieren.md)
 - Diese Story beantwortet die offene Frage «Anlässe mit mehreren Schichten (Tagesrunde, Trophy, …)» aus `../../models/helpers.md`: Ein Anlass hat **1..n Schichten**; bei mehr als einer Schicht wird der Einsatzbestand der Anlassart **pro Schicht** kopiert, und jede Schicht hat eine eigene Start- und Endzeit.
 - Die Einsätze sind **Kopien**, keine Verweise: Änderungen an Anlassart oder Einsatzart wirken nicht auf einen bereits erfassten Anlass zurück (Grundregel 2). Nur so bleibt nachvollziehbar, was an einem Anlass tatsächlich gefordert war.
+- Entscheid: Ein Anlass kann **optional mit einem oder mehreren Spielen** aus dem Teamplan verknüpft werden (ein Spiel gehört zu höchstens einem Helferanlass). Das erleichtert die Erfassung und macht die Konfliktprüfung in [Helfereinsätze ausschreiben](Helfereinsaetze_ausschreiben.md) genauer.
+- Entscheid: Schichten dürfen sich **überschneiden**. Es gibt **keinen Anmeldeschluss**: Die Anmeldung ist bis zum Ende der jeweiligen Schicht möglich (siehe [Für Einsatz anmelden](Fuer_Einsatz_anmelden.md)). Die Koordinatorin kann Einträge jederzeit auch nachträglich einfügen, ändern und löschen.
 - **Achtung Begriff:** Der «Anlass» dieser Story ist der **Helferanlass**. Der «Anlass» aus `../../models/teamplan.md` ist ein Spiel oder Training eines Teams. Die beiden sind nicht dasselbe (siehe Technische Hinweise).
 
 ## ✅ Akzeptanzkriterien
@@ -44,6 +46,10 @@ assignees: []
     - **Gegeben** ich erfasse einen Anlass von 18:00 bis 22:00 mit 1 Schicht
     - **Wenn** ich speichere
     - **Dann** hat die Schicht automatisch die Zeiten 18:00–22:00 und ich muss sie nicht separat erfassen
+- [ ] **Szenario 5a:** Schichten dürfen sich überschneiden
+    - **Gegeben** ich erfasse einen Anlass mit 3 Schichten
+    - **Wenn** eine Schicht («Spielsekretär», 09:00–18:00) zeitlich über zwei kürzeren Schichten (09:00–12:00 und 12:00–15:00) liegt
+    - **Dann** wird gespeichert; Überschneidungen sind erlaubt
 - [ ] **Szenario 6:** Schichtzeiten innerhalb des Anlasses
     - **Gegeben** der Anlass dauert von 09:00 bis 18:00
     - **Wenn** ich für eine Schicht 08:00–10:00 oder 17:00–19:00 erfasse
@@ -71,7 +77,11 @@ assignees: []
 - [ ] **Szenario 12:** Anzahl Schichten reduzieren, Schicht mit Anmeldungen
     - **Gegeben** in der letzten Schicht sind bereits Helfer angemeldet
     - **Wenn** ich die Anzahl Schichten reduzieren will
-    - **Dann** werde ich gewarnt («In dieser Schicht sind n Helfer angemeldet») und muss ausdrücklich bestätigen; die betroffenen Helfer erscheinen in einer Liste zum Informieren
+    - **Dann** werde ich gewarnt («In dieser Schicht sind n Helfer angemeldet») und muss ausdrücklich bestätigen; die betroffenen Helfer (und die Personen mit Gutschrift) werden per Mail informiert und können sich auf andere offene Einsätze anmelden. Die Mail lässt sich im Dialog abwählen
+- [ ] **Szenario 12a:** Platzanzahl eines Einsatzes reduzieren
+    - **Gegeben** ein Einsatz «Kuchenbuffet» hat 3 Plätze und alle sind besetzt
+    - **Wenn** ich die Anzahl auf 2 reduzieren will
+    - **Dann** werde ich gewarnt («Dadurch verliert 1 Helfer seine Anmeldung») und wähle, wessen Anmeldung entfällt; ohne Auswahl entfällt die zuletzt angemeldete. Betroffene werden per Mail informiert. Werden nur freie Plätze entfernt, passiert nichts weiter
 - [ ] **Szenario 13:** Einzelnen Einsatz hinzufügen
     - **Gegeben** der Anlass «Heimspiel NLB» ist erfasst und ich brauche zusätzlich einen Garderobendienst
     - **Wenn** ich dem Anlass in Schicht 1 einen Einsatz der Einsatzart «Garderobendienst» hinzufüge
@@ -79,7 +89,7 @@ assignees: []
 - [ ] **Szenario 14:** Einzelnen Einsatz entfernen
     - **Gegeben** ein Einsatz eines Anlasses hat keinen angemeldeten Helfer
     - **Wenn** ich ihn entferne
-    - **Dann** ist er nicht mehr Teil des Anlasses; ist ein Helfer angemeldet, muss ich das Entfernen ausdrücklich bestätigen
+    - **Dann** ist er nicht mehr Teil des Anlasses; ist ein Helfer angemeldet, muss ich das Entfernen ausdrücklich bestätigen und der Helfer wird informiert
 - [ ] **Szenario 15:** Zeiten eines Einsatzes übersteuern
     - **Gegeben** der Einsatz «Spielsekretär» beginnt gemäss Startoffset um 17:30
     - **Wenn** ich für diesen einen Einsatz 17:00 als Startzeit erfasse
@@ -87,17 +97,29 @@ assignees: []
 - [ ] **Szenario 16:** Anlass in der Vergangenheit
     - **Gegeben** ich erfasse einen Anlass
     - **Wenn** das Datum in der Vergangenheit liegt
-    - **Dann** werde ich gewarnt, kann aber speichern (Nacherfassung); eine Anmeldung ist für diesen Anlass nicht mehr möglich
+    - **Dann** werde ich gewarnt, kann aber speichern (Nacherfassung); die Anmeldung für Schichten, die schon vorbei sind, erfolgt nur noch durch die Koordinatorin
 - [ ] **Szenario 17:** Anlass absagen
     - **Gegeben** der Anlass «Heimspiel NLB» vom 14.03.2027 findet nicht statt
-    - **Wenn** ich ihn auf Status «inaktiv» setze
-    - **Dann** wird er in der Anlassliste als abgesagt angezeigt, es sind keine Anmeldungen mehr möglich und die bereits angemeldeten Helfer erscheinen in einer Liste zum Informieren
+    - **Wenn** ich ihn auf Status «abgesagt» setze (statt zu löschen)
+    - **Dann** bleibt er mit seinen Anmeldungen sichtbar, alle Einsätze sind gesperrt, es sind keine Anmeldungen mehr möglich, und die angemeldeten Helfer sowie die Personen mit Gutschrift erhalten eine Mail («Der Anlass X am … wurde abgesagt. Dein Einsatz entfällt.»); die Einsätze zählen weder als geplant noch als geleistet. Die Mail lässt sich im Dialog abwählen (z. B. bei einem Fehlalarm)
+- [ ] **Szenario 17a:** Spiel verknüpfen
+    - **Gegeben** im Teamplan existiert ein Heimspiel am 14.03.2027, 18:00, Sporthalle Nord
+    - **Wenn** ich beim Erfassen des Anlasses dieses Spiel auswähle
+    - **Dann** werden Datum, Zeit und Ort als Vorschlag übernommen und lassen sich anpassen; ich kann mehrere Spiele verknüpfen (z. B. Turnier); ein Spiel kann nicht zu zwei Helferanlässen gehören
+- [ ] **Szenario 17b:** Verknüpftes Spiel wird verschoben oder abgesagt
+    - **Gegeben** der Anlass ist mit einem Spiel verknüpft
+    - **Wenn** das Spiel verschoben oder abgesagt wird
+    - **Dann** erscheint beim Anlass ein Hinweis für die Koordinatorin; Zeiten und Einsätze werden **nicht** automatisch angepasst
+- [ ] **Szenario 17c:** Anlass ohne Spiel
+    - **Gegeben** ich plane ein Vereinsfest
+    - **Wenn** ich den Anlass ohne verknüpftes Spiel erfasse
+    - **Dann** wird er normal gespeichert
 - [ ] **Szenario 18:** Anlass löschen
     - **Gegeben** der Anlass «Testanlass» hat keine angemeldeten Helfer
     - **Wenn** ich ihn lösche
     - **Dann** werden der Anlass, seine Schichten und seine Einsätze entfernt; mit angemeldeten Helfern wird das Löschen abgelehnt und auf das Absagen verwiesen
 - [ ] **Szenario 19:** Keine Berechtigung
-    - **Gegeben** ich bin als Coach, Spielerin oder Helfer angemeldet
+    - **Gegeben** ich bin als Benutzer ohne die Rolle Helferkoordinatorin oder Admin angemeldet (z. B. Coach, Geschäftsstelle, Spielerin)
     - **Wenn** ich einen Anlass erfassen oder ändern will
     - **Dann** wird die Funktion nicht angeboten bzw. die Anfrage mit «Keine Berechtigung» abgewiesen
 
@@ -117,7 +139,8 @@ assignees: []
 | Saison          | Verknüpfung | ✅      | abgeleitet aus dem Datum (`../../models/season.md`)                     | 2026/27                  |
 | Ort             | Text        | ❌      | max. 150 Zeichen                                                        | Sporthalle Nord          |
 | Bemerkung       | Text        | ❌      | Freitext                                                                | Eingang Süd benutzen     |
-| Status          | Enum        | ✅      | aktiv / inaktiv (abgesagt); Standard: aktiv                             | aktiv                    |
+| Spiele          | Verknüpfung | ❌      | 0..n Spiele aus dem Teamplan; ein Spiel gehört zu höchstens einem Anlass  | Chilis vs. Zürich        |
+| Status          | Enum        | ✅      | aktiv / abgesagt; Standard: aktiv                                       | aktiv                    |
 
 ### Schicht
 
@@ -137,20 +160,22 @@ assignees: []
 | Bezeichnung    | Text        | ✅      | Kopie aus der Einsatzart                                                      | Spielsekretär   |
 | Startzeit      | Zeit        | ✅      | Schichtstart + Startoffset; manuell übersteuerbar                             | 17:30           |
 | Endzeit        | Zeit        | ✅      | Startzeit + Dauer; manuell übersteuerbar                                      | 21:00           |
-| Beschreibung   | URL         | ❌      | Kopie aus der Einsatzart                                                      | https://…       |
-| Mindestalter   | Zahl        | ❌      | Kopie aus der Einsatzart                                                      | 16              |
-| Gruppe         | Verknüpfung | ❌      | Kopie aus der Einsatzart (harter Block bei der Anmeldung)                     | Spielsekretärin |
+| Beschreibung   | Text        | ❌      | Kopie aus der Einsatzart (max. 500 Zeichen)                                   | Verkauf von Kuchen |
+| Info-URL       | URL         | ❌      | Kopie aus der Einsatzart                                                      | https://…       |
+| Mindestalter   | Zahl        | ❌      | Kopie aus der Einsatzart (nur Warnung bei der Anmeldung)                      | 16              |
+| Gruppen        | Liste       | ❌      | Kopie aus der Einsatzart (mind. eine muss erfüllt sein; harter Block bei der Anmeldung) | Spielsekretärin |
 | Helfer         | Verknüpfung | ❌      | natürliche Person; leer = offener Einsatz (siehe [Anmeldung](Fuer_Einsatz_anmelden.md)) | Peter Muster |
 | Gutschrift     | Verknüpfung | ❌      | Teammitglied, dem der Einsatz angerechnet wird                                | Anna Muster     |
-| Vertretung     | Text        | ❌      | Pflicht, wenn der Helfer das Mindestalter nicht erfüllt                       | Peter Muster sen. |
+| Vertretung     | Text        | ❌      | Name der Vertretung; bei Voraussetzungen Bestätigung durch den Helfer (siehe [Anmeldung](Fuer_Einsatz_anmelden.md)) | Peter Muster sen. |
+| Status         | Enum        | ✅      | offen / angemeldet / geleistet / nicht erschienen (siehe [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md)) | angemeldet |
 | Bemerkung      | Text        | ❌      | Freitext                                                                      | –               |
 
 ## 🛠️ Technische Hinweise
 
-- Klassen `HelperEvent` (`id`, `label`, `eventTypeId`, `date`, `startTime`, `endTime`, `shiftCount`, `seasonId`, `location`, `remark`, `status`), `HelperShift` (`id`, `eventId`, `number`, `startTime`, `endTime`) und `HelperAssignment` (siehe Tabelle oben).
+- Klassen `HelperEvent` (`id`, `label`, `eventTypeId`, `date`, `startTime`, `endTime`, `shiftCount`, `seasonId`, `location`, `remark`, `status`, `gameIds`), `HelperShift` (`id`, `eventId`, `number`, `startTime`, `endTime`) und `HelperAssignment` (siehe Tabelle oben).
 - **Namenskollision beachten:** `../../models/teamplan.md` kennt bereits einen «Anlass» (Spiel/Training eines Teams). Deshalb Präfix `Helper…` für die Klassen dieses Epics; der Teamplan-Anlass bleibt `Event`/`Training`.
 - Das Generieren der Einsätze ist eine **Transaktion**: Anlass, Schichten und alle Einsätze werden gemeinsam gespeichert oder gar nicht.
-- Der Snapshot (Bezeichnung, Zeiten, Mindestalter, Gruppe) wird beim Generieren in den Einsatz **kopiert**; die `assignmentTypeId` bleibt nur als Herkunftsnachweis erhalten.
+- Der Snapshot (Bezeichnung, Beschreibung, Zeiten, Mindestalter, Gruppen) wird beim Generieren in den Einsatz **kopiert**; die `assignmentTypeId` bleibt nur als Herkunftsnachweis erhalten.
 - Zeiten in UTC speichern und in `Europe/Zurich` anzeigen (gleiche Vorgabe wie in [Trainings_erstellen](../3_done/Trainings_erstellen.md)).
 - Ein negativer Startoffset kann einen Einsatz **vor** den Anlassbeginn legen (Aufbau); das ist zulässig und wird nicht gegen die Anlasszeiten geprüft.
 - API (Vorschlag): `POST /helper/events` (generiert Schichten und Einsätze), `PATCH /helper/events/{id}`, `POST /helper/events/{id}/assignments`, `DELETE /helper/assignments/{id}`, `POST /helper/events/{id}/cancel`.
@@ -159,12 +184,11 @@ assignees: []
 ## 🚫 Nicht im Umfang (Out of Scope)
 
 - Serienanlässe (z. B. alle Heimspiele einer Saison auf einmal erfassen)
-- Automatisches Erzeugen von Helferanlässen aus dem Verbandsspielplan (siehe [Matches_aus_Verbandsspielplan_importieren](Matches_aus_Verbandsspielplan_importieren.md))
+- Automatisches Erzeugen von Helferanlässen aus dem Verbandsspielplan (siehe [Matches_aus_Verbandsspielplan_importieren](../1_open/Matches_aus_Verbandsspielplan_importieren.md))
 - Zuteilung von Helfern durch die Koordinatorin
-- Anmeldefrist pro Anlass
+- Anmeldeschluss pro Anlass (die Anmeldung ist bis Schichtende möglich)
+- Automatisches Anpassen von Zeiten und Einsätzen, wenn sich ein verknüpftes Spiel ändert
 
 ## ❓ Offene Fragen
 
-- Soll sich ein Helferanlass mit einem Spiel aus `../../models/teamplan.md` verknüpfen lassen (gleicher Termin, gleiche Halle), damit die Konfliktprüfung in [Helfereinsätze ausschreiben](Helfereinsaetze_ausschreiben.md) genauer wird?
-- Dürfen sich Schichten überschneiden (z. B. eine lange Schicht «Spielsekretär» über zwei kurze Buffetschichten)?
-- Braucht es pro Anlass eine Anmeldefrist, nach der keine Anmeldung mehr möglich ist?
+Keine.

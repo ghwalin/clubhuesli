@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status:** Offen.
+> **Status (Sprint 4):** In Arbeit, noch nichts umgesetzt; alle Fragen sind geklärt.
 
 ## 📖 User Story
 
@@ -20,7 +20,10 @@ assignees: []
 - Diese Story beantwortet die offene Frage «Abgleich mit Anzahl Pflichteinsätze der Teammitglieder» aus `../../models/helpers.md` und die Zurückstellung «Anzahl Helfereinsätze pro Saison» aus `../../models/people.md` und `../../sprints/sprint1.md`.
 - Die Anzahl wird **pro Saison und Team** festgelegt und gilt für alle Spielerinnen dieses Teams. Ein NLB-Team hat z. B. 3 Pflichteinsätze pro Saison, ein Jun-D-Team 1.
 - Die Anzahl kann **pro Spielerin überschrieben** werden (z. B. Verletzung, Auslandaufenthalt, Doppellizenz). Die Überschreibung hat **Vorrang** vor der Teamvorgabe; 0 bedeutet Befreiung.
-- **Offene Einsätze einer Spielerin** = Pflichteinsätze ihres Teams − bereits gutgeschriebene Einsätze. Diese Zahl steuert den Empfängermodus 1 in [Helfereinsätze ausschreiben](Helfereinsaetze_ausschreiben.md).
+- **Offene Einsätze einer Spielerin** = Pflichteinsätze ihres Teams − **geleistete** Einsätze mit Gutschrift auf sie. Diese Zahl steuert den Empfängermodus 1 in [Helfereinsätze ausschreiben](Helfereinsaetze_ausschreiben.md).
+- Entscheid: Ein Einsatz zählt erst als **geleistet**, wenn der Anlass vorbei ist. Angemeldete Einsätze eines vergangenen Anlasses gelten nach 7 Tagen automatisch als geleistet, ausser die Koordinatorin setzt sie auf «nicht erschienen». Angemeldete, noch nicht geleistete Einsätze werden separat als **geplant** angezeigt (Grundregel 13).
+- Entscheid: Pflichteinsätze gelten **nur für Spielerinnen und Spieler**, nicht für Coaches und Funktionäre (diese helfen freiwillig, ihre Einsätze zählen als «ohne Gutschrift» oder können einem Spieler gutgeschrieben werden).
+- Entscheid: Ein Einsatz wird **genau einer Person** gutgeschrieben, ganzzahlig (keine halben Einsätze). Für Geschwister o. ä. setzt die Koordinatorin das **individuelle Soll** (z. B. 1 statt 2 pro Kind).
 - Gutgeschrieben wird über das Feld **Gutschrift** eines Einsatzes (siehe [Für einen Einsatz anmelden](Fuer_Einsatz_anmelden.md)): Ein Elternteil kann den Einsatz für seine Tochter leisten.
 
 ## ✅ Akzeptanzkriterien
@@ -70,21 +73,37 @@ assignees: []
     - **Wenn** ich als Grund «Verletzung bis Saisonende» erfasse
     - **Dann** wird der Grund gespeichert und in der Standesliste neben dem abweichenden Wert angezeigt; ohne Grund wird ebenfalls gespeichert
 - [ ] **Szenario 7e:** Überschreibung nur durch Berechtigte
-    - **Gegeben** ich bin als Coach, Spielerin oder Helfer angemeldet
+    - **Gegeben** ich bin als Benutzer ohne die Rolle Helferkoordinatorin oder Admin angemeldet (z. B. Coach, Geschäftsstelle, Spielerin)
     - **Wenn** ich die Anzahl einer Spielerin überschreiben will
     - **Dann** wird die Funktion nicht angeboten bzw. die Anfrage mit «Keine Berechtigung» abgewiesen
 - [ ] **Szenario 8:** Stand pro Spielerin
-    - **Gegeben** Anna Muster ist Spielerin im Team «NLB» (3 Pflichteinsätze) und hat 1 gutgeschriebenen Einsatz
+    - **Gegeben** Anna Muster ist Spielerin im Team «NLB» (3 Pflichteinsätze), hat 1 geleisteten und 1 angemeldeten, noch nicht stattgefundenen Einsatz
     - **Wenn** ich den Stand der Saison 2026/27 öffne
-    - **Dann** sehe ich bei ihr «Pflicht 3 / geleistet 1 / offen 2»
+    - **Dann** sehe ich bei ihr «Pflicht 3 / geleistet 1 / geplant 1 / offen 2»; der geplante Einsatz zählt noch nicht als geleistet
+- [ ] **Szenario 8a:** Einsatz wird nach dem Anlass geleistet
+    - **Gegeben** Anna Muster hat sich für einen Einsatz angemeldet und der Anlass ist vorbei
+    - **Wenn** 7 Tage vergangen sind und die Koordinatorin nichts geändert hat
+    - **Dann** gilt der Einsatz automatisch als geleistet und zählt in der Bilanz
+- [ ] **Szenario 8b:** Nicht erschienen
+    - **Gegeben** ein angemeldeter Helfer ist zum Einsatz nicht erschienen
+    - **Wenn** die Koordinatorin den Einsatz auf «nicht erschienen» setzt
+    - **Dann** zählt er nicht als geleistet und die Pflicht der Spielerin bleibt offen
 - [ ] **Szenario 9:** Einsatz eines Elternteils zählt
     - **Gegeben** der Vater von Anna Muster hat einen Einsatz mit Gutschrift «Anna Muster» übernommen
     - **Wenn** ich ihren Stand öffne
-    - **Dann** ist dieser Einsatz bei Anna Muster als geleistet gezählt, nicht beim Vater
+    - **Dann** ist dieser Einsatz bei Anna Muster als geplant bzw. nach dem Anlass als geleistet gezählt, nicht beim Vater
 - [ ] **Szenario 10:** Einsatz ohne Gutschrift
     - **Gegeben** ein Funktionär hat einen Einsatz ohne Gutschrift übernommen
     - **Wenn** ich den Stand der Spielerinnen öffne
-    - **Dann** zählt dieser Einsatz an keine Pflichteinsätze, erscheint aber in der Statistik des Anlasses als abgedeckt
+    - **Dann** zählt dieser Einsatz an keine Pflichteinsätze, erscheint aber in der Statistik des Anlasses als abgedeckt und in der Saisonzahl «Einsätze ohne Gutschrift»
+- [ ] **Szenario 10a:** Coaches und Funktionäre haben keine Pflicht
+    - **Gegeben** ein Coach ist Mitglied des Teams «NLB» mit der Rolle Coach
+    - **Wenn** ich den Stand der Saison öffne
+    - **Dann** erscheint er nicht mit einem Soll; seine freiwilligen Einsätze zählen als «ohne Gutschrift», oder er schreibt sie einem Spieler gut
+- [ ] **Szenario 10b:** Keine halben Einsätze
+    - **Gegeben** ein Elternteil hilft für zwei Kinder im selben Team
+    - **Wenn** er sich anmeldet
+    - **Dann** wählt er eine Gutschrift (eine Person, ganzer Einsatz); die Koordinatorin gleicht Geschwister über das individuelle Soll aus (Szenario 7a)
 - [ ] **Szenario 11:** Spielerin in mehreren Teams
     - **Gegeben** Lea Meier ist in der Saison 2026/27 Spielerin in «U21B» (2 Pflichteinsätze) und in «NLB» (3 Pflichteinsätze)
     - **Wenn** ich ihren Stand öffne
@@ -102,15 +121,15 @@ assignees: []
     - **Wenn** ich ihren Stand in der Saison 2026/27 öffne
     - **Dann** zählen nur die Einsätze von Anlässen aus der Saison 2026/27
 - [ ] **Szenario 13:** Zurückgezogene Anmeldung
-    - **Gegeben** Anna Muster hatte 2 geleistete Einsätze und ein Einsatz wird zurückgezogen
+    - **Gegeben** Anna Muster hatte 2 geleistete Einsätze und ein weiterer angemeldeter Einsatz wird zurückgezogen
     - **Wenn** ich ihren Stand öffne
-    - **Dann** sind es 1 geleisteter und entsprechend mehr offene Einsätze
+    - **Dann** ist der zurückgezogene Einsatz nicht mehr als geplant gezählt; geleistete bleiben unverändert (ein geleisteter Einsatz kann nur die Koordinatorin ändern)
 - [ ] **Szenario 14:** Spielerin sieht den eigenen Stand
-    - **Gegeben** ich bin als Spielerin angemeldet
+    - **Gegeben** ich bin als Spielerin angemeldet (Teammitglied mit Rolle `PLAYER` in der aktuellen Saison, keine eigene Benutzerrolle)
     - **Wenn** ich meine Einsätze öffne
     - **Dann** sehe ich meinen eigenen Stand «Pflicht 3 / geleistet 1 / offen 2», aber nicht den Stand anderer Spielerinnen
 - [ ] **Szenario 15:** Eltern sehen den Stand ihres Kindes
-    - **Gegeben** ich bin als Elternteil von Anna Muster angemeldet
+    - **Gegeben** ich bin als Erziehungsberechtigte von Anna Muster angemeldet (Erziehungsberechtigung aus den Personendaten, keine Benutzerrolle)
     - **Wenn** ich meine Einsätze öffne
     - **Dann** sehe ich auch den Stand von Anna Muster
 - [ ] **Szenario 16:** Coach sieht das eigene Team
@@ -118,7 +137,7 @@ assignees: []
     - **Wenn** ich den Stand öffne
     - **Dann** sehe ich den Stand der Spielerinnen meines Teams, nicht der anderen Teams
 - [ ] **Szenario 17:** Keine Berechtigung
-    - **Gegeben** ich bin als Spielerin oder Helfer angemeldet
+    - **Gegeben** ich bin als Benutzer ohne die Rolle Helferkoordinatorin oder Admin angemeldet (z. B. Coach, Geschäftsstelle, Spielerin)
     - **Wenn** ich die Anzahl Pflichteinsätze ändern will
     - **Dann** wird die Funktion nicht angeboten bzw. die Anfrage mit «Keine Berechtigung» abgewiesen
 
@@ -150,14 +169,16 @@ Eindeutig pro (Saison, Spielerin). Ohne Eintrag gilt die Teamvorgabe.
 | Kennzahl  | Berechnung                                                                                      |
 |-----------|-------------------------------------------------------------------------------------------------|
 | Pflicht   | Überschreibung, falls für diese Spielerin und Saison eine erfasst ist; sonst Maximum der Anzahl über alle Teams, in denen sie in dieser Saison Spielerin ist |
-| Geleistet | Anzahl Einsätze mit Gutschrift auf sie, deren Anlass in dieser Saison liegt                     |
-| Offen     | max(0, Pflicht − Geleistet)                                                                     |
+| Geleistet | Anzahl Einsätze im Status «geleistet» mit Gutschrift auf sie, deren Anlass in dieser Saison liegt |
+| Geplant   | Anzahl Einsätze im Status «angemeldet» (Anlass noch nicht vorbei) mit Gutschrift auf sie         |
+| Offen     | max(0, Pflicht − Geleistet) (geplante Einsätze zählen nicht ab)                                  |
 
 ## 🛠️ Technische Hinweise
 
 - Klassen `HelperQuota` (`seasonId`, `groupId`, `requiredAssignments`), eindeutig pro (`seasonId`, `groupId`), und `HelperQuotaOverride` (`seasonId`, `personId`, `requiredAssignments`, `reason`), eindeutig pro (`seasonId`, `personId`).
 - Die Kennzahlen werden **berechnet**, nicht gespeichert: `COUNT` der Einsätze mit `credited_member_id` der Person, verknüpft über Schicht und Anlass auf die Saison.
-- Das Team wird als `Group` mit Gruppenart «Team» referenziert (`../../models/groups.md`), die Rolle «Spielerin» aus der Mitgliedschaft der Saison. Coaches haben keine Pflichteinsätze.
+- Das Team wird als `Group` mit Gruppenart «Team» referenziert (`../../models/groups.md`), die Rolle «Spielerin» aus der Mitgliedschaft der Saison. Coaches und Funktionäre haben keine Pflichteinsätze.
+- Der Status «geleistet» wird durch einen täglichen Job gesetzt (angemeldet, Anlassende + 7 Tage), sofern nicht manuell «nicht erschienen» gesetzt wurde; manuelle Änderungen werden protokolliert.
 - Die Pflicht wird an **einer** Stelle im Backend berechnet (Überschreibung vor Maximum über die Teams, Szenarien 11 und 11a); der Empfängermodus 1 der Ausschreibung nutzt dieselbe Funktion.
 - Eine Überschreibung mit 0 ist von «keine Überschreibung» zu unterscheiden: 0 ist ein Wert, kein fehlender Eintrag. Das Feld darf deshalb nicht als nullable ausgewertet werden.
 - Ausgetretene Mitgliedschaften (`exitDate` gesetzt) zählen nicht mehr zur Pflicht; bereits geleistete Einsätze bleiben erhalten.
@@ -166,11 +187,12 @@ Eindeutig pro (Saison, Spielerin). Ohne Eintrag gilt die Teamvorgabe.
 ## 🚫 Nicht im Umfang (Out of Scope)
 
 - Bussen oder Verrechnung nicht geleisteter Pflichteinsätze
+- Halbe Einsätze oder Aufteilen eines Einsatzes auf mehrere Personen
+- Familien- bzw. Geschwister-Verknüpfung mit gemeinsamer Bilanz
+- Pflichteinsätze für Coaches und Funktionäre
 - Gewichtung von Einsätzen (z. B. ein langer Einsatz zählt doppelt)
 - Übertrag nicht geleisteter Einsätze in die nächste Saison
 
 ## ❓ Offene Fragen
 
-- Zählt ein Einsatz als geleistet, sobald er angemeldet ist, oder erst nach dem Anlass (bzw. nach einer Bestätigung)?
-- Sollen **Coaches** oder Funktionärinnen ebenfalls Pflichteinsätze haben?
-- Sollen Einsätze auf mehrere Spielerinnen aufgeteilt werden können (z. B. Geschwister, halber Einsatz)?
+Keine.

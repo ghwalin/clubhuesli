@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status:** Offen. Der eigentliche E-Mail-Versand ist laut `../../sprints/sprint1.md` noch nicht umgesetzt (bisher nur Empfängerlisten).
+> **Status (Sprint 4):** In Arbeit, noch nichts umgesetzt; alle Fragen sind geklärt. Der eigentliche E-Mail-Versand ist laut `../../sprints/sprint1.md` noch nicht umgesetzt (bisher nur Empfängerlisten).
 
 ## 📖 User Story
 
@@ -18,7 +18,7 @@ assignees: []
 
 - Epic: [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
 - Die offenen Einsätze stammen aus [Einsätze pro Anlass anzeigen](Einsaetze_pro_Anlass_anzeigen.md), die offenen Pflichteinsätze aus [Pflichteinsätze festlegen](Pflichteinsaetze_festlegen.md).
-- **Konflikt:** Hat eine Spielerin am Datum des Helferanlasses selbst ein Spiel oder Training, wird sie **standardmässig nicht angeschrieben** — sie kann an diesem Tag nicht helfen. Grundlage sind die Anlässe aus `../../models/teamplan.md` ([Trainings_erstellen](../3_done/Trainings_erstellen.md), [Matches_aus_Verbandsspielplan_importieren](Matches_aus_Verbandsspielplan_importieren.md)).
+- **Konflikt:** Hat eine Spielerin am Datum des Helferanlasses selbst ein Spiel oder Training, wird sie **standardmässig nicht angeschrieben** — sie kann an diesem Tag nicht helfen. Grundlage sind die Anlässe aus `../../models/teamplan.md` ([Trainings_erstellen](../3_done/Trainings_erstellen.md), [Matches_aus_Verbandsspielplan_importieren](../1_open/Matches_aus_Verbandsspielplan_importieren.md)).
 - **Drei Empfängermodi:**
   1. Spielerinnen mit **offenen Pflichteinsätzen**, **ohne Konflikt** — der gezielte erste Aufruf
   2. **Alle Spielerinnen ohne Konflikt** — unabhängig davon, ob die Pflicht erfüllt ist
@@ -26,6 +26,10 @@ assignees: []
 - Bei Spielerinnen sind **immer auch die Erziehungsberechtigten** eingeschlossen (Grundregel 10).
 - Zum Empfängerkreis gehören neben Spielerinnen und Erziehungsberechtigten auch Personen, die nur als **Helfer** eingetragen sind (Modus 3).
 - Mehrfacher Versand ist ausdrücklich gewollt: ein erster Aufruf, später eine Erinnerung an die noch offenen Einsätze.
+- Entscheid Konflikt: Hat die Person für das Spiel/Training **abgesagt** (Teilnahmestatus «Absage»), gilt es **nicht** als Konflikt. «Zusage» und «keine Antwort» zählen als Konflikt. Es zählen die Spiele und Trainings **aller Teams**, in denen die Person zum Zeitpunkt des Anlasses Mitglied ist (kein «Haupt-Team»); Coaches und Funktionäre mit Teammitgliedschaft werden gleich behandelt. Die Prüfung gilt zum Versandzeitpunkt, es gibt keinen Rückruf.
+- Entscheid Versand: Zwischen zwei Ausschreibungen für denselben Anlass gilt pro Person ein **Mindestabstand von 24 Stunden**, den die Koordinatorin mit Bestätigung («Trotzdem erneut senden») übergehen kann. Eine Maximalzahl gibt es nicht.
+- Entscheid Coaches: Die Coaches der betroffenen Teams erhalten **nur auf Wunsch** eine Kopie (Option in der Vorschau, standardmässig aus).
+- Entscheid Automatik: Es gibt **keinen automatischen Versand** an Helfer. Stattdessen erhält die Koordinatorin eine **Erinnerung**, wenn ein Anlass 7 Tage vorher noch offene Einsätze hat.
 
 ## ✅ Akzeptanzkriterien
 
@@ -40,11 +44,23 @@ assignees: []
 - [ ] **Szenario 3:** Ausschreibung mit Modus 3
     - **Gegeben** kurz vor dem Anlass sind noch zwei Einsätze offen
     - **Wenn** ich mit Modus 3 («Alle Spielerinnen und Helfer») versende
-    - **Dann** erhalten alle Spielerinnen, ihre Erziehungsberechtigten und alle Personen mit der Rolle Helfer die E-Mail; Konflikte werden **nicht** berücksichtigt
+    - **Dann** erhalten alle Spielerinnen der aktuellen Saison, ihre Erziehungsberechtigten und alle weiteren Personen mit einem aktiven Konto die E-Mail (ohne inaktive Konten und ausgetretene Mitglieder; Personen ohne E-Mail-Adresse erscheinen als «nicht erreichbar»); Konflikte werden **nicht** berücksichtigt
 - [ ] **Szenario 4:** Konfliktprüfung gegen Spiele und Trainings
     - **Gegeben** das Team «Jun D» hat am 14.03.2027 ein Training und Lea Meier ist Spielerin in diesem Team
     - **Wenn** ich eine Ausschreibung für einen Helferanlass am 14.03.2027 mit Modus 1 oder 2 versende
-    - **Dann** erhalten Lea Meier und ihre Erziehungsberechtigten keine E-Mail
+    - **Dann** erhalten Lea Meier und ihre Erziehungsberechtigten keine E-Mail, sofern sie nicht abgesagt hat (siehe Szenario 4a)
+- [ ] **Szenario 4a:** Absage ist kein Konflikt
+    - **Gegeben** Lea Meier hat für das Training am 14.03.2027 abgesagt
+    - **Wenn** ich eine Ausschreibung mit Modus 1 oder 2 versende
+    - **Dann** wird sie angeschrieben; bei Teilnahmestatus «Zusage» oder «keine Antwort» bleibt es ein Konflikt. In der Vorschau steht der Grund, z. B. «Training U17, Mittwoch 18:00, zugesagt»
+- [ ] **Szenario 4b:** Spiele und Trainings aller Teams
+    - **Gegeben** Lea Meier spielt in den Teams «U17» und «Damen 1» und hat nur im Team «Damen 1» am 14.03.2027 ein Spiel (zugesagt)
+    - **Wenn** ich eine Ausschreibung mit Modus 1 oder 2 versende
+    - **Dann** ist das ein Konflikt; Teams, aus denen sie ausgetreten ist, zählen nicht
+- [ ] **Szenario 4c:** Verknüpftes Spiel
+    - **Gegeben** der Anlass ist mit einem Heimspiel von «Damen 1» verknüpft
+    - **Wenn** ich die Vorschau öffne
+    - **Dann** werden die Spielerinnen von «Damen 1» mit Zusage oder ohne Antwort als Konflikt mit dem verknüpften Spiel aufgeführt
 - [ ] **Szenario 5:** Kein Konflikt an einem anderen Datum
     - **Gegeben** das Training von Lea Meier ist am 15.03.2027
     - **Wenn** ich eine Ausschreibung für den 14.03.2027 versende
@@ -76,7 +92,19 @@ assignees: []
 - [ ] **Szenario 12:** Mehrfacher Versand
     - **Gegeben** ich habe für diesen Anlass vor zwei Wochen bereits eine Ausschreibung versendet
     - **Wenn** ich eine zweite Ausschreibung versende
-    - **Dann** wird sie ohne Einschränkung versendet und enthält den **aktuellen** Stand der offenen Einsätze
+    - **Dann** wird sie versendet und enthält den **aktuellen** Stand der offenen Einsätze; es gibt keine Maximalzahl an Ausschreibungen
+- [ ] **Szenario 12a:** Mindestabstand von 24 Stunden
+    - **Gegeben** ich habe vor 3 Stunden an Anna Muster eine Ausschreibung für diesen Anlass versendet
+    - **Wenn** ich erneut versende
+    - **Dann** wird Anna Muster in der Vorschau als «gesperrt (letzter Versand vor 3 Stunden)» geführt und nicht angeschrieben; Personen, die beim ersten Versand nicht dabei waren, werden sofort angeschrieben; mit «Trotzdem erneut senden» hebe ich die Sperre auf
+- [ ] **Szenario 12b:** Kopie an die Coaches
+    - **Gegeben** ich öffne die Vorschau
+    - **Wenn** ich «Coaches der betroffenen Teams in Kopie» ankreuze (Standard: nicht angekreuzt)
+    - **Dann** erhalten die Coaches der Teams der angeschriebenen Personen dieselbe E-Mail mit Betreff-Zusatz «(Kopie für Coaches)» und der Angabe, wer angeschrieben wurde; sie sehen nur Namen aus ihren eigenen Teams
+- [ ] **Szenario 12c:** Erinnerung an die Koordinatorin
+    - **Gegeben** ein Anlass hat 7 Tage vor dem Datum noch 3 offene Einsätze
+    - **Wenn** der Zeitpunkt erreicht ist
+    - **Dann** erhält die Helferkoordinatorin einmalig eine E-Mail «Anlass X am … hat noch 3 offene Einsätze» mit Link zur Ausschreibung; es wird nichts automatisch an Helfer versendet; bei vollständig besetztem Anlass entfällt die Erinnerung; die Anzahl Tage ist systemweit einstellbar (Standard 7) und pro Anlass überschreibbar
 - [ ] **Szenario 13:** Versandverlauf
     - **Gegeben** für einen Anlass wurden mehrere Ausschreibungen versendet
     - **Wenn** ich den Anlass öffne
@@ -102,11 +130,11 @@ assignees: []
     - **Wenn** ich eine Ausschreibung versende
     - **Dann** gehört sie nicht zum Empfängerkreis
 - [ ] **Szenario 19:** Abgesagter Anlass
-    - **Gegeben** der Anlass hat den Status «inaktiv»
+    - **Gegeben** der Anlass hat den Status «abgesagt»
     - **Wenn** ich eine Ausschreibung versenden will
     - **Dann** wird das abgelehnt
 - [ ] **Szenario 20:** Keine Berechtigung
-    - **Gegeben** ich bin als Coach, Spielerin oder Helfer angemeldet
+    - **Gegeben** ich bin als Benutzer ohne die Rolle Helferkoordinatorin oder Admin angemeldet (z. B. Coach, Geschäftsstelle, Spielerin)
     - **Wenn** ich eine Ausschreibung versenden will
     - **Dann** wird die Funktion nicht angeboten bzw. die Anfrage mit «Keine Berechtigung» abgewiesen
 
@@ -121,13 +149,15 @@ assignees: []
 | Empfängermodus      | Enum        | ✅      | 1 = offene Einsätze ohne Konflikt / 2 = ohne Konflikt / 3 = alle | 1                   |
 | Konflikte einbezogen| Boolean     | ✅      | Standard: false; bei Modus 3 immer true                          | false               |
 | Begleittext         | Text        | ❌      | Freitext                                                         | Bitte um Mithilfe … |
+| Coaches in Kopie    | Boolean     | ✅      | Standard: false                                                  | false               |
+| Mindestabstand übergangen | Boolean | ✅     | Standard: false                                                  | false               |
 | Versendet am        | DateTime    | ✅      | vom System gesetzt                                               | –                   |
 | Versendet von       | Verknüpfung | ✅      | angemeldete Person                                               | Helferkoordinatorin |
 | Anzahl Empfänger    | Zahl        | ✅      | vom System gesetzt                                               | 42                  |
 
 ### Regeln der Empfängermodi
 
-| Modus | Spielerinnen                                | Erziehungsberechtigte | Rolle Helfer | Konfliktprüfung |
+| Modus | Spielerinnen                                | Erziehungsberechtigte | Weitere Benutzer (aktives Konto) | Konfliktprüfung |
 |-------|---------------------------------------------|-----------------------|--------------|-----------------|
 | 1     | nur mit offenen Pflichteinsätzen            | ✅ (der Spielerinnen) | ❌           | ✅ ausgeschlossen |
 | 2     | alle                                         | ✅                    | ❌           | ✅ ausgeschlossen |
@@ -137,11 +167,13 @@ Bei Modus 1 und 2 kann die Konfliktprüfung mit der Option «ausgeschlossene tro
 
 ## 🛠️ Technische Hinweise
 
-- Klasse `HelperCallout` (`id`, `eventId`, `recipientMode`, `includeConflicts`, `message`, `sentAt`, `sentBy`, `recipientCount`) plus `HelperCalloutRecipient` (`calloutId`, `personId`, `email`, `excluded`, `exclusionReason`) für die Nachvollziehbarkeit.
-- **Konfliktprüfung:** Abgleich des `date` des Helferanlasses mit den Anlässen aus `../../models/teamplan.md` jener Teams, in denen die Person in der Saison Spielerin ist (Status aktiv, nicht abgesagt). Geprüft wird nur das **Datum**, nicht die Uhrzeit — eine Spielerin mit Spiel am selben Tag soll nicht zusätzlich helfen müssen.
+- Klasse `HelperCallout` (`id`, `eventId`, `recipientMode`, `includeConflicts`, `copyCoaches`, `overrideMinInterval`, `message`, `sentAt`, `sentBy`, `recipientCount`) plus `HelperCalloutRecipient` (`calloutId`, `personId`, `email`, `excluded`, `exclusionReason`) für die Nachvollziehbarkeit.
+- **Konfliktprüfung:** Abgleich des `date` des Helferanlasses mit den Anlässen aus `../../models/teamplan.md` jener Teams, in denen die Person in der Saison Spielerin ist (Status aktiv, Mitgliedschaft zum Anlassdatum, **alle** Teams der Person; Teilnahmestatus «Absage» zählt nicht). Geprüft wird nur das **Datum**, nicht die Uhrzeit — eine Spielerin mit Spiel am selben Tag soll nicht zusätzlich helfen müssen.
 - **Deduplizierung** der Empfänger über die E-Mail-Adresse (Szenario 16), da die Adresse laut `../../sprints/sprint2.md` nicht eindeutig ist.
 - Modus 1 nutzt für «offene Pflichteinsätze» dieselbe Berechnung wie [Pflichteinsätze festlegen](Pflichteinsaetze_festlegen.md); die Logik existiert nur einmal.
 - Versand **asynchron** über eine Queue, damit die Anfrage nicht blockiert; das Protokoll wird vor dem Versand geschrieben.
+- **Mindestabstand:** Beim Versand wird pro Person (`HelperCalloutRecipient`) der letzte Versand für denselben Anlass gesucht; liegt er weniger als 24 Stunden zurück, wird die Person ausgeschlossen (`exclusionReason` = «Mindestabstand»), ausser `overrideMinInterval` ist gesetzt.
+- Die **Erinnerung an die Koordinatorin** (7 Tage vorher) läuft als täglicher Job, der pro Anlass höchstens einmal eine Mail erzeugt (Flag am Anlass).
 - Der Anmeldelink führt auf den Anlass; die Anmeldung selbst verlangt eine Anmeldung am System (siehe [Für einen Einsatz anmelden](Fuer_Einsatz_anmelden.md)).
 - E-Mail als Text **und** HTML; die offenen Einsätze als Tabelle nach Schicht gruppiert.
 - Die Empfänger stehen in **BCC** bzw. es wird pro Empfänger eine eigene E-Mail versendet, damit keine Adressen offengelegt werden.
@@ -150,20 +182,17 @@ Bei Modus 1 und 2 kann die Konfliktprüfung mit der Option «ausgeschlossene tro
 
 - **E-Mail-Versand** ist noch nicht umgesetzt (`../../sprints/sprint1.md`: bisher nur Empfängerliste). Diese Story kann in einem ersten Schritt auf die **Empfängerliste plus Vorschau** reduziert werden; der Versand folgt mit der Versand-Story.
 - **Spiele und Trainings** müssen erfasst sein, sonst findet die Konfliktprüfung nichts und Modus 1 und 2 verhalten sich wie ohne Konflikt.
-- **Rollen** Spielerin und Eltern/Helfer sowie die neue Rolle Helferkoordinatorin.
+- **Rolle** Helferkoordinatorin (neu, `helper_coordinator`). Spielerin ergibt sich aus der Teammitgliedschaft; Eltern und Freunde sind normale Benutzer ohne Rolle.
 
 ## 🚫 Nicht im Umfang (Out of Scope)
 
 - Allgemeiner E-Mail-Versand an Gruppen (eigene Story)
 - SMS, Push-Benachrichtigungen oder WhatsApp
-- Automatischer Versand nach Zeitplan (z. B. «10 Tage vor dem Anlass»)
+- Automatischer Versand der Ausschreibung an Helfer nach Zeitplan (nur die Erinnerung an die Koordinatorin ist im Umfang)
+- Maximalzahl an Ausschreibungen pro Anlass
 - Persönliche Erinnerung an die eigenen übernommenen Einsätze
 - Abmeldung von Ausschreibungen (Opt-out) pro Person
 
 ## ❓ Offene Fragen
 
-- Gilt ein Konflikt auch dann, wenn die Spielerin für das Spiel/Training **abgesagt** hat (Teilnahmestatus «Absage»)?
-- Sollen Spiele und Trainings **aller** Teams der Person zählen oder nur die ihres Haupt-Teams?
-- Soll der Versand pro Anlass auf eine Anzahl begrenzt oder ein Mindestabstand zwischen zwei Ausschreibungen verlangt werden?
-- Sollen Coaches des betroffenen Teams eine Kopie erhalten?
-- Braucht es einen automatischen Versand, sobald ein Anlass X Tage vor dem Datum noch offene Einsätze hat?
+Keine.

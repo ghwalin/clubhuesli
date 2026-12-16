@@ -40,20 +40,21 @@ Bezeichner und Kommentare in English
 - Telefonnummer / E-Mail lesen
 - Zugehörigkeit Spielerinnen zu anderen Teams
 
-## Spielerin
+## Spielerin *(keine Rolle: ergibt sich aus der Teammitgliedschaft in der aktuellen Saison)*
 - Spiele und Trainings anzeigen
 - An/Abmeldungen inkl. Bemerkung
-- Helfereinsätze melden
 
-## Eltern, Freunde (Helfer)
+## Jeder Benutzer (Basiszugang; auch Eltern, Freunde, Partner, Geschwister)
+- Helfereinsätze anzeigen (offen/abgedeckt, eigene Einsätze), sich anmelden und die eigene Anmeldung zurückziehen
 - Helfereinsätze zu Gunsten einer beliebigen Spielerin melden (nicht nur für das eigene Kind)
+- Die Namen anderer Helfer sieht er nicht
 
-## Geschäftsstelle
+## Geschäftsstelle *(bei den Helfereinsätzen wie ein normaler Benutzer)*
 - Alle Personendaten bearbeiten
 - Gruppen erstellen, bearbeiten
 - Personen zu Gruppen zuordnen
 
-## Helferkoordinatorin
+## Helferkoordinatorin *(eigene Rolle, clubweit, ohne Bezug)*
 - Einsatzarten und Anlassarten erfassen und bearbeiten
 - Anlässe mit Datum, Zeiten und Schichten erfassen, bearbeiten und absagen
 - Pflichteinsätze pro Saison und Team festlegen
@@ -62,7 +63,7 @@ Bezeichner und Kommentare in English
 - E-Mail mit den offenen Einsätzen eines Anlasses versenden (mehrfach)
 - Name und Kontaktangaben der angemeldeten Helfer sowie deren Vertretungen sehen
 
-Die Rechte von Admin und Geschäftsstelle umfassen die der Helferkoordinatorin. Siehe Epic `userstories/1_open/Helfereinsaetze_verwalten.md`.
+Die Rechte des Admins umfassen die der Helferkoordinatorin; die Geschäftsstelle hat bei den Helfereinsätzen keine besonderen Rechte. Siehe Epic `userstories/2_doing/Helfereinsaetze_verwalten.md`.
 
 ## Kommunikation
 - E-Mail an Gruppen versenden
