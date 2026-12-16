@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status:** Umgesetzt bis auf Szenario 7 (Berechtigung für Coach/Spielerin): Die Benutzerrollen Coach und Spielerin gibt es noch nicht (Behat-Tag `@nicht-umgesetzt`). Die Warnung (Szenarien 1 und 3) ist im Browser getestet: `tests/behat/ui/gruppen.feature`, das Löschen in `tests/behat/features/gruppenzuordnung.feature`.
+> **Status:** Umgesetzt und getestet: Die Warnung (Szenarien 1 und 3) im Browser (`tests/behat/ui/gruppen.feature`), das Löschen, die Berechtigung (Szenario 7) und die Sperre bei Teilnahmen (Szenario 8) in `tests/behat/features/gruppenzuordnung.feature`.
 
 ## 📖 User Story
 
@@ -46,10 +46,15 @@ assignees: []
     - **Gegeben** eine Zuordnung betrifft eine frühere Saison oder eine inaktive Gruppe
     - **Wenn** ich sie lösche und bestätige
     - **Dann** wird sie ebenfalls entfernt
-- [ ] **Szenario 7:** Fehlende Berechtigung
+- [x] **Szenario 7:** Fehlende Berechtigung
     - **Gegeben** ich bin nicht Admin oder Geschäftsstelle
     - **Wenn** ich eine Zuordnung löschen will
     - **Dann** ist die Funktion nicht verfügbar bzw. wird abgelehnt
+
+- [x] **Szenario 8:** Zuordnung mit Teilnahmen
+    - **Gegeben** die Person hat sich für einen Termin des Teams in der Saison der Zuordnung an- oder abgemeldet
+    - **Wenn** ich die Zuordnung löschen will
+    - **Dann** wird mit der Meldung «Die Zuordnung kann nicht gelöscht werden: Die Person hat Teilnahmen an Terminen des Teams. Bitte den Austritt erfassen.» abgelehnt (`409`); die Zuordnung bleibt bestehen und der Austritt ist weiterhin möglich
 
 ## 🚫 Nicht im Umfang (Out of Scope)
 
@@ -58,4 +63,4 @@ assignees: []
 
 ## ❓ Offene Fragen
 
-- Was passiert beim Löschen mit abhängigen Daten (z. B. Teilnahmen an Anlässen des Teams, siehe `../../models/teamplan.md`)?
+- [x] Was passiert beim Löschen mit abhängigen Daten (z. B. Teilnahmen an Anlässen des Teams, siehe `../../models/teamplan.md`)? → **Das Löschen wird gesperrt, wenn die Person Teilnahmen (Anmeldung oder Abmeldung) an Terminen des Teams in der Saison der Zuordnung hat**; dann bleibt nur der Austritt (Szenario 8). Abwesenheiten und Helfereinsätze hängen an der Person, nicht an der Zuordnung, und bleiben unverändert.

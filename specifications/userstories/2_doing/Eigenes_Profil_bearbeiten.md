@@ -64,7 +64,7 @@ Wichtig für die Regeln:
     - **Wenn** ich dieselbe Adresse als meine eingebe,
     - **Dann** wird sie gespeichert. Bei der Anmeldung werde ich danach zusätzlich nach meinem Namen gefragt.
 
-- [ ] **Szenario 6:** Bestätigung mit dem Passwort *(Änderung: gilt neu für jede Änderung der Personalien)*
+- [x] **Szenario 6:** Bestätigung mit dem Passwort *(Änderung: gilt neu für jede Änderung der Personalien)*
     - **Gegeben** ich ändere meine E-Mail-Adresse, mein Passwort oder meine Personalien (Name, Adresse, Telefon, Kontakt-E-Mail),
     - **Wenn** das eingegebene aktuelle Passwort falsch ist,
     - **Dann** wird nicht gespeichert und ich sehe die Meldung «Das aktuelle Passwort ist falsch». Es wird nichts geändert,
@@ -76,7 +76,7 @@ Wichtig für die Regeln:
     - **Wenn** ich mein aktuelles Passwort, ein neues Passwort und dessen Wiederholung eingebe und speichere,
     - **Dann** ist das neue Passwort gespeichert (gehasht). Meine anderen Sitzungen werden beendet, die aktuelle bleibt bestehen. Mit dem alten Passwort kann ich mich nicht mehr anmelden.
 
-- [ ] **Szenario 8:** Neues Passwort ungültig *(Änderung: 12 Zeichen, Prüfung auf häufige Passwörter)*
+- [x] **Szenario 8:** Neues Passwort ungültig *(Änderung: 12 Zeichen, Prüfung auf häufige Passwörter)*
     - **Gegeben** ich setze ein neues Passwort,
     - **Wenn** es zu kurz ist (weniger als 12 Zeichen), auf der Liste häufiger Passwörter steht, mit dem aktuellen Passwort übereinstimmt oder von der Wiederholung abweicht,
     - **Dann** wird es abgelehnt und der Grund erklärt («Passwort: mindestens 12 Zeichen», «Dieses Passwort ist zu häufig», «Die Passwörter stimmen nicht überein»). Bestehende Passwörter mit 8 bis 11 Zeichen bleiben gültig, bis sie geändert werden.
@@ -121,10 +121,10 @@ Wichtig für die Regeln:
     - **Wenn** die Änderung gespeichert wird,
     - **Dann** erhalte ich eine Benachrichtigung an meine (bei einer Adressänderung: bisherige) E-Mail-Adresse.
 
-- [ ] **Szenario 17:** Eigene Personalien bearbeiten *(neu in Sprint 2; Änderung: mit Bestätigung)*
+- [x] **Szenario 17:** Eigene Personalien bearbeiten *(neu in Sprint 2; Änderung: mit Bestätigung)*
     - **Gegeben** ich bin angemeldet — auch ohne Rolle,
     - **Wenn** ich in meinem Profil Vorname, Nachname, Adresse oder Telefonnummer ändere, mit dem aktuellen Passwort (bzw. einer frischen Anmeldung, Szenario 21) bestätige und speichere,
-    - **Dann** sind die Änderungen gespeichert und überall sichtbar (es ist derselbe Personen-Datensatz, den die Geschäftsstelle pflegt). Die Validierung ist dieselbe wie im Personenformular (siehe [Story] [Natürliche_Personen_verwalten](Natürliche_Personen_verwalten.md)).
+    - **Dann** sind die Änderungen gespeichert und überall sichtbar (es ist derselbe Personen-Datensatz, den die Geschäftsstelle pflegt). Die Validierung ist dieselbe wie im Personenformular (siehe [Story] [Natürliche_Personen_verwalten](../3_done/Natürliche_Personen_verwalten.md)).
 
 - [x] **Szenario 18:** Namensänderung mit Konflikt *(neu in Sprint 2)*
     - **Gegeben** ich ändere meinen Namen und teile meine E-Mail-Adresse mit anderen Personen,
@@ -136,7 +136,7 @@ Wichtig für die Regeln:
     - **Wenn** ich mein Profil öffne,
     - **Dann** sehe ich meine Gruppen- und Teamzuordnungen der aktuellen Saison (mit Rolle, z. B. Spielerin oder Coach) **nur lesend**: Es gibt keine Möglichkeit, sie zu ändern, und das Backend lehnt solche Anfragen ab (`403 Forbidden`). Für Änderungen wende ich mich an die Geschäftsstelle.
 
-- [ ] **Szenario 20:** Kontakt-E-Mail hinterlegen
+- [x] **Szenario 20:** Kontakt-E-Mail hinterlegen
     - **Gegeben** ich bin angemeldet (mit Passwort, Passkey oder Chilis-Konto),
     - **Wenn** ich im Profil eine abweichende Kontakt-E-Mail-Adresse eingebe, bestätige und speichere,
     - **Dann** gehen Gruppen-Mails an diese Adresse, während die Anmeldung weiterhin über meine Konto-E-Mail bzw. das Chilis-Konto läuft,

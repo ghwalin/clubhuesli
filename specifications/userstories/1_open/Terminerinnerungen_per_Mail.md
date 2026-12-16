@@ -107,15 +107,15 @@ Die Zeitpunkte sind **pro Team einstellbar** (Standard 10 und 5 Tage vorher). Di
 - Einladungen mit Zusagen/Ablehnen-Buttons im Kalender (siehe «Kalendereinladungen_iMIP»).
 - Antwort-Postfach (IMAP/Webhook).
 - Erinnerungen als Push-Benachrichtigung und weitere Benachrichtigungsarten.
-- Erinnerungen an Eltern im Namen ihrer Kinder, bis die Frage geklärt ist. Bis dahin gehen Mails nur an Personen, die für sich selbst handeln.
+- Das Anmelden des Kindes durch die Eltern (eigene Story); die Erinnerungen gehen aber auch an die Erziehungsberechtigten (siehe offene Fragen).
 
 ## ❓ Offene Fragen
 
-- [ ] Welcher Versandweg wird verwendet (eigener SMTP, Mail-Anbieter)?
-- [ ] Gelten die Erinnerungen für alle Personen oder nur bei bestimmtem `calendar_mode`?
-- [ ] Sollen Coaches ebenfalls erinnert werden?
+- [x] Welcher Versandweg wird verwendet (eigener SMTP, Mail-Anbieter)? → **Derselbe wie bei den Ausschreibungen** (Sprint 4): SMTP über `MailTransport` (`SmtpMailTransport`, sonst `PhpMailTransport`), Mails in der Warteschlange `mail_queue`, Versand durch `bin/send_mails.php` per Cron in Paketen (`mail_batch_size`, Standard 30).
+- [x] Gelten die Erinnerungen für alle Personen oder nur bei bestimmtem `calendar_mode`? → **Für alle Spielerinnen ohne Antwort**, unabhängig vom `calendar_mode` (sofern eine E-Mail-Adresse oder ein erreichbarer Erziehungsberechtigter vorhanden ist).
+- [x] Sollen Coaches ebenfalls erinnert werden? → **Ja, auch Coaches.** Voraussetzung: Coaches müssen sich für Termine ihres Teams an- und abmelden können; das gibt es heute nicht (nur Spielerinnen) und ist in [An- und Abmeldung für Trainings und Matches](../3_done/An_und_Abmeldung_für_Trainings_und_Matches.md) nachzuführen, bevor diese Story umgesetzt wird.
 - [x] Sollen die Zeitpunkte (10 und 5 Tage) pro Team einstellbar sein? → **Ja.** Der Coach legt die Zeitpunkte pro Team fest, Standard sind 10 und 5 Tage vorher. Siehe Szenario 8 und die Datenanforderung `reminder_days`.
-- [ ] Wie gehen wir mit Eltern und Kindern um?
+- [x] Wie gehen wir mit Eltern und Kindern um? → **An Kind und Eltern:** Erinnerungen, Einladungen und der Kalender-Feed gehen an das Kind (falls erreichbar) und an die Erziehungsberechtigten (Verknüpfung Erziehungsberechtigte ↔ Kind wie bei der Ausschreibung, gemeinsame Adressen nur einmal); der Feed der Eltern enthält die Termine der Kinder. Die Teilnahme-Antwort bleibt beim Kind; dass Eltern ihr Kind anmelden, bleibt eine eigene Story.
 
 ## 📏 Schätzung & Priorität
 

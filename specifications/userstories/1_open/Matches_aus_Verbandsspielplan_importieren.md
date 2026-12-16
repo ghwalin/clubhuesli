@@ -25,8 +25,8 @@ Der Verband führt den offiziellen Spielplan, und Verschiebungen passieren dort.
 ## ✅ Akzeptanzkriterien
 
 - [ ] **Szenario 1:** Team mit Verbandsteam verknüpfen
-    - **Gegeben** ich bin als Coach eines Teams angemeldet,
-    - **Wenn** ich in den Teameinstellungen das passende Verbandsteam (Verbands-Team-ID) auswähle und speichere,
+    - **Gegeben** ich bin als Admin oder Geschäftsstelle angemeldet,
+    - **Wenn** ich in den Teameinstellungen eines Teams das passende Verbandsteam (Verbands-Team-ID) auswähle und speichere,
     - **Dann** ist das Team verknüpft und der erste Import startet automatisch.
 
 - [ ] **Szenario 2:** Neue Matches werden automatisch erstellt
@@ -121,11 +121,11 @@ Der Verband führt den offiziellen Spielplan, und Verschiebungen passieren dort.
 
 ## ❓ Offene Fragen
 
-- [ ] Um welchen Verband bzw. welche Sportart geht es, und welche Schnittstelle stellt er zur Verfügung?
-- [ ] Braucht es für den Zugriff einen Vereins-Login oder API-Key, und wer verwaltet diesen?
-- [ ] Wird die Verknüpfung pro Team vom Coach gemacht oder zentral von einem Vereins-Admin für alle Teams?
-- [ ] Wie oft muss synchronisiert werden, und reicht täglich?
-- [ ] Sollen Resultate ebenfalls aus dem Verbandsspielplan übernommen werden?
-- [ ] Wie gehen wir mit einem Match um, das der Verband löscht, für das aber schon ein Aufgebot besteht?
-- [ ] Soll der Coach eine Benachrichtigung erhalten, wenn neue Matches importiert wurden?
-- [ ] Wie wird der Ort übernommen: als Freitext oder abgeglichen mit einer Liste von Sportanlagen?
+- [x] Um welchen Verband bzw. welche Sportart geht es, und welche Schnittstelle stellt er zur Verfügung? → **Swiss Unihockey (Unihockey).** Der Verband bietet die öffentliche Schnittstelle `https://api-v2.swissunihockey.ch/api/games` (JSON, mit Filter nach Team) und `/api/calendars` (iCalendar-Export pro Team, Club oder Gruppe); die Dokumentation steht unter `https://api-v2.swissunihockey.ch/api/doc`. Einzelne Ressourcen sind nur für registrierte Partner (als «private» markiert). Die genauen Parameter (Team-ID, Saison, Liga) sind bei der Umsetzung zu prüfen.
+- [x] Braucht es für den Zugriff einen Vereins-Login oder API-Key, und wer verwaltet diesen? → **Nein, für die öffentlichen Ressourcen laut Dokumentation nicht.** Nur wenn sich zeigt, dass die benötigten Daten «private» sind, braucht es einen Partner-Zugang des Vereins (dann beim Verband beantragen, Zugangsdaten in `config/config.php`). Bei der Umsetzung zu prüfen.
+- [x] Wird die Verknüpfung pro Team vom Coach gemacht oder zentral von einem Vereins-Admin für alle Teams? → **Zentral von Admin und Geschäftsstelle**; Coaches sehen die Verknüpfung nur.
+- [x] Wie oft muss synchronisiert werden, und reicht täglich? → **Täglich** (Cron-Job, nachts); zusätzlich eine Schaltfläche «Jetzt aktualisieren» für Admin und Geschäftsstelle.
+- [x] Sollen Resultate ebenfalls aus dem Verbandsspielplan übernommen werden? → **Nein**, nur der Spielplan (Datum, Zeit, Ort, Gegner).
+- [x] Wie gehen wir mit einem Match um, das der Verband löscht, für das aber schon ein Aufgebot besteht? → **Das Match wird als abgesagt markiert** statt gelöscht; die Teilnahmen bleiben erhalten (ein Aufgebot gibt es nicht, alle Matches sind ohne Aufgebot). Ein Match ohne Antworten darf gelöscht werden. Ein verknüpfter Helferanlass wird gemäss [Anlass erfassen](../2_doing/Anlass_erfassen_und_Einsaetze_generieren.md), Szenario 17b, behandelt.
+- [x] Soll der Coach eine Benachrichtigung erhalten, wenn neue Matches importiert wurden? → **Ja, eine Sammelmail pro Lauf und Team** an die Coaches, wenn neue oder geänderte Matches importiert wurden (über die Mail-Warteschlange); keine Mail bei unverändertem Spielplan.
+- [x] Wie wird der Ort übernommen: als Freitext oder abgeglichen mit einer Liste von Sportanlagen? → **Als Freitext**, wie ihn der Verband liefert; keine Liste von Sportanlagen.

@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status:** Umgesetzt bis auf Szenario 5: Heute können nur Admin und Geschäftsstelle Gruppen ändern (alle anderen werden abgewiesen). Die Benutzerrollen Coach und Spielerin gibt es noch nicht, deshalb ist das Szenario noch nicht prüfbar (Behat-Tag `@nicht-umgesetzt`). Getestet in `tests/behat/features/gruppen.feature`.
+> **Status:** Umgesetzt und getestet in `tests/behat/features/gruppen.feature`; auch die Abweisung von Coach und ohne Anmeldung (Szenario 5).
 
 ## 📖 User Story
 
@@ -42,7 +42,7 @@ assignees: []
     - **Gegeben** ich erfasse eine Gruppe
     - **Wenn** Bezeichnung oder Gruppenart fehlt
     - **Dann** wird nicht gespeichert und das fehlende Feld wird markiert
-- [ ] **Szenario 5:** Fehlende Berechtigung
+- [x] **Szenario 5:** Fehlende Berechtigung
     - **Gegeben** ich bin als Coach oder Spielerin angemeldet
     - **Wenn** ich Gruppen erfassen oder bearbeiten will
     - **Dann** ist die Funktion nicht verfügbar bzw. wird mit «Keine Berechtigung» abgelehnt

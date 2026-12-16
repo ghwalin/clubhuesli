@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 4):** In Arbeit. Umgesetzt und getestet sind das Erfassen, Ändern, Deaktivieren und Löschen der Einsatzarten mit Gruppen (ODER), Mindestalter, Beschreibung und Info-URL (Backend `HelperAssignmentTypeController`, Oberfläche `#/helper/assignment-types`; Tests `tests/behat/features/einsatzarten.feature`, `tests/behat/ui/einsatzarten.feature`, `tests/unit/HelperAssignmentTypeTest.php`). Die Szenarien 7, 7a, 7b, 9 und 11 prüfen die Voraussetzungen bei der Anmeldung und folgen mit [Für einen Einsatz anmelden](Fuer_Einsatz_anmelden.md); die Szenarien 1 bis 17 sonst sind erledigt.
+> **Status (Sprint 4):** Umgesetzt und getestet (Backend `HelperAssignmentTypeController`, Oberfläche `#/helper/assignment-types`; Tests `tests/behat/features/einsatzarten.feature`, `tests/behat/ui/einsatzarten.feature`, `tests/unit/HelperAssignmentTypeTest.php`). Die Prüfungen der Szenarien 7, 7a, 7b, 9 und 11 bei der Anmeldung sind in `tests/behat/features/einsatz_anmelden.feature` getestet (Mindestalter mit Warntext, fehlendes Geburtsdatum, Gruppen mit ODER, transitive Zugehörigkeit).
 
 ## 📖 User Story
 
@@ -16,13 +16,13 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-- Epic: [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
+- Epic: [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
 - Grundlage: `../../models/helpers.md` (Einsatzart: Bezeichnung, Startoffset, Dauer, Beschreibung, Voraussetzung)
 - Eine **Einsatzart** ist die Vorlage einer einzelnen Aufgabe («Spielsekretär», «Kuchenbuffet», «Schiedsrichterbetreuung»). Sie beschreibt, **wann** die Aufgabe relativ zum Schichtbeginn startet, **wie lange** sie dauert und **wer** sie übernehmen darf.
 - Die Zusammenstellung mehrerer Einsatzarten zu einem Anlass ist Thema von [Anlassarten definieren](Anlassarten_definieren.md).
 - Entscheid: Eine Einsatzart kann **mehrere Gruppen** als Voraussetzung haben; es genügt die Zugehörigkeit zu **mindestens einer** davon (ODER). Ohne Gruppe darf jede Person den Einsatz übernehmen.
 - Entscheid: Das **Mindestalter** ist nur eine **Warnung**, kein Block. Fehlt das Geburtsdatum, wird die Person wie «zu jung» behandelt.
-- Verwandte Stories: [Gruppen verwalten](../2_doing/Gruppen_verwalten.md) (die Voraussetzung ist eine Gruppe), [Natürliche Personen verwalten](../2_doing/Natürliche_Personen_verwalten.md) (Geburtsdatum für das Mindestalter)
+- Verwandte Stories: [Gruppen verwalten](Gruppen_verwalten.md) (die Voraussetzung ist eine Gruppe), [Natürliche Personen verwalten](Natürliche_Personen_verwalten.md) (Geburtsdatum für das Mindestalter)
 
 ## ✅ Akzeptanzkriterien
 
@@ -50,15 +50,15 @@ assignees: []
     - **Gegeben** ich erfasse eine Einsatzart
     - **Wenn** ich als Dauer 0 oder einen negativen Wert eingebe
     - **Dann** wird mit der Meldung «Die Dauer muss grösser als 0 sein» abgelehnt
-- [ ] **Szenario 7:** Mindestalter erfassen
+- [x] **Szenario 7:** Mindestalter erfassen
     - **Gegeben** die Einsatzart «Spielsekretär» verlangt erwachsene Helfer
     - **Wenn** ich ein Mindestalter von 16 Jahren erfasse
     - **Dann** wird das Mindestalter bei jeder Anmeldung für einen Einsatz dieser Art geprüft; wer es nicht erfüllt, erhält nur eine **Warnung** (siehe [Für einen Einsatz anmelden](Fuer_Einsatz_anmelden.md))
-- [ ] **Szenario 7a:** Warntext bei zu geringem Alter
+- [x] **Szenario 7a:** Warntext bei zu geringem Alter
     - **Gegeben** die Einsatzart verlangt ein Mindestalter von 16 Jahren
     - **Wenn** eine jüngere Person sich anmeldet
     - **Dann** erscheint «Für diesen Einsatz musst du mindestens 16 Jahre alt sein. Akzeptiere nur, wenn ein Freund oder Familienmitglied den Einsatz für dich übernimmt»; die Anmeldung bleibt nach Bestätigung möglich
-- [ ] **Szenario 7b:** Geburtsdatum fehlt
+- [x] **Szenario 7b:** Geburtsdatum fehlt
     - **Gegeben** die Einsatzart hat ein Mindestalter und bei der Person ist kein Geburtsdatum erfasst
     - **Wenn** sie sich anmeldet
     - **Dann** wird sie wie «zu jung» behandelt und erhält die Warnung (mit Hinweis, dass das Geburtsdatum fehlt)
@@ -66,7 +66,7 @@ assignees: []
     - **Gegeben** ich erfasse die Einsatzart «Kuchenbuffet»
     - **Wenn** ich das Mindestalter leer lasse
     - **Dann** wird gespeichert und bei der Anmeldung wird kein Alter geprüft
-- [ ] **Szenario 9:** Gruppe als Voraussetzung erfassen
+- [x] **Szenario 9:** Gruppe als Voraussetzung erfassen
     - **Gegeben** die Gruppen «Spielsekretärin» und «Funktionärin» existieren und sind aktiv
     - **Wenn** ich beide bei der Einsatzart «Spielsekretär» als Voraussetzung setze
     - **Dann** können sich nur Mitglieder von mindestens einer dieser Gruppen für Einsätze dieser Art anmelden (ODER-Verknüpfung, harter Block, Reglement); ohne Gruppe darf sich jede Person anmelden
@@ -74,10 +74,10 @@ assignees: []
     - **Gegeben** die Gruppe «Materialwart» hat den Status «inaktiv»
     - **Wenn** ich eine Voraussetzung setzen will
     - **Dann** wird diese Gruppe nicht zur Auswahl angeboten
-- [ ] **Szenario 11:** Transitive Gruppenzugehörigkeit zählt
+- [x] **Szenario 11:** Transitive Gruppenzugehörigkeit zählt
     - **Gegeben** die Einsatzart «Spielsekretär» verlangt die Gruppe «Funktionärin» und Anna Muster ist Mitglied der Untergruppe «Spielsekretärin»
     - **Wenn** sie sich für einen Einsatz dieser Art anmeldet
-    - **Dann** ist die Voraussetzung erfüllt, weil die Zugehörigkeit zur Obergruppe transitiv gilt (Grundregel 4 aus [Gruppen verwalten](../2_doing/Gruppen_verwalten.md))
+    - **Dann** ist die Voraussetzung erfüllt, weil die Zugehörigkeit zur Obergruppe transitiv gilt (Grundregel 4 aus [Gruppen verwalten](Gruppen_verwalten.md))
 - [x] **Szenario 12:** Beschreibung als Freitext und URL erfassen
     - **Gegeben** es gibt eine Anleitung für den Spielsekretär im Intranet
     - **Wenn** ich einen Beschreibungstext (max. 500 Zeichen, reiner Text mit Zeilenumbrüchen) und die URL bei der Einsatzart erfasse

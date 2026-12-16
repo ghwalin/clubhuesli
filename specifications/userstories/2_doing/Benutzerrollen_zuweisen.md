@@ -22,7 +22,7 @@ Die Berechtigungen hängen an der Rolle (siehe `Clubadmin.md`): Admin, Coach, Ge
 
 Umgesetzt sind die Rollen **Admin** und **Geschäftsstelle**. **Neu in Sprint 2 kommt die Rolle Coach** (Trainer) dazu: Das Enum `person_role.role` wird um `coach` erweitert. Der **Team-Bezug** steht nicht in `person_role`, sondern ergibt sich aus den Teamzuordnungen der Person (`membership.role = 'COACH'` in der aktuellen Saison, siehe [Story] Mitglied_einem_Team_zuordnen); Coach-Rechte gelten nur für diese Teams. Die **Helferkoordinatorin** (ohne Bezug, `helper_coordinator`) folgt mit den Helfereinsätzen in Sprint 4. Spielerin und Eltern/Helfer werden **nicht** als Rollen umgesetzt.
 
-Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erfassen** und sehen deren Einladungslink (siehe [Story] [Konto_per_Einladung_aktivieren](Konto_per_Einladung_aktivieren.md) und [Story] [Natürliche_Personen_verwalten](Natürliche_Personen_verwalten.md), Szenario 14). Das Passwort setzt nicht mehr der Admin, sondern die Person selbst über den Einladungslink; Szenario 12 bleibt als Support-Fall.
+Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erfassen** und sehen deren Einladungslink (siehe [Story] [Konto_per_Einladung_aktivieren](Konto_per_Einladung_aktivieren.md) und [Story] [Natürliche_Personen_verwalten](../3_done/Natürliche_Personen_verwalten.md), Szenario 14). Das Passwort setzt nicht mehr der Admin, sondern die Person selbst über den Einladungslink; Szenario 12 bleibt als Support-Fall.
 
 - Epic: Benutzerverwaltung & Berechtigungen
 - Verwandte Stories:
@@ -59,7 +59,7 @@ Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erf
 - [x] **Szenario 4:** Spielerin und Eltern/Helfer sind keine Rollen *(entfallen, Entscheid Sprint 4)*
     - **Gegeben** eine Person ist in der aktuellen Saison Teammitglied mit der Rolle Spielerin, oder sie ist Elternteil, Freund, Partner oder Geschwister einer Spielerin,
     - **Wenn** ich im Tab «Rollen» nach diesen Rollen suche,
-    - **Dann** gibt es sie nicht: Die Spielerin ergibt sich aus der Teammitgliedschaft, Eltern und Freunde sind Benutzer mit Basiszugang. Dieser umfasst Helfereinsätze anzeigen und anmelden; die **Gutschrift** ist nicht eingeschränkt, Einsätze können zu Gunsten **jeder** Spielerin geleistet werden (siehe [Für einen Einsatz anmelden](../2_doing/Fuer_Einsatz_anmelden.md)). Wer für ein Kind handeln darf, ergibt sich aus der Erziehungsberechtigung.
+    - **Dann** gibt es sie nicht: Die Spielerin ergibt sich aus der Teammitgliedschaft, Eltern und Freunde sind Benutzer mit Basiszugang. Dieser umfasst Helfereinsätze anzeigen und anmelden; die **Gutschrift** ist nicht eingeschränkt, Einsätze können zu Gunsten **jeder** Spielerin geleistet werden (siehe [Für einen Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md)). Wer für ein Kind handeln darf, ergibt sich aus der Erziehungsberechtigung.
 
 - [ ] **Szenario 4a:** Helferkoordinatorin zuweisen *(Zuweisung umgesetzt in Sprint 4; Sicht auf die Mitgliederdaten folgt)*
     - **Gegeben** ich weise einer Person die Rolle «Helferkoordinatorin» zu,

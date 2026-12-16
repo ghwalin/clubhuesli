@@ -31,11 +31,11 @@ Siehe [sprint1_Modell.md](sprint1_Modell.md) (UML-Klassendiagramm und ERM).
 Diese Szenarien aus «Natürliche Personen verwalten» hängen von Einsätzen ab (nicht Teil von Sprint 1):
 
 * Szenario 3a: Helfer ohne Geburtsdatum — **neu formuliert und erfüllt:** Das Geburtsdatum ist für Helfer optional, ein fehlendes Geburtsdatum gilt bei einem Einsatz mit Mindestalter als «zu jung».
-* Szenario 3b: Mindestalter für Helfer — gehört zum Epic [Helfereinsätze verwalten](../userstories/2_doing/Helfereinsaetze_verwalten.md), Story [Für einen Einsatz anmelden](../userstories/2_doing/Fuer_Einsatz_anmelden.md). Es wird **nicht** abgewiesen, sondern eine Vertretung namentlich erfasst.
+* Szenario 3b: Mindestalter für Helfer — gehört zum Epic [Helfereinsätze verwalten](../userstories/2_doing/Helfereinsaetze_verwalten.md), Story [Für einen Einsatz anmelden](../userstories/3_done/Fuer_Einsatz_anmelden.md). Es wird **nicht** abgewiesen, sondern eine Vertretung namentlich erfasst.
 
 Einschränkungen in Sprint 1:
 * Szenario 9 (Person löschen) entfernt die Person, ihre Beziehungen (Erziehungsberechtigte), die Adresse und ihre Gruppenmitgliedschaften; Teilnahmen und Helfereinsätze kommen mit den späteren Stories dazu.
-* «Anzahl Helfereinsätze pro Saison» ist nicht Teil von Sprint 1; sie ist inzwischen als Pflichteinsätze pro Saison und Team modelliert (`models/helpers.md`, Story [Pflichteinsätze festlegen](../userstories/2_doing/Pflichteinsaetze_festlegen.md)).
+* «Anzahl Helfereinsätze pro Saison» ist nicht Teil von Sprint 1; sie ist inzwischen als Pflichteinsätze pro Saison und Team modelliert (`models/helpers.md`, Story [Pflichteinsätze festlegen](../userstories/3_done/Pflichteinsaetze_festlegen.md)).
 
 ## Offene Punkte
 * Berechtigungskonzept (AHV-Nummer nur für Admin und Geschäftsstelle sichtbar) als eigene Story planen.

@@ -51,7 +51,7 @@ Heute melden sich Spieler/innen über Chat, Telefon oder gar nicht ab. Der Coach
     - **Wenn** ich vor dem Anmeldeschluss meine Antwort ändere,
     - **Dann** wird der neue Status gespeichert und der Coach sieht die Änderung.
 
-- [ ] **Szenario 5:** Anmeldeschluss erreicht
+- [x] **Szenario 5:** Anmeldeschluss erreicht
     - **Gegeben** der Anmeldeschluss eines Termins ist vorbei,
     - **Wenn** ich den Termin öffne,
     - **Dann** kann ich mich nicht mehr anmelden,
@@ -68,7 +68,7 @@ Heute melden sich Spieler/innen über Chat, Telefon oder gar nicht ab. Der Coach
     - **Wenn** ich ihn öffne,
     - **Dann** sind die Buttons für An- und Abmeldung deaktiviert.
 
-- [ ] **Szenario 8:** Verschobener Termin
+- [x] **Szenario 8:** Verschobener Termin
     - **Gegeben** ich habe mich für einen Termin angemeldet,
     - **Wenn** der Termin auf ein anderes Datum oder eine andere Zeit verschoben wird,
     - **Dann** wird mein Status auf «offen» zurückgesetzt,

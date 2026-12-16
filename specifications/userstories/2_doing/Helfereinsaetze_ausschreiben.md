@@ -17,7 +17,7 @@ assignees: []
 ## 🧭 Kontext & Hintergrund
 
 - Epic: [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
-- Die offenen Einsätze stammen aus [Einsätze pro Anlass anzeigen](Einsaetze_pro_Anlass_anzeigen.md), die offenen Pflichteinsätze aus [Pflichteinsätze festlegen](Pflichteinsaetze_festlegen.md).
+- Die offenen Einsätze stammen aus [Einsätze pro Anlass anzeigen](../3_done/Einsaetze_pro_Anlass_anzeigen.md), die offenen Pflichteinsätze aus [Pflichteinsätze festlegen](../3_done/Pflichteinsaetze_festlegen.md).
 - **Konflikt:** Hat eine Spielerin am Datum des Helferanlasses selbst ein Spiel oder Training, wird sie **standardmässig nicht angeschrieben** — sie kann an diesem Tag nicht helfen. Grundlage sind die Anlässe aus `../../models/teamplan.md` ([Trainings_erstellen](../3_done/Trainings_erstellen.md), [Matches_aus_Verbandsspielplan_importieren](../1_open/Matches_aus_Verbandsspielplan_importieren.md)).
 - **Drei Empfängermodi:**
   1. Spielerinnen mit **offenen Pflichteinsätzen**, **ohne Konflikt** — der gezielte erste Aufruf
@@ -170,11 +170,11 @@ Bei Modus 1 und 2 kann die Konfliktprüfung mit der Option «ausgeschlossene tro
 - Klasse `HelperCallout` (`id`, `eventId`, `recipientMode`, `includeConflicts`, `copyCoaches`, `overrideMinInterval`, `message`, `sentAt`, `sentBy`, `recipientCount`) plus `HelperCalloutRecipient` (`calloutId`, `personId`, `email`, `excluded`, `exclusionReason`) für die Nachvollziehbarkeit.
 - **Konfliktprüfung:** Abgleich des `date` des Helferanlasses mit den Anlässen aus `../../models/teamplan.md` jener Teams, in denen die Person in der Saison Spielerin ist (Status aktiv, Mitgliedschaft zum Anlassdatum, **alle** Teams der Person; Teilnahmestatus «Absage» zählt nicht). Geprüft wird nur das **Datum**, nicht die Uhrzeit — eine Spielerin mit Spiel am selben Tag soll nicht zusätzlich helfen müssen.
 - **Deduplizierung** der Empfänger über die E-Mail-Adresse (Szenario 16), da die Adresse laut `../../sprints/sprint2.md` nicht eindeutig ist.
-- Modus 1 nutzt für «offene Pflichteinsätze» dieselbe Berechnung wie [Pflichteinsätze festlegen](Pflichteinsaetze_festlegen.md); die Logik existiert nur einmal.
+- Modus 1 nutzt für «offene Pflichteinsätze» dieselbe Berechnung wie [Pflichteinsätze festlegen](../3_done/Pflichteinsaetze_festlegen.md); die Logik existiert nur einmal.
 - Versand **asynchron** über eine Queue, damit die Anfrage nicht blockiert; das Protokoll wird vor dem Versand geschrieben.
 - **Mindestabstand:** Beim Versand wird pro Person (`HelperCalloutRecipient`) der letzte Versand für denselben Anlass gesucht; liegt er weniger als 24 Stunden zurück, wird die Person ausgeschlossen (`exclusionReason` = «Mindestabstand»), ausser `overrideMinInterval` ist gesetzt.
 - Die **Erinnerung an die Koordinatorin** (7 Tage vorher) läuft als täglicher Job, der pro Anlass höchstens einmal eine Mail erzeugt (Flag am Anlass).
-- Der Anmeldelink führt auf den Anlass; die Anmeldung selbst verlangt eine Anmeldung am System (siehe [Für einen Einsatz anmelden](Fuer_Einsatz_anmelden.md)).
+- Der Anmeldelink führt auf den Anlass; die Anmeldung selbst verlangt eine Anmeldung am System (siehe [Für einen Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md)).
 - E-Mail als Text **und** HTML; die offenen Einsätze als Tabelle nach Schicht gruppiert.
 - Die Empfänger stehen in **BCC** bzw. es wird pro Empfänger eine eigene E-Mail versendet, damit keine Adressen offengelegt werden.
 

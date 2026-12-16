@@ -6,7 +6,7 @@ labels: ["epic"]
 assignees: []
 ---
 
-> **Status:** Offen: Natürliche Personen (Szenarien 3a/3b zurückgestellt). Juristische Personen und Adressen sind umgesetzt.
+> **Status:** Offen: nur das Kriterium zum E-Mail-Versand an eine Gruppe (Gruppen-Mails, noch keine Story umgesetzt). Natürliche und juristische Personen und Adressen sind umgesetzt.
 
 ## 📖 EPIC: Stammdaten verwalten
 
@@ -21,7 +21,7 @@ assignees: []
 
 ## 🧩 Zugehörige User Stories
 
-- [ ] Natürliche Personen verwalten
+- [x] Natürliche Personen verwalten
 - [x] Juristische Personen verwalten (inkl. Kontaktperson)
 - [x] Adressen verwalten
 

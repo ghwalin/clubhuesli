@@ -6,8 +6,10 @@ namespace Clubhuesli\Controller;
 
 use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\MembershipDao;
+use Clubhuesli\Dao\ParticipationDao;
 use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\SeasonDao;
+use Clubhuesli\Dao\TeamEventDao;
 use Clubhuesli\Http\HttpException;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Response;
@@ -35,6 +37,8 @@ final class MembershipController
      * @param PersonDao        $personDao     Data access for persons.
      * @param MembershipReader $reader        Read service for memberships.
      * @param Session          $session       Session of the current request.
+     * @param TeamEventDao|null     $eventDao         Data access for trainings and matches.
+     * @param ParticipationDao|null $participationDao Data access for the answers of players.
      */
     public function __construct(
         private readonly GroupDao $groupDao,
@@ -43,6 +47,8 @@ final class MembershipController
         private readonly PersonDao $personDao,
         private readonly MembershipReader $reader,
         private readonly Session $session,
+        private readonly ?TeamEventDao $eventDao = null,
+        private readonly ?ParticipationDao $participationDao = null,
     ) {
     }
 
@@ -163,6 +169,9 @@ final class MembershipController
     {
         $this->requireManager();
         $membership = $this->loadMembership((int) $parameters['id']);
+        if ($this->hasAnswers($membership)) {
+            throw new HttpException(409, 'Die Zuordnung kann nicht gelöscht werden: Die Person hat Teilnahmen an Terminen des Teams. Bitte den Austritt erfassen.');
+        }
         $this->membershipDao->delete((int) $membership->getId());
 
         return Response::noContent();
@@ -284,6 +293,30 @@ final class MembershipController
         }
 
         return $this->loadSeason((int) $seasonId);
+    }
+
+    /**
+     * Tells whether the person answered (registered or cancelled) for an event of the team in the season of the membership.
+     *
+     * @param Membership $membership The membership.
+     *
+     * @return bool True when there are answers, so the membership must not be deleted.
+     */
+    private function hasAnswers(Membership $membership): bool
+    {
+        if ($this->eventDao === null || $this->participationDao === null) {
+            return false;
+        }
+        $season = $this->seasonDao->find((int) $membership->getSeasonId());
+        $from   = $season?->getStartDate()?->format('Y-m-d');
+        $to     = $season?->getEndDate()?->format('Y-m-d');
+        foreach ($this->eventDao->findByTeam((string) $membership->getGroupId(), $from, $to) as $event) {
+            if ($this->participationDao->find((string) $event->getId(), (string) $membership->getPersonId()) !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

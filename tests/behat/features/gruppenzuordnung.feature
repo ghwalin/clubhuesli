@@ -167,11 +167,9 @@ Funktionalität: Gruppenzuordnungen verwalten
       | name        | via |
       | Anna Muster |     |
 
-  @nicht-umgesetzt
   Szenario: Zuordnen – Szenario 12: Fehlende Berechtigung für Coach oder Spielerin
-    # Sprint 1 kennt nur die Rollen Admin und Geschäftsstelle (src/Model/Role.php);
-    # Coach und Spielerin als Benutzerrollen folgen mit der Berechtigungsstory.
-    Angenommen ich bin als Coach angemeldet
+    Angenommen die Gruppe "Funktionäre" der Art FUNCTIONARY ist erfasst
+    Und ich bin mit der Rolle Coach angemeldet
     Wenn ich "Anna Muster" der Gruppe "Funktionäre" für die Saison "Aktuell" zuordne
     Dann wird die Anfrage abgewiesen
 
@@ -331,6 +329,24 @@ Funktionalität: Gruppenzuordnungen verwalten
     Dann wird gespeichert
     Und besteht die Zuordnung von "Anna Muster" zur Gruppe "Alt" in der Saison "Aktuell" nicht
 
+  Szenario: Löschen – Teilnahmen am Team verhindern das Löschen
+    Angenommen die Gruppe "U12" der Art TEAM ist erfasst
+    Und "Paula Spieler" ist Spielerin im Team "U12"
+    Und im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Und ich mich für den Termin "Techniktraining" anmelde
+    Und ich bin mit der Rolle Geschäftsstelle angemeldet
+    Wenn ich die Zuordnung von "Paula Spieler" zur Gruppe "U12" in der Saison "Aktuell" lösche und die Warnung bestätige
+    Dann wird nicht gespeichert und ich sehe die Meldung "Die Zuordnung kann nicht gelöscht werden: Die Person hat Teilnahmen an Terminen des Teams. Bitte den Austritt erfassen."
+    Und besteht die Zuordnung von "Paula Spieler" zur Gruppe "U12" in der Saison "Aktuell"
+
+  Szenario: Löschen – Ohne Teilnahmen kann die Teamzuordnung gelöscht werden
+    Angenommen die Gruppe "U12" der Art TEAM ist erfasst
+    Und "Paula Spieler" ist Spielerin im Team "U12"
+    Und im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Wenn ich die Zuordnung von "Paula Spieler" zur Gruppe "U12" in der Saison "Aktuell" lösche und die Warnung bestätige
+    Dann wird gespeichert
+
   Szenario: Löschen – Szenario 7: Ohne Anmeldung kann nichts gelöscht werden
     Angenommen die Gruppe "Funktionäre" der Art FUNCTIONARY ist erfasst
     Und "Anna Muster" ist in der Saison "Aktuell" der Gruppe "Funktionäre" zugeordnet
@@ -338,10 +354,10 @@ Funktionalität: Gruppenzuordnungen verwalten
     Wenn ich die Zuordnung von "Anna Muster" zur Gruppe "Funktionäre" in der Saison "Aktuell" lösche und die Warnung bestätige
     Dann wird die Anfrage abgewiesen
 
-  @nicht-umgesetzt
   Szenario: Löschen – Szenario 7: Coach darf keine Zuordnung löschen
-    # Siehe Zuordnen – Szenario 12: Coach und Spielerin gibt es als Benutzerrollen noch nicht.
-    Angenommen ich bin als Coach angemeldet
+    Angenommen die Gruppe "Funktionäre" der Art FUNCTIONARY ist erfasst
+    Und "Anna Muster" ist in der Saison "Aktuell" der Gruppe "Funktionäre" zugeordnet
+    Und ich bin mit der Rolle Coach angemeldet
     Wenn ich die Zuordnung von "Anna Muster" zur Gruppe "Funktionäre" in der Saison "Aktuell" lösche und die Warnung bestätige
     Dann wird die Anfrage abgewiesen
 

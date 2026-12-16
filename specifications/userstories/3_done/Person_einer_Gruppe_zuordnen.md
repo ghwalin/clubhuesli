@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status:** Umgesetzt bis auf Szenario 12 (Berechtigung für Coach/Spielerin): Die Benutzerrollen Coach und Spielerin gibt es noch nicht (Behat-Tag `@nicht-umgesetzt`). Getestet in `tests/behat/features/gruppenzuordnung.feature`.
+> **Status:** Umgesetzt und getestet in `tests/behat/features/gruppenzuordnung.feature`; auch die Abweisung von Coach und ohne Anmeldung (Szenario 12).
 
 ## 📖 User Story
 
@@ -75,7 +75,7 @@ assignees: []
     - **Gegeben** Anna Muster gehört in 2026/27 bereits transitiv zu «Funktionärin»
     - **Wenn** ich sie zusätzlich direkt «Funktionärin» zuordne
     - **Dann** wird die Zuordnung gespeichert; in der Mitgliederliste von «Funktionärin» erscheint sie nur einmal
-- [ ] **Szenario 12:** Fehlende Berechtigung
+- [x] **Szenario 12:** Fehlende Berechtigung
     - **Gegeben** ich bin als Coach oder Spielerin angemeldet
     - **Wenn** ich Zuordnungen zu Gruppen erfassen will (ausser den Zuordnungen meines Teams gemäss Team-Epic)
     - **Dann** ist die Funktion nicht verfügbar bzw. wird mit «Keine Berechtigung» abgelehnt

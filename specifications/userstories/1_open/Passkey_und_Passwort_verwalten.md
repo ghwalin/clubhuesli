@@ -112,7 +112,7 @@ Verwendet das Konto einer Person (Spalten von `person`, es gibt keine Tabelle `a
 ## ❓ Offene Fragen
 
 - [x] Wer löst die Einladung aus: automatisch beim Erfassen der Person oder manuell durch die Geschäftsstelle? → **Automatisch beim Erfassen**; einen neuen Link erzeugt wer Personen erfasst (Admin, Geschäftsstelle, Trainer). Siehe [Story] [Konto_per_Einladung_aktivieren](../2_doing/Konto_per_Einladung_aktivieren.md).
-- [ ] Wie werden Minderjährige ohne eigene E-Mail/Telefon eingeladen (Kontakt der Eltern)?
-- [ ] Wird der SMS-Versand für Zurücksetzen und Benachrichtigungen unterstützt, und wer trägt die Kosten?
-- [ ] Soll die Geschäftsstelle einen Zugang für eine Person zurücksetzen können (Support-Fall)?
-- [ ] Soll ein Passwort überhaupt Pflicht als Backup sein, oder reichen zwei Passkeys?
+- [x] Wie werden Minderjährige ohne eigene E-Mail/Telefon eingeladen (Kontakt der Eltern)? → **Der Einladungslink wird angezeigt und weitergegeben**: Wer die Person erfasst, sieht den Link und gibt ihn an die Eltern oder das Kind weiter. Der automatische Mailversand der Einladung (Szenario 14 in [Konto per Einladung aktivieren](../2_doing/Konto_per_Einladung_aktivieren.md)) geht an die E-Mail-Adresse der Person, sonst an die Erziehungsberechtigten.
+- [x] Wird der SMS-Versand für Zurücksetzen und Benachrichtigungen unterstützt, und wer trägt die Kosten? → **Nein, es gibt keinen SMS-Versand**; «Passwort vergessen» läuft nur per E-Mail (siehe [Benutzer authentifizieren](../2_doing/Benutzer_authentifizieren.md)).
+- [x] Soll die Geschäftsstelle einen Zugang für eine Person zurücksetzen können (Support-Fall)? → **Ja:** Die Geschäftsstelle (und wer Personen erfasst) erzeugt einen neuen Einladungslink; frühere Links werden ungültig (siehe [Konto per Einladung aktivieren](../2_doing/Konto_per_Einladung_aktivieren.md), Szenario 6).
+- [x] Soll ein Passwort überhaupt Pflicht als Backup sein, oder reichen zwei Passkeys? → **Das Passwort bleibt Pflicht als Backup** (ausser beim Chilis-Konto); Passkeys sind eine Ergänzung.

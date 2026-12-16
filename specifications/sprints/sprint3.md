@@ -9,7 +9,7 @@
 * [Trainings_erstellen](../userstories/3_done/Trainings_erstellen.md) *(Trainings **und Matches**, umgesetzt)*
   * Coach erstellt, bearbeitet, sagt ab und **löscht** Trainings und Matches seines Teams (nur eigene Teams)
   * Matches werden von Hand erfasst (Gegner, Heim/Auswärts); Pflichtfelder und Zeitvalidierung, wöchentliche Wiederholung von Trainings als Serie
-* [An_und_Abmeldung_für_Trainings_und_Matches](../userstories/2_doing/An_und_Abmeldung_für_Trainings_und_Matches.md) *(umgesetzt, ohne Aufgebot und Benachrichtigungen)*
+* [An_und_Abmeldung_für_Trainings_und_Matches](../userstories/3_done/An_und_Abmeldung_für_Trainings_und_Matches.md) *(umgesetzt, ohne Aufgebot und Benachrichtigungen)*
   * Spieler/innen sehen die Termine ihres Teams und melden sich an oder mit Grund ab (bis zum Anmeldeschluss); bei Matches ohne Aufgebot melden sich alle frei an
   * Abmeldung nach Anmeldeschluss als «kurzfristig» (im Kalender markiert); Termine abgesagt oder vergangen: gesperrt
   * Verschobene Termine setzen den Status auf «offen» zurück; Abmeldung für einen Zeitraum

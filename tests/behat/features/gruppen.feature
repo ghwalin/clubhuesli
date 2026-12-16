@@ -117,11 +117,8 @@ Funktionalität: Gruppen verwalten
       | groupType | TEAM |
     Dann wird die Anfrage abgewiesen
 
-  @nicht-umgesetzt
   Szenario: Gruppe erfassen – Szenario 5: Fehlende Berechtigung für Coach oder Spielerin
-    # Sprint 1 kennt nur die Rollen Admin und Geschäftsstelle; Coach und Spielerin als
-    # Benutzerrollen folgen mit der Berechtigungsstory.
-    Angenommen ich bin als Coach angemeldet
+    Angenommen ich bin mit der Rolle Coach angemeldet
     Wenn ich die Gruppe mit folgenden Daten erfasse:
       | name      | NLB  |
       | groupType | TEAM |

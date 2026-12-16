@@ -85,7 +85,7 @@ Dies ist Etappe 1 der Kalenderanbindung. Sie ist klein, sofort nützlich und bra
 
 | Attribut | Typ | Pflicht | Beschreibung |
 |---|---|---|---|
-| `calendar_mode` | Enum (`none`, `feed`, `feed_invite`) | ja | Präferenz der Person. In dieser Story gelten `none` und `feed`, `feed_invite` kommt mit der Story «Kalendereinladungen_iMIP». |
+| `calendar_mode` | Enum (`none`, `feed`, `feed_invite`) | ja | Präferenz der Person, Standard `feed`. In dieser Story gelten `none` und `feed`, `feed_invite` kommt mit der Story «Kalendereinladungen_iMIP». |
 
 ## 🛠️ Technische Hinweise
 
@@ -105,9 +105,9 @@ Dies ist Etappe 1 der Kalenderanbindung. Sie ist klein, sofort nützlich und bra
 
 ## ❓ Offene Fragen
 
-- [ ] Soll der Abo-Link pro Person oder zusätzlich pro Team angeboten werden?
-- [ ] Was ist der Default für `calendar_mode`?
-- [ ] Wie sollen Eltern und Kinder behandelt werden (Termine der Kinder im Feed der Eltern)?
+- [x] Soll der Abo-Link pro Person oder zusätzlich pro Team angeboten werden? → **Nur pro Person**: ein persönlicher, geheimer Link; es gibt keinen Team-Link.
+- [x] Was ist der Default für `calendar_mode`? → **`feed`**: Jede Person hat standardmässig einen Abo-Link, den sie im Profil kopieren kann; sie kann auf `none` stellen. Einladungen (`feed_invite`) bleiben eine bewusste Wahl.
+- [x] Wie sollen Eltern und Kinder behandelt werden (Termine der Kinder im Feed der Eltern)? → **An Kind und Eltern:** Erinnerungen, Einladungen und der Kalender-Feed gehen an das Kind (falls erreichbar) und an die Erziehungsberechtigten (Verknüpfung Erziehungsberechtigte ↔ Kind wie bei der Ausschreibung, gemeinsame Adressen nur einmal); der Feed der Eltern enthält die Termine der Kinder. Die Teilnahme-Antwort bleibt beim Kind; dass Eltern ihr Kind anmelden, bleibt eine eigene Story.
 
 ## 📏 Schätzung & Priorität
 

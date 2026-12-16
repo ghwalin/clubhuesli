@@ -6,7 +6,7 @@ labels: ["epic"]
 assignees: []
 ---
 
-> **Status (Sprint 4):** In Arbeit, noch nichts umgesetzt. Alle Sub-Stories sind in Sprint 4 eingeplant, alle Fragen sind geklärt.
+> **Status (Sprint 4):** Weitgehend umgesetzt: sechs der sieben Sub-Stories sind erledigt, bei «Helfereinsätze ausschreiben» fehlen noch die Szenarien 4c, 12c und 18. Alle Fragen sind geklärt.
 
 ## 📖 EPIC: Helfereinsätze verwalten
 
@@ -20,7 +20,7 @@ assignees: []
 - Angrenzend: `../../models/teamplan.md` (Spiele und Trainings der Teams — Grundlage der Konfliktprüfung), `../../models/groups.md` (Gruppen als Voraussetzung, Teams), `../../models/season.md` (Pflichteinsätze pro Saison), `../../models/people.md` (Geburtsdatum, Erziehungsberechtigte)
 - Heute werden Helfereinsätze ausserhalb der Applikation koordiniert (Listen, E-Mail, Chat). Niemand hat den Überblick, welche Einsätze noch offen sind und wer seine Pflichteinsätze schon geleistet hat.
 - Dieses Epic löst die offene Frage «Anlässe mit mehreren Schichten (Tagesrunde, Trophy, …)» und «Abgleich mit Anzahl Pflichteinsätze der Teammitglieder» aus `../../models/helpers.md`.
-- Dieses Epic löst die zurückgestellten Szenarien **3a** und **3b** aus [Natürliche_Personen_verwalten](../2_doing/Natürliche_Personen_verwalten.md) (Helfer ohne Geburtsdatum, Mindestalter) ab — siehe «Abhängigkeiten».
+- Dieses Epic löst die zurückgestellten Szenarien **3a** und **3b** aus [Natürliche_Personen_verwalten](../3_done/Natürliche_Personen_verwalten.md) (Helfer ohne Geburtsdatum, Mindestalter) ab — siehe «Abhängigkeiten».
 
 ## 🧩 Begriffe
 
@@ -54,19 +54,19 @@ assignees: []
 16. Die **Gutschrift** kann der Helfer bis zum Anlass selbst ändern; danach nur die Koordinatorin, mit Protokoll (Datum, Person).
 ## 🧩 Zugehörige User Stories
 
-- [ ] [Einsatzarten definieren](Einsatzarten_definieren.md) — Vorlagen für die einzelnen Aufgaben inkl. Voraussetzungen
-- [ ] [Anlassarten definieren](Anlassarten_definieren.md) — welche Einsatzarten in welcher Anzahl zu einer Anlassart gehören
+- [x] [Einsatzarten definieren](../3_done/Einsatzarten_definieren.md) — Vorlagen für die einzelnen Aufgaben inkl. Voraussetzungen
+- [x] [Anlassarten definieren](../3_done/Anlassarten_definieren.md) — welche Einsatzarten in welcher Anzahl zu einer Anlassart gehören
 - [ ] [Anlass erfassen und Einsätze generieren](Anlass_erfassen_und_Einsaetze_generieren.md) — Anlass, Schichten und das Kopieren der Einsätze
-- [ ] [Für einen Einsatz anmelden](Fuer_Einsatz_anmelden.md) — Anmeldung, Gruppenvoraussetzung, Mindestalter und Vertretung
-- [ ] [Einsätze pro Anlass anzeigen](Einsaetze_pro_Anlass_anzeigen.md) — offene/abgedeckte Einsätze und die Statistik
-- [ ] [Pflichteinsätze festlegen](Pflichteinsaetze_festlegen.md) — Anzahl pro Saison und Team, Überschreibung pro Spielerin, Stand pro Spielerin
+- [x] [Für einen Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md) — Anmeldung, Gruppenvoraussetzung, Mindestalter und Vertretung
+- [x] [Einsätze pro Anlass anzeigen](../3_done/Einsaetze_pro_Anlass_anzeigen.md) — offene/abgedeckte Einsätze und die Statistik
+- [x] [Pflichteinsätze festlegen](../3_done/Pflichteinsaetze_festlegen.md) — Anzahl pro Saison und Team, Überschreibung pro Spielerin, Stand pro Spielerin
 - [ ] [Helfereinsätze ausschreiben](Helfereinsaetze_ausschreiben.md) — E-Mail pro Anlass mit drei Empfängermodi
 
 ## ✅ Epic ist abgeschlossen, wenn
 
 - [ ] alle zugehörigen User Stories erledigt sind
 - [ ] die Grundregeln 1–16 in allen Stories eingehalten werden
-- [ ] die Szenarien 3a und 3b von «Natürliche Personen verwalten» abgelöst und angepasst sind
+- [x] die Szenarien 3a und 3b von «Natürliche Personen verwalten» abgelöst und angepasst sind
 - [ ] die offenen Fragen «mehrere Schichten» und «Abgleich Pflichteinsätze» in `../../models/helpers.md` nachgeführt sind
 
 ## 🔗 Abhängigkeiten
@@ -77,7 +77,7 @@ assignees: []
 | **Spielerin** (aus der Teammitgliedschaft der Saison) | [Mitglied_einem_Team_zuordnen](../3_done/Mitglied_einem_Team_zuordnen.md) | Keine Rolle; umgesetzt. Eltern und Freunde brauchen keine Rolle, nur ein Konto (Basiszugang inkl. Helfereinsätze) |
 | Spiele und Trainings pro Team | [Trainings_erstellen](../3_done/Trainings_erstellen.md), [Matches_aus_Verbandsspielplan_importieren](../1_open/Matches_aus_Verbandsspielplan_importieren.md) | Grundlage der Konfliktprüfung in «Helfereinsätze ausschreiben» |
 | E-Mail-Versand | offen | Laut `../../sprints/sprint1.md` ist bisher nur die **Empfängerliste** umgesetzt, der Versand folgt mit einer eigenen Story |
-| Geburtsdatum / Erziehungsberechtigte | [Natürliche_Personen_verwalten](../2_doing/Natürliche_Personen_verwalten.md) | Umgesetzt |
+| Geburtsdatum / Erziehungsberechtigte | [Natürliche_Personen_verwalten](../3_done/Natürliche_Personen_verwalten.md) | Umgesetzt |
 
 ## 🛠️ Nötige Modelländerungen in `../../models/helpers.md`
 

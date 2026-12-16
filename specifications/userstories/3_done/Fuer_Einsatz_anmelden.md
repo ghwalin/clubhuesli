@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 4):** Umgesetzt und getestet (Backend `HelperSignupController`/`HelperSignupService`, Oberfläche `#/einsaetze`; Tests `tests/behat/features/einsatz_anmelden.feature`, `tests/behat/ui/einsatz_anmelden.feature`). Offen: die Anzeige der Namen für die Koordinatorin und Beschreibung/Info-URL in der Einsatzliste folgen mit «Einsätze pro Anlass anzeigen». Diese Story löst die Szenarien 3a und 3b von [Natürliche_Personen_verwalten](../2_doing/Natürliche_Personen_verwalten.md) ab (siehe «Abhängigkeiten»).
+> **Status (Sprint 4):** Umgesetzt und getestet (Backend `HelperSignupController`/`HelperSignupService`, Oberfläche `#/einsaetze`; Tests `tests/behat/features/einsatz_anmelden.feature`, `tests/behat/ui/einsatz_anmelden.feature`). Die Anzeige der Namen für die Koordinatorin und Beschreibung/Info-URL in der Einsatzliste kommt mit «Einsätze pro Anlass anzeigen» (umgesetzt). Diese Story löst die Szenarien 3a und 3b von [Natürliche_Personen_verwalten](Natürliche_Personen_verwalten.md) ab (siehe «Abhängigkeiten»).
 
 ## 📖 User Story
 
@@ -16,7 +16,7 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-- Epic: [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
+- Epic: [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
 - Grundlage: `../../models/helpers.md` (Einsatz: Helfer, Gutschrift, Bemerkung)
 - Jeder **Benutzer mit Konto** darf Helfereinsätze melden (Basiszugang); es braucht dafür keine Rolle. Eltern, Freunde, Partner und Geschwister melden Helfereinsätze **zu Gunsten einer beliebigen Spielerin**. Die **Spielerin** ergibt sich aus der Teammitgliedschaft der aktuellen Saison. Die **Geschäftsstelle** hat hier keine besonderen Rechte — die Gutschrift ist nicht auf die eigenen Kinder beschränkt (z. B. hilft ein Elternteil für eine Familie aus, die an diesem Tag nicht kann).
 - Laut Entscheid in `../../sprints/sprint2.md` meldet sich jede Person **nur in eigenem Namen** an; es gibt kein «Für ein Kind handeln» bei Helfereinsätzen. Die **Gutschrift** darf aber einer Spielerin zugewiesen werden.
@@ -165,14 +165,14 @@ assignees: []
 
 ## 🔗 Abhängigkeiten
 
-- **Löst ab:** Die Szenarien **3a** («Für Helfer ist ein Geburtsdatum erforderlich» → abgelehnt) und **3b** («Mindestalter für diesen Einsatz: 16 Jahre» → abgelehnt) in [Natürliche_Personen_verwalten](../2_doing/Natürliche_Personen_verwalten.md) widersprechen dieser Story: Es wird **nicht** abgelehnt, sondern mit Hinweis und namentlicher Vertretung bestätigt. Beide Szenarien sind entsprechend anzupassen; die Formulierung «Geburtsdatum ist Pflicht für Helfer» in `../../models/people.md` ist zu lockern (fehlendes Geburtsdatum = «zu jung»).
-- **Benötigt:** Rolle Helferkoordinatorin, Basiszugang inkl. Helfereinsätze, [Anlass erfassen und Einsätze generieren](Anlass_erfassen_und_Einsaetze_generieren.md)
+- **Löst ab:** Die Szenarien **3a** («Für Helfer ist ein Geburtsdatum erforderlich» → abgelehnt) und **3b** («Mindestalter für diesen Einsatz: 16 Jahre» → abgelehnt) in [Natürliche_Personen_verwalten](Natürliche_Personen_verwalten.md) widersprechen dieser Story: Es wird **nicht** abgelehnt, sondern mit Hinweis und namentlicher Vertretung bestätigt. Beide Szenarien sind entsprechend anzupassen; die Formulierung «Geburtsdatum ist Pflicht für Helfer» in `../../models/people.md` ist zu lockern (fehlendes Geburtsdatum = «zu jung»).
+- **Benötigt:** Rolle Helferkoordinatorin, Basiszugang inkl. Helfereinsätze, [Anlass erfassen und Einsätze generieren](../2_doing/Anlass_erfassen_und_Einsaetze_generieren.md)
 
 ## 🚫 Nicht im Umfang (Out of Scope)
 
 - Tausch eines Einsatzes direkt mit einer anderen Person
 - Warteliste für bereits besetzte Einsätze
-- Anwesenheitskontrolle nach dem Anlass (siehe [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md))
+- Anwesenheitskontrolle nach dem Anlass (siehe [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md))
 - Erinnerung vor dem Einsatz
 
 ## ❓ Offene Fragen

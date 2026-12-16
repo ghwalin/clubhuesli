@@ -112,14 +112,14 @@ Verwendet `team_event.sequence`, `calendar_feed`, `calendar_mode` (Story «Kalen
 
 - Direkte Kalender-Anbindung per Microsoft Graph oder Google Calendar API (Zwei-Wege-Abgleich). Eventuell später als Ausbaustufe für Microsoft-Konten (zusätzlicher Scope `Calendars.ReadWrite`). Google verlangt dafür eine App-Prüfung, Apple, Proton und Swisscom wären nicht erreicht.
 - Rückschreiben des Teilnehmerstatus in den Kalender der Person.
-- Einladungen für Eltern im Namen ihrer Kinder. Bis die Frage geklärt ist, gehen Einladungen nur an Personen, die für sich selbst handeln.
+- Das Anmelden des Kindes durch die Eltern (eigene Story); Einladungen gehen aber auch an die Erziehungsberechtigten (siehe offene Fragen).
 
 ## ❓ Offene Fragen
 
-- [ ] Welches Postfach und welcher Mailserver (Plus-Adressen, Catch-all oder Inbound-Webhook) steht zur Verfügung?
-- [ ] Wie sollen Eltern und Kinder behandelt werden (Einladung an Eltern, Antwort für das Kind)?
-- [ ] Sollen Coaches Einladungen für Trainings und Matches gleichermassen erhalten?
-- [ ] Ist der Vorlauf von 28 Tagen pro Team einstellbar?
+- [ ] Welches Postfach und welcher Mailserver (Plus-Adressen, Catch-all oder Inbound-Webhook) steht zur Verfügung? → *Stand 16.12.2026: noch nicht entschieden; der Club klärt zuerst, welches Postfach möglich ist.*
+- [x] Wie sollen Eltern und Kinder behandelt werden (Einladung an Eltern, Antwort für das Kind)? → **An Kind und Eltern:** Erinnerungen, Einladungen und der Kalender-Feed gehen an das Kind (falls erreichbar) und an die Erziehungsberechtigten (Verknüpfung Erziehungsberechtigte ↔ Kind wie bei der Ausschreibung, gemeinsame Adressen nur einmal); der Feed der Eltern enthält die Termine der Kinder. Die Teilnahme-Antwort bleibt beim Kind; dass Eltern ihr Kind anmelden, bleibt eine eigene Story.
+- [x] Sollen Coaches Einladungen für Trainings und Matches gleichermassen erhalten? → **Ja, gleich wie Spielerinnen**, sobald sich Coaches an- und abmelden können (siehe [Terminerinnerungen per Mail](Terminerinnerungen_per_Mail.md)).
+- [x] Ist der Vorlauf von 28 Tagen pro Team einstellbar? → **Ja, pro Team einstellbar** (Standard 28 Tage); der Coach legt ihn in den Teameinstellungen fest, wie die Erinnerungszeitpunkte in [Terminerinnerungen per Mail](Terminerinnerungen_per_Mail.md).
 
 ## 📏 Schätzung & Priorität
 

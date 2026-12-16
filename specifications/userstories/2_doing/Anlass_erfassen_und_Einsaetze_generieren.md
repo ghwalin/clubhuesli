@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 4):** Zum grössten Teil umgesetzt und getestet (Backend `HelperEventController`, Oberfläche `#/helper/events`; Tests `tests/behat/features/anlaesse.feature`, `tests/behat/ui/anlaesse.feature`, `tests/unit/HelperEventTest.php`). **Noch offen:** die E-Mails bei Szenario 12, 12a, 14 und 17 (kommen mit dem Mailversand von [Helfereinsätze ausschreiben](Helfereinsaetze_ausschreiben.md)); Szenario 12a (Platzanzahl reduzieren; jeder Einsatz ist ein einzelner Platz, die Anzahl ändert sich über Hinzufügen/Entfernen); die Spiel-Verknüpfung (Szenario 17a, 17b); die Sperre der Anmeldung bei abgesagten Anlässen kommt mit [Für Einsatz anmelden](Fuer_Einsatz_anmelden.md). Zeiten werden als Ortszeit (Europe/Zurich) gespeichert, wie im Schema.
+> **Status (Sprint 4):** Zum grössten Teil umgesetzt und getestet (Backend `HelperEventController`, Oberfläche `#/helper/events`; Tests `tests/behat/features/anlaesse.feature`, `tests/behat/ui/anlaesse.feature`, `tests/unit/HelperEventTest.php`). **Noch offen:** die E-Mails bei Szenario 12, 12a, 14 und 17 (kommen mit dem Mailversand von [Helfereinsätze ausschreiben](Helfereinsaetze_ausschreiben.md)); Szenario 12a (Platzanzahl reduzieren; jeder Einsatz ist ein einzelner Platz, die Anzahl ändert sich über Hinzufügen/Entfernen); die Spiel-Verknüpfung (Szenario 17a, 17b); die Sperre der Anmeldung bei abgesagten Anlässen kommt mit [Für Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md). Zeiten werden als Ortszeit (Europe/Zurich) gespeichert, wie im Schema.
 
 ## 📖 User Story
 
@@ -17,11 +17,11 @@ assignees: []
 ## 🧭 Kontext & Hintergrund
 
 - Epic: [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
-- Grundlage: `../../models/helpers.md` (Anlass, Einsatz); die Anlassart stammt aus [Anlassarten definieren](Anlassarten_definieren.md)
+- Grundlage: `../../models/helpers.md` (Anlass, Einsatz); die Anlassart stammt aus [Anlassarten definieren](../3_done/Anlassarten_definieren.md)
 - Diese Story beantwortet die offene Frage «Anlässe mit mehreren Schichten (Tagesrunde, Trophy, …)» aus `../../models/helpers.md`: Ein Anlass hat **1..n Schichten**; bei mehr als einer Schicht wird der Einsatzbestand der Anlassart **pro Schicht** kopiert, und jede Schicht hat eine eigene Start- und Endzeit.
 - Die Einsätze sind **Kopien**, keine Verweise: Änderungen an Anlassart oder Einsatzart wirken nicht auf einen bereits erfassten Anlass zurück (Grundregel 2). Nur so bleibt nachvollziehbar, was an einem Anlass tatsächlich gefordert war.
 - Entscheid: Ein Anlass kann **optional mit einem oder mehreren Spielen** aus dem Teamplan verknüpft werden (ein Spiel gehört zu höchstens einem Helferanlass). Das erleichtert die Erfassung und macht die Konfliktprüfung in [Helfereinsätze ausschreiben](Helfereinsaetze_ausschreiben.md) genauer.
-- Entscheid: Schichten dürfen sich **überschneiden**. Es gibt **keinen Anmeldeschluss**: Die Anmeldung ist bis zum Ende der jeweiligen Schicht möglich (siehe [Für Einsatz anmelden](Fuer_Einsatz_anmelden.md)). Die Koordinatorin kann Einträge jederzeit auch nachträglich einfügen, ändern und löschen.
+- Entscheid: Schichten dürfen sich **überschneiden**. Es gibt **keinen Anmeldeschluss**: Die Anmeldung ist bis zum Ende der jeweiligen Schicht möglich (siehe [Für Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md)). Die Koordinatorin kann Einträge jederzeit auch nachträglich einfügen, ändern und löschen.
 - **Achtung Begriff:** Der «Anlass» dieser Story ist der **Helferanlass**. Der «Anlass» aus `../../models/teamplan.md` ist ein Spiel oder Training eines Teams. Die beiden sind nicht dasselbe (siehe Technische Hinweise).
 
 ## ✅ Akzeptanzkriterien
@@ -164,9 +164,9 @@ assignees: []
 | Info-URL       | URL         | ❌      | Kopie aus der Einsatzart                                                      | https://…       |
 | Mindestalter   | Zahl        | ❌      | Kopie aus der Einsatzart (nur Warnung bei der Anmeldung)                      | 16              |
 | Gruppen        | Liste       | ❌      | Kopie aus der Einsatzart (mind. eine muss erfüllt sein; harter Block bei der Anmeldung) | Spielsekretärin |
-| Helfer         | Verknüpfung | ❌      | natürliche Person; leer = offener Einsatz (siehe [Anmeldung](Fuer_Einsatz_anmelden.md)) | Peter Muster |
+| Helfer         | Verknüpfung | ❌      | natürliche Person; leer = offener Einsatz (siehe [Anmeldung](../3_done/Fuer_Einsatz_anmelden.md)) | Peter Muster |
 | Gutschrift     | Verknüpfung | ❌      | Teammitglied, dem der Einsatz angerechnet wird                                | Anna Muster     |
-| Vertretung     | Text        | ❌      | Name der Vertretung; bei Voraussetzungen Bestätigung durch den Helfer (siehe [Anmeldung](Fuer_Einsatz_anmelden.md)) | Peter Muster sen. |
+| Vertretung     | Text        | ❌      | Name der Vertretung; bei Voraussetzungen Bestätigung durch den Helfer (siehe [Anmeldung](../3_done/Fuer_Einsatz_anmelden.md)) | Peter Muster sen. |
 | Status         | Enum        | ✅      | offen / angemeldet / geleistet / nicht erschienen (siehe [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md)) | angemeldet |
 | Bemerkung      | Text        | ❌      | Freitext                                                                      | –               |
 

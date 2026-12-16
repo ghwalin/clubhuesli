@@ -131,7 +131,7 @@ final class ApiKernel
         $participation = new ParticipationService($participationDao, $eventDao, $reader);
         $events        = new EventController($eventDao, $groupDao, $reader, $session, $participation);
         $attendance    = new ParticipationController($participation, $eventDao, $groupDao, $personDao, $reader, $session);
-        $memberships = new MembershipController($groupDao, $seasonDao, $membershipDao, $personDao, $reader, $session);
+        $memberships = new MembershipController($groupDao, $seasonDao, $membershipDao, $personDao, $reader, $session, $eventDao, $participationDao);
 
         $helperAssignmentTypeDao = $helperAssignmentTypeDao ?? new HelperAssignmentTypeDao();
         $assignmentTypes = new HelperAssignmentTypeController($helperAssignmentTypeDao, $groupDao, $session);
