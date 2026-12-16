@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 3):** Neu umgesetzt und getestet (`tests/behat/features/login.feature`, `tests/unit/PersonApiTest.php`): Der Name wird bei der Passwort-Anmeldung immer verlangt (Szenarien 4, 4a, 5a; `POST /auth/identify` antwortet immer mit `name`), die Sperre nach 3 Fehlversuchen mit 5, 10, 20 … Minuten bis höchstens 24 Stunden (Szenario 6; `429` mit der Wartezeit) und Passkey oder Microsoft für Admin und Geschäftsstelle mit 14 Tagen Frist für das Passwort (Szenarien 13, 13a). Datenbank: `database/migrate_login_security.sql`. Offen: Refresh-Token (7, 8), Rate-Limiting pro IP, Protokollierung, der Admin-Reset des Zugangs (13a, letzter Punkt) und der Hinweis zur Passkey-Einrichtung in der Oberfläche.
+> **Status (Sprint 3):** Neu umgesetzt und getestet (`tests/behat/features/login.feature`, `tests/unit/PersonApiTest.php`): Der Name wird bei der Passwort-Anmeldung immer verlangt (Szenarien 4, 4a, 5a; `POST /auth/identify` antwortet immer mit `name`), die Sperre nach 3 Fehlversuchen mit 5, 10, 20 … Minuten bis höchstens 24 Stunden (Szenario 6; `429` mit der Wartezeit) und Passkey oder Microsoft für Admin und Geschäftsstelle mit 14 Tagen Frist für das Passwort (Szenarien 13, 13a). Datenbank: `database/migrate_login_security.sql`. Szenario 13a ist vollständig umgesetzt: Das Profil nennt die Frist für die Passkey-Einrichtung (`passkeyRequiredUntil`), und ein Admin setzt den Zugang eines anderen Admins zurück (`POST /persons/{id}/access/reset`, Tab «Rollen»; Protokoll im Error-Log, Mail an die Person; `login.feature`, `rollen.feature`, `ui/profil.feature`, `ui/rollen.feature`). Zurückgestellt: Refresh-Token (7, 8). Offen: Rate-Limiting pro IP und die Protokollierung der Anmeldungen.
 >
 > **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 3, 4, 4a, 5, 10 und 11, umgesetzt (ohne eigenen Test) Szenario 9 (`tests/behat/features/login.feature`, `tests/behat/ui/login.feature`, `tests/unit/MicrosoftOAuthTest.php`, Passkey: `tests/unit/ProfileApiTest.php`, `tests/unit/WebAuthnTest.php`, `tests/behat/ui/profil.feature`). Neu umgesetzt und getestet (`tests/behat/features/login.feature`): Szenario 5a (unbekannte E-Mail-Adresse führt ebenfalls zur Frage nach dem Namen) und Szenario 12 (Anmeldung ohne Rolle, Basiszugang). Offen: Szenario 6 (Sperre nach Fehlversuchen), 7 und 8 (Refresh-Token: heute gilt eine PHP-Session).
 
@@ -20,7 +20,7 @@ assignees: []
 
 Nicht alle Personen im Club haben dasselbe Konto. Personen mit einem Konto der Organisation (Chilis) melden sich über Microsoft an. Alle anderen (z. B. Spielerinnen, Eltern, Freunde) brauchen eine Alternative, die ohne Organisationskonto funktioniert. Primär ist dafür der Passkey vorgesehen, Passwort ist der Backup-Weg. Nach der Authentifizierung ermittelt das System die Rollen der Person und schränkt Daten und Funktionen entsprechend ein.
 
-**Jede natürliche Person ist ein potenzieller Benutzer.** Es gibt keine eigene Benutzertabelle: Das Konto ist Teil der Person (Passwort, Microsoft-Verknüpfung, Status) und entsteht, sobald die Person **ein Passwort** (über den Einladungslink, siehe [Story] [Konto_per_Einladung_aktivieren](Konto_per_Einladung_aktivieren.md)) oder eine **Microsoft-Verknüpfung** hat — eine Rolle ist dafür **nicht** nötig. Ein Konto ohne Rolle hat einen **Basiszugang**: eigene Personalien bearbeiten und die eigenen Gruppenzuordnungen lesen (Szenario 12). Alles Weitere steuern die Rollen (siehe [Story] Benutzerrollen_zuweisen). Die E-Mail-Adresse einer Person ist nicht eindeutig, weil Familien sich eine Adresse teilen (Vater, Mutter und Kinder können dieselbe Adresse haben). Eine Anmeldung wird deshalb durch E-Mail-Adresse **und** Name bestimmt, sobald die Adresse nicht eindeutig ist.
+**Jede natürliche Person ist ein potenzieller Benutzer.** Es gibt keine eigene Benutzertabelle: Das Konto ist Teil der Person (Passwort, Microsoft-Verknüpfung, Status) und entsteht, sobald die Person **ein Passwort** (über den Einladungslink, siehe [Story] [Konto_per_Einladung_aktivieren](../3_done/Konto_per_Einladung_aktivieren.md)) oder eine **Microsoft-Verknüpfung** hat — eine Rolle ist dafür **nicht** nötig. Ein Konto ohne Rolle hat einen **Basiszugang**: eigene Personalien bearbeiten und die eigenen Gruppenzuordnungen lesen (Szenario 12). Alles Weitere steuern die Rollen (siehe [Story] Benutzerrollen_zuweisen). Die E-Mail-Adresse einer Person ist nicht eindeutig, weil Familien sich eine Adresse teilen (Vater, Mutter und Kinder können dieselbe Adresse haben). Eine Anmeldung wird deshalb durch E-Mail-Adresse **und** Name bestimmt, sobald die Adresse nicht eindeutig ist.
 
 Die Anmeldung läuft in Schritten:
 
@@ -35,7 +35,7 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
 - Epic: Benutzerverwaltung & Berechtigungen
 - Verwandte Stories:
   - [Story] Natürliche_Personen_verwalten (Zuordnung Konto ↔ Person)
-  - [Story] [Konto_per_Einladung_aktivieren](Konto_per_Einladung_aktivieren.md) (Passwort erstmals anlegen)
+  - [Story] [Konto_per_Einladung_aktivieren](../3_done/Konto_per_Einladung_aktivieren.md) (Passwort erstmals anlegen)
   - [Story] Passkey_und_Passwort_verwalten (Zurücksetzen, Benachrichtigungen)
   - [Story] Eigenes_Profil_bearbeiten (E-Mail-Adresse, Passwort und Passkeys selbst ändern)
   - [Story] Benutzerrollen_zuweisen
@@ -85,13 +85,13 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
     - **Und** eine erfolgreiche Anmeldung setzt Zähler und Sperrstufe zurück,
     - **Und** Anmeldung mit Passkey oder Microsoft bleibt von der Sperre unberührt.
 
-- [ ] **Szenario 7:** Sitzung erneuern
+- [ ] **Szenario 7:** Sitzung erneuern *(zurückgestellt; heute gilt eine PHP-Session)*
     - **Gegeben** ich bin angemeldet und mein Access-Token ist abgelaufen,
     - **Wenn** die Applikation eine Anfrage stellt und mein Refresh-Token noch gültig ist,
     - **Dann** ruft sie `POST /auth/refresh` auf; das Refresh-Token liegt dabei in einem `HttpOnly`-Cookie (nie im LocalStorage) und wird mit einem CSRF-Schutz geprüft,
     - **Und** es wird ein neuer Access-Token (nur im Speicher der Anwendung) und ein neues Refresh-Token (Rotation, wieder als Cookie) ausgestellt, ohne dass ich mich erneut anmelden muss.
 
-- [ ] **Szenario 8:** Sitzung abgelaufen
+- [ ] **Szenario 8:** Sitzung abgelaufen *(zurückgestellt; heute gilt eine PHP-Session)*
     - **Gegeben** mein Refresh-Token ist abgelaufen oder ungültig,
     - **Wenn** ich eine Funktion nutze,
     - **Dann** werde ich zur Anmeldeseite geleitet und nach der Anmeldung zur ursprünglichen Seite zurückgeführt,
@@ -124,7 +124,7 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
     - **Und** mit Passkey oder «Mit Chilis-Konto anmelden» kann ich mich normal anmelden,
     - **Und** Personen ohne diese Rollen können weiterhin das Passwort verwenden.
 
-- [ ] **Szenario 13a:** Übergang und Notfallzugang *(Frist umgesetzt; offen: Aufforderung zur Passkey-Einrichtung, Reset durch einen anderen Admin)*
+- [x] **Szenario 13a:** Übergang und Notfallzugang *(Frist, Aufforderung im Profil und Reset durch einen anderen Admin umgesetzt)*
     - **Gegeben** ich habe neu die Rolle Admin oder Geschäftsstelle und noch keinen Passkey und keine Microsoft-Verknüpfung,
     - **Wenn** ich mich mit dem Passwort anmelde,
     - **Dann** darf ich mich bis zu einer Frist (Vorschlag: 14 Tage ab Rollenzuweisung) mit dem Passwort anmelden und werde aufgefordert, einen Passkey einzurichten oder Microsoft zu verknüpfen,
@@ -162,6 +162,7 @@ Regel: Zwei Konten dürfen nicht dieselbe E-Mail-Adresse **und** denselben Namen
   - `GET /auth/microsoft/login`, `GET /auth/microsoft/callback`
   - `POST /auth/identify`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`
   - `POST /auth/passkey/options`, `POST /auth/passkey/verify`
+  - `POST /persons/{id}/access/reset` (nur Admin, Szenario 13a)
   - später: `POST /auth/refresh` (Cookie, CSRF-Schutz)
 - **Berechtigung:** Rollenprüfung im Backend bei jedem Request, nicht nur im UI (Person hat mindestens eine passende Rolle).
 - **Transport:** Ausschliesslich HTTPS (ausser `localhost`). Sperre nach Fehlversuchen pro Konto folgt mit Szenario 6, zusätzlich Rate-Limiting pro IP.
@@ -170,7 +171,7 @@ Regel: Zwei Konten dürfen nicht dieselbe E-Mail-Adresse **und** denselben Namen
 ## ❓ Offene Fragen
 
 - [x] Was passiert, wenn sich die E-Mail-Adresse einer Person ändert? → Nach dem ersten Microsoft-Login gilt die `externalId` (`oid`) als Schlüssel. Für die Passwort-Anmeldung gilt die neue E-Mail-Adresse der Person.
-- [x] Wie werden Passkeys und Passwörter erstmals eingerichtet (Einladungslink, Registrierung durch die Geschäftsstelle)? → Über einen **Einladungslink**, der beim Erfassen der Person entsteht und 48 Stunden gültig ist; die Person legt damit ihr Passwort an und danach im Profil einen Passkey (siehe [Story] [Konto_per_Einladung_aktivieren](Konto_per_Einladung_aktivieren.md)). Das Setzen des Passworts durch einen Admin im Tab «Rollen» bleibt als Support-Fall.
+- [x] Wie werden Passkeys und Passwörter erstmals eingerichtet (Einladungslink, Registrierung durch die Geschäftsstelle)? → Über einen **Einladungslink**, der beim Erfassen der Person entsteht und 48 Stunden gültig ist; die Person legt damit ihr Passwort an und danach im Profil einen Passkey (siehe [Story] [Konto_per_Einladung_aktivieren](../3_done/Konto_per_Einladung_aktivieren.md)). Das Setzen des Passworts durch einen Admin im Tab «Rollen» bleibt als Support-Fall.
 - [x] Soll die Profilbestimmung bei einer gemeinsamen Adresse eine **Auswahlliste** der Profile werden statt der Eingabe des Namens? → Nein, der **Name wird eingegeben**; eine Liste würde zeigen, welche Personen eine Adresse verwenden. Zusätzlich führt eine unbekannte Adresse neu ebenfalls zur Frage nach dem Namen (Szenario 5a).
 - [x] Rest-Risiko von Szenario 5a: Eine **eindeutige, bekannte** Adresse geht weiterhin direkt zum Passwort — das Fehlen der Namensfrage verrät also, dass die Adresse genau einem Konto gehört. Soll der Name künftig **immer** verlangt werden (ein Schritt mehr für alle), damit sich die Fälle nicht unterscheiden lassen? → **Der Name wird bei der Passwort-Anmeldung immer verlangt**, auch bei einer eindeutigen, bekannten Adresse, damit sich die Fälle nicht unterscheiden lassen. Bei Passkey und Microsoft entfällt die Namensfrage (dort wird die Person über den Passkey bzw. das Microsoft-Konto bestimmt). Noch nicht umgesetzt; Szenario 5a ist entsprechend anzupassen.
 - [x] Wie läuft «Passwort vergessen» für Telefonnummern ab (SMS) und wer bezahlt den Versand? → **Es gibt keinen SMS-Versand.** «Passwort vergessen» läuft nur per E-Mail. Wer keine E-Mail-Adresse hat, wendet sich an die Geschäftsstelle, die einen neuen Einladungslink auslöst (siehe [Story] Konto_per_Einladung_aktivieren, Szenario 6).

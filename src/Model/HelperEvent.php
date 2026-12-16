@@ -46,6 +46,18 @@ class HelperEvent
     /** @var string|null Remark. */
     private ?string $remark = null;
 
+    /** @var array<int, string> Ids of the linked matches of the team plan. */
+    private array $gameIds = [];
+
+    /** @var array<string, array{date: string, startTime: string, status: string}> State of each linked match when the coordinator last saw it. */
+    private array $seenGames = [];
+
+    /** @var int|null Days before the event on which the coordinator is reminded; null means the system default. */
+    private ?int $reminderDays = null;
+
+    /** @var string|null Moment (UTC) of the reminder to the coordinator; it is sent at most once. */
+    private ?string $reminderSentAt = null;
+
     /** @var HelperEventStatus Status. */
     private HelperEventStatus $status = HelperEventStatus::ACTIVE;
 
@@ -257,6 +269,104 @@ class HelperEvent
     }
 
     /**
+     * Returns the ids of the linked matches.
+     *
+     * @return array<int, string> The ids (UUIDs).
+     */
+    public function getGameIds(): array
+    {
+        return $this->gameIds;
+    }
+
+    /**
+     * Sets the linked matches.
+     *
+     * @param mixed $ids List of match ids; empty or null means none.
+     *
+     * @throws ValidationException When the value is not a list of ids.
+     */
+    public function setGameIds(mixed $ids): void
+    {
+        if ($ids === null || $ids === '') {
+            $ids = [];
+        }
+        if (!is_array($ids) || array_filter($ids, static fn (mixed $id): bool => !is_string($id) || $id === '') !== []) {
+            throw new ValidationException('gameIds', 'Die Spiele sind ungültig');
+        }
+        $this->gameIds = array_values(array_unique($ids));
+    }
+
+    /**
+     * Returns the state of the linked matches when the coordinator last saw them.
+     *
+     * @return array<string, array{date: string, startTime: string, status: string}> By match id.
+     */
+    public function getSeenGames(): array
+    {
+        return $this->seenGames;
+    }
+
+    /**
+     * Sets the state of the linked matches that the coordinator has seen.
+     *
+     * @param array<string, array{date: string, startTime: string, status: string}> $seen By match id; other ids are dropped.
+     */
+    public function setSeenGames(array $seen): void
+    {
+        $this->seenGames = array_intersect_key($seen, array_flip($this->gameIds));
+    }
+
+    /**
+     * Returns the days before the event on which the coordinator is reminded.
+     *
+     * @return int|null The days; null means the system default.
+     */
+    public function getReminderDays(): ?int
+    {
+        return $this->reminderDays;
+    }
+
+    /**
+     * Sets the days before the event on which the coordinator is reminded.
+     *
+     * @param mixed $days Whole number from 0 to 60; empty means the system default.
+     *
+     * @throws ValidationException When the value is not a whole number from 0 to 60.
+     */
+    public function setReminderDays(mixed $days): void
+    {
+        if ($days === null || $days === '') {
+            $this->reminderDays = null;
+
+            return;
+        }
+        if (!is_int($days) && !(is_string($days) && ctype_digit($days)) || (int) $days > 60) {
+            throw new ValidationException('reminderDays', 'Die Erinnerung muss zwischen 0 und 60 Tage vor dem Anlass liegen');
+        }
+        $this->reminderDays = (int) $days;
+    }
+
+    /**
+     * Returns when the coordinator was reminded.
+     *
+     * @return string|null Moment (UTC), null when no reminder was sent.
+     */
+    public function getReminderSentAt(): ?string
+    {
+        return $this->reminderSentAt;
+    }
+
+    /**
+     * Sets when the coordinator was reminded.
+     *
+     * @param string|null $sentAt Moment (UTC), null to arm the reminder again.
+     */
+    public function setReminderSentAt(?string $sentAt): void
+    {
+        $this->reminderSentAt = $sentAt;
+    }
+
+    /**
      * Returns the status.
      *
      * @return HelperEventStatus The status.
@@ -440,6 +550,8 @@ class HelperEvent
         $apply(static fn () => $event->setTimes($text('startTime'), $text('endTime')));
         $apply(static fn () => $event->setLocation($text('location')));
         $apply(static fn () => $event->setRemark($text('remark')));
+        $apply(static fn () => $event->setGameIds($data['gameIds'] ?? null));
+        $apply(static fn () => $event->setReminderDays($data['reminderDays'] ?? null));
         if ($errors !== []) {
             throw ValidationException::fromErrors($errors);
         }
@@ -465,6 +577,9 @@ class HelperEvent
             'seasonId'    => $this->seasonId,
             'location'    => $this->location,
             'remark'      => $this->remark,
+            'gameIds'     => $this->gameIds,
+            'reminderDays' => $this->reminderDays,
+            'reminderSentAt' => $this->reminderSentAt,
             'status'      => $this->status->value,
         ];
     }

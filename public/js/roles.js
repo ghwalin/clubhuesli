@@ -61,6 +61,23 @@ export async function renderPersonRoles(ctx, person) {
         return;
     }
 
+    document.getElementById('account-reset').addEventListener('click', async () => {
+        ctx.setMessage('account-reset-error', null);
+        if (!window.confirm(`Zugang von ${person.displayName} wirklich zurücksetzen? Passwort und Passkeys werden entfernt.`)) {
+            return;
+        }
+        try {
+            const result = await api.resetPersonAccess(person.id);
+            const link = result.invitation.link;
+            document.getElementById('account-reset-link').value = /^https?:/.test(link) ? link : new URL(link, document.baseURI).href;
+            document.getElementById('account-reset-result').hidden = false;
+            fill(await api.personAccount(person.id));
+            ctx.showToast('Zugang zurückgesetzt. Den Link persönlich weitergeben.');
+        } catch (error) {
+            ctx.setMessage('account-reset-error', error instanceof ApiError ? error.message : 'Zurücksetzen fehlgeschlagen');
+        }
+    });
+
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         ctx.setMessage('person-roles-error', null);

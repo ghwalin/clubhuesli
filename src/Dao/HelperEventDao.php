@@ -127,10 +127,11 @@ class HelperEventDao
             $eventHex = Uuid::toHex((string) $event->getId());
             $connection->prepare(
                 'INSERT INTO helper_event (id, label, event_type_id, event_date, start_time, end_time, shift_count, season_id,'
-                . ' location, remark, status) VALUES (UNHEX(:id), :label, UNHEX(:type), :date, :start, :end, :count, :season,'
-                . ' :location, :remark, :status) ON DUPLICATE KEY UPDATE label = VALUES(label), event_date = VALUES(event_date),'
+                . ' location, remark, reminder_days, reminder_sent_at, status) VALUES (UNHEX(:id), :label, UNHEX(:type), :date, :start, :end, :count, :season,'
+                . ' :location, :remark, :reminderDays, :reminderSent, :status) ON DUPLICATE KEY UPDATE label = VALUES(label), event_date = VALUES(event_date),'
                 . ' start_time = VALUES(start_time), end_time = VALUES(end_time), shift_count = VALUES(shift_count),'
-                . ' season_id = VALUES(season_id), location = VALUES(location), remark = VALUES(remark), status = VALUES(status)'
+                . ' season_id = VALUES(season_id), location = VALUES(location), remark = VALUES(remark), reminder_days = VALUES(reminder_days),'
+                . ' reminder_sent_at = VALUES(reminder_sent_at), status = VALUES(status)'
             )->execute([
                 'id'       => $eventHex,
                 'label'    => $event->getLabel(),
@@ -142,9 +143,23 @@ class HelperEventDao
                 'season'   => $event->getSeasonId(),
                 'location' => $event->getLocation(),
                 'remark'   => $event->getRemark(),
+                'reminderDays' => $event->getReminderDays(),
+                'reminderSent' => $event->getReminderSentAt(),
                 'status'   => $event->getStatus()->value,
             ]);
             $this->saveShifts($event, $eventHex);
+            $connection->prepare('DELETE FROM helper_event_game WHERE event_id = UNHEX(:id)')->execute(['id' => $eventHex]);
+            $link = $connection->prepare(
+                'INSERT INTO helper_event_game (event_id, team_event_id, seen_date, seen_start, seen_status)'
+                . ' VALUES (UNHEX(:id), UNHEX(:game), :date, :start, :status)'
+            );
+            foreach ($event->getGameIds() as $gameId) {
+                $seen = $event->getSeenGames()[$gameId] ?? null;
+                $link->execute([
+                    'id' => $eventHex, 'game' => Uuid::toHex($gameId),
+                    'date' => $seen['date'] ?? null, 'start' => $seen['startTime'] ?? null, 'status' => $seen['status'] ?? null,
+                ]);
+            }
             $connection->commit();
         } catch (\Throwable $exception) {
             $connection->rollBack();
@@ -152,6 +167,22 @@ class HelperEventDao
         }
 
         return (string) $event->getId();
+    }
+
+    /**
+     * Tells which helper event a match of the team plan is linked to.
+     *
+     * @param string $gameId Id of the match.
+     *
+     * @return string|null Id of the helper event, null when the match is free.
+     */
+    public function eventIdOfGame(string $gameId): ?string
+    {
+        $statement = $this->connection()->prepare('SELECT event_id FROM helper_event_game WHERE team_event_id = UNHEX(:game)');
+        $statement->execute(['game' => Uuid::toHex($gameId)]);
+        $id = $statement->fetchColumn();
+
+        return $id === false ? null : Uuid::fromBinary((string) $id);
     }
 
     /**
@@ -353,6 +384,21 @@ class HelperEventDao
         $event->setSeasonId($row['season_id'] === null ? null : (int) $row['season_id']);
         $event->setLocation($row['location'] === null ? null : (string) $row['location']);
         $event->setRemark($row['remark'] === null ? null : (string) $row['remark']);
+        $games = $this->connection()->prepare('SELECT team_event_id, seen_date, seen_start, seen_status FROM helper_event_game WHERE event_id = :id');
+        $games->execute(['id' => $row['id']]);
+        $gameIds = [];
+        $seen    = [];
+        foreach ($games->fetchAll() as $game) {
+            $gameId    = Uuid::fromBinary((string) $game['team_event_id']);
+            $gameIds[] = $gameId;
+            if ($game['seen_date'] !== null) {
+                $seen[$gameId] = ['date' => (string) $game['seen_date'], 'startTime' => substr((string) $game['seen_start'], 0, 5), 'status' => (string) $game['seen_status']];
+            }
+        }
+        $event->setGameIds($gameIds);
+        $event->setSeenGames($seen);
+        $event->setReminderDays($row['reminder_days']);
+        $event->setReminderSentAt($row['reminder_sent_at'] === null ? null : (string) $row['reminder_sent_at']);
         $event->setStatus((string) $row['status']);
 
         $shifts    = $this->connection()->prepare('SELECT * FROM helper_shift WHERE event_id = :id ORDER BY number');

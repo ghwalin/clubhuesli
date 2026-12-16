@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 5–8 und 11–15 mit den Rollen Admin und Geschäftsstelle (`tests/behat/features/rollen.feature`, `tests/behat/ui/rollen.feature`, `tests/unit/AccountApiTest.php`). Neu in Sprint 2 und umgesetzt: die Rolle **Coach** (Szenarien 3 und 3a) und der Basiszugang ohne Rolle (Szenario 5, angepasst), getestet in `tests/behat/features/rollen.feature` und `tests/unit/AccountApiTest.php`. Neu in Sprint 4: die Rolle **Helferkoordinatorin** lässt sich zuweisen (Szenario 4a, Teil «Rolle zuweisen» umgesetzt und getestet in `tests/behat/features/rollen.feature` und `tests/unit/UserTest.php`); die Sicht auf Name, E-Mail, Telefon und Alter aller Mitglieder folgt mit den Stories «Einsätze pro Anlass anzeigen» und «Helfereinsätze ausschreiben». Szenario 4 entfällt (Spielerin und Eltern/Helfer sind keine Rollen), Szenario 9 (Filter nach Rolle) und Szenario 10 (Verlauf).
+> **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 5–8 und 11–15 mit den Rollen Admin und Geschäftsstelle (`tests/behat/features/rollen.feature`, `tests/behat/ui/rollen.feature`, `tests/unit/AccountApiTest.php`). Neu in Sprint 2 und umgesetzt: die Rolle **Coach** (Szenarien 3 und 3a) und der Basiszugang ohne Rolle (Szenario 5, angepasst), getestet in `tests/behat/features/rollen.feature` und `tests/unit/AccountApiTest.php`. Neu in Sprint 4: die Rolle **Helferkoordinatorin** lässt sich zuweisen (Szenario 4a, umgesetzt und getestet in `tests/behat/features/rollen.feature` und `tests/unit/UserTest.php`); die Sicht auf Name, E-Mail, Telefon und Alter aller Mitglieder ist umgesetzt (Tab «Mitglieder», `tests/behat/features/rollen.feature`, `tests/behat/ui/helfer_mitglieder.feature`). Szenario 4 entfällt (Spielerin und Eltern/Helfer sind keine Rollen), Szenario 9 (Rollen anzeigen und filtern) ist umgesetzt; Szenario 10 (Verlauf der Rollenänderungen) ist zurückgestellt.
 
 ## 📖 User Story
 
@@ -22,13 +22,13 @@ Die Berechtigungen hängen an der Rolle (siehe `Clubadmin.md`): Admin, Coach, Ge
 
 Umgesetzt sind die Rollen **Admin** und **Geschäftsstelle**. **Neu in Sprint 2 kommt die Rolle Coach** (Trainer) dazu: Das Enum `person_role.role` wird um `coach` erweitert. Der **Team-Bezug** steht nicht in `person_role`, sondern ergibt sich aus den Teamzuordnungen der Person (`membership.role = 'COACH'` in der aktuellen Saison, siehe [Story] Mitglied_einem_Team_zuordnen); Coach-Rechte gelten nur für diese Teams. Die **Helferkoordinatorin** (ohne Bezug, `helper_coordinator`) folgt mit den Helfereinsätzen in Sprint 4. Spielerin und Eltern/Helfer werden **nicht** als Rollen umgesetzt.
 
-Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erfassen** und sehen deren Einladungslink (siehe [Story] [Konto_per_Einladung_aktivieren](Konto_per_Einladung_aktivieren.md) und [Story] [Natürliche_Personen_verwalten](../3_done/Natürliche_Personen_verwalten.md), Szenario 14). Das Passwort setzt nicht mehr der Admin, sondern die Person selbst über den Einladungslink; Szenario 12 bleibt als Support-Fall.
+Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erfassen** und sehen deren Einladungslink (siehe [Story] [Konto_per_Einladung_aktivieren](../3_done/Konto_per_Einladung_aktivieren.md) und [Story] [Natürliche_Personen_verwalten](../3_done/Natürliche_Personen_verwalten.md), Szenario 14). Das Passwort setzt nicht mehr der Admin, sondern die Person selbst über den Einladungslink; Szenario 12 bleibt als Support-Fall.
 
 - Epic: Benutzerverwaltung & Berechtigungen
 - Verwandte Stories:
   - [Story] Benutzer_authentifizieren
   - [Story] Passkey_und_Passwort_verwalten
-  - [Story] [Konto_per_Einladung_aktivieren](Konto_per_Einladung_aktivieren.md)
+  - [Story] [Konto_per_Einladung_aktivieren](../3_done/Konto_per_Einladung_aktivieren.md)
   - [Story] Eigenes_Profil_bearbeiten
   - [Story] Mitglied_einem_Team_zuordnen
   - [Story] Teammitglieder_verwalten
@@ -61,7 +61,7 @@ Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erf
     - **Wenn** ich im Tab «Rollen» nach diesen Rollen suche,
     - **Dann** gibt es sie nicht: Die Spielerin ergibt sich aus der Teammitgliedschaft, Eltern und Freunde sind Benutzer mit Basiszugang. Dieser umfasst Helfereinsätze anzeigen und anmelden; die **Gutschrift** ist nicht eingeschränkt, Einsätze können zu Gunsten **jeder** Spielerin geleistet werden (siehe [Für einen Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md)). Wer für ein Kind handeln darf, ergibt sich aus der Erziehungsberechtigung.
 
-- [ ] **Szenario 4a:** Helferkoordinatorin zuweisen *(Zuweisung umgesetzt in Sprint 4; Sicht auf die Mitgliederdaten folgt)*
+- [x] **Szenario 4a:** Helferkoordinatorin zuweisen *(Sprint 4; die Sicht auf die Mitgliederdaten ist der Tab «Mitglieder» unter Helfereinsätze, `GET /helper/members`)*
     - **Gegeben** ich weise einer Person die Rolle «Helferkoordinatorin» zu,
     - **Wenn** ich speichere, ohne ein Team oder eine Spielerin auszuwählen,
     - **Dann** wird die Rolle gespeichert — sie braucht keinen Bezug — und die Person darf Einsatzarten, Anlassarten, Anlässe und Pflichteinsätze pflegen sowie Ausschreibungen versenden. Mehrere Personen können die Rolle gleichzeitig haben; die Geschäftsstelle hat diese Rechte nicht,
@@ -87,12 +87,12 @@ Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erf
     - **Wenn** ich die Rollenverwaltung aufrufe oder die API anspreche,
     - **Dann** erhalte ich keinen Zugriff (`401 Unauthorized` ohne Anmeldung, sonst `403 Forbidden`).
 
-- [ ] **Szenario 9:** Rollen pro Person anzeigen und filtern
+- [x] **Szenario 9:** Rollen pro Person anzeigen und filtern
     - **Gegeben** ich bin als Admin angemeldet,
     - **Wenn** ich eine Person öffne oder die Personenliste nach Rolle filtere,
-    - **Dann** sehe ich die aktuellen Rollen (und bei Coach/Helfer die zugehörigen Teams bzw. Spielerinnen). *(Das Öffnen der Person ist umgesetzt: Tab «Rollen». Der Filter der Personenliste nach Rolle fehlt noch.)*
+    - **Dann** sehe ich die aktuellen Rollen (und bei Coach/Helfer die zugehörigen Teams bzw. Spielerinnen). *(Umgesetzt: Tab «Rollen» der Person und Spalte «Rollen» mit Filter in der Personenliste, nur für Admins; `GET /persons?rolle=`.)*
 
-- [ ] **Szenario 10:** Änderungen nachvollziehen
+- [ ] **Szenario 10:** Änderungen nachvollziehen *(zurückgestellt, vorerst nicht geplant)*
     - **Gegeben** eine Rolle wurde zugewiesen oder entzogen,
     - **Wenn** ich den Verlauf der Person öffne,
     - **Dann** sehe ich, wer wann welche Änderung vorgenommen hat.
@@ -102,7 +102,7 @@ Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erf
     - **Wenn** ich das Konto auf «inaktiv» setze,
     - **Dann** kann sie sich nicht mehr anmelden; setze ich es wieder auf «aktiv», funktioniert die Anmeldung wieder. Rollen und Passwort bleiben erhalten.
 
-- [x] **Szenario 12:** Passwort setzen und ändern *(Support-Fall; normalerweise legt die Person ihr Passwort über den Einladungslink an, siehe [Story] [Konto_per_Einladung_aktivieren](Konto_per_Einladung_aktivieren.md))*
+- [x] **Szenario 12:** Passwort setzen und ändern *(Support-Fall; normalerweise legt die Person ihr Passwort über den Einladungslink an, siehe [Story] [Konto_per_Einladung_aktivieren](../3_done/Konto_per_Einladung_aktivieren.md))*
     - **Gegeben** ich bearbeite die Rollen einer Person,
     - **Wenn** ich ein Passwort eingebe (mindestens 12 Zeichen),
     - **Dann** wird es gespeichert (gehasht) und die Person kann sich damit anmelden; bleibt das Feld leer, bleibt das bisherige Passwort. Ein zu kurzes Passwort wird abgelehnt. Ohne Passwort ist nur die Anmeldung mit Microsoft möglich.
@@ -147,8 +147,8 @@ Die Rolle `coach` braucht **kein** zusätzliches Feld: Die Teams ergeben sich au
 - **API (Stand Sprint 2):**
   - `GET /persons/{id}/account`: Konto und Rollen der Person sowie die verfügbaren Rollen (nur Admin)
   - `PUT /persons/{id}/account`: Body `roles` (Liste aus `admin`, `office`, `coach`; **leer = keine Rolle, das Konto bleibt** mit Basiszugang), `active`, `password` (leer = unverändert), `unlinkMicrosoft` (nur Admin); später zusätzlich `player`, `helper`, `helper_coordinator`
-  - später: Filter `GET /persons?rolle=&teamId=` (Szenario 9)
-- **Audit:** Jede Änderung protokollieren (wer, wann, was, vorher/nachher) – noch offen (Szenario 10).
+  - `GET /persons?rolle=` (nur Admin; Szenario 9)
+- **Audit:** Jede Änderung protokollieren (wer, wann, was, vorher/nachher) – zurückgestellt (Szenario 10).
 
 ## ❓ Offene Fragen
 

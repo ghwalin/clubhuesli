@@ -56,15 +56,15 @@ assignees: []
 
 - [x] [Einsatzarten definieren](../3_done/Einsatzarten_definieren.md) — Vorlagen für die einzelnen Aufgaben inkl. Voraussetzungen
 - [x] [Anlassarten definieren](../3_done/Anlassarten_definieren.md) — welche Einsatzarten in welcher Anzahl zu einer Anlassart gehören
-- [ ] [Anlass erfassen und Einsätze generieren](Anlass_erfassen_und_Einsaetze_generieren.md) — Anlass, Schichten und das Kopieren der Einsätze
+- [x] [Anlass erfassen und Einsätze generieren](../3_done/Anlass_erfassen_und_Einsaetze_generieren.md) — Anlass, Schichten und das Kopieren der Einsätze
 - [x] [Für einen Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md) — Anmeldung, Gruppenvoraussetzung, Mindestalter und Vertretung
 - [x] [Einsätze pro Anlass anzeigen](../3_done/Einsaetze_pro_Anlass_anzeigen.md) — offene/abgedeckte Einsätze und die Statistik
 - [x] [Pflichteinsätze festlegen](../3_done/Pflichteinsaetze_festlegen.md) — Anzahl pro Saison und Team, Überschreibung pro Spielerin, Stand pro Spielerin
-- [ ] [Helfereinsätze ausschreiben](Helfereinsaetze_ausschreiben.md) — E-Mail pro Anlass mit drei Empfängermodi
+- [x] [Helfereinsätze ausschreiben](../3_done/Helfereinsaetze_ausschreiben.md) — E-Mail pro Anlass an Spielerinnen mit offenen Pflichteinsätzen, optional an weitere Empfängergruppen (Spielerinnen mit genügend Einsätzen, Coaches, sonstige Helfer)
 
 ## ✅ Epic ist abgeschlossen, wenn
 
-- [ ] alle zugehörigen User Stories erledigt sind
+- [x] alle zugehörigen User Stories erledigt sind
 - [ ] die Grundregeln 1–16 in allen Stories eingehalten werden
 - [x] die Szenarien 3a und 3b von «Natürliche Personen verwalten» abgelöst und angepasst sind
 - [ ] die offenen Fragen «mehrere Schichten» und «Abgleich Pflichteinsätze» in `../../models/helpers.md` nachgeführt sind

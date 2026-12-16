@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status:** Umgesetzt und getestet in `tests/behat/features/natuerliche_personen.feature` und `personen_austritt.feature`. Die Szenarien 3a und 3b (Helfer) gehören zu [Für Einsatz anmelden](Fuer_Einsatz_anmelden.md); Szenario 13 (Einladungslink beim Erfassen) und der Trainer als Erfasser sind in [Konto per Einladung aktivieren](../2_doing/Konto_per_Einladung_aktivieren.md) umgesetzt.
+> **Status:** Umgesetzt und getestet in `tests/behat/features/natuerliche_personen.feature` und `personen_austritt.feature`. Die Szenarien 3a und 3b (Helfer) gehören zu [Für Einsatz anmelden](Fuer_Einsatz_anmelden.md); Szenario 13 (Einladungslink beim Erfassen) und der Trainer als Erfasser sind in [Konto per Einladung aktivieren](Konto_per_Einladung_aktivieren.md) umgesetzt.
 >
 > Die früher zurückgestellten Szenarien 3a und 3b (Helfer: Geburtsdatum und Mindestalter) sind neu formuliert: Das Geburtsdatum ist für Helfer **nicht** Pflicht, und ein zu junger Helfer wird nicht abgewiesen, sondern erfasst eine Vertretung. Die Prüfung selbst gehört zu [Für einen Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md) (Epic [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md)).
 
@@ -20,9 +20,9 @@ assignees: []
 
 - Epic: Stammdaten verwalten
 - **Jede natürliche Person ist ein potenzieller Benutzer:** Mit mindestens einer Rolle (Tab «Rollen», nur für Admins) wird die Person zum Benutzer; ein eigenes Benutzerkonto gibt es nicht (siehe [Story] Benutzerrollen_zuweisen und [Story] Benutzer_authentifizieren). Die E-Mail-Adresse bleibt **nicht eindeutig**; bei einer gemeinsamen Adresse bestimmt die Person beim Login ihr Profil.
-- **Einladungslink (Sprint 2):** Beim Erfassen einer neuen natürlichen Person entsteht automatisch ein Einladungslink, mit dem die Person ihr Passwort selbst anlegt. Er ist **48 Stunden** gültig; danach wird ein neuer Link erzeugt. Wer die Person erfasst, sieht den Link (Szenarien 13 und 14, Details in [Story] [Konto_per_Einladung_aktivieren](../2_doing/Konto_per_Einladung_aktivieren.md)).
+- **Einladungslink (Sprint 2):** Beim Erfassen einer neuen natürlichen Person entsteht automatisch ein Einladungslink, mit dem die Person ihr Passwort selbst anlegt. Er ist **48 Stunden** gültig; danach wird ein neuer Link erzeugt. Wer die Person erfasst, sieht den Link (Szenarien 13 und 14, Details in [Story] [Konto_per_Einladung_aktivieren](Konto_per_Einladung_aktivieren.md)).
 - **Trainer dürfen Personen erfassen (Sprint 2):** Neben Admin und Geschäftsstelle legt auch ein Trainer Personen an und sieht deren Einladungslink. Dafür gibt es neu die Rolle **Coach** (siehe [Story] Benutzerrollen_zuweisen, Szenarien 3 und 3a).
-- **Die Person pflegt ihre Personalien selbst (Sprint 2):** Wer ein Konto hat, bearbeitet Name, Adresse, Telefon und E-Mail-Adresse im eigenen Profil — auch ohne Rolle. Gruppenzuordnungen sieht sie nur lesend (siehe [Story] [Eigenes_Profil_bearbeiten](../2_doing/Eigenes_Profil_bearbeiten.md)).
+- **Die Person pflegt ihre Personalien selbst (Sprint 2):** Wer ein Konto hat, bearbeitet Name, Adresse, Telefon und E-Mail-Adresse im eigenen Profil — auch ohne Rolle. Gruppenzuordnungen sieht sie nur lesend (siehe [Story] [Eigenes_Profil_bearbeiten](Eigenes_Profil_bearbeiten.md)).
 - Verwandte Stories: Adressen verwalten, Juristische Personen verwalten, Mitglied einem Team zuordnen
 - Grundlage: `../../models/people.md`. Die natürliche Person implementiert die Allgemeine Person (Personenart, E-Mail, Telefon, Adresse (optional), Notiz). Ob jemand Aktiv-, Passiv- oder Ehrenmitglied, Spielerin, Coach oder Funktionärin ist, ergibt sich aus den **Gruppen** (es gibt keine Mitgliederart). Natürliche Personen sind z. B. Spielerinnen, Coaches, Erziehungsberechtigte, Helfer und Funktionärinnen.
 - Spielerinnen und Coaches sind **Teammitglieder** (Spezialisierung der natürlichen Person) mit AHV-Nummer, J+S-Nummer und Einwilligung Foto (nur Minderjährige). Die «Anzahl Helfereinsätze pro Saison» ist kein Attribut der Person: Die Pflichteinsätze gelten pro Saison und Team und können pro Spielerin überschrieben werden (siehe [Pflichteinsätze festlegen](../3_done/Pflichteinsaetze_festlegen.md)).
@@ -109,7 +109,7 @@ assignees: []
     - **Gegeben** ein Teammitglied ist laut Geburtsdatum minderjährig
     - **Wenn** ich sie bearbeite
     - **Dann** kann ich die Einwilligung Foto (Ja/Nein, Standard: Nein) erfassen; bei volljährigen Teammitgliedern und bei Personen, die keine Teammitglieder sind (z. B. Helfer), wird das Feld nicht angeboten
-- [x] **Szenario 13:** Einladungslink beim Erfassen *(Sprint 2, siehe [Konto per Einladung aktivieren](../2_doing/Konto_per_Einladung_aktivieren.md))*
+- [x] **Szenario 13:** Einladungslink beim Erfassen *(Sprint 2, siehe [Konto per Einladung aktivieren](Konto_per_Einladung_aktivieren.md))*
     - **Gegeben** ich bin als Admin, Geschäftsstelle oder Trainer angemeldet
     - **Wenn** ich eine neue natürliche Person erfasse und speichere
     - **Dann** wird automatisch ein Einladungslink erzeugt und mir mit dem Ablaufzeitpunkt angezeigt; die Person legt damit innerhalb von **48 Stunden** ihr Passwort selbst an. Danach erzeuge ich bei Bedarf einen neuen Link; der alte ist ungültig
@@ -159,8 +159,8 @@ assignees: []
 ## ❓ Offene Fragen
 
 - [x] Ist bei minderjährigen Teammitgliedern mindestens ein Erziehungsberechtigter Pflicht? → **Nein, keine Pflicht** (wie umgesetzt). Wer keine eigene E-Mail-Adresse und keinen erreichbaren Erziehungsberechtigten hat, erscheint bei einer Ausschreibung als «nicht erreichbar».
-- [x] Darf ein Trainer jede Person erfassen oder nur Teammitglieder seiner eigenen Teams, und welche Daten darf er danach sehen und ändern? → **Nur Personen, die er einem seiner Teams zuordnet**; er sieht Name, Kontaktangaben, Geburtsdatum und Teamzuordnung der Personen seiner Teams (siehe [Konto per Einladung aktivieren](../2_doing/Konto_per_Einladung_aktivieren.md), Szenario 7).
-- [x] Soll der Einladungslink auch bei einer **bestehenden** Person erzeugt werden können (Nachtrag für alle, die vor Sprint 2 erfasst wurden)? → **Ja**, über «Neuen Einladungslink erzeugen» (siehe [Konto per Einladung aktivieren](../2_doing/Konto_per_Einladung_aktivieren.md), Szenario 6).
+- [x] Darf ein Trainer jede Person erfassen oder nur Teammitglieder seiner eigenen Teams, und welche Daten darf er danach sehen und ändern? → **Nur Personen, die er einem seiner Teams zuordnet**; er sieht Name, Kontaktangaben, Geburtsdatum und Teamzuordnung der Personen seiner Teams (siehe [Konto per Einladung aktivieren](Konto_per_Einladung_aktivieren.md), Szenario 7).
+- [x] Soll der Einladungslink auch bei einer **bestehenden** Person erzeugt werden können (Nachtrag für alle, die vor Sprint 2 erfasst wurden)? → **Ja**, über «Neuen Einladungslink erzeugen» (siehe [Konto per Einladung aktivieren](Konto_per_Einladung_aktivieren.md), Szenario 6).
 
 ## 🔒 Nicht-funktionale Anforderungen
 

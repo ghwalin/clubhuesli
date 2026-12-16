@@ -240,6 +240,51 @@ Funktionalität: Anlass erfassen und Einsätze generieren
     Dann wird gespeichert
     Und hat der Anlass "Jun-D-Turnier" 2 Schichten
 
+  Szenario: Szenario 12 – Die betroffenen Helfer und Personen mit Gutschrift werden per Mail informiert
+    Angenommen die Person "Anna Muster" ist erfasst und 30 Jahre alt
+    Und der Anlass ist erfasst:
+      | label      | Jun-D-Turnier         |
+      | eventType  | Heimturnier           |
+      | date       | 2027-04-25            |
+      | startTime  | 09:00                 |
+      | endTime    | 18:00                 |
+      | shiftCount | 3                     |
+      | shifts     | 09:00-12:00, 12:00-15:00, 15:00-18:00 |
+    Und "Peter Muster" ist in Schicht 3 des Anlasses "Jun-D-Turnier" für einen Einsatz mit Gutschrift "Anna Muster" angemeldet
+    Wenn ich die Schichten des Anlasses "Jun-D-Turnier" setze auf "09:00-12:00, 12:00-15:00" und bestätige
+    Dann wird gespeichert
+    Und liegen 1 Mail an "peter.muster@example.org" mit dem Betreff «Schicht entfällt: Jun-D-Turnier» und dem Text «Schicht 3 (15:00–18:00)» in der Warteschlange
+    Und liegen 1 Mail an "peter.muster@example.org" mit dem Betreff «Schicht entfällt» und dem Text «für einen anderen offenen Einsatz anmelden» in der Warteschlange
+    Und liegen 1 Mail an "anna.muster@example.org" mit dem Betreff «Schicht entfällt» und dem Text «die Gutschrift erhältst» in der Warteschlange
+
+  Szenario: Szenario 12 – Die Mail lässt sich abwählen
+    Angenommen der Anlass ist erfasst:
+      | label      | Jun-D-Turnier         |
+      | eventType  | Heimturnier           |
+      | date       | 2027-04-25            |
+      | startTime  | 09:00                 |
+      | endTime    | 18:00                 |
+      | shiftCount | 3                     |
+      | shifts     | 09:00-12:00, 12:00-15:00, 15:00-18:00 |
+    Und "Peter Muster" ist in Schicht 3 des Anlasses "Jun-D-Turnier" für einen Einsatz angemeldet
+    Wenn ich die Schichten des Anlasses "Jun-D-Turnier" setze auf "09:00-12:00, 12:00-15:00" und bestätige ohne Mail
+    Dann wird gespeichert
+    Und hat der Anlass "Jun-D-Turnier" 2 Schichten
+    Und liegt keine Mail mit dem Betreff «Schicht entfällt» in der Warteschlange
+
+  Szenario: Szenario 12 – Schichten ohne Anmeldungen entfernen verschickt nichts
+    Angenommen der Anlass ist erfasst:
+      | label      | Jun-D-Turnier         |
+      | eventType  | Heimturnier           |
+      | date       | 2027-04-25            |
+      | startTime  | 09:00                 |
+      | endTime    | 18:00                 |
+      | shiftCount | 3                     |
+      | shifts     | 09:00-12:00, 12:00-15:00, 15:00-18:00 |
+    Wenn ich die Schichten des Anlasses "Jun-D-Turnier" setze auf "09:00-12:00, 12:00-15:00"
+    Dann wird gespeichert
+    Und liegt keine Mail mit dem Betreff «Schicht entfällt» in der Warteschlange
+
   Szenario: Szenario 13 – Einzelnen Einsatz hinzufügen
     Angenommen der Anlass ist erfasst:
       | label     | Heimspiel     |
@@ -273,7 +318,7 @@ Funktionalität: Anlass erfassen und Einsätze generieren
     Dann wird gespeichert
     Und hat der Anlass "Heimspiel" 2 Einsätze
 
-  Szenario: Szenario 14 – Mit angemeldetem Helfer nur mit Bestätigung entfernen
+  Szenario: Szenario 12a – Mit Anmeldungen lässt sich die Platzanzahl nicht reduzieren, nur erhöhen
     Angenommen der Anlass ist erfasst:
       | label     | Heimspiel     |
       | eventType | Heimspiel NLB |
@@ -282,10 +327,11 @@ Funktionalität: Anlass erfassen und Einsätze generieren
       | endTime   | 22:00         |
     Und "Peter Muster" ist in Schicht 1 des Anlasses "Heimspiel" für einen Einsatz angemeldet
     Wenn ich im Anlass "Heimspiel" einen Einsatz "Spielsekretär" entferne
-    Dann wird die Anfrage abgewiesen
-    Wenn ich im Anlass "Heimspiel" einen Einsatz "Spielsekretär" entferne und bestätige
+    Dann wird nicht gespeichert und ich sehe die Meldung "Für diesen Einsatz gibt es schon Anmeldungen; die Platzanzahl lässt sich nur noch erhöhen"
+    Und hat der Anlass "Heimspiel" 3 Einsätze
+    Wenn ich dem Anlass "Heimspiel" in Schicht 1 einen Einsatz "Spielsekretär" hinzufüge
     Dann wird gespeichert
-    Und hat der Anlass "Heimspiel" 2 Einsätze
+    Und hat der Anlass "Heimspiel" 4 Einsätze
 
   Szenario: Szenario 15 – Zeiten eines Einsatzes übersteuern
     Angenommen der Anlass ist erfasst:

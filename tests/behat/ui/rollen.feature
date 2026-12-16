@@ -23,3 +23,41 @@ Feature: Rollen im Personenformular
     When I open the person "Anna Muster"
     Then I should not see the tab "Rollen"
     And I should see the tab "Gruppen"
+
+  Scenario: Szenario 9 – Der Admin filtert die Personenliste nach Rolle
+    Given the person "Anna Muster" with the e-mail address "anna@muster.ch" exists
+    And the person "Berta Beispiel" with the e-mail address "berta@beispiel.ch" exists
+    And I am logged in as admin
+    When I open the person "Anna Muster"
+    And I open the tab "Rollen"
+    And I check "account-role-office"
+    And I fill in "account-password" with "geheimes-pw-1234"
+    And I press "Rollen speichern"
+    Then I should eventually see "Rollen gespeichert."
+    When I go to "/#/persons"
+    And I check "person-show-inactive"
+    Then I should eventually see "Berta Beispiel"
+    When I select "Geschäftsstelle" from "person-filter-role"
+    Then I should eventually see "Anna Muster"
+    And I should not see "Berta Beispiel"
+
+  Scenario: Szenario 9 – Die Geschäftsstelle sieht keine Rollenspalte
+    Given an office account "office@example.org" with the password "geheimes-pw-1234" exists
+    And I am logged in with "office@example.org" and "geheimes-pw-1234"
+    When I go to "/#/persons"
+    Then I should eventually see "Keine Personen gefunden"
+    And I should not see "Ohne Rolle"
+
+  Scenario: Szenario 13a – Der Admin setzt den Zugang einer Person zurück
+    Given the person "Anna Muster" with the e-mail address "anna@muster.ch" exists
+    And I am logged in as admin
+    When I open the person "Anna Muster"
+    And I open the tab "Rollen"
+    And I check "account-role-office"
+    And I fill in "account-password" with "geheimes-pw-1234"
+    And I press "Rollen speichern"
+    Then I should eventually see "Rollen gespeichert."
+    When I accept the next confirmation
+    And I press "Zugang zurücksetzen"
+    Then I should eventually see "Zugang zurückgesetzt"
+    And I should see "Neuer Einladungslink"

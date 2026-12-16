@@ -19,7 +19,7 @@ assignees: []
 - Epic: [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
 - Grundlage: `../../models/helpers.md` (Anlassart: Bezeichnung, Einsätze mit Einsatzart und Anzahl)
 - Eine **Anlassart** ist die Vorlage eines ganzen Anlasses: «Heimspiel NLB» braucht z. B. 1× Spielsekretär, 2× Kuchenbuffet und 1× Garderobendienst. Die einzelnen Aufgaben stammen aus [Einsatzarten definieren](Einsatzarten_definieren.md).
-- Die Vorlage wird beim Erfassen eines Anlasses **kopiert** (siehe [Anlass erfassen und Einsätze generieren](../2_doing/Anlass_erfassen_und_Einsaetze_generieren.md)).
+- Die Vorlage wird beim Erfassen eines Anlasses **kopiert** (siehe [Anlass erfassen und Einsätze generieren](../3_done/Anlass_erfassen_und_Einsaetze_generieren.md)).
 - Entscheid: Anlassarten sind **eigenständige Vorlagen** und werden nicht voneinander abgeleitet. Eine neue Art entsteht bei Bedarf durch **Duplizieren** einer bestehenden.
 - Entscheid: Die **Anzahl** einer Position ist die Sollbesetzung; es gibt keine separate Mindestbesetzung. Soll ein Platz nicht zwingend besetzt werden, passt die Koordinatorin die Anzahl beim Anlass an (die Vorlage wird kopiert).
 
@@ -108,7 +108,7 @@ assignees: []
 
 - Klassen `HelperEventType` (`id`, `label`, `status`) und `HelperEventTypePosition` (`eventTypeId`, `assignmentTypeId`, `quantity`), eindeutig pro (`eventTypeId`, `assignmentTypeId`).
 - API: `GET/POST /helper/event-types`, `PUT/DELETE /helper/event-types/{id}`, `POST /helper/event-types/{id}/duplicate`, Positionen als Teil des Objekts (vollständiges Ersetzen beim `PUT`). Das Duplizieren speichert die Kopie sofort als «… (Kopie)»; die Oberfläche öffnet sie zum Umbenennen und Anpassen.
-- Das Kopieren der Positionen in konkrete Einsätze gehört in [Anlass erfassen und Einsätze generieren](../2_doing/Anlass_erfassen_und_Einsaetze_generieren.md); diese Story speichert nur die Vorlage.
+- Das Kopieren der Positionen in konkrete Einsätze gehört in [Anlass erfassen und Einsätze generieren](../3_done/Anlass_erfassen_und_Einsaetze_generieren.md); diese Story speichert nur die Vorlage.
 
 ## 🚫 Nicht im Umfang (Out of Scope)
 

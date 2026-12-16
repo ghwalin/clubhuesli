@@ -1,0 +1,25 @@
+<section class="card">
+    <nav class="tabs" aria-label="Helfereinsätze">
+        <a class="tabs__tab" href="#/helper/events">Anlässe</a>
+        <a class="tabs__tab" href="#/helper/assignment-types">Einsatzarten</a>
+        <a class="tabs__tab" href="#/helper/event-types">Anlassarten</a>
+        <a class="tabs__tab" href="#/helper/statistics">Statistik</a>
+        <a class="tabs__tab" href="#/helper/quotas">Pflichteinsätze</a>
+        <a class="tabs__tab" href="#/helper/members" aria-selected="true">Mitglieder</a>
+    </nav>
+    <header class="card__header">
+        <h1>Mitglieder</h1>
+    </header>
+    <p class="hint">Name, E-Mail, Telefon und Alter aller Mitglieder, für Rückfragen und altersabhängige Einsätze.</p>
+    <p class="form-error" id="members-error" hidden></p>
+    <div class="field">
+        <label for="members-search">Suche</label>
+        <input type="search" id="members-search" autocomplete="off">
+    </div>
+    <table class="table">
+        <thead>
+            <tr><th>Name</th><th>E-Mail</th><th>Telefon</th><th>Alter</th></tr>
+        </thead>
+        <tbody id="members-rows"></tbody>
+    </table>
+</section>

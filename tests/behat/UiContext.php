@@ -41,7 +41,7 @@ final class UiContext extends MinkContext
         'helper_assignment_log', 'helper_assignment_group', 'helper_assignment', 'helper_shift',
         'helper_event_game', 'helper_event', 'helper_event_type_position', 'helper_event_type',
         'helper_assignment_type_group', 'helper_assignment_type',
-        'membership', 'group_hierarchy', 'club_group', 'guardianship', 'team_member',
+        'participation', 'team_event', 'membership', 'group_hierarchy', 'club_group', 'guardianship', 'team_member',
         'natural_person', 'legal_person', 'person_role', 'passkey', 'account_token', 'registration', 'recovery_request', 'person', 'season',
     ];
 
@@ -494,6 +494,49 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Stores a match of a team directly (test data).
+     *
+     * @param string $team  Team name.
+     * @param string $title Title of the match.
+     * @param int    $days  Days from today.
+     */
+    #[Given('the team :team has a match :title in :days days')]
+    public function theTeamHasAMatch(string $team, string $title, int $days): void
+    {
+        $match = new \Clubhuesli\Model\TeamEvent();
+        $match->setTeamId($this->groupId($team));
+        $match->setKind(\Clubhuesli\Model\EventKind::MATCH);
+        $match->fillFromArray([
+            'title' => $title, 'date' => (new \DateTimeImmutable("+{$days} days"))->format('Y-m-d'), 'startTime' => '18:00',
+            'endTime' => '20:00', 'location' => 'Sporthalle Nord', 'opponent' => 'BC Gegner', 'home' => true,
+        ]);
+        $match->setDeadline($match->defaultDeadline());
+        (new \Clubhuesli\Dao\TeamEventDao())->save($match);
+    }
+
+    /**
+     * Moves a match of the team plan by one day (test data, directly in the storage).
+     *
+     * @param string $title Title of the match.
+     */
+    #[When('the match :title is moved by one day')]
+    public function theMatchIsMovedByOneDay(string $title): void
+    {
+        $dao = new \Clubhuesli\Dao\TeamEventDao();
+        foreach ((new \Clubhuesli\Dao\GroupDao())->findAll() as $group) {
+            foreach ($dao->findByTeam((string) $group->getId()) as $match) {
+                if ($match->getTitle() === $title) {
+                    $match->fillFromArray(['date' => (new \DateTimeImmutable((string) $match->getDate()))->modify('+1 day')->format('Y-m-d')]);
+                    $dao->save($match);
+
+                    return;
+                }
+            }
+        }
+        throw new RuntimeException("Das Spiel {$title} ist nicht erfasst");
+    }
+
+    /**
      * Opens the detail page of a group and waits for its members.
      *
      * @param string $name Group name.
@@ -523,6 +566,15 @@ final class UiContext extends MinkContext
             throw new RuntimeException("Button «{$button}» in der Zeile von «{$member}» nicht gefunden");
         }
         $row->click();
+    }
+
+    /**
+     * Makes the browser's confirm dialogs answer «OK» (they cannot be reached from the test otherwise).
+     */
+    #[When('I accept the next confirmation')]
+    public function iAcceptTheNextConfirmation(): void
+    {
+        $this->getSession()->executeScript('window.confirm = () => true;');
     }
 
     /**
@@ -671,6 +723,18 @@ final class UiContext extends MinkContext
     public function iOpenTheConfirmationLinkFromTheMail(string $email): void
     {
         $this->visit('/' . ltrim((string) preg_replace('~^https?://[^/]+/?~', '', $this->registrationLinkOf($email)), '/'));
+        $this->getSession()->wait(5000, "document.querySelector('#invitation-checking') !== null || document.querySelector('#login-email') !== null");
+    }
+
+    /**
+     * Opens the invitation link from the last invitation mail, as a visitor who is not logged in.
+     *
+     * @param string $email Recipient of the mail.
+     */
+    #[When('I open the confirmation link from the mail to :email as invitation')]
+    public function iOpenTheInvitationLinkFromTheMail(string $email): void
+    {
+        $this->visit('/' . ltrim((string) preg_replace('~^https?://[^/]+/?~', '', $this->registrationLinkOf($email, 'einladung')), '/'));
         $this->getSession()->wait(5000, "document.querySelector('#invitation-checking') !== null || document.querySelector('#login-email') !== null");
     }
 

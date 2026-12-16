@@ -471,6 +471,9 @@ export async function renderHelperEvents(ctx) {
     let eventTypes = [];
     let assignmentTypes = [];
     let events = [];
+    let games = [];
+    /** @type {Set<string>} Ids of the matches that are ticked in the form. */
+    let selectedGames = new Set();
     /** @type {Array<{startTime: string, endTime: string}>} */
     let shifts = [];
 
@@ -527,10 +530,40 @@ export async function renderHelperEvents(ctx) {
         renderShifts();
     };
 
+    /** Draws the matches that can be linked; those of another event are disabled. */
+    const renderGames = () => {
+        const host = document.getElementById('helper-event-games');
+        host.innerHTML = games.length === 0 ? '<p class="hint">Keine kommenden Spiele im Teamplan.</p>' : games.map((game) => {
+            const taken = game.linkedEventId !== null && game.linkedEventId !== idField.value;
+            const text = `${game.date} ${game.startTime}, ${game.team}${game.opponent ? ` gegen ${game.opponent}` : ''}${game.location ? `, ${game.location}` : ''}`;
+            return `<label class="switch"><input type="checkbox" value="${game.id}" ${selectedGames.has(game.id) ? 'checked' : ''} ${taken ? 'disabled' : ''}>
+                ${ctx.escapeHtml(text)}${taken ? ` (gehört zu «${ctx.escapeHtml(game.linkedEventLabel ?? '')}»)` : ''}</label>`;
+        }).join('');
+        host.querySelectorAll('input[type="checkbox"]').forEach((box) => box.addEventListener('change', () => {
+            const first = selectedGames.size === 0 && box.checked;
+            if (box.checked) {
+                selectedGames.add(box.value);
+            } else {
+                selectedGames.delete(box.value);
+            }
+            const game = games.find((candidate) => candidate.id === box.value);
+            if (first && game) {
+                document.getElementById('helper-event-date').value = game.date;
+                document.getElementById('helper-event-start').value = game.startTime;
+                if (game.endTime) {
+                    document.getElementById('helper-event-end').value = game.endTime;
+                }
+                document.getElementById('helper-event-location').value = game.location ?? '';
+            }
+        }));
+    };
+
     /** Resets the form to «new event». */
     const resetForm = () => {
         form.reset();
         idField.value = '';
+        selectedGames = new Set();
+        renderGames();
         shifts = [];
         renderShifts();
         typeSelect.disabled = false;
@@ -555,7 +588,10 @@ export async function renderHelperEvents(ctx) {
         document.getElementById('helper-event-detail-title').textContent = `Einsätze von ${event.label}`;
         const offered = assignmentTypes.filter((type) => type.status === 'aktiv');
         const body = document.getElementById('helper-event-detail-body');
-        body.innerHTML = event.shifts.map((shift) => `<h3>Schicht ${shift.number}: ${shift.startTime}–${shift.endTime}</h3>
+        const hints = (event.gameWarnings ?? []).length === 0 ? '' : `<div class="form-error" role="alert" id="helper-event-game-hints">
+            ${event.gameWarnings.map((text) => `<p>${ctx.escapeHtml(text)}. Zeiten und Einsätze wurden nicht angepasst.</p>`).join('')}
+            <button type="button" class="button button--small" id="helper-event-game-ack">Zur Kenntnis genommen</button></div>`;
+        body.innerHTML = hints + event.shifts.map((shift) => `<h3>Schicht ${shift.number}: ${shift.startTime}–${shift.endTime}</h3>
             <table class="table"><tbody>${shift.assignments.map((assignment) => `<tr>
                 <td>${ctx.escapeHtml(assignment.label)}</td>
                 <td><input type="datetime-local" value="${assignment.startAt.replace(' ', 'T')}" data-start="${assignment.id}" aria-label="Start ${ctx.escapeHtml(assignment.label)}"></td>
@@ -563,7 +599,9 @@ export async function renderHelperEvents(ctx) {
                 <td>${assignment.helperId ? 'angemeldet' : 'offen'}</td>
                 <td class="table__actions">
                     <button type="button" class="button button--small" data-save-times="${assignment.id}">Zeit speichern</button>
-                    <button type="button" class="button button--small button--danger" data-remove="${assignment.id}" data-helper="${assignment.helperId ? '1' : ''}">Entfernen</button>
+                    ${shift.assignments.some((other) => other.label === assignment.label && other.helperId)
+                        ? '<span class="hint">Platzanzahl nur noch erhöhbar</span>'
+                        : `<button type="button" class="button button--small button--danger" data-remove="${assignment.id}">Entfernen</button>`}
                 </td></tr>`).join('') || '<tr><td class="hint">Keine Einsätze.</td></tr>'}</tbody></table>
             <div class="field-row">
                 <select data-add-type="${shift.number}" aria-label="Einsatzart">${offered.map((type) => `<option value="${type.id}">${ctx.escapeHtml(type.label)}</option>`).join('')}</select>
@@ -591,12 +629,16 @@ export async function renderHelperEvents(ctx) {
                 'Zeit gespeichert.'
             );
         }));
-        body.querySelectorAll('[data-remove]').forEach((button) => button.addEventListener('click', () => {
-            const withHelper = button.dataset.helper === '1';
-            if (withHelper && !window.confirm('Für diesen Einsatz ist ein Helfer angemeldet. Wirklich entfernen?')) {
-                return;
+        document.getElementById('helper-event-game-ack')?.addEventListener('click', async () => {
+            try {
+                renderDetail(await api.acknowledgeHelperGames(event.id));
+                await refresh();
+            } catch (error) {
+                fail(error, 'Speichern fehlgeschlagen');
             }
-            apply(() => api.removeHelperAssignment(button.dataset.remove, withHelper), 'Einsatz entfernt.');
+        });
+        body.querySelectorAll('[data-remove]').forEach((button) => button.addEventListener('click', () => {
+            apply(() => api.removeHelperAssignment(button.dataset.remove), 'Einsatz entfernt.');
         }));
     };
 
@@ -620,6 +662,9 @@ export async function renderHelperEvents(ctx) {
             countField.value = event.shiftCount;
             document.getElementById('helper-event-location').value = event.location ?? '';
             document.getElementById('helper-event-remark').value = event.remark ?? '';
+            document.getElementById('helper-event-reminder').value = event.reminderDays ?? '';
+            selectedGames = new Set(event.gameIds);
+            renderGames();
             shifts = event.shifts.map((shift) => ({ startTime: shift.startTime, endTime: shift.endTime }));
             renderShifts();
             document.getElementById('helper-event-form-title').textContent = `${event.label} bearbeiten`;
@@ -641,6 +686,8 @@ export async function renderHelperEvents(ctx) {
         const rows = document.getElementById('helper-event-rows');
         try {
             events = await api.helperEvents(onlyUpcoming.checked);
+            games = await api.helperGames();
+            renderGames();
             rows.innerHTML = events.length === 0
                 ? '<tr><td colspan="6" class="hint">Noch kein Anlass erfasst.</td></tr>'
                 : events.map((event) => `<tr data-id="${event.id}">
@@ -648,7 +695,7 @@ export async function renderHelperEvents(ctx) {
                         <td>${ctx.escapeHtml(event.label)}<br><span class="hint">${ctx.escapeHtml(event.eventTypeLabel ?? '')}</span></td>
                         <td>${event.shiftCount}</td>
                         <td>${event.openCount} offen von ${event.assignmentCount}</td>
-                        <td>${event.status === 'aktiv' ? 'aktiv' : '<span class="badge badge--minor">abgesagt</span>'}</td>
+                        <td>${event.status === 'aktiv' ? 'aktiv' : '<span class="badge badge--minor">abgesagt</span>'}${(event.gameWarnings ?? []).length > 0 ? '<br><span class="badge badge--minor">Spiel geändert</span>' : ''}</td>
                         <td class="table__actions">
                             <button type="button" class="button button--small" data-edit="${event.id}">Bearbeiten</button>
                             <button type="button" class="button button--small" data-toggle="${event.id}">${event.status === 'aktiv' ? 'Absagen' : 'Reaktivieren'}</button>
@@ -663,8 +710,10 @@ export async function renderHelperEvents(ctx) {
                 if (cancelling && !window.confirm(`Anlass «${event.label}» absagen? Die Einsätze werden gesperrt.`)) {
                     return;
                 }
+                const notify = !cancelling || !(event.covered > 0)
+                    || window.confirm('Angemeldete Helfer und Personen mit Gutschrift per Mail informieren? («Abbrechen»: Anlass ohne Mail absagen)');
                 try {
-                    await api.setHelperEventCancelled(event.id, cancelling);
+                    await api.setHelperEventCancelled(event.id, cancelling, notify);
                     ctx.showToast(cancelling ? 'Anlass abgesagt.' : 'Anlass reaktiviert.');
                     await refresh();
                 } catch (error) {
@@ -711,7 +760,9 @@ export async function renderHelperEvents(ctx) {
             endTime: document.getElementById('helper-event-end').value,
             location: document.getElementById('helper-event-location').value,
             remark: document.getElementById('helper-event-remark').value,
+            reminderDays: document.getElementById('helper-event-reminder').value,
             shiftCount: Number(countField.value) || 1,
+            gameIds: [...selectedGames],
         };
         if (shifts.length > 1) {
             body.shifts = shifts;
@@ -724,7 +775,8 @@ export async function renderHelperEvents(ctx) {
                 } catch (error) {
                     if (error instanceof ApiError && error.status === 409 && error.message.startsWith('In dieser Schicht sind')
                         && window.confirm(`${error.message}. Schichten trotzdem entfernen?`)) {
-                        result = await api.updateHelperEvent(idField.value, { ...body, confirm: true });
+                        const notify = window.confirm('Die betroffenen Helfer und Personen mit Gutschrift per Mail informieren? («Abbrechen»: Schichten ohne Mail entfernen)');
+                        result = await api.updateHelperEvent(idField.value, { ...body, confirm: true, notify });
                     } else {
                         throw error;
                     }
@@ -921,6 +973,29 @@ export async function renderHelperSignup(ctx) {
         }
     });
 
+    await refresh();
+}
+
+/**
+ * Renders the contact data of all members (name, e-mail, phone, age) with a search field.
+ *
+ * @param {{showView: Function, setMessage: Function, escapeHtml: Function}} ctx Application helpers.
+ * @returns {Promise<void>}
+ */
+export async function renderHelperMembers(ctx) {
+    await ctx.showView('helper-members');
+    const rows = document.getElementById('members-rows');
+    const refresh = async () => {
+        ctx.setMessage('members-error', null);
+        try {
+            const members = await api.helperMembers(document.getElementById('members-search').value.trim());
+            rows.innerHTML = members.map((member) => `<tr><td>${ctx.escapeHtml(member.displayName)}</td>`
+                + `<td>${ctx.escapeHtml(member.email ?? '')}</td><td>${ctx.escapeHtml(member.phone ?? '')}</td><td>${member.age ?? ''}</td></tr>`).join('');
+        } catch (error) {
+            ctx.setMessage('members-error', error instanceof ApiError ? error.message : 'Mitglieder konnten nicht geladen werden');
+        }
+    };
+    document.getElementById('members-search').addEventListener('input', refresh);
     await refresh();
 }
 

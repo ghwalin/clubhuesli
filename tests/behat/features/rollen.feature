@@ -212,6 +212,110 @@ Funktionalität: Rollen zuweisen
     Wenn ich die Personenliste abrufe
     Dann wird die Anfrage abgewiesen
 
+  Szenario: Szenario 4a – Die Helferkoordinatorin sieht Name, E-Mail, Telefon und Alter aller Mitglieder
+    Angenommen das Mitglied "Lia Muster" ist 15 Jahre alt und hat Telefon, Adresse und Notiz erfasst
+    Und das Mitglied "Peter Muster" ist 45 Jahre alt und hat Telefon, Adresse und Notiz erfasst
+    Und ich bin mit der Rolle Helferkoordinatorin angemeldet
+    Wenn ich die Mitglieder der Helferkoordination abrufe
+    Dann zeigt die Mitgliederliste "Lia Muster" mit der E-Mail-Adresse "lia.muster@example.org", dem Telefon "079 123 45 67" und dem Alter 15
+    Und zeigt die Mitgliederliste "Peter Muster" mit der E-Mail-Adresse "peter.muster@example.org", dem Telefon "079 123 45 67" und dem Alter 45
+    Und enthält die Mitgliederliste nur Name, E-Mail, Telefon und Alter
+
+  Szenario: Szenario 4a – Die Mitgliederliste lässt sich durchsuchen
+    Angenommen das Mitglied "Lia Muster" ist 15 Jahre alt und hat Telefon, Adresse und Notiz erfasst
+    Und das Mitglied "Peter Meier" ist 45 Jahre alt und hat Telefon, Adresse und Notiz erfasst
+    Und ich bin mit der Rolle Helferkoordinatorin angemeldet
+    Wenn ich die Mitglieder der Helferkoordination abrufe mit der Suche "Meier"
+    Dann enthält die Mitgliederliste 1 Eintrag
+
+  Szenario: Szenario 4a – Die Geschäftsstelle und Coaches sehen die Mitgliederliste der Helferkoordination nicht
+    Angenommen ich bin mit der Rolle Geschäftsstelle angemeldet
+    Wenn ich die Mitglieder der Helferkoordination abrufe
+    Dann wird die Anfrage abgewiesen
+    Angenommen ich bin mit der Rolle Coach angemeldet
+    Wenn ich die Mitglieder der Helferkoordination abrufe
+    Dann wird die Anfrage abgewiesen
+
+  Szenario: Szenario 4a – Ohne Anmeldung gibt es keine Mitgliederliste
+    Angenommen ich bin nicht angemeldet
+    Wenn ich die Mitglieder der Helferkoordination abrufe
+    Dann wird die Anfrage abgewiesen
+
+  Szenario: Szenario 9 – Die Personenliste zeigt die Rollen
+    Angenommen die Person ist erfasst:
+      | personType | NATURAL        |
+      | firstName  | Berta          |
+      | lastName   | Beispiel       |
+      | email      | berta@beispiel.ch |
+    Und ich "Anna Muster" die Rollen Geschäftsstelle und Helferkoordinatorin gebe mit dem Passwort "geheimes-pw-1234"
+    Wenn ich die Personenliste abrufe
+    Dann zeigt die Personenliste bei "Anna Muster" die Rollen "office,helper_coordinator"
+    Und zeigt die Personenliste bei "Berta Beispiel" die Rollen ""
+
+  Szenario: Szenario 9 – Die Personenliste lässt sich nach Rolle filtern
+    Angenommen die Person ist erfasst:
+      | personType | NATURAL        |
+      | firstName  | Berta          |
+      | lastName   | Beispiel       |
+      | email      | berta@beispiel.ch |
+    Und ich "Anna Muster" die Rolle Geschäftsstelle gebe mit dem Passwort "geheimes-pw-1234"
+    Wenn ich die Personenliste mit der Rolle "office" abrufe
+    Dann zeigt die Personenliste die Person "Anna Muster"
+    Und zeigt die Personenliste die Person "Berta Beispiel" nicht
+    Wenn ich die Personenliste mit der Rolle "none" abrufe
+    Dann zeigt die Personenliste die Person "Berta Beispiel"
+    Und zeigt die Personenliste die Person "Anna Muster" nicht
+    Wenn ich die Personenliste mit der Rolle "coach" abrufe
+    Dann zeigt die Personenliste die Person "Anna Muster" nicht
+
+  Szenario: Szenario 9 – Eine unbekannte Rolle wird abgelehnt
+    Wenn ich die Personenliste mit der Rolle "chef" abrufe
+    Dann wird nicht gespeichert und ich sehe die Meldung "Ungültiger Filter für die Rolle"
+
+  Szenario: Szenario 9 – Die Geschäftsstelle sieht und filtert keine Rollen
+    Angenommen ich bin mit der Rolle Geschäftsstelle angemeldet
+    Wenn ich die Personenliste abrufe
+    Dann enthält die Personenliste keine Rollen
+    Wenn ich die Personenliste mit der Rolle "admin" abrufe
+    Dann wird die Anfrage abgewiesen
+
+  Szenario: Szenario 13a – Ein Admin setzt den Zugang eines Admins ohne Passkey zurück
+    Angenommen ich "Anna Muster" die Rolle Admin gebe mit dem Passwort "geheimes-pw-1234"
+    Und das Konto "anna@muster.ch" hat einen Passkey
+    Wenn ich den Zugang von "Anna Muster" zurücksetze
+    Dann wird gespeichert
+    Und hat "Anna Muster" 0 Passkeys
+    Und liegt eine Mail «Zugang zurückgesetzt» an "anna@muster.ch" in der Warteschlange
+    Wenn ich mich mit "anna@muster.ch" und "geheimes-pw-1234" anmelde
+    Dann wird die Anfrage abgewiesen
+    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "neues-pw-123456" anlege
+    Dann bin ich als "Anna Muster" angemeldet
+    Wenn ich mein Profil öffne
+    Dann verlangt das Profil einen Passkey bis in 14 Tagen
+
+  Szenario: Szenario 13a – Nach dem Zurücksetzen gilt das alte Passwort nicht mehr und alte Sitzungen enden
+    Angenommen ich "Anna Muster" die Rolle Geschäftsstelle gebe mit dem Passwort "geheimes-pw-1234"
+    Wenn ich den Zugang von "Anna Muster" zurücksetze
+    Dann wird gespeichert
+    Wenn ich mich mit "anna@muster.ch" und "geheimes-pw-1234" anmelde
+    Dann wird die Anfrage abgewiesen
+
+  Szenario: Szenario 13a – Den eigenen Zugang setzt niemand zurück
+    Angenommen ich "Anna Muster" die Rolle Admin gebe mit dem Passwort "geheimes-pw-1234"
+    Und ich mich mit "anna@muster.ch" und "geheimes-pw-1234" anmelde
+    Wenn ich den Zugang von "Anna Muster" zurücksetze
+    Dann wird nicht gespeichert und ich sehe die Meldung "Den eigenen Zugang kann man nicht zurücksetzen"
+
+  Szenario: Szenario 13a – Nur Admins setzen Zugänge zurück
+    Angenommen ich "Anna Muster" die Rolle Geschäftsstelle gebe mit dem Passwort "geheimes-pw-1234"
+    Und ich bin mit der Rolle Geschäftsstelle angemeldet
+    Wenn ich den Zugang von "Anna Muster" zurücksetze
+    Dann wird die Anfrage abgewiesen
+
+  Szenario: Szenario 13a – Eine Person ohne Konto lässt sich nicht zurücksetzen
+    Wenn ich den Zugang von "Anna Muster" zurücksetze
+    Dann wird nicht gespeichert und ich sehe die Meldung "Die Person hat kein Konto"
+
   Szenario: Die Geschäftsstelle sieht und ändert keine Rollen
     Angenommen ich bin mit der Rolle Geschäftsstelle angemeldet
     Wenn ich die Rolle von "Anna Muster" abrufe

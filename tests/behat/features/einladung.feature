@@ -468,3 +468,77 @@ Funktionalität: Konto per Einladung aktivieren
     Dann erhalte ich keinen Zugriff (403 Forbidden)
     Wenn ich versuche, eine Gruppenzuordnung zu ändern
     Dann erhalte ich keinen Zugriff (403 Forbidden)
+
+  Szenario: Szenario 14 – Die Einladung geht nur auf Knopfdruck per E-Mail an die Person
+    Wenn ich "Anna Muster" mit folgenden Daten erfasse und den Einladungslink merke:
+      | personType | NATURAL        |
+      | firstName  | Anna           |
+      | lastName   | Muster         |
+      | email      | anna@muster.ch |
+    Dann liegt keine Mail mit dem Betreff «Einladung zum Clubadmin» in der Warteschlange
+    Wenn ich die Einladung von "Anna Muster" per E-Mail sende
+    Dann wird gespeichert
+    Und liegen 1 Mail an "anna@muster.ch" mit dem Betreff «Einladung zum Clubadmin» und dem Text «?einladung=» in der Warteschlange
+    Und liegen 1 Mail an "anna@muster.ch" mit dem Betreff «Einladung zum Clubadmin» und dem Text «gültig bis» in der Warteschlange
+    Und ist der Einladungslink von "Anna Muster" gültig
+    Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheimes-pw-1234" anlege
+    Dann bin ich als "Anna Muster" angemeldet
+
+  Szenario: Szenario 14 – Ein Kind ohne eigene Adresse erhält die Einladung über die erziehungsberechtigte Person
+    Angenommen ich "Lia Muster" mit folgenden Daten erfasse und den Einladungslink merke:
+      | personType | NATURAL    |
+      | firstName  | Lia        |
+      | lastName   | Muster     |
+      | birthDate  | 2015-05-05 |
+      | email      | lia@muster.ch |
+      | teamMember | true          |
+    Und die Person "Peter Muster" ist erfasst und 45 Jahre alt
+    Und ich "Peter Muster" als erziehungsberechtigt mit "Lia Muster" verknüpfe
+    Und "Lia Muster" hat keine E-Mail-Adresse
+    Wenn ich die Einladung von "Lia Muster" per E-Mail sende
+    Dann wird gespeichert
+    Und liegen 1 Mail an "peter.muster@example.org" mit dem Betreff «Einladung zum Clubadmin» und dem Text «?einladung=» in der Warteschlange
+
+  Szenario: Szenario 14 – Ohne E-Mail-Adresse lässt sich nichts senden
+    Angenommen ich "Lia Muster" mit folgenden Daten erfasse und den Einladungslink merke:
+      | personType | NATURAL    |
+      | firstName  | Lia        |
+      | lastName   | Muster     |
+      | birthDate  | 2015-05-05 |
+      | email      | lia@muster.ch |
+    Und "Lia Muster" hat keine E-Mail-Adresse
+    Wenn ich die Einladung von "Lia Muster" per E-Mail sende
+    Dann wird nicht gespeichert und ich sehe die Meldung "Für diese Person ist keine E-Mail-Adresse erfasst"
+    Und liegt keine Mail mit dem Betreff «Einladung zum Clubadmin» in der Warteschlange
+
+  Szenario: Szenario 14 – Ein ersetzter Link wird nicht verschickt
+    Angenommen ich "Anna Muster" mit folgenden Daten erfasse und den Einladungslink merke:
+      | personType | NATURAL        |
+      | firstName  | Anna           |
+      | lastName   | Muster         |
+      | email      | anna@muster.ch |
+    Und ich für "Anna Muster" einen neuen Einladungslink erzeuge
+    Wenn ich die Einladung von "Anna Muster" per E-Mail sende mit dem früheren Link
+    Dann wird nicht gespeichert und ich sehe die Meldung "Der Einladungslink ist nicht mehr gültig; bitte einen neuen Link erzeugen"
+    Wenn ich die Einladung von "Anna Muster" per E-Mail sende
+    Dann wird gespeichert
+
+  Szenario: Szenario 14 – Ein Coach versendet nur Einladungen der von ihm erfassten Personen
+    Angenommen ich "Anna Muster" mit folgenden Daten erfasse und den Einladungslink merke:
+      | personType | NATURAL        |
+      | firstName  | Anna           |
+      | lastName   | Muster         |
+      | email      | anna@muster.ch |
+    Und ich bin mit der Rolle Coach angemeldet
+    Wenn ich die Einladung von "Anna Muster" per E-Mail sende
+    Dann wird die Anfrage abgewiesen
+
+  Szenario: Szenario 14 – Ohne Anmeldung wird nichts versendet
+    Angenommen ich "Anna Muster" mit folgenden Daten erfasse und den Einladungslink merke:
+      | personType | NATURAL        |
+      | firstName  | Anna           |
+      | lastName   | Muster         |
+      | email      | anna@muster.ch |
+    Und ich bin nicht angemeldet
+    Wenn ich die Einladung von "Anna Muster" per E-Mail sende
+    Dann wird die Anfrage abgewiesen

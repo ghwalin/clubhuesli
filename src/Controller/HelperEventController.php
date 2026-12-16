@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Clubhuesli\Controller;
 
 use Clubhuesli\Dao\HelperAssignmentTypeDao;
+use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\HelperEventDao;
+use Clubhuesli\Dao\TeamEventDao;
+use Clubhuesli\Dao\MailQueueDao;
+use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\HelperEventTypeDao;
 use Clubhuesli\Dao\SeasonDao;
 use Clubhuesli\Http\HttpException;
@@ -14,7 +18,11 @@ use Clubhuesli\Http\Response;
 use Clubhuesli\Http\Session;
 use Clubhuesli\Model\HelperAssignment;
 use Clubhuesli\Model\HelperEvent;
+use Clubhuesli\Model\EventKind;
+use Clubhuesli\Model\GroupStatus;
+use Clubhuesli\Model\GroupType;
 use Clubhuesli\Model\HelperEventStatus;
+use Clubhuesli\Model\TeamEvent;
 use Clubhuesli\Model\HelperShift;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Validation\ValidationException;
@@ -31,6 +39,10 @@ final class HelperEventController
      * @param HelperAssignmentTypeDao $assignmentTypes Data access for assignment types.
      * @param SeasonDao               $seasonDao       Data access for seasons (derived from the date).
      * @param Session                 $session         Session of the current request.
+     * @param PersonDao|null          $persons         Persons (addresses for the cancellation mail).
+     * @param MailQueueDao|null       $queue           Queue of the outgoing mails.
+     * @param TeamEventDao|null       $teamEvents      Trainings and matches (linked games).
+     * @param GroupDao|null           $groups          Groups (names of the teams).
      */
     public function __construct(
         private readonly HelperEventDao $events,
@@ -38,6 +50,10 @@ final class HelperEventController
         private readonly HelperAssignmentTypeDao $assignmentTypes,
         private readonly SeasonDao $seasonDao,
         private readonly Session $session,
+        private readonly ?PersonDao $persons = null,
+        private readonly ?MailQueueDao $queue = null,
+        private readonly ?TeamEventDao $teamEvents = null,
+        private readonly ?GroupDao $groups = null,
     ) {
     }
 
@@ -185,21 +201,33 @@ final class HelperEventController
         }
         $changed->setShifts($shifts);
         $this->events->save($changed);
+        if (($body['notify'] ?? true) !== false) {
+            $this->notifyRemovedShifts($changed, $removed);
+        }
 
         return Response::ok(['event' => $this->serialise($changed, true), 'warnings' => $this->warnings($changed)]);
     }
 
     /**
-     * Cancels an event: `POST /api/helper/events/{id}/cancel`. The event stays with its registrations.
+     * Cancels an event: `POST /api/helper/events/{id}/cancel`. The event stays with its registrations; the registered helpers
+     * and the persons with a credit get a mail unless the body says `notify: false`.
      *
-     * @param Request               $request    The request.
+     * @param Request               $request    The request (body `notify`, default true).
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
      * @return Response The event.
      */
     public function cancel(Request $request, array $parameters): Response
     {
-        return $this->setStatus($parameters['id'], HelperEventStatus::CANCELLED);
+        $this->requireManager();
+        $event  = $this->load($parameters['id']);
+        $wasActive = $event->getStatus() === HelperEventStatus::ACTIVE;
+        $response  = $this->setStatus($parameters['id'], HelperEventStatus::CANCELLED);
+        if ($wasActive && ($request->getBody()['notify'] ?? true) !== false) {
+            $this->notifyCancellation($event);
+        }
+
+        return $response;
     }
 
     /**
@@ -309,21 +337,32 @@ final class HelperEventController
     }
 
     /**
-     * Removes one assignment: `DELETE /api/helper/assignments/{id}`; with a registered helper only with `?confirm=1`.
+     * Removes one assignment: `DELETE /api/helper/assignments/{id}`.
+     *
+     * As soon as somebody is registered for an assignment of that kind in the shift, the number of places can only be raised
+     * (adding), no longer reduced.
      *
      * @param Request               $request    The request.
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
      * @return Response The event.
      *
-     * @throws HttpException When a helper is registered and the removal is not confirmed.
+     * @throws HttpException When somebody is registered for this assignment or for another place of the same assignment in the shift.
      */
     public function removeAssignment(Request $request, array $parameters): Response
     {
         $this->requireManager();
         [$event, $assignment] = $this->loadAssignment($parameters['id']);
-        if ($assignment->hasHelper() && $request->getQueryParam('confirm') !== '1') {
-            throw new HttpException(409, 'Für diesen Einsatz ist ein Helfer angemeldet; bitte das Entfernen bestätigen');
+        foreach ($event->getShifts() as $shift) {
+            $ids = array_map(static fn (HelperAssignment $other): ?string => $other->getId(), $shift->getAssignments());
+            if (!in_array($assignment->getId(), $ids, true)) {
+                continue;
+            }
+            foreach ($shift->getAssignments() as $sibling) {
+                if ($sibling->getLabel() === $assignment->getLabel() && $sibling->hasHelper()) {
+                    throw new HttpException(409, 'Für diesen Einsatz gibt es schon Anmeldungen; die Platzanzahl lässt sich nur noch erhöhen');
+                }
+            }
         }
         foreach ($event->getShifts() as $shift) {
             $shift->setAssignments(array_filter(
@@ -334,6 +373,206 @@ final class HelperEventController
         $this->events->save($event);
 
         return Response::ok(['event' => $this->serialise($event, true)]);
+    }
+
+    /**
+     * Lists the upcoming matches of the active teams that can be linked to a helper event: `GET /api/helper/games`.
+     *
+     * @param Request $request Request; `from` (date, default today).
+     *
+     * @return Response The matches with team, date, time, place and the helper event they already belong to.
+     */
+    public function games(Request $request): Response
+    {
+        $this->requireManager();
+        $from  = is_string($request->getQueryParam('from')) && $request->getQueryParam('from') !== '' ? (string) $request->getQueryParam('from') : date('Y-m-d');
+        $games = [];
+        foreach ($this->groups?->findAll() ?? [] as $group) {
+            if ($group->getGroupType() !== GroupType::TEAM || $group->getStatus() !== GroupStatus::ACTIVE) {
+                continue;
+            }
+            foreach ($this->teamEvents?->findByTeam((string) $group->getId(), $from, null, EventKind::MATCH) ?? [] as $match) {
+                if ($match->getStatus() === TeamEvent::STATUS_CANCELLED) {
+                    continue;
+                }
+                $linked  = $this->events->eventIdOfGame((string) $match->getId());
+                $games[] = $this->describeGame($match, (string) $group->getName()) + [
+                    'linkedEventId' => $linked, 'linkedEventLabel' => $linked === null ? null : $this->events->find($linked)?->getLabel(),
+                ];
+            }
+        }
+        usort($games, static fn (array $a, array $b): int => [$a['date'], $a['startTime']] <=> [$b['date'], $b['startTime']]);
+
+        return Response::ok(['games' => $games]);
+    }
+
+    /**
+     * Notes the date, start and status of a match.
+     *
+     * @param TeamEvent|null $match The match.
+     *
+     * @return array{date: string, startTime: string, status: string}|null The state, null without a match.
+     */
+    private function stateOf(?TeamEvent $match): ?array
+    {
+        return $match === null ? null : [
+            'date' => (string) $match->getDate(), 'startTime' => (string) $match->getStartTime(), 'status' => $match->getStatus(),
+        ];
+    }
+
+    /**
+     * Lists what changed at the linked matches since the coordinator last saw them. Nothing is adapted automatically.
+     *
+     * @param HelperEvent $event The event.
+     *
+     * @return array<int, string> One hint per changed match.
+     */
+    private function gameWarnings(HelperEvent $event): array
+    {
+        $warnings = [];
+        foreach ($event->getGameIds() as $gameId) {
+            $match = $this->teamEvents?->find($gameId);
+            $seen  = $event->getSeenGames()[$gameId] ?? null;
+            if ($match === null || $seen === null) {
+                continue;
+            }
+            $name = $match->getTitle() ?? $match->getOpponent() ?? 'Spiel';
+            if ($match->getStatus() === TeamEvent::STATUS_CANCELLED && $seen['status'] !== TeamEvent::STATUS_CANCELLED) {
+                $warnings[] = "Das Spiel «{$name}» wurde abgesagt";
+            } elseif ($seen['date'] !== $match->getDate() || $seen['startTime'] !== $match->getStartTime()) {
+                $warnings[] = "Das Spiel «{$name}» wurde verschoben: {$seen['date']} {$seen['startTime']} → {$match->getDate()} {$match->getStartTime()}";
+            }
+        }
+
+        return $warnings;
+    }
+
+    /**
+     * Confirms the hints about the linked matches: `POST /api/helper/events/{id}/games/acknowledge`.
+     *
+     * @param Request               $request    The request.
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response The event without hints.
+     */
+    public function acknowledgeGames(Request $request, array $parameters): Response
+    {
+        $this->requireManager();
+        $event = $this->load($parameters['id']);
+        $seen  = [];
+        foreach ($event->getGameIds() as $gameId) {
+            $seen[$gameId] = $this->stateOf($this->teamEvents?->find($gameId));
+        }
+        $event->setSeenGames(array_filter($seen));
+        $this->events->save($event);
+
+        return Response::ok(['event' => $this->serialise($event, true)]);
+    }
+
+    /**
+     * Describes a match for the lists.
+     *
+     * @param TeamEvent $match    The match.
+     * @param string    $teamName Name of the team.
+     *
+     * @return array<string, mixed> id, team, title, opponent, date, startTime, endTime, location.
+     */
+    private function describeGame(TeamEvent $match, string $teamName): array
+    {
+        return [
+            'id' => $match->getId(), 'team' => $teamName, 'title' => $match->getTitle(), 'opponent' => $match->getOpponent(),
+            'date' => $match->getDate(), 'startTime' => $match->getStartTime(), 'endTime' => $match->getEndTime(),
+            'location' => $match->getLocation(), 'status' => $match->getStatus(),
+        ];
+    }
+
+    /**
+     * Checks that the linked games are matches that exist and do not belong to another helper event.
+     *
+     * @param HelperEvent $event The event.
+     *
+     * @throws ValidationException When a game is unknown, not a match or already linked elsewhere.
+     */
+    private function checkGames(HelperEvent $event): void
+    {
+        foreach ($event->getGameIds() as $gameId) {
+            $match = $this->teamEvents?->find($gameId);
+            if ($match === null || $match->getKind() !== EventKind::MATCH) {
+                throw new ValidationException('gameIds', 'Es lassen sich nur bestehende Spiele verknüpfen');
+            }
+            $other = $this->events->eventIdOfGame($gameId);
+            if ($other !== null && $other !== $event->getId()) {
+                throw new ValidationException('gameIds', 'Ein Spiel kann nicht zu zwei Helferanlässen gehören');
+            }
+        }
+    }
+
+    /**
+     * Queues the mails about a cancelled event for the registered helpers and the persons with a credit.
+     *
+     * @param HelperEvent $event The cancelled event.
+     */
+    private function notifyCancellation(HelperEvent $event): void
+    {
+        $this->mailParticipants(
+            $event->getShifts(),
+            "Anlass abgesagt: {$event->getLabel()} am {$event->getDate()}",
+            static fn (HelperShift $shift, HelperAssignment $assignment, bool $credit): string => "Der Anlass {$event->getLabel()} am {$event->getDate()} wurde abgesagt. "
+                . ($credit ? 'Der Einsatz, für den du die Gutschrift erhältst, entfällt.' : 'Dein Einsatz entfällt.') . "\n"
+        );
+    }
+
+    /**
+     * Queues the mails about shifts that were removed for their registered helpers and the persons with a credit.
+     *
+     * @param HelperEvent            $event   The event.
+     * @param array<int, HelperShift> $removed The removed shifts.
+     */
+    private function notifyRemovedShifts(HelperEvent $event, array $removed): void
+    {
+        $this->mailParticipants(
+            $removed,
+            "Schicht entfällt: {$event->getLabel()} am {$event->getDate()}",
+            static fn (HelperShift $shift, HelperAssignment $assignment, bool $credit): string => "Beim Anlass {$event->getLabel()} am {$event->getDate()} entfällt die Schicht {$shift->getNumber()} ({$shift->getStartTime()}–{$shift->getEndTime()}). "
+                . ($credit ? "Der Einsatz «{$assignment->getLabel()}», für den du die Gutschrift erhältst, entfällt." : "Dein Einsatz «{$assignment->getLabel()}» entfällt.")
+                . " Du kannst dich im Clubadmin unter «Einsätze» für einen anderen offenen Einsatz anmelden.\n"
+        );
+    }
+
+    /**
+     * Queues one mail per address for the registered helpers and the persons with a credit of some shifts.
+     *
+     * @param array<int, HelperShift> $shifts  The shifts.
+     * @param string                  $subject Subject of the mails.
+     * @param callable                $body    Builds the text: (shift, assignment, true for the person with the credit).
+     */
+    private function mailParticipants(array $shifts, string $subject, callable $body): void
+    {
+        if ($this->persons === null || $this->queue === null) {
+            return;
+        }
+        $mails = [];
+        foreach ($shifts as $shift) {
+            foreach ($shift->getAssignments() as $assignment) {
+                if (!$assignment->hasHelper()) {
+                    continue;
+                }
+                foreach ([[$assignment->getHelperId(), false], [$assignment->getCreditedPersonId(), true]] as [$personId, $credit]) {
+                    $email = $personId === null ? null : $this->persons->find($personId)?->getEmail();
+                    if ($email === null || $email === '') {
+                        continue;
+                    }
+                    $key  = strtolower($email);
+                    $text = $body($shift, $assignment, $credit);
+                    if (!isset($mails[$key])) {
+                        $mails[$key] = ['to' => $email, 'subject' => $subject, 'body' => $text];
+                    } elseif (!str_contains($mails[$key]['body'], $text)) {
+                        $mails[$key]['body'] .= "\n" . $text;
+                    }
+                }
+            }
+        }
+        $this->queue->enqueue(array_values($mails));
     }
 
     /**
@@ -351,8 +590,19 @@ final class HelperEventController
         $event = HelperEvent::fromArray($body);
         if ($existing !== null) {
             $event->setId($existing->getId());
+            // The reminder to the coordinator is armed again when the date changes.
+            $event->setReminderSentAt($existing->getDate() === $event->getDate() ? $existing->getReminderSentAt() : null);
         }
         $event->setSeasonId($this->seasonOf((string) $event->getDate()));
+        if ($existing !== null && !array_key_exists('gameIds', $body)) {
+            $event->setGameIds($existing->getGameIds());
+        }
+        $this->checkGames($event);
+        $seen = $existing?->getSeenGames() ?? [];
+        foreach ($event->getGameIds() as $gameId) {
+            $seen[$gameId] ??= $this->stateOf($this->teamEvents?->find($gameId));
+        }
+        $event->setSeenGames(array_filter($seen));
 
         return $event;
     }
@@ -479,7 +729,16 @@ final class HelperEventController
                 'endTime' => $shift->getEndTime(), 'assignments' => $assignments,
             ];
         }
+        $games = [];
+        foreach ($event->getGameIds() as $gameId) {
+            $match = $this->teamEvents?->find($gameId);
+            if ($match !== null) {
+                $games[] = $this->describeGame($match, (string) $this->groups?->find((string) $match->getTeamId())?->getName());
+            }
+        }
         $data = $event->toArray() + [
+            'games'           => $games,
+            'gameWarnings'    => $this->gameWarnings($event),
             'eventTypeLabel'  => $type?->getLabel(),
             'assignmentCount' => $total,
             'openCount'       => $open,

@@ -39,4 +39,7 @@ return [
     'mail_from' => 'club@example.org',
     // Mails der Ausschreibungen: bin/send_mails.php (Cron) versendet pro Lauf höchstens so viele (Standard 30)
     // 'mail_batch_size' => 30,
+
+    // Erinnerung an die Helferkoordinatorin: Tage vor dem Anlass (Standard 7), pro Anlass überschreibbar.
+    // 'helper' => ['reminder_days' => 7],
 ];

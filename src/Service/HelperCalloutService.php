@@ -108,7 +108,8 @@ final class HelperCalloutService
         foreach ($this->quota->standOf($seasonId, $now)['players'] as $row) {
             $open[$row['personId']] = $row['open'] > 0;
         }
-        $last = $this->callouts->lastSentTo((string) $event->getId());
+        $last   = $this->callouts->lastSentTo((string) $event->getId());
+        $linked = array_values(array_filter(array_map(fn (string $id): ?TeamEvent => $this->teamEvents->find($id), $event->getGameIds())));
 
         // Addressees: personId => ['sources' => [sourceKey => ['group' => ..., 'reason' => conflictReason|null]]].
         $addressees = [];
@@ -116,7 +117,7 @@ final class HelperCalloutService
             if (!($options['includeSatisfiedPlayers'] ?? false) && !($open[$playerId] ?? false)) {
                 continue;
             }
-            $reason = $conflicts ? $this->conflictOf($playerId, array_unique($playerTeams), $teams, $date) : null;
+            $reason = $conflicts ? $this->conflictOf($playerId, array_unique($playerTeams), $teams, $date, $linked) : null;
             $family = [$playerId];
             foreach ($this->personDao->findGuardiansOf($playerId) as $guardian) {
                 $family[] = (string) $guardian->getId();
@@ -127,7 +128,7 @@ final class HelperCalloutService
         }
         if ($options['includeCoaches'] ?? false) {
             foreach ($coaches as $coachId => $coachTeams) {
-                $reason = $conflicts ? $this->conflictOf($coachId, array_unique($coachTeams), $teams, $date) : null;
+                $reason = $conflicts ? $this->conflictOf($coachId, array_unique($coachTeams), $teams, $date, $linked) : null;
                 $addressees[$coachId]['sources']['coach'] = ['group' => 'coach', 'reason' => $reason];
             }
         }
@@ -348,11 +349,25 @@ final class HelperCalloutService
      * @param array<int, string>   $teamIds  Teams of the player.
      * @param array<string, string> $names   Team names.
      * @param string               $date     Day of the helper event.
+     * @param array<int, TeamEvent> $linked  Matches that are linked to the helper event (they count whatever their date).
      *
      * @return string|null The reason, or null without a conflict.
      */
-    private function conflictOf(string $playerId, array $teamIds, array $names, string $date): ?string
+    private function conflictOf(string $playerId, array $teamIds, array $names, string $date, array $linked = []): ?string
     {
+        foreach ($linked as $game) {
+            if (!in_array((string) $game->getTeamId(), $teamIds, true) || $game->getStatus() === TeamEvent::STATUS_CANCELLED) {
+                continue;
+            }
+            $answer = $this->participation->find((string) $game->getId(), $playerId);
+            if ($answer?->status === Participation::CANCELLED) {
+                continue;
+            }
+
+            return 'Verknüpftes Spiel ' . ($game->getTitle() ?? $names[(string) $game->getTeamId()] ?? '') . ', ' . $game->getDate() . ' '
+                . $game->getStartTime() . ', ' . ($answer === null ? 'keine Antwort' : 'zugesagt');
+        }
+
         foreach ($teamIds as $teamId) {
             foreach ($this->teamEvents->findByTeam($teamId, $date, $date) as $event) {
                 if ($event->getKind() === EventKind::ANLASS || $event->getStatus() === TeamEvent::STATUS_CANCELLED) {

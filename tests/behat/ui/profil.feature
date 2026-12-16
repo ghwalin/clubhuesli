@@ -56,3 +56,9 @@ Feature: Eigenes Profil im Browser
     When I fill in "profile-passkey-password" with "geheimes-pw-1234"
     And I press "Entfernen"
     Then I should eventually see "Passkey entfernt"
+
+  Scenario: Szenario 13a – Der Admin wird zur Passkey-Einrichtung aufgefordert
+    Given I am logged in as admin
+    When I open my profile
+    Then I should eventually see "Bitte richte bis"
+    And I should see "einen Passkey ein"

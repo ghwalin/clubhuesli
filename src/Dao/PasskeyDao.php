@@ -139,6 +139,24 @@ class PasskeyDao
     }
 
     /**
+     * Deletes all passkeys of a person (access reset).
+     *
+     * @param string $personId Id of the person (UUID).
+     *
+     * @return int Number of deleted passkeys.
+     */
+    public function deleteAllOf(string $personId): int
+    {
+        if (!Uuid::isValid($personId)) {
+            return 0;
+        }
+        $statement = $this->connection()->prepare('DELETE FROM passkey WHERE person_id = UNHEX(:personId)');
+        $statement->execute(['personId' => Uuid::toHex($personId)]);
+
+        return $statement->rowCount();
+    }
+
+    /**
      * Turns a database row into a passkey.
      *
      * @param array<string, mixed> $row Row of `passkey`.

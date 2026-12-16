@@ -9,7 +9,7 @@
   * Vorlage einer Aufgabe: Startoffset, Dauer, Beschreibung (Text, max. 500 Zeichen) und Info-URL, Mindestalter, mehrere Gruppen (ODER)
 * [Anlassarten_definieren](../userstories/3_done/Anlassarten_definieren.md)
   * Vorlage eines Anlasses mit Einsatzarten und Anzahl (= Sollbesetzung); Duplizieren statt Ableiten
-* [Anlass_erfassen_und_Einsaetze_generieren](../userstories/2_doing/Anlass_erfassen_und_Einsaetze_generieren.md)
+* [Anlass_erfassen_und_Einsaetze_generieren](../userstories/3_done/Anlass_erfassen_und_Einsaetze_generieren.md)
   * Anlass mit 1..n Schichten, Einsätze als Kopie, optionale Verknüpfung mit Spielen, Absage mit Benachrichtigung, überlappende Schichten erlaubt
 * [Fuer_Einsatz_anmelden](../userstories/3_done/Fuer_Einsatz_anmelden.md)
   * Anmeldung bis Schichtende, Gutschrift an jede Spielerin, Vertretung mit Bestätigung, Selbstabmeldung bis 10 Tage vor Schichtbeginn
@@ -17,7 +17,7 @@
   * Anlassliste ohne Kollisionen mit eigenen Spielen/Trainings; Namen der Helfer nur für Koordinatorin und Admin; Statistik und Druckansicht
 * [Pflichteinsaetze_festlegen](../userstories/3_done/Pflichteinsaetze_festlegen.md)
   * Anzahl pro Saison und Team, individuelles Soll pro Spielerin, Bilanz «Pflicht / geleistet / geplant / offen»
-* [Helfereinsaetze_ausschreiben](../userstories/2_doing/Helfereinsaetze_ausschreiben.md)
+* [Helfereinsaetze_ausschreiben](../userstories/3_done/Helfereinsaetze_ausschreiben.md)
   * Drei Empfängermodi, Konfliktprüfung, Mindestabstand 24 Stunden, optionale Kopie an Coaches, Erinnerung an die Koordinatorin 7 Tage vor dem Anlass
 
 ## Abhängigkeiten

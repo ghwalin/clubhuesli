@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 4):** Zum grössten Teil umgesetzt und getestet (Backend `HelperEventController`, Oberfläche `#/helper/events`; Tests `tests/behat/features/anlaesse.feature`, `tests/behat/ui/anlaesse.feature`, `tests/unit/HelperEventTest.php`). **Noch offen:** die E-Mails bei Szenario 12, 12a, 14 und 17 (kommen mit dem Mailversand von [Helfereinsätze ausschreiben](Helfereinsaetze_ausschreiben.md)); Szenario 12a (Platzanzahl reduzieren; jeder Einsatz ist ein einzelner Platz, die Anzahl ändert sich über Hinzufügen/Entfernen); die Spiel-Verknüpfung (Szenario 17a, 17b); die Sperre der Anmeldung bei abgesagten Anlässen kommt mit [Für Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md). Zeiten werden als Ortszeit (Europe/Zurich) gespeichert, wie im Schema.
+> **Status (Sprint 4):** Zum grössten Teil umgesetzt und getestet (Backend `HelperEventController`, Oberfläche `#/helper/events`; Tests `tests/behat/features/anlaesse.feature`, `tests/behat/ui/anlaesse.feature`, `tests/unit/HelperEventTest.php`). Alle Szenarien sind umgesetzt (Spiel-Verknüpfung, Absage-Mails, Platzanzahl nur erhöhbar, Mails bei entfallenden Schichten); die Sperre der Anmeldung bei abgesagten Anlässen gilt in [Für Einsatz anmelden](Fuer_Einsatz_anmelden.md). Zeiten werden als Ortszeit (Europe/Zurich) gespeichert, wie im Schema.
 
 ## 📖 User Story
 
@@ -16,7 +16,7 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-- Epic: [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
+- Epic: [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
 - Grundlage: `../../models/helpers.md` (Anlass, Einsatz); die Anlassart stammt aus [Anlassarten definieren](../3_done/Anlassarten_definieren.md)
 - Diese Story beantwortet die offene Frage «Anlässe mit mehreren Schichten (Tagesrunde, Trophy, …)» aus `../../models/helpers.md`: Ein Anlass hat **1..n Schichten**; bei mehr als einer Schicht wird der Einsatzbestand der Anlassart **pro Schicht** kopiert, und jede Schicht hat eine eigene Start- und Endzeit.
 - Die Einsätze sind **Kopien**, keine Verweise: Änderungen an Anlassart oder Einsatzart wirken nicht auf einen bereits erfassten Anlass zurück (Grundregel 2). Nur so bleibt nachvollziehbar, was an einem Anlass tatsächlich gefordert war.
@@ -78,10 +78,10 @@ assignees: []
     - **Gegeben** in der letzten Schicht sind bereits Helfer angemeldet
     - **Wenn** ich die Anzahl Schichten reduzieren will
     - **Dann** werde ich gewarnt («In dieser Schicht sind n Helfer angemeldet») und muss ausdrücklich bestätigen; die betroffenen Helfer (und die Personen mit Gutschrift) werden per Mail informiert und können sich auf andere offene Einsätze anmelden. Die Mail lässt sich im Dialog abwählen
-- [ ] **Szenario 12a:** Platzanzahl eines Einsatzes reduzieren
-    - **Gegeben** ein Einsatz «Kuchenbuffet» hat 3 Plätze und alle sind besetzt
-    - **Wenn** ich die Anzahl auf 2 reduzieren will
-    - **Dann** werde ich gewarnt («Dadurch verliert 1 Helfer seine Anmeldung») und wähle, wessen Anmeldung entfällt; ohne Auswahl entfällt die zuletzt angemeldete. Betroffene werden per Mail informiert. Werden nur freie Plätze entfernt, passiert nichts weiter
+- [x] **Szenario 12a:** Platzanzahl eines Einsatzes nur erhöhen, sobald Anmeldungen bestehen *(ersetzt die frühere Fassung «Platzanzahl reduzieren»)*
+    - **Gegeben** ein Einsatz «Kuchenbuffet» einer Schicht hat 3 Plätze und mindestens für einen Platz besteht eine Anmeldung
+    - **Wenn** ich einen Platz dieses Einsatzes entfernen will
+    - **Dann** wird das abgewiesen («Für diesen Einsatz gibt es schon Anmeldungen; die Platzanzahl lässt sich nur noch erhöhen»); die Oberfläche bietet «Entfernen» nicht mehr an; ich kann weitere Plätze hinzufügen. Solange keine Anmeldung besteht, lassen sich Plätze frei entfernen (Szenario 14)
 - [x] **Szenario 13:** Einzelnen Einsatz hinzufügen
     - **Gegeben** der Anlass «Heimspiel NLB» ist erfasst und ich brauche zusätzlich einen Garderobendienst
     - **Wenn** ich dem Anlass in Schicht 1 einen Einsatz der Einsatzart «Garderobendienst» hinzufüge
@@ -89,7 +89,7 @@ assignees: []
 - [x] **Szenario 14:** Einzelnen Einsatz entfernen
     - **Gegeben** ein Einsatz eines Anlasses hat keinen angemeldeten Helfer
     - **Wenn** ich ihn entferne
-    - **Dann** ist er nicht mehr Teil des Anlasses; ist ein Helfer angemeldet, muss ich das Entfernen ausdrücklich bestätigen und der Helfer wird informiert
+    - **Dann** ist er nicht mehr Teil des Anlasses; bestehen für diesen Einsatz in der Schicht Anmeldungen, ist das Entfernen nicht möglich (Szenario 12a)
 - [x] **Szenario 15:** Zeiten eines Einsatzes übersteuern
     - **Gegeben** der Einsatz «Spielsekretär» beginnt gemäss Startoffset um 17:30
     - **Wenn** ich für diesen einen Einsatz 17:00 als Startzeit erfasse
@@ -98,15 +98,15 @@ assignees: []
     - **Gegeben** ich erfasse einen Anlass
     - **Wenn** das Datum in der Vergangenheit liegt
     - **Dann** werde ich gewarnt, kann aber speichern (Nacherfassung); die Anmeldung für Schichten, die schon vorbei sind, erfolgt nur noch durch die Koordinatorin
-- [ ] **Szenario 17:** Anlass absagen
+- [x] **Szenario 17:** Anlass absagen
     - **Gegeben** der Anlass «Heimspiel NLB» vom 14.03.2027 findet nicht statt
     - **Wenn** ich ihn auf Status «abgesagt» setze (statt zu löschen)
     - **Dann** bleibt er mit seinen Anmeldungen sichtbar, alle Einsätze sind gesperrt, es sind keine Anmeldungen mehr möglich, und die angemeldeten Helfer sowie die Personen mit Gutschrift erhalten eine Mail («Der Anlass X am … wurde abgesagt. Dein Einsatz entfällt.»); die Einsätze zählen weder als geplant noch als geleistet. Die Mail lässt sich im Dialog abwählen (z. B. bei einem Fehlalarm)
-- [ ] **Szenario 17a:** Spiel verknüpfen
+- [x] **Szenario 17a:** Spiel verknüpfen
     - **Gegeben** im Teamplan existiert ein Heimspiel am 14.03.2027, 18:00, Sporthalle Nord
     - **Wenn** ich beim Erfassen des Anlasses dieses Spiel auswähle
     - **Dann** werden Datum, Zeit und Ort als Vorschlag übernommen und lassen sich anpassen; ich kann mehrere Spiele verknüpfen (z. B. Turnier); ein Spiel kann nicht zu zwei Helferanlässen gehören
-- [ ] **Szenario 17b:** Verknüpftes Spiel wird verschoben oder abgesagt
+- [x] **Szenario 17b:** Verknüpftes Spiel wird verschoben oder abgesagt
     - **Gegeben** der Anlass ist mit einem Spiel verknüpft
     - **Wenn** das Spiel verschoben oder abgesagt wird
     - **Dann** erscheint beim Anlass ein Hinweis für die Koordinatorin; Zeiten und Einsätze werden **nicht** automatisch angepasst
@@ -167,7 +167,7 @@ assignees: []
 | Helfer         | Verknüpfung | ❌      | natürliche Person; leer = offener Einsatz (siehe [Anmeldung](../3_done/Fuer_Einsatz_anmelden.md)) | Peter Muster |
 | Gutschrift     | Verknüpfung | ❌      | Teammitglied, dem der Einsatz angerechnet wird                                | Anna Muster     |
 | Vertretung     | Text        | ❌      | Name der Vertretung; bei Voraussetzungen Bestätigung durch den Helfer (siehe [Anmeldung](../3_done/Fuer_Einsatz_anmelden.md)) | Peter Muster sen. |
-| Status         | Enum        | ✅      | offen / angemeldet / geleistet / nicht erschienen (siehe [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md)) | angemeldet |
+| Status         | Enum        | ✅      | offen / angemeldet / geleistet / nicht erschienen (siehe [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md)) | angemeldet |
 | Bemerkung      | Text        | ❌      | Freitext                                                                      | –               |
 
 ## 🛠️ Technische Hinweise

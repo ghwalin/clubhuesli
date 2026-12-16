@@ -181,6 +181,23 @@ Funktionalität: Minimaler Login für Admin und Geschäftsstelle
     Wenn ich mich mit "admin@example.org" und "geheimes-pw-1234" anmelde
     Dann bin ich mit der Rolle Admin angemeldet
 
+  Szenario: Szenario 13a – Das Profil fordert zur Passkey-Einrichtung bis zum Ende der Frist auf
+    Angenommen die Testumgebung ist aufgesetzt
+    Und die Rolle des Kontos "admin@example.org" wurde vor 13 Tagen zugewiesen
+    Wenn ich mich mit "admin@example.org" und "geheimes-pw-1234" anmelde
+    Und ich mein Profil öffne
+    Dann verlangt das Profil einen Passkey bis in 1 Tagen
+
+  Szenario: Szenario 13a – Mit Passkey verlangt das Profil nichts mehr
+    Angenommen die Testumgebung ist aufgesetzt
+    Und die Rolle des Kontos "admin@example.org" wurde vor 3 Tagen zugewiesen
+    Wenn ich mich mit "admin@example.org" und "geheimes-pw-1234" anmelde
+    Und ich mein Profil öffne
+    Dann verlangt das Profil einen Passkey bis in 11 Tagen
+    Und das Konto "admin@example.org" hat einen Passkey
+    Und ich mein Profil öffne
+    Dann verlangt das Profil keinen Passkey
+
   Szenario: Szenario 13 – Ein falsches Passwort verrät die Rolle nicht
     Angenommen die Testumgebung ist aufgesetzt
     Und das Konto "admin@example.org" hat einen Passkey

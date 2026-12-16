@@ -8,7 +8,7 @@ assignees: []
 
 > **Änderung (Dezember 2026):** Die drei Empfängermodi werden durch **einen Standard-Empfängerkreis plus wählbare weitere Empfängergruppen** ersetzt (Szenarien 1 bis 3b, 15, 16 sowie Datenanforderungen). Umgesetzt in `HelperCalloutService`/`HelperCalloutController` (Optionen `includeSatisfiedPlayers`, `includeCoaches`, `includeOtherHelpers`; Spalten `include_satisfied`, `include_coaches`, `include_others` statt `recipient_mode`/`copy_coaches`; die Datenbank ist neu aufzusetzen). Tests: `tests/behat/features/ausschreibung.feature`.
 >
-> **Status (Sprint 4, früherer Stand):** Weitgehend umgesetzt: Empfängerliste mit Vorschau, Konfliktprüfung, Mindestabstand, **asynchroner E-Mail-Versand** (die Ausschreibung merkt die Mails in `mail_queue` vor; `bin/send_mails.php` per Cron versendet pro Lauf ein Paket von `mail_batch_size` Mails, Standard 30, bei Fehlern bis zu 5 Versuche; Transport `MailTransport`: `SmtpMailTransport` bei konfiguriertem `smtp.host`, sonst `PhpMailTransport`; lokal nimmt `bin/smtp_sink.py` die Mails ohne Versand entgegen), Protokoll und Verlauf mit Zustellstatus (`HelperCalloutController`, `HelperCalloutService`, `HelperCalloutDao`; Oberfläche `#/helper/callout/{id}`; Tests `tests/behat/features/ausschreibung.feature`, `tests/behat/ui/ausschreibung.feature`, `tests/unit/SmtpMailTransportTest.php`, `tests/unit/MailQueueSenderTest.php`). **Nicht umgesetzt:** Szenario 4c (Spiel-Verknüpfung), 12c (Erinnerung an die Koordinatorin mit Einstellung) und 18 (Ausgetretene sind im Code ausgenommen, aber nicht getestet). Abweichung Modus 3: «weitere Personen» sind alle Personen mit Mitgliedschaft in der laufenden Saison plus alle, die schon einen Einsatz übernommen haben (nicht nur Konten).
+> **Status (Sprint 4, früherer Stand):** Weitgehend umgesetzt: Empfängerliste mit Vorschau, Konfliktprüfung, Mindestabstand, **asynchroner E-Mail-Versand** (die Ausschreibung merkt die Mails in `mail_queue` vor; `bin/send_mails.php` per Cron versendet pro Lauf ein Paket von `mail_batch_size` Mails, Standard 30, bei Fehlern bis zu 5 Versuche; Transport `MailTransport`: `SmtpMailTransport` bei konfiguriertem `smtp.host`, sonst `PhpMailTransport`; lokal nimmt `bin/smtp_sink.py` die Mails ohne Versand entgegen), Protokoll und Verlauf mit Zustellstatus (`HelperCalloutController`, `HelperCalloutService`, `HelperCalloutDao`; Oberfläche `#/helper/callout/{id}`; Tests `tests/behat/features/ausschreibung.feature`, `tests/behat/ui/ausschreibung.feature`, `tests/unit/SmtpMailTransportTest.php`, `tests/unit/MailQueueSenderTest.php`). **Nicht umgesetzt:** nichts; alle Szenarien sind umgesetzt und getestet. Abweichung Modus 3: «weitere Personen» sind alle Personen mit Mitgliedschaft in der laufenden Saison plus alle, die schon einen Einsatz übernommen haben (nicht nur Konten).
 
 ## 📖 User Story
 
@@ -18,7 +18,7 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-- Epic: [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
+- Epic: [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
 - Die offenen Einsätze stammen aus [Einsätze pro Anlass anzeigen](../3_done/Einsaetze_pro_Anlass_anzeigen.md), die offenen Pflichteinsätze aus [Pflichteinsätze festlegen](../3_done/Pflichteinsaetze_festlegen.md).
 - **Konflikt:** Hat eine Spielerin am Datum des Helferanlasses selbst ein Spiel oder Training, wird sie **standardmässig nicht angeschrieben** — sie kann an diesem Tag nicht helfen. Grundlage sind die Anlässe aus `../../models/teamplan.md` ([Trainings_erstellen](../3_done/Trainings_erstellen.md), [Matches_aus_Verbandsspielplan_importieren](../1_open/Matches_aus_Verbandsspielplan_importieren.md)).
 - **Standard-Empfängerkreis (automatisch, immer):** Spielerinnen, die **noch zu wenig Einsätze** haben (offene Pflichteinsätze) **und** **keinen Terminkonflikt** mit einem Training oder Spiel am Tag des Anlasses haben — der gezielte erste Aufruf.
@@ -68,7 +68,7 @@ assignees: []
     - **Gegeben** Lea Meier spielt in den Teams «U17» und «Damen 1» und hat nur im Team «Damen 1» am 14.03.2027 ein Spiel (zugesagt)
     - **Wenn** ich eine Ausschreibung im Standard oder mit zugeschalteten Spielerinnen versende
     - **Dann** ist das ein Konflikt; Teams, aus denen sie ausgetreten ist, zählen nicht
-- [ ] **Szenario 4c:** Verknüpftes Spiel
+- [x] **Szenario 4c:** Verknüpftes Spiel
     - **Gegeben** der Anlass ist mit einem Heimspiel von «Damen 1» verknüpft
     - **Wenn** ich die Vorschau öffne
     - **Dann** werden die Spielerinnen von «Damen 1» mit Zusage oder ohne Antwort als Konflikt mit dem verknüpften Spiel aufgeführt
@@ -112,7 +112,7 @@ assignees: []
     - **Gegeben** ich öffne die Vorschau
     - **Wenn** ich «Coaches der betroffenen Teams in Kopie» ankreuze (Standard: nicht angekreuzt)
     - **Dann** erhalten die Coaches der Teams der angeschriebenen Personen dieselbe E-Mail mit Betreff-Zusatz «(Kopie für Coaches)» und der Angabe, wer angeschrieben wurde; sie sehen nur Namen aus ihren eigenen Teams
-- [ ] **Szenario 12c:** Erinnerung an die Koordinatorin
+- [x] **Szenario 12c:** Erinnerung an die Koordinatorin
     - **Gegeben** ein Anlass hat 7 Tage vor dem Datum noch 3 offene Einsätze
     - **Wenn** der Zeitpunkt erreicht ist
     - **Dann** erhält die Helferkoordinatorin einmalig eine E-Mail «Anlass X am … hat noch 3 offene Einsätze» mit Link zur Ausschreibung; es wird nichts automatisch an Helfer versendet; bei vollständig besetztem Anlass entfällt die Erinnerung; die Anzahl Tage ist systemweit einstellbar (Standard 7) und pro Anlass überschreibbar
@@ -136,7 +136,7 @@ assignees: []
     - **Gegeben** eine Spielerin hat keine E-Mail-Adresse erfasst und auch keine Erziehungsberechtigten mit Adresse
     - **Wenn** ich die Vorschau öffne
     - **Dann** erscheint sie separat als «nicht erreichbar», damit ich sie anders kontaktieren kann
-- [ ] **Szenario 18:** Ausgetretene Personen
+- [x] **Szenario 18:** Ausgetretene Personen
     - **Gegeben** eine Spielerin ist aus dem Team ausgetreten (`Ausgetreten` ist gesetzt)
     - **Wenn** ich eine Ausschreibung versende
     - **Dann** gehört sie nicht zum Empfängerkreis

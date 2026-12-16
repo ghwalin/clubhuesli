@@ -27,7 +27,7 @@ assignees: []
 
 ## ✅ Epic ist abgeschlossen, wenn
 
-- [ ] alle zugehörigen User Stories erledigt sind
+- [x] alle zugehörigen User Stories erledigt sind
 - [x] natürliche und juristische Personen erfasst, bearbeitet und gelöscht werden können
 - [x] beim Austritt aus dem Verein alle Gruppenmitgliedschaften einer Person auf Ende der aktuellen Saison enden
 - [x] nur die Rollen Admin und Geschäftsstelle Stammdaten ändern können

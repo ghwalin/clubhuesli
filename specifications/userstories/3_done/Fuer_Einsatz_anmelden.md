@@ -166,7 +166,7 @@ assignees: []
 ## 🔗 Abhängigkeiten
 
 - **Löst ab:** Die Szenarien **3a** («Für Helfer ist ein Geburtsdatum erforderlich» → abgelehnt) und **3b** («Mindestalter für diesen Einsatz: 16 Jahre» → abgelehnt) in [Natürliche_Personen_verwalten](Natürliche_Personen_verwalten.md) widersprechen dieser Story: Es wird **nicht** abgelehnt, sondern mit Hinweis und namentlicher Vertretung bestätigt. Beide Szenarien sind entsprechend anzupassen; die Formulierung «Geburtsdatum ist Pflicht für Helfer» in `../../models/people.md` ist zu lockern (fehlendes Geburtsdatum = «zu jung»).
-- **Benötigt:** Rolle Helferkoordinatorin, Basiszugang inkl. Helfereinsätze, [Anlass erfassen und Einsätze generieren](../2_doing/Anlass_erfassen_und_Einsaetze_generieren.md)
+- **Benötigt:** Rolle Helferkoordinatorin, Basiszugang inkl. Helfereinsätze, [Anlass erfassen und Einsätze generieren](../3_done/Anlass_erfassen_und_Einsaetze_generieren.md)
 
 ## 🚫 Nicht im Umfang (Out of Scope)
 

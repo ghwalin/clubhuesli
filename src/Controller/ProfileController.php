@@ -98,8 +98,9 @@ final class ProfileController
             throw HttpException::notFound('Person nicht gefunden');
         }
 
-        $body = $request->getBody();
-        $set  = [
+        $body   = $request->getBody();
+        $before = $person->toArray() + ['firstName' => $person->getFirstName(), 'lastName' => $person->getLastName()];
+        $set    = [
             'firstName'       => $person->setFirstName(...),
             'lastName'        => $person->setLastName(...),
             'contactEmail'    => $person->setContactEmail(...),
@@ -128,6 +129,21 @@ final class ProfileController
         $user->setFirstName($person->getFirstName());
         $user->setLastName($person->getLastName());
         $this->userDao->save($user);
+
+        $after   = $person->toArray() + ['firstName' => $person->getFirstName(), 'lastName' => $person->getLastName()];
+        $labels  = [
+            'firstName' => 'Vorname', 'lastName' => 'Nachname', 'contactEmail' => 'Kontakt-E-Mail', 'phone' => 'Telefon',
+            'street' => 'Adresse', 'houseNumber' => 'Adresse', 'addressAddition' => 'Adresse', 'zip' => 'Adresse', 'city' => 'Adresse', 'country' => 'Adresse',
+        ];
+        $changed = [];
+        foreach ($labels as $key => $label) {
+            if (array_key_exists($key, $body) && ($before[$key] ?? null) !== ($after[$key] ?? null)) {
+                $changed[$label] = true;
+            }
+        }
+        if ($changed !== []) {
+            $this->notifier?->notify($user, CredentialNotifier::PERSONAL_DATA_CHANGED, implode(', ', array_keys($changed)));
+        }
 
         return Response::ok($this->profile($user));
     }
@@ -168,7 +184,11 @@ final class ProfileController
         }
         $candidate = clone $user;
         $candidate->setEmail($email); // validates and normalises
+        $former = $user->getEmail();
         $this->userDao->changeEmail($user, (string) $candidate->getEmail());
+        if ($former !== null && strtolower($former) !== strtolower((string) $candidate->getEmail())) {
+            $this->notifier?->notify($user, CredentialNotifier::EMAIL_CHANGED, CredentialNotifier::mask((string) $candidate->getEmail()), $former);
+        }
 
         return Response::ok($this->profile($user));
     }
@@ -430,8 +450,27 @@ final class ProfileController
             'microsoftLinked' => $user->isMicrosoftAccount(),
             'passkeys'        => $passkeys,
             'freshLogin'      => $this->session->hasFreshStrongLogin(),
+            'passkeyRequiredUntil' => $this->passkeyRequiredUntil($user, $passkeys),
             'details'         => $person instanceof AbstractPerson ? $this->details($person) : null,
         ]];
+    }
+
+    /**
+     * Tells until when an admin or office account without passkey and Microsoft link may still use the password.
+     *
+     * @param User                             $user     The account.
+     * @param array<int, array<string, mixed>> $passkeys The passkeys of the account.
+     *
+     * @return string|null The end of the period (ISO 8601, UTC), or null when nothing is demanded or missing.
+     */
+    private function passkeyRequiredUntil(User $user, array $passkeys): ?string
+    {
+        $end = $user->getPasswordGraceEnd();
+        if ($end === null || $passkeys !== [] || $user->isMicrosoftAccount()) {
+            return null;
+        }
+
+        return gmdate('Y-m-d\TH:i:s\Z', $end);
     }
 
     /**

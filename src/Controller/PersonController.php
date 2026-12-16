@@ -9,6 +9,7 @@ use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\PersonNotificationDao;
 use Clubhuesli\Dao\RegistrationDao;
+use Clubhuesli\Dao\UserDao;
 use Clubhuesli\Http\HttpException;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Response;
@@ -65,6 +66,7 @@ final class PersonController
         private readonly ?GroupDao $groupDao = null,
         private readonly ?PersonNotificationDao $notifications = null,
         private readonly ?RegistrationDao $registrations = null,
+        private readonly ?UserDao $accounts = null,
     ) {
     }
 
@@ -88,6 +90,17 @@ final class PersonController
             throw HttpException::badRequest('Ungültiger Filter für den Einladungsstatus');
         }
 
+        $rolle = $request->getQueryParam('rolle');
+        if ($rolle !== null && $rolle !== '') {
+            if (!$user->hasRole(Role::ADMIN)) {
+                throw HttpException::forbidden();
+            }
+            if ($rolle !== 'none' && Role::tryFrom($rolle) === null) {
+                throw HttpException::badRequest('Ungültiger Filter für die Rolle');
+            }
+        }
+        $roles = $user->hasRole(Role::ADMIN) ? $this->rolesByPerson() : null;
+
         $activeIds = array_flip($this->personDao->findActiveIds());
         $selfRegistered = $user->mayManagePersons() && $this->registrations !== null ? array_flip($this->registrations->selfRegisteredIds()) : [];
         $persons   = [];
@@ -104,10 +117,33 @@ final class PersonController
             if ($invitation !== null && ($data['invitationStatus'] ?? null) !== ($invitation === 'none' ? null : $invitation)) {
                 continue;
             }
+            if ($roles !== null) {
+                $data['roles'] = $roles[$person->getId()] ?? [];
+                if ($rolle === 'none' ? $data['roles'] !== [] : ($rolle !== null && $rolle !== '' && !in_array($rolle, $data['roles'], true))) {
+                    continue;
+                }
+            }
             $persons[] = $data;
         }
 
         return Response::ok(['persons' => $persons]);
+    }
+
+    /**
+     * Collects the roles of all accounts.
+     *
+     * @return array<string, array<int, string>> Role values by person id.
+     */
+    private function rolesByPerson(): array
+    {
+        $roles = [];
+        foreach (Role::cases() as $role) {
+            foreach ($this->accounts?->findByRole($role) ?? [] as $account) {
+                $roles[(string) $account->getId()][] = $role->value;
+            }
+        }
+
+        return $roles;
     }
 
     /**

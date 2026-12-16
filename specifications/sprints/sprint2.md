@@ -11,10 +11,10 @@
   * Rollen Admin und Geschäftsstelle; eine Person kann mehrere Rollen haben; nur Admins sehen und ändern Rollen
   * **Neu:** Das Entziehen der letzten Rolle löscht das Konto nicht mehr (Basiszugang bleibt)
   * **Neu: Rolle Coach** (Trainer) — Voraussetzung dafür, dass Trainer Personen erfassen und einladen können
-* [Eigenes_Profil_bearbeiten](../userstories/2_doing/Eigenes_Profil_bearbeiten.md)
+* [Eigenes_Profil_bearbeiten](../userstories/3_done/Eigenes_Profil_bearbeiten.md)
   * E-Mail-Adresse ändern, Passwort ändern, Passkeys anlegen — mehrere pro Konto, z. B. je einer für Smartphone, Laptop und Desktop (jede angemeldete Person, nur das eigene Profil)
   * **Neu:** Eigene Personalien (Name, Adresse, Telefon) selbst bearbeiten; Gruppenzuordnungen nur lesend
-* [Konto_per_Einladung_aktivieren](../userstories/2_doing/Konto_per_Einladung_aktivieren.md) *(neu, umgesetzt)*
+* [Konto_per_Einladung_aktivieren](../userstories/3_done/Konto_per_Einladung_aktivieren.md) *(neu, umgesetzt)*
   * Beim Erfassen einer Person entsteht automatisch ein Einladungslink; die Person legt darüber ihr Passwort an
   * Der Link ist 48 Stunden gültig und einmalig verwendbar; danach wird ein neuer Link erzeugt
   * Admin, Geschäftsstelle und **Trainer** erfassen Personen und sehen den Einladungslink

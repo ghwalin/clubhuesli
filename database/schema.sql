@@ -423,6 +423,9 @@ CREATE TABLE IF NOT EXISTS helper_event_game
 (
     event_id      BINARY(16) NOT NULL,
     team_event_id BINARY(16) NOT NULL,
+    seen_date     DATE        NULL COMMENT 'date of the match when the coordinator last saw it',
+    seen_start    TIME        NULL COMMENT 'start of the match when the coordinator last saw it',
+    seen_status   VARCHAR(20) NULL COMMENT 'status of the match when the coordinator last saw it',
     PRIMARY KEY (event_id, team_event_id),
     UNIQUE KEY uq_helper_event_game (team_event_id),
     CONSTRAINT fk_helper_event_game_event FOREIGN KEY (event_id) REFERENCES helper_event (id) ON DELETE CASCADE,

@@ -8,7 +8,7 @@ assignees: []
 
 > **Status (Sprint 3):** Neu umgesetzt und getestet: Passwort mindestens 12 Zeichen mit Prüfung gegen häufige Passwörter (`src/Validation/CommonPasswords.php`), Bestätigung jeder Änderung der Personalien mit dem aktuellen Passwort (ohne Passwort: frische Anmeldung mit Passkey/Microsoft, höchstens 5 Minuten), erstes Passwort ohne bisheriges Passwort, Kontakt-E-Mail (`person.contact_email`, Migration `database/migrate_contact_email.sql`) und lesende Anzeige von Geburtsdatum, Personennummer, J+S-Nummer und Foto-Einwilligung (AHV-Nummer und Notiz nie). Das Chilis-Konto bekommt weiterhin kein Passwort (Szenario 13). Der Versand an die Kontakt-E-Mail folgt mit den Gruppen-Mails.
 >
-> **Status (Sprint 2):** Umgesetzt bis auf Szenario 16 (Benachrichtigung per E-Mail; folgt mit dem E-Mail-Versand). Neu umgesetzt und getestet (`tests/behat/features/profil.feature`): die Szenarien 17 bis 19 (eigene Personalien bearbeiten, Namensänderung, Gruppenzuordnungen nur lesend). Getestet in `tests/behat/features/profil.feature`, `tests/behat/ui/profil.feature` (echter Browser mit virtuellem Passkey-Gerät), `tests/unit/ProfileApiTest.php` und `tests/unit/WebAuthnTest.php`. Szenario 11 (Browser ohne Passkey-Unterstützung) und die Anzeige für das Chilis-Konto (13) sind im Browser umgesetzt, aber nicht automatisch geprüft; das Backend (403) ist getestet. Dazu gehört die **Anmeldung mit Passkey** (Szenario 3 von [Story] Benutzer_authentifizieren).
+> **Status (Sprint 2):** Alle Szenarien sind umgesetzt, auch 16 und 23 (Benachrichtigungen an die Person und an die Erziehungsberechtigten Minderjähriger; `CredentialNotifier`, getestet in `profil.feature`). Neu umgesetzt und getestet (`tests/behat/features/profil.feature`): die Szenarien 17 bis 19 (eigene Personalien bearbeiten, Namensänderung, Gruppenzuordnungen nur lesend). Getestet in `tests/behat/features/profil.feature`, `tests/behat/ui/profil.feature` (echter Browser mit virtuellem Passkey-Gerät), `tests/unit/ProfileApiTest.php` und `tests/unit/WebAuthnTest.php`. Szenario 11 (Browser ohne Passkey-Unterstützung) und die Anzeige für das Chilis-Konto (13) sind im Browser umgesetzt, aber nicht automatisch geprüft; das Backend (403) ist getestet. Dazu gehört die **Anmeldung mit Passkey** (Szenario 3 von [Story] Benutzer_authentifizieren).
 
 ## 📖 User Story
 
@@ -116,7 +116,7 @@ Wichtig für die Regeln:
     - **Wenn** ich die Profilseite oder die Profil-API aufrufe,
     - **Dann** werde ich zur Anmeldung geleitet bzw. die API antwortet mit `401 Unauthorized`.
 
-- [ ] **Szenario 16:** Benachrichtigung bei Änderungen *(folgt mit dem E-Mail-Versand)*
+- [x] **Szenario 16:** Benachrichtigung bei Änderungen *(Passwort, Passkeys und E-Mail-Adresse; die Mail bei einer Adressänderung geht an die bisherige Adresse und nennt die neue nur maskiert)*
     - **Gegeben** ich habe meine E-Mail-Adresse, mein Passwort oder meine Passkeys geändert,
     - **Wenn** die Änderung gespeichert wird,
     - **Dann** erhalte ich eine Benachrichtigung an meine (bei einer Adressänderung: bisherige) E-Mail-Adresse.
@@ -157,7 +157,7 @@ Wichtig für die Regeln:
     - **Dann** sehe ich Geburtsdatum, Personennummer, J+S-Nummer und Einwilligung Foto nur lesend; Änderungen macht die Geschäftsstelle,
     - **Und** AHV-Nummer und interne Notiz sehe ich nicht (auch nicht über die API).
 
-- [ ] **Szenario 23:** Eltern informieren bei Änderungen Minderjähriger *(folgt mit den Benachrichtigungen und der Eltern-Story)*
+- [x] **Szenario 23:** Eltern informieren bei Änderungen Minderjähriger *(die Mail nennt nur, was geändert wurde, nie die Werte)*
     - **Gegeben** ich bin minderjährig, habe ein eigenes Konto und meine Erziehungsberechtigten sind erfasst,
     - **Wenn** ich mein Profil ändere,
     - **Dann** werden meine Erziehungsberechtigten über die Änderung informiert. Bis dahin ändern Minderjährige ihr Profil ohne Information.

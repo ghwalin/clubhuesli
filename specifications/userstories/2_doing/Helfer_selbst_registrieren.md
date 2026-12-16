@@ -16,13 +16,13 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-Heute entstehen Konten nur, wenn jemand mit dem Recht «Personen erfassen» (Admin, Geschäftsstelle, Coach) die Person erfasst; sie aktiviert ihr Konto dann über den Einladungslink ([Konto per Einladung aktivieren](../2_doing/Konto_per_Einladung_aktivieren.md)). Für Helfer, die nirgends Mitglied sind, ist dieser Umweg zu aufwendig. Sie sollen sich selbst registrieren können, und zwar mit möglichst wenig Angaben und mit eingeschränkten Rechten.
+Heute entstehen Konten nur, wenn jemand mit dem Recht «Personen erfassen» (Admin, Geschäftsstelle, Coach) die Person erfasst; sie aktiviert ihr Konto dann über den Einladungslink ([Konto per Einladung aktivieren](../3_done/Konto_per_Einladung_aktivieren.md)). Für Helfer, die nirgends Mitglied sind, ist dieser Umweg zu aufwendig. Sie sollen sich selbst registrieren können, und zwar mit möglichst wenig Angaben und mit eingeschränkten Rechten.
 
 - Epic: [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md)
 - Verwandte Stories:
   - [Für Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md) (Anmeldung, Gutschrift, Gruppenvoraussetzung, Mindestalter und Vertretung gelten unverändert)
-  - [Konto per Einladung aktivieren](../2_doing/Konto_per_Einladung_aktivieren.md) (Passwort setzen, Passkey-Angebot)
-  - [Passkey und Passwort verwalten](Passkey_und_Passwort_verwalten.md) («Zugang vergessen» gilt auch für diese Konten)
+  - [Konto per Einladung aktivieren](../3_done/Konto_per_Einladung_aktivieren.md) (Passwort setzen, Passkey-Angebot)
+  - [Passkey und Passwort verwalten](../3_done/Passkey_und_Passwort_verwalten.md) («Zugang vergessen» gilt auch für diese Konten)
   - [Geschäftsstelle über neue Person informieren](../3_done/Geschaeftsstelle_ueber_neue_Person_informieren.md)
   - [Natürliche Personen verwalten](../3_done/Natürliche_Personen_verwalten.md)
 - Eine selbst registrierte Person ist eine **natürliche Person ohne Gruppen- und Teamzugehörigkeit** und ohne Rolle. Sie hat also nur den **Basiszugang**, hier aber noch weiter eingeschränkt (siehe Szenarien 6 bis 8).
@@ -71,7 +71,7 @@ Heute entstehen Konten nur, wenn jemand mit dem Recht «Personen erfassen» (Adm
 - [x] **Szenario 6:** Profil ansehen und bearbeiten
     - **Gegeben** ich bin als selbst registrierter Helfer angemeldet
     - **Wenn** ich mein Profil öffne
-    - **Dann** sehe ich meine Angaben (Name, Mobilnummer, E-Mail-Adresse) und meine Anmeldemethoden und kann sie wie jeder andere Benutzer bearbeiten ([Eigenes Profil bearbeiten](../2_doing/Eigenes_Profil_bearbeiten.md)): Personalien, E-Mail-Adresse, Passwort und Passkeys
+    - **Dann** sehe ich meine Angaben (Name, Mobilnummer, E-Mail-Adresse) und meine Anmeldemethoden und kann sie wie jeder andere Benutzer bearbeiten ([Eigenes Profil bearbeiten](../3_done/Eigenes_Profil_bearbeiten.md)): Personalien, E-Mail-Adresse, Passwort und Passkeys
 
 - [x] **Szenario 7:** Helfereinsätze übernehmen, inklusive Gutschrift
     - **Gegeben** ich bin als selbst registrierter Helfer angemeldet und ein Einsatz ist offen
@@ -170,8 +170,8 @@ Die Registrierung erfasst **weder Geburtsdatum noch Adresse**. Ohne Geburtsdatum
 
 ## 🏁 Definition of Done
 
-- [ ] Code implementiert und reviewed
-- [ ] Alle Akzeptanzkriterien erfüllt
-- [ ] Unit- und Integrationstests geschrieben und grün
-- [ ] Dokumentation aktualisiert (`documentation/api.md`, `setup.md`)
+- [x] Code implementiert (Review steht aus)
+- [x] Alle Akzeptanzkriterien erfüllt
+- [x] Unit- und Integrationstests geschrieben und grün
+- [x] Dokumentation aktualisiert (`documentation/api.md`, `setup.md`)
 - [ ] Vom Product Owner abgenommen

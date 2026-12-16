@@ -753,14 +753,14 @@ trait HelperSteps
      * @param string $shifts  Times «09:00-12:00, 12:00-15:00».
      * @param string $confirm Non-empty when the loss of registrations is confirmed.
      */
-    #[When('/^ich die Schichten des Anlasses "([^"]*)" setze auf "([^"]*)"( und bestätige)?$/')]
+    #[When('/^ich die Schichten des Anlasses "([^"]*)" setze auf "([^"]*)"( und bestätige(?: ohne Mail)?)?$/')]
     public function iSetTheShifts(string $label, string $shifts, string $confirm = ''): void
     {
         $event = $this->helperEventByLabel($label);
         $this->response = $this->kernel->handle(Request::create('PUT', '/helper/events/' . $event->getId(), [
             'label' => $event->getLabel(), 'date' => $event->getDate(),
             'startTime' => $event->getStartTime(), 'endTime' => $event->getEndTime(),
-            'shifts' => $this->shiftList($shifts), 'confirm' => $confirm !== '',
+            'shifts' => $this->shiftList($shifts), 'confirm' => $confirm !== '', 'notify' => !str_contains($confirm, 'ohne Mail'),
         ]));
     }
 
@@ -771,8 +771,8 @@ trait HelperSteps
      * @param int    $number Number of the shift.
      * @param string $label  Label of the event.
      */
-    #[Given('/^"([^"]*)" ist in Schicht (\d+) des Anlasses "([^"]*)" für einen Einsatz angemeldet$/')]
-    public function aHelperIsRegistered(string $name, int $number, string $label): void
+    #[Given('/^"([^"]*)" ist in Schicht (\d+) des Anlasses "([^"]*)" für einen Einsatz(?: mit Gutschrift "([^"]*)")? angemeldet$/')]
+    public function aHelperIsRegistered(string $name, int $number, string $label, ?string $credit = null): void
     {
         [$first, $last] = explode(' ', $name, 2) + [1 => 'Muster'];
         $person = new \Clubhuesli\Model\NaturalPerson();
@@ -781,7 +781,7 @@ trait HelperSteps
         $person->setEmail(mb_strtolower($first . '.' . $last) . '@example.org');
         $personId = $this->personDao->save($person);
         $event = $this->helperEventByLabel($label);
-        $this->helperRegister($event, $number, (string) $personId);
+        $this->helperRegister($event, $number, (string) $personId, $credit === null ? null : $this->idOf($credit));
     }
 
     /**
@@ -860,14 +860,15 @@ trait HelperSteps
      * Cancels an event or takes the cancellation back.
      *
      * @param string $label  Label of the event.
-     * @param string $action «sage ab» or «reaktiviere».
+     * @param string $action «absage», «ohne Mail absage» or «reaktiviere».
      */
-    #[When('/^ich den Anlass "([^"]*)" (absage|reaktiviere)$/')]
+    #[When('/^ich den Anlass "([^"]*)" (absage|reaktiviere|ohne Mail absage)$/')]
     public function iCancelTheHelperEvent(string $label, string $action): void
     {
         $this->response = $this->kernel->handle(Request::create(
             'POST',
-            '/helper/events/' . $this->helperEventByLabel($label)->getId() . '/' . ($action === 'absage' ? 'cancel' : 'reactivate')
+            '/helper/events/' . $this->helperEventByLabel($label)->getId() . '/' . ($action === 'reaktiviere' ? 'reactivate' : 'cancel'),
+            $action === 'ohne Mail absage' ? ['notify' => false] : []
         ));
     }
 
@@ -1147,8 +1148,9 @@ trait HelperSteps
      * @param \Clubhuesli\Model\HelperEvent $event    The event.
      * @param int                           $number   Number of the shift.
      * @param string                        $personId Id of the person.
+     * @param string|null                   $creditedId Id of the player who gets the credit.
      */
-    private function helperRegister(\Clubhuesli\Model\HelperEvent $event, int $number, string $personId): void
+    private function helperRegister(\Clubhuesli\Model\HelperEvent $event, int $number, string $personId, ?string $creditedId = null): void
     {
         $values = null;
         foreach ($event->getShifts() as $shift) {
@@ -1156,6 +1158,7 @@ trait HelperSteps
                 $assignments = $shift->getAssignments();
                 $values      = $assignments[0]->toStorage();
                 $values['helperId'] = $personId;
+                $values['creditedPersonId'] = $creditedId;
                 $values['status']   = 'angemeldet';
                 $assignments[0]     = \Clubhuesli\Model\HelperAssignment::fromStorage($values);
                 $shift->setAssignments($assignments);
@@ -1200,6 +1203,8 @@ trait HelperSteps
                 $payload['eventTypeId'] = $this->eventTypeId($value);
             } elseif ($key === 'shifts') {
                 $payload['shifts'] = $this->shiftList($value);
+            } elseif ($key === 'games') {
+                $payload['gameIds'] = $value === '' ? [] : array_map(fn (string $title): string => $this->eventIdOf(trim($title)), explode(',', $value));
             } elseif ($key === 'shiftCount') {
                 $payload['shiftCount'] = ctype_digit($value) ? (int) $value : $value;
             } elseif ($key === 'date' && preg_match('/^(in|vor) (\d+) Tagen$/', $value, $matches) === 1) {
@@ -1811,6 +1816,18 @@ trait HelperSteps
     }
 
     /**
+     * Checks that the preview excludes nobody.
+     */
+    #[Then('/^nennt die Vorschau keine Ausschlüsse$/')]
+    public function thePreviewExcludesNobody(): void
+    {
+        $excluded = $this->responseData()['excluded'] ?? [];
+        if ($excluded !== []) {
+            throw new RuntimeException('Unerwartet ausgeschlossen: ' . implode(', ', array_column($excluded, 'name')));
+        }
+    }
+
+    /**
      * Checks that the preview excludes a person for a reason.
      *
      * @param string $name   Name of the person.
@@ -2396,6 +2413,372 @@ trait HelperSteps
     {
         if (($this->responseData()['assignments'][0]['overlap'] ?? false) !== true) {
             throw new RuntimeException('Der erste Einsatz ist nicht als überlappend gekennzeichnet');
+        }
+    }
+
+    /**
+     * Runs the daily job that reminds the coordinators, as if it were run some days from today.
+     *
+     * @param int $days Days from today.
+     */
+    #[When('/^der Erinnerungslauf in (\d+) Tagen ausgeführt wird$/')]
+    public function theReminderRunsIn(int $days): void
+    {
+        $now = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Zurich')))->modify("+{$days} days");
+        $this->reminded = (new \Clubhuesli\Service\HelperReminderService($this->helperEventDao, $this->userDao, $this->mailQueueDao))->run($now);
+    }
+
+    /** @var int Number of events of the last reminder run. */
+    private int $reminded = 0;
+
+    /**
+     * Sets the days of the reminder at an event.
+     *
+     * @param string $label Label of the event.
+     * @param string $days  Days before the event, empty for the default.
+     */
+    #[When('/^ich beim Anlass "([^"]*)" die Erinnerung auf "([^"]*)" Tage setze$/')]
+    public function iSetTheReminderDays(string $label, string $days): void
+    {
+        $event = $this->helperEventByLabel($label);
+        $body  = array_intersect_key($event->toArray(), array_flip(['label', 'eventTypeId', 'date', 'startTime', 'endTime', 'location', 'remark']));
+        $this->response = $this->kernel->handle(Request::create('PUT', '/helper/events/' . $event->getId(), $body + ['reminderDays' => $days, 'shiftCount' => $event->toArray()['shiftCount']]));
+    }
+
+    /**
+     * Checks how many reminders the last run queued and how many mails belong to them.
+     *
+     * @param int $events Events with a reminder.
+     */
+    #[Then('/^hat der Erinnerungslauf (\d+) Erinnerung(?:en)? vorgemerkt$/')]
+    public function theReminderRunQueued(int $events): void
+    {
+        if ($this->reminded !== $events) {
+            throw new RuntimeException("Erinnerungen: erwartet {$events}, erhalten {$this->reminded}");
+        }
+    }
+
+    /**
+     * Checks the reminders in the mail queue.
+     *
+     * @param int    $count   Expected number.
+     * @param string $address Recipient.
+     * @param string $text    Text that the subject must contain.
+     */
+    #[Then('/^liegen (\d+) Erinnerungs-Mail(?:s)? an "([^"]*)" mit dem Betreff «([^»]*)» in der Warteschlange$/')]
+    public function reminderMailsAreQueued(int $count, string $address, string $text): void
+    {
+        $mails = array_filter(
+            $this->mailQueueDao->nextPackage(1000),
+            static fn (array $mail): bool => $mail['to'] === $address && str_starts_with($mail['subject'], 'Erinnerung:') && str_contains($mail['subject'], $text)
+        );
+        if (count($mails) !== $count) {
+            throw new RuntimeException("Erinnerungen an {$address} mit «{$text}»: erwartet {$count}, erhalten " . count($mails));
+        }
+        foreach ($mails as $mail) {
+            if (!str_contains($mail['body'], '#/helper/callout/')) {
+                throw new RuntimeException('Die Erinnerung enthält keinen Link zur Ausschreibung');
+            }
+        }
+    }
+
+    /**
+     * Checks the mails about a cancelled event in the queue.
+     *
+     * @param int    $count   Expected number.
+     * @param string $address Recipient.
+     * @param string $text    Text of the body.
+     */
+    #[Then('/^liegen (\d+) Absage-Mails? an "([^"]*)" mit dem Text «([^»]*)» in der Warteschlange$/')]
+    public function cancellationMailsAreQueued(int $count, string $address, string $text): void
+    {
+        $mails = array_filter(
+            $this->mailQueueDao->nextPackage(1000),
+            static fn (array $mail): bool => $mail['to'] === $address && str_starts_with($mail['subject'], 'Anlass abgesagt:') && str_contains($mail['body'], $text)
+        );
+        if (count($mails) !== $count) {
+            throw new RuntimeException("Absage-Mails an {$address} mit «{$text}»: erwartet {$count}, erhalten " . count($mails));
+        }
+    }
+
+    /**
+     * Checks that no cancellation mail at all is queued.
+     */
+    #[Then('/^liegt keine Absage-Mail in der Warteschlange$/')]
+    public function noCancellationMailIsQueued(): void
+    {
+        foreach ($this->mailQueueDao->nextPackage(1000) as $mail) {
+            if (str_starts_with($mail['subject'], 'Anlass abgesagt:')) {
+                throw new RuntimeException('Unerwartet eine Absage-Mail an ' . $mail['to']);
+            }
+        }
+    }
+
+    /**
+     * Lists the matches that can be linked to a helper event.
+     */
+    #[When('/^ich die verknüpfbaren Spiele abrufe$/')]
+    public function iLoadTheLinkableGames(): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/games'));
+    }
+
+    /**
+     * Checks the titles of the matches in the last list.
+     *
+     * @param string $titles Titles separated by commas, empty for none.
+     */
+    #[Then('/^nennt die Liste die Spiele "([^"]*)"$/')]
+    public function theGameListNames(string $titles): void
+    {
+        $actual   = array_column($this->responseData()['games'] ?? [], 'title');
+        $expected = array_values(array_filter(array_map('trim', explode(',', $titles))));
+        sort($actual);
+        sort($expected);
+        if ($actual !== $expected) {
+            throw new RuntimeException('Spiele: erwartet «' . implode(', ', $expected) . '», erhalten «' . implode(', ', $actual) . '»');
+        }
+    }
+
+    /**
+     * Checks which helper event a match of the list belongs to.
+     *
+     * @param string $title Title of the match.
+     * @param string $label Label of the event, empty when the match is free.
+     */
+    #[Then('/^gehört das Spiel "([^"]*)" in der Liste zum Anlass "([^"]*)"$/')]
+    public function theGameBelongsToTheEvent(string $title, string $label): void
+    {
+        foreach ($this->responseData()['games'] ?? [] as $game) {
+            if ($game['title'] === $title) {
+                if (($game['linkedEventLabel'] ?? '') !== $label) {
+                    throw new RuntimeException("Spiel {$title} gehört zu «" . ($game['linkedEventLabel'] ?? '') . "», erwartet «{$label}»");
+                }
+
+                return;
+            }
+        }
+        throw new RuntimeException("Spiel {$title} steht nicht in der Liste");
+    }
+
+    /**
+     * Checks the matches linked to an event.
+     *
+     * @param string $label  Label of the event.
+     * @param string $titles Titles separated by commas, empty for none.
+     */
+    #[Then('/^sind beim Anlass "([^"]*)" die Spiele "([^"]*)" verknüpft$/')]
+    public function theEventHasTheGames(string $label, string $titles): void
+    {
+        $expected = array_map(fn (string $title): string => $this->eventIdOf($title), array_values(array_filter(array_map('trim', explode(',', $titles)))));
+        $actual   = $this->helperEventByLabel($label)->getGameIds();
+        sort($expected);
+        sort($actual);
+        if ($actual !== $expected) {
+            throw new RuntimeException("Beim Anlass «{$label}» sind andere Spiele verknüpft als erwartet");
+        }
+    }
+
+    /**
+     * Checks a value of the first linked match in the last response.
+     *
+     * @param string $key   Key: date, startTime, location, team.
+     * @param string $value Expected value.
+     */
+    #[Then('/^zeigt das verknüpfte Spiel (date|startTime|location|team) "([^"]*)"$/')]
+    public function theLinkedGameShows(string $key, string $value): void
+    {
+        $game = $this->responseData()['event']['games'][0] ?? throw new RuntimeException('Kein verknüpftes Spiel in der Antwort');
+        if ((string) $game[$key] !== $value) {
+            throw new RuntimeException("Spiel {$key}: erwartet «{$value}», erhalten «{$game[$key]}»");
+        }
+    }
+
+    /**
+     * Moves a match of the team plan (test data, directly in the storage).
+     *
+     * @param string $title Title of the match.
+     * @param string $day   Relative day, e.g. «in 21 Tagen».
+     * @param string $time  New start time.
+     */
+    #[When('/^das Spiel "([^"]*)" auf (in \d+ Tagen) um (\d{2}:\d{2}) verschoben wird$/')]
+    public function theGameIsMoved(string $title, string $day, string $time): void
+    {
+        $match = $this->eventDao->find($this->eventIdOf($title)) ?? throw new RuntimeException("Spiel {$title} fehlt");
+        $match->fillFromArray(['date' => $this->eventDay($day), 'startTime' => $time, 'endTime' => '23:59']);
+        $this->eventDao->save($match);
+    }
+
+    /**
+     * Cancels a match of the team plan (test data, directly in the storage).
+     *
+     * @param string $title Title of the match.
+     */
+    #[When('/^das Spiel "([^"]*)" abgesagt wird$/')]
+    public function theGameIsCancelled(string $title): void
+    {
+        $match = $this->eventDao->find($this->eventIdOf($title)) ?? throw new RuntimeException("Spiel {$title} fehlt");
+        $match->setStatus(\Clubhuesli\Model\TeamEvent::STATUS_CANCELLED);
+        $this->eventDao->save($match);
+    }
+
+    /**
+     * Confirms the hints about the linked matches.
+     *
+     * @param string $label Label of the event.
+     */
+    #[When('/^ich beim Anlass "([^"]*)" die Hinweise zu den Spielen bestätige$/')]
+    public function iAcknowledgeTheGameHints(string $label): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/helper/events/' . $this->helperEventByLabel($label)->getId() . '/games/acknowledge'));
+    }
+
+    /**
+     * Checks the hints about the linked matches in the last response.
+     *
+     * @param string $text Text that one hint contains, empty for no hint at all.
+     */
+    #[Then('/^zeigt der Anlass den Hinweis "([^"]*)"$/')]
+    public function theEventShowsTheHint(string $text): void
+    {
+        $warnings = $this->responseData()['event']['gameWarnings'] ?? [];
+        if ($text === '') {
+            if ($warnings !== []) {
+                throw new RuntimeException('Unerwartete Hinweise: ' . implode(' / ', $warnings));
+            }
+
+            return;
+        }
+        foreach ($warnings as $warning) {
+            if (str_contains($warning, $text)) {
+                return;
+            }
+        }
+        throw new RuntimeException("Kein Hinweis mit «{$text}»; vorhanden: " . implode(' / ', $warnings));
+    }
+
+    /**
+     * Checks mails in the queue by recipient, subject and text.
+     *
+     * @param int    $count   Expected number.
+     * @param string $address Recipient.
+     * @param string $subject Beginning of the subject.
+     * @param string $text    Text of the body.
+     */
+    #[Then('/^liegen (\d+) Mails? an "([^"]*)" mit dem Betreff «([^»]*)» und dem Text «([^»]*)» in der Warteschlange$/')]
+    public function mailsWithSubjectAndTextAreQueued(int $count, string $address, string $subject, string $text): void
+    {
+        $mails = array_filter(
+            $this->mailQueueDao->nextPackage(1000),
+            static fn (array $mail): bool => $mail['to'] === $address && str_starts_with($mail['subject'], $subject) && str_contains($mail['body'], $text)
+        );
+        if (count($mails) !== $count) {
+            throw new RuntimeException("Mails an {$address} («{$subject}», «{$text}»): erwartet {$count}, erhalten " . count($mails));
+        }
+    }
+
+    /**
+     * Checks that no mail with a subject is queued.
+     *
+     * @param string $subject Beginning of the subject.
+     */
+    #[Then('/^liegt keine Mail mit dem Betreff «([^»]*)» in der Warteschlange$/')]
+    public function noMailWithSubjectIsQueued(string $subject): void
+    {
+        foreach ($this->mailQueueDao->nextPackage(1000) as $mail) {
+            if (str_starts_with($mail['subject'], $subject)) {
+                throw new RuntimeException("Unerwartet eine Mail «{$mail['subject']}» an {$mail['to']}");
+            }
+        }
+    }
+
+    /**
+     * Stores a member with contact data and with data that the helper coordinator must not see.
+     *
+     * @param string $name  Display name «First Last».
+     * @param int    $years Age in years.
+     */
+    #[Given('/^das Mitglied "([^"]*)" ist (\d+) Jahre alt und hat Telefon, Adresse und Notiz erfasst$/')]
+    public function theMemberHasContactAndPrivateData(string $name, int $years): void
+    {
+        [$first, $last] = explode(' ', $name, 2) + [1 => 'Muster'];
+        $this->personDao->save(\Clubhuesli\Model\NaturalPerson::fromArray([
+            'firstName' => $first, 'lastName' => $last, 'email' => mb_strtolower($first . '.' . $last) . '@example.org',
+            'birthDate' => (new \DateTimeImmutable('today'))->modify("-{$years} years -30 days")->format('Y-m-d'),
+            'phone'     => '079 123 45 67', 'street' => 'Bahnhofstrasse', 'houseNumber' => '1', 'zip' => '8000', 'city' => 'Zürich',
+            'note'      => 'Geheime Notiz',
+        ]));
+    }
+
+    /**
+     * Reads the member list of the helper coordination.
+     *
+     * @param string $search Optional search text.
+     */
+    #[When('/^ich die Mitglieder der Helferkoordination abrufe(?: mit der Suche "([^"]*)")?$/')]
+    public function iFetchTheHelperMembers(string $search = ''): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/members', [], $search === '' ? [] : ['search' => $search]));
+    }
+
+    /**
+     * Checks one entry of the member list.
+     *
+     * @param string $name  Display name.
+     * @param string $email Expected e-mail address.
+     * @param string $phone Expected phone number.
+     * @param int    $age   Expected age.
+     */
+    #[Then('/^zeigt die Mitgliederliste "([^"]*)" mit der E-Mail-Adresse "([^"]*)", dem Telefon "([^"]*)" und dem Alter (\d+)$/')]
+    public function theHelperMemberListShows(string $name, string $email, string $phone, int $age): void
+    {
+        foreach ($this->responseData()['members'] ?? [] as $member) {
+            if ($member['displayName'] === $name) {
+                if ($member['email'] !== $email || $member['phone'] !== $phone || $member['age'] !== $age) {
+                    throw new RuntimeException("«{$name}»: " . json_encode($member));
+                }
+
+                return;
+            }
+        }
+        throw new RuntimeException("«{$name}» fehlt in der Mitgliederliste");
+    }
+
+    /**
+     * Checks that the member list carries nothing but name, e-mail, phone and age.
+     */
+    #[Then('/^enthält die Mitgliederliste nur Name, E-Mail, Telefon und Alter$/')]
+    public function theMemberListHasNothingElse(): void
+    {
+        $members = $this->responseData()['members'] ?? [];
+        if ($members === []) {
+            throw new RuntimeException('Die Mitgliederliste ist leer');
+        }
+        foreach ($members as $member) {
+            $extra = array_diff(array_keys($member), ['id', 'displayName', 'email', 'phone', 'age']);
+            if ($extra !== []) {
+                throw new RuntimeException('Unerwartete Angaben: ' . implode(', ', $extra));
+            }
+        }
+        $raw = (string) json_encode($members);
+        foreach (['Bahnhofstrasse', 'Geheime Notiz', 'birthDate'] as $secret) {
+            if (str_contains($raw, $secret)) {
+                throw new RuntimeException("Die Liste enthält «{$secret}»");
+            }
+        }
+    }
+
+    /**
+     * Checks that the list holds exactly some members.
+     *
+     * @param int $count Expected number.
+     */
+    #[Then('/^enthält die Mitgliederliste (\d+) Eintr(?:ag|äge)$/')]
+    public function theMemberListHasEntries(int $count): void
+    {
+        $actual = count($this->responseData()['members'] ?? []);
+        if ($actual !== $count) {
+            throw new RuntimeException("Erwartet {$count} Einträge, erhalten {$actual}");
         }
     }
 }

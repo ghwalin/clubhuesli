@@ -595,6 +595,64 @@ final class FeatureContext implements Context
     }
 
     /**
+     * Resets the access of a person and remembers the new invitation link.
+     *
+     * @param string $name Display name of the person.
+     */
+    #[When('/^ich den Zugang von "([^"]*)" zurücksetze$/')]
+    public function iResetTheAccess(string $name): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/persons/' . $this->idOf($name) . '/access/reset'));
+        if ($this->response->getStatus() < 300) {
+            $this->rememberInvitation($name);
+        }
+    }
+
+    /**
+     * Checks how many passkeys a person has.
+     *
+     * @param string $name  Display name of the person.
+     * @param int    $count Expected number.
+     */
+    #[Then('/^hat "([^"]*)" (\d+) Passkeys?$/')]
+    public function thePersonHasPasskeys(string $name, int $count): void
+    {
+        $actual = count($this->passkeyDao->findByPerson($this->idOf($name)));
+        if ($actual !== $count) {
+            throw new RuntimeException("«{$name}» hat {$actual} Passkeys, erwartet {$count}");
+        }
+    }
+
+    /**
+     * Checks the request in the profile to set up a passkey.
+     *
+     * @param string|null $days Days until the end of the period; null when no passkey is demanded.
+     */
+    #[Then('/^verlangt das Profil einen Passkey bis in (\d+) Tagen$/')]
+    public function theProfileDemandsAPasskey(string $days): void
+    {
+        $until = $this->responseData()['profile']['passkeyRequiredUntil'] ?? null;
+        if (!is_string($until)) {
+            throw new RuntimeException('Das Profil verlangt keinen Passkey');
+        }
+        $actual = (strtotime($until) - time()) / 86400;
+        if (abs($actual - (int) $days) > 0.5) {
+            throw new RuntimeException(sprintf('Frist in %.1f Tagen, erwartet %d', $actual, (int) $days));
+        }
+    }
+
+    /**
+     * Checks that the profile demands no passkey.
+     */
+    #[Then('/^verlangt das Profil keinen Passkey$/')]
+    public function theProfileDemandsNoPasskey(): void
+    {
+        if (($this->responseData()['profile']['passkeyRequiredUntil'] ?? null) !== null) {
+            throw new RuntimeException('Das Profil verlangt einen Passkey');
+        }
+    }
+
+    /**
      * Sets how long an account has had the role admin or office.
      *
      * @param string $email E-mail address of the only account.
@@ -1180,6 +1238,47 @@ final class FeatureContext implements Context
     public function iLoadThePersonListByInvitation(string $status): void
     {
         $this->response = $this->kernel->handle(Request::create('GET', '/persons', [], ['invitation' => $status]));
+    }
+
+    /**
+     * Loads the person list filtered by a role.
+     *
+     * @param string $role Filter: a role value or none.
+     */
+    #[When('/^ich die Personenliste mit der Rolle "([^"]*)" abrufe$/')]
+    public function iLoadThePersonListByRole(string $role): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/persons', [], ['rolle' => $role]));
+    }
+
+    /**
+     * Checks the roles shown for a person in the list.
+     *
+     * @param string $name  Display name.
+     * @param string $roles Expected role values, separated by comma (empty for none).
+     */
+    #[Then('/^zeigt die Personenliste bei "([^"]*)" die Rollen "([^"]*)"$/')]
+    public function theListShowsTheRoles(string $name, string $roles): void
+    {
+        $entry = $this->listEntry($name) ?? throw new RuntimeException("«{$name}» fehlt in der Liste");
+        $actual = $entry['roles'] ?? null;
+        $expected = $roles === '' ? [] : explode(',', $roles);
+        if (!is_array($actual) || array_diff($expected, $actual) !== [] || count($actual) !== count($expected)) {
+            throw new RuntimeException("«{$name}»: " . json_encode($entry['roles'] ?? 'keine Rollen'));
+        }
+    }
+
+    /**
+     * Checks that the list carries no roles.
+     */
+    #[Then('/^enthält die Personenliste keine Rollen$/')]
+    public function theListHasNoRoles(): void
+    {
+        foreach ($this->responseData()['persons'] ?? [] as $person) {
+            if (array_key_exists('roles', $person)) {
+                throw new RuntimeException('Die Liste enthält Rollen');
+            }
+        }
     }
 
     /**
@@ -2782,6 +2881,23 @@ final class FeatureContext implements Context
     }
 
     /**
+     * Sends the invitation of a person by e-mail with the link that the client holds.
+     *
+     * @param string $name Display name of the person.
+     * @param string $old  Non-empty to use an earlier, replaced link.
+     */
+    #[When('/^ich die Einladung von "([^"]*)" per E-Mail sende(?P<old> mit dem früheren Link)?$/')]
+    public function iSendTheInvitationByMail(string $name, string $old = ''): void
+    {
+        $token = $old === '' ? $this->tokenOfInvitation($name) : ($this->replacedTokens[$name][0] ?? throw new RuntimeException('Kein früherer Link'));
+        $this->response = $this->kernel->handle(Request::create(
+            'POST',
+            '/persons/' . $this->idOf($name) . '/invitation/send',
+            ['link' => 'https://clubadmin.example/?einladung=' . $token]
+        ));
+    }
+
+    /**
      * Checks that the capturing created an invitation that is valid for 48 hours.
      */
     #[Then('/^wird ein Einladungslink erzeugt, der 48 Stunden gültig ist$/')]
@@ -3059,6 +3175,37 @@ final class FeatureContext implements Context
 
         $this->userDao = $userDao;
         $this->kernel  = $this->buildKernel($userDao, $session);
+    }
+
+    /**
+     * Stores a minor team member whose guardians are stored as well (without the E-Mail-Adresse for a guardian listed with «ohne Adresse»).
+     *
+     * @param string $child     Display name of the minor.
+     * @param string $guardians Display names of the guardians, separated by « und ».
+     */
+    #[Given('/^die minderjährige Person "([^"]*)" hat die erziehungsberechtigten Personen "([^"]*)"$/')]
+    public function theMinorHasGuardians(string $child, string $guardians): void
+    {
+        $linked = [];
+        foreach (explode(' und ', $guardians) as $name) {
+            $parts    = explode(' ', $name, 2);
+            $guardian = \Clubhuesli\Model\NaturalPerson::fromArray([
+                'firstName' => $parts[0], 'lastName' => $parts[1] ?? 'Muster',
+                'email'     => mb_strtolower($parts[0] . '.' . ($parts[1] ?? 'muster')) . '@example.org',
+                'birthDate' => (new DateTimeImmutable('today'))->modify('-45 years')->format('Y-m-d'),
+            ]);
+            $this->personDao->save($guardian);
+            $linked[(string) $guardian->getId()] = $guardian;
+        }
+        $parts = explode(' ', $child, 2);
+        $minor = \Clubhuesli\Model\TeamMember::fromArray([
+            'firstName' => $parts[0], 'lastName' => $parts[1] ?? 'Muster',
+            'email'     => mb_strtolower($parts[0] . '.' . ($parts[1] ?? 'muster')) . '@example.org',
+            'birthDate' => (new DateTimeImmutable('today'))->modify('-12 years')->format('Y-m-d'),
+            'teamMember' => true,
+        ]);
+        $minor->setGuardians($linked);
+        $this->personDao->save($minor);
     }
 
     /**

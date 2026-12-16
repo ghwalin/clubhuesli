@@ -54,6 +54,7 @@
    muss gesetzt sein, sonst enthält die Mail nur einen relativen Link.
    Für die Selbstregistrierung von Helfern (Tabelle `registration`) `database/migrate_registration.sql`; optional
    `registration.ttl_hours` (Gültigkeit des Links, Standard 48). Auch hier müssen `app.url` und `bin/send_mails.php` eingerichtet sein.
+   Erinnerung an die Helferkoordinatorin: `bin/remind_coordinators.php` täglich per Cron ausführen (z. B. `0 7 * * *`). Es merkt pro Anlass mit offenen Einsätzen einmalig eine Mail an die Helferkoordinatorinnen vor; die Tage vorher stehen in `helper.reminder_days` (Standard 7) und lassen sich pro Anlass überschreiben. Versendet wird über `bin/send_mails.php`.
    Passkeys brauchen HTTPS (oder `localhost`); `webauthn.rp_id` und `webauthn.origin` in `config/config.php` legen
    Domain und Adresse fest, sonst werden sie vom Host der Anfrage abgeleitet.
 5. Webroot auf `public/` setzen (bzw. `http://localhost/clubhuesli/public/`). `config/`, `src/`,

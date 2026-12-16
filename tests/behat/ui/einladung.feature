@@ -125,3 +125,19 @@ Feature: Konto per Einladung im Browser
     Then I should eventually see "Passkey einrichten"
     When I press "Später im Profil"
     Then I should eventually see "Meine Personalien"
+
+  Scenario: Szenario 14 – Einladung per E-Mail senden, der Link bleibt sichtbar
+    Given I am logged in as admin
+    When I open the form for a new person
+    And I fill in "firstName" with "Nina"
+    And I fill in "lastName" with "Neu"
+    And I fill in "email" with "nina@neu.example.org"
+    And I press "Speichern"
+    Then I should eventually see "Einladung per E-Mail senden"
+    When I press "Einladung per E-Mail senden"
+    Then I should eventually see "Einladung an nina@neu.example.org vorgemerkt"
+    And I should see "Link kopieren"
+    When I remember the invitation link
+    And I log out
+    And I open the confirmation link from the mail to "nina@neu.example.org" as invitation
+    Then I should eventually see "Konto aktivieren"

@@ -25,3 +25,41 @@ Feature: Anlässe
     When I press "Speichern"
     Then I should eventually see "Bitte Bezeichnung erfassen"
     And I should eventually see "Bitte ein Datum erfassen"
+
+  Scenario: Ein Spiel verknüpfen übernimmt Datum, Zeit und Ort als Vorschlag
+    Given the current season "Aktuell" exists
+    And the group "Damen 1" of type "TEAM" exists
+    And the team "Damen 1" has a match "Heimspiel Damen" in 20 days
+    When I reload the page
+    Then I should eventually see "Sporthalle Nord"
+    When I fill in "helper-event-label" with "Heimspiel NLB"
+    And I select "Heimturnier" from "helper-event-type"
+    And I check "Damen 1"
+    Then the "helper-event-start" field should contain "18:00"
+    And the "helper-event-location" field should contain "Sporthalle Nord"
+    When I press "Speichern"
+    Then I should eventually see "Anlass gespeichert."
+
+  Scenario: Ein verschobenes Spiel erscheint als Hinweis und lässt sich bestätigen
+    Given the current season "Aktuell" exists
+    And the group "Damen 1" of type "TEAM" exists
+    And the team "Damen 1" has a match "Heimspiel Damen" in 20 days
+    When I reload the page
+    Then I should eventually see "Sporthalle Nord"
+    When I fill in "helper-event-label" with "Heimspiel NLB"
+    And I select "Heimturnier" from "helper-event-type"
+    And I fill in "helper-event-date" with "2027-04-25"
+    And I fill in "helper-event-start" with "09:00"
+    And I fill in "helper-event-end" with "18:00"
+    And I check "Damen 1"
+    And I press "Speichern"
+    Then I should eventually see "Anlass gespeichert."
+    When the match "Heimspiel Damen" is moved by one day
+    And I reload the page
+    Then I should eventually see "Spiel geändert"
+    When I press "Bearbeiten"
+    Then I should eventually see "wurde verschoben"
+    And I should eventually see "Zeiten und Einsätze wurden nicht angepasst"
+    When I press "Zur Kenntnis genommen"
+    Then I should eventually see "Einsätze von Heimspiel NLB"
+    And I should not see "Zeiten und Einsätze wurden nicht angepasst"

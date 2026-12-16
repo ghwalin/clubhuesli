@@ -214,6 +214,7 @@ export async function renderInvitationPanel(ctx, host, person, created, canReadS
                 <p class="hint" id="invitation-valid-until"></p>
                 <div class="actions">
                     <button type="button" class="button" id="invitation-copy">Link kopieren</button>
+                    <button type="button" class="button" id="invitation-send" ${person.email || (person.guardians ?? []).length > 0 ? '' : 'hidden'}>Einladung per E-Mail senden</button>
                 </div>
             </div>
             <p class="hint" id="invitation-status"></p>
@@ -251,6 +252,16 @@ export async function renderInvitationPanel(ctx, host, person, created, canReadS
             ctx.showToast('Link kopiert.');
         } catch (error) {
             ctx.showToast('Bitte den markierten Link von Hand kopieren.');
+        }
+    });
+
+    document.getElementById('invitation-send').addEventListener('click', async () => {
+        ctx.setMessage('invitation-panel-error', null);
+        try {
+            const result = await api.sendInvitationEmail(person.id, document.getElementById('invitation-link-field').value);
+            ctx.showToast(`Einladung an ${result.to} vorgemerkt. Der Link bleibt hier sichtbar.`);
+        } catch (error) {
+            ctx.setMessage('invitation-panel-error', error instanceof ApiError ? error.message : 'Die Einladung konnte nicht gesendet werden');
         }
     });
 

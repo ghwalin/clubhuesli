@@ -81,4 +81,20 @@ final class InMemoryPasskeyDao extends PasskeyDao
 
         return true;
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function deleteAllOf(string $personId): int
+    {
+        $count = 0;
+        foreach ($this->passkeys as $id => $passkey) {
+            if ($passkey['personId'] === strtolower($personId)) {
+                unset($this->passkeys[$id]);
+                $count++;
+            }
+        }
+
+        return $count;
+    }
 }

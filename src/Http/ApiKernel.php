@@ -124,7 +124,7 @@ final class ApiKernel
 
         $auth        = new AuthController($userDao, $session, null, $passkeyDao, $webAuthn);
         $mailQueueDao = $mailQueueDao ?? new MailQueueDao();
-        $notifier    = new CredentialNotifier($mailQueueDao);
+        $notifier    = new CredentialNotifier($mailQueueDao, $personDao);
         $profile     = new ProfileController($userDao, $passkeyDao, $session, $webAuthn, $personDao, $reader, $notifier);
         $registrationDao = $registrationDao ?? new RegistrationDao();
         $recoveryRequestDao = $recoveryRequestDao ?? new RecoveryRequestDao();
@@ -152,9 +152,12 @@ final class ApiKernel
             $personDao,
             $userDao,
             new InvitationService($accountTokenDao ?? new AccountTokenDao(), $ttlHours),
-            $session
+            $session,
+            $mailQueueDao,
+            $passkeyDao,
+            $notifier
         );
-        $persons     = new PersonController($personDao, $session, $invitations, $reader, $membershipDao, $groupDao, $personNotificationDao, $registrationDao);
+        $persons     = new PersonController($personDao, $session, $invitations, $reader, $membershipDao, $groupDao, $personNotificationDao, $registrationDao, $userDao);
         $accounts    = new AccountController($personDao, $userDao, $session, $reader);
         $seasons     = new SeasonController($seasonDao, $membershipDao, $session);
         $groups      = new GroupController($groupDao, $seasonDao, $membershipDao, $reader, $session);
@@ -220,7 +223,11 @@ final class ApiKernel
             $helperEventTypeDao,
             $helperAssignmentTypeDao,
             $seasonDao,
-            $session
+            $session,
+            $personDao,
+            $mailQueueDao,
+            $eventDao,
+            $groupDao
         );
 
         $this->router = new Router();
@@ -279,6 +286,16 @@ final class ApiKernel
             static fn (Request $r, array $p): Response => $invitations->create($r, $p)
         );
         $this->router->add(
+            'POST',
+            '/persons/{id}/invitation/send',
+            static fn (Request $r, array $p): Response => $invitations->send($r, $p)
+        );
+        $this->router->add(
+            'POST',
+            '/persons/{id}/access/reset',
+            static fn (Request $r, array $p): Response => $invitations->resetAccess($r, $p)
+        );
+        $this->router->add(
             'PUT',
             '/persons/{id}/guardians',
             static fn (Request $r, array $p): Response => $persons->updateGuardians($r, $p)
@@ -335,11 +352,13 @@ final class ApiKernel
             static fn (Request $r, array $p): Response => $eventTypes->destroy($r, $p)
         );
 
+        $this->router->add('GET', '/helper/games', static fn (Request $r): Response => $helperEvents->games($r));
         $this->router->add('GET', '/helper/events', static fn (Request $r): Response => $helperEvents->index($r));
         $this->router->add('POST', '/helper/events', static fn (Request $r): Response => $helperEvents->store($r));
         $this->router->add('GET', '/helper/events/{id}', static fn (Request $r, array $p): Response => $helperEvents->show($r, $p));
         $this->router->add('PUT', '/helper/events/{id}', static fn (Request $r, array $p): Response => $helperEvents->update($r, $p));
         $this->router->add('DELETE', '/helper/events/{id}', static fn (Request $r, array $p): Response => $helperEvents->destroy($r, $p));
+        $this->router->add('POST', '/helper/events/{id}/games/acknowledge', static fn (Request $r, array $p): Response => $helperEvents->acknowledgeGames($r, $p));
         $this->router->add('POST', '/helper/events/{id}/cancel', static fn (Request $r, array $p): Response => $helperEvents->cancel($r, $p));
         $this->router->add('POST', '/helper/events/{id}/reactivate', static fn (Request $r, array $p): Response => $helperEvents->reactivate($r, $p));
         $this->router->add('POST', '/helper/events/{id}/assignments', static fn (Request $r, array $p): Response => $helperEvents->addAssignment($r, $p));
@@ -357,6 +376,7 @@ final class ApiKernel
         $this->router->add('GET', '/helper/events/{id}/callouts/preview', static fn (Request $r, array $p): Response => $helperCallout->preview($r, $p));
         $this->router->add('GET', '/helper/events/{id}/callouts', static fn (Request $r, array $p): Response => $helperCallout->index($r, $p));
         $this->router->add('POST', '/helper/events/{id}/callouts', static fn (Request $r, array $p): Response => $helperCallout->store($r, $p));
+        $this->router->add('GET', '/helper/members', static fn (Request $r): Response => $helperOverview->members($r));
         $this->router->add('GET', '/helper/statistics', static fn (Request $r): Response => $helperOverview->overview($r));
         $this->router->add('GET', '/helper/events/{id}/statistics', static fn (Request $r, array $p): Response => $helperOverview->statistics($r, $p));
         $this->router->add('GET', '/helper/events/{id}/print', static fn (Request $r, array $p): Response => $helperOverview->print($r, $p));

@@ -13,7 +13,7 @@ import { renderRegistration } from './register.js';
 import { renderRecoveryRequest, renderRecoveryReset } from './recovery.js';
 import { renderProfile } from './profile.js';
 import { renderLicenses } from './licenses.js';
-import { renderAssignmentTypes, renderEventTypes, renderHelperCallout, renderHelperEvents, renderHelperPrint, renderHelperQuotas, renderHelperSignup, renderHelperStatistics } from './helpers.js';
+import { renderAssignmentTypes, renderEventTypes, renderHelperCallout, renderHelperEvents, renderHelperMembers, renderHelperPrint, renderHelperQuotas, renderHelperSignup, renderHelperStatistics } from './helpers.js';
 import { passkeysSupported, usePasskey } from './webauthn.js';
 import {
     renderGroupDetail,
@@ -50,6 +50,18 @@ function isManager() {
     const roles = state.user?.roles ?? [];
     return roles.includes('admin') || roles.includes('office');
 }
+
+/**
+ * Tells whether the logged-in account is an admin (only admins see and filter the roles).
+ *
+ * @returns {boolean} True for admin.
+ */
+function isAdmin() {
+    return (state.user?.roles ?? []).includes('admin');
+}
+
+/** Labels of the roles in the person list. */
+const ROLE_LABELS = { admin: 'Admin', office: 'Geschäftsstelle', coach: 'Coach', helper_coordinator: 'Helferkoordinatorin' };
 
 /**
  * Tells whether the logged-in account manages the helper assignments (admin, helper coordinator).
@@ -414,6 +426,10 @@ async function renderPersonList() {
             if (needle === '') {
                 return true;
             }
+            if (key === 'roles') {
+                const own = person.roles ?? [];
+                return needle === 'none' ? own.length === 0 : own.includes(needle);
+            }
             const value = String(person[key] ?? '').toLowerCase();
             return key === 'personType' || key === 'invitationStatus' ? value === needle : value.includes(needle);
         }));
@@ -454,6 +470,9 @@ async function renderPersonList() {
     document.querySelectorAll('#person-table [data-manager-only]').forEach((element) => {
         element.hidden = !isManager();
     });
+    document.querySelectorAll('#person-table [data-admin-only]').forEach((element) => {
+        element.hidden = !isAdmin();
+    });
     setMessage('person-list-error', null);
     try {
         persons = await api.persons();
@@ -493,6 +512,7 @@ function personRow(person) {
             <td>${person.email ? `<a href="mailto:${escapeHtml(person.email)}">${escapeHtml(person.email)}</a>` : '–'}</td>
             <td>${escapeHtml(person.phone ?? '–')}</td>
             <td ${isManager() ? '' : 'hidden'}>${escapeHtml(person.selfRegistered ? 'Selbst registriert' : (INVITATION_LABELS[person.invitationStatus] ?? '–'))}</td>
+            <td ${isAdmin() ? '' : 'hidden'}>${escapeHtml((person.roles ?? []).map((role) => ROLE_LABELS[role] ?? role).join(', ') || '–')}</td>
             <td class="table__actions"><a class="button button--small" href="#/persons/${person.id}">Bearbeiten</a></td>
         </tr>`;
 }
@@ -1138,6 +1158,10 @@ async function route() {
     }
     if (segments[0] === 'helper' && segments[1] === 'events' && isHelperManager()) {
         await renderHelperEvents(viewContext);
+        return;
+    }
+    if (segments[0] === 'helper' && segments[1] === 'members' && isHelperManager()) {
+        await renderHelperMembers(viewContext);
         return;
     }
     if (segments[0] === 'helper' && segments[1] === 'statistics' && isHelperManager()) {

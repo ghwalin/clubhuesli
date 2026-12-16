@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Clubhuesli\Controller;
 
 use Clubhuesli\Config;
+use Clubhuesli\Dao\MailQueueDao;
+use Clubhuesli\Dao\PasskeyDao;
 use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\UserDao;
 use Clubhuesli\Http\HttpException;
@@ -12,7 +14,9 @@ use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Response;
 use Clubhuesli\Http\Session;
 use Clubhuesli\Model\NaturalPerson;
+use Clubhuesli\Model\Role;
 use Clubhuesli\Model\User;
+use Clubhuesli\Service\CredentialNotifier;
 use Clubhuesli\Service\InvitationService;
 use Clubhuesli\Validation\ValidationException;
 
@@ -29,12 +33,18 @@ final class InvitationController
      * @param UserDao           $userDao     Data access for accounts.
      * @param InvitationService $invitations Issues and checks the links.
      * @param Session           $session     Session of the current request.
+     * @param MailQueueDao|null $queue       Queue of the outgoing mails (the invitation by e-mail).
+     * @param PasskeyDao|null   $passkeys    Passkeys, removed when an admin resets an access.
+     * @param CredentialNotifier|null $notifier Tells the person about a reset.
      */
     public function __construct(
         private readonly PersonDao $personDao,
         private readonly UserDao $userDao,
         private readonly InvitationService $invitations,
         private readonly Session $session,
+        private readonly ?MailQueueDao $queue = null,
+        private readonly ?PasskeyDao $passkeys = null,
+        private readonly ?CredentialNotifier $notifier = null,
     ) {
     }
 
@@ -79,6 +89,99 @@ final class InvitationController
             'link'       => self::link($issued['token']),
             'validUntil' => InvitationService::format($issued['validUntil']),
         ];
+    }
+
+    /**
+     * Sends the invitation by e-mail, only on this request: `POST /api/persons/{id}/invitation/send`.
+     *
+     * The server stores no token, so the client sends the link it holds (`link` or `token`). The mail goes to the address
+     * of the person, a child without an address of its own to the first guardian with an address.
+     *
+     * @param Request               $request    Request with `link` or `token`.
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response `queued: true` and the address.
+     *
+     * @throws HttpException       When nobody is logged in, the role does not fit or the person is unknown.
+     * @throws ValidationException When the link is not a valid open link of this person or no address is known.
+     */
+    public function send(Request $request, array $parameters): Response
+    {
+        $user   = $this->requireInviter();
+        $person = $this->loadInvitable((string) $parameters['id'], $user);
+        $body   = $request->getBody();
+        $token  = $this->tokenOf($request);
+        if ($token === '' && is_string($body['link'] ?? null) && preg_match('/[?&]einladung=([A-Za-z0-9_-]+)/', $body['link'], $match) === 1) {
+            $token = $match[1];
+        }
+        $inspected = $this->invitations->inspect($token);
+        if ($inspected['status'] !== InvitationService::VALID || $inspected['personId'] !== (string) $person->getId()) {
+            throw new ValidationException('link', 'Der Einladungslink ist nicht mehr gültig; bitte einen neuen Link erzeugen');
+        }
+        $to = $person->getEmail();
+        if ($to === null || $to === '') {
+            foreach ($this->personDao->findGuardiansOf((string) $person->getId()) as $guardian) {
+                if ($guardian->getEmail() !== null && $guardian->getEmail() !== '') {
+                    $to = $guardian->getEmail();
+                    break;
+                }
+            }
+        }
+        if ($to === null || $to === '') {
+            throw new ValidationException('email', 'Für diese Person ist keine E-Mail-Adresse erfasst');
+        }
+        $validUntil = (new \DateTimeImmutable((string) $this->invitations->statusOf((string) $person->getId())['validUntil']))
+            ->setTimezone(new \DateTimeZone('Europe/Zurich'))->format('d.m.Y H:i');
+        $this->queue?->enqueue([[
+            'to'      => $to,
+            'subject' => 'Einladung zum Clubadmin',
+            'body'    => "Hallo {$person->getFirstName()}\n\nDu wurdest zum Clubadmin eingeladen. Mit diesem Link legst du dein Passwort fest:\n\n"
+                . self::link($token) . "\n\nDer Link ist einmal verwendbar und gültig bis {$validUntil} Uhr.\n",
+        ]]);
+        $this->log('Einladung per E-Mail gesendet', $user, (string) $person->getId());
+
+        return Response::ok(['queued' => true, 'to' => $to]);
+    }
+
+    /**
+     * Resets the access of an account that lost its passkey: `POST /api/persons/{id}/access/reset` (admin only).
+     *
+     * All passkeys and the password are removed, every session ends, the period in which the password works for admin
+     * and office starts anew and a new invitation link is issued (in clear text, this once). The person is told by mail.
+     * Nobody resets the own access.
+     *
+     * @param Request               $request    The request.
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response The invitation with `link` and `validUntil` and the number of removed passkeys.
+     *
+     * @throws HttpException       When nobody is logged in, the account is no admin or the person has no account.
+     * @throws ValidationException When the person is the own account.
+     */
+    public function resetAccess(Request $request, array $parameters): Response
+    {
+        $admin  = $this->session->requireRole([Role::ADMIN]);
+        $person = $this->personDao->find((string) $parameters['id']);
+        if (!$person instanceof NaturalPerson) {
+            throw HttpException::notFound('Person nicht gefunden');
+        }
+        $account = $this->userDao->find((string) $person->getId());
+        if ($account === null) {
+            throw HttpException::notFound('Die Person hat kein Konto');
+        }
+        if ((string) $account->getId() === (string) $admin->getId()) {
+            throw new ValidationException('id', 'Den eigenen Zugang kann man nicht zurücksetzen');
+        }
+        $removed = $this->passkeys?->deleteAllOf((string) $account->getId()) ?? 0;
+        $account->setPasswordHash(null);
+        $account->restartPasswordGrace();
+        $account->touchCredentials();
+        $this->userDao->save($account);
+        $invitation = $this->issueFor($person, $admin);
+        $this->notifier?->notify($account, CredentialNotifier::ACCESS_RESET);
+        $this->log('Zugang zurückgesetzt', $admin, (string) $person->getId());
+
+        return Response::ok(['invitation' => $invitation, 'removedPasskeys' => $removed]);
     }
 
     /**

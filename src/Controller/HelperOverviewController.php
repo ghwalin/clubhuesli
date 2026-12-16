@@ -14,7 +14,9 @@ use Clubhuesli\Model\EventKind;
 use Clubhuesli\Model\HelperAssignment;
 use Clubhuesli\Model\HelperEvent;
 use Clubhuesli\Model\HelperEventStatus;
+use Clubhuesli\Model\NaturalPerson;
 use Clubhuesli\Model\Participation;
+use Clubhuesli\Model\PersonType;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Model\User;
 use Clubhuesli\Service\HelperSignupService;
@@ -143,6 +145,36 @@ final class HelperOverviewController
         }
 
         return Response::ok(['events' => $rows]);
+    }
+
+    /**
+     * Lists the contact data of all members: `GET /api/helper/members` (managers only).
+     *
+     * Query: `search`. Only name, e-mail address, phone and age are delivered (the age matters for some assignments);
+     * address, birth date, person number, AHV and J+S number, note and consent never leave this endpoint.
+     *
+     * @param Request $request The request.
+     *
+     * @return Response `members`, one entry per natural person.
+     */
+    public function members(Request $request): Response
+    {
+        $this->requireManager();
+        $members = [];
+        foreach ($this->personDao->findAll($request->getQueryParam('search'), PersonType::NATURAL) as $person) {
+            if (!$person instanceof NaturalPerson) {
+                continue;
+            }
+            $members[] = [
+                'id'          => $person->getId(),
+                'displayName' => $person->getDisplayName(),
+                'email'       => $person->getMailAddress(),
+                'phone'       => $person->getPhone(),
+                'age'         => $person->getAge(),
+            ];
+        }
+
+        return Response::ok(['members' => $members]);
     }
 
     /**

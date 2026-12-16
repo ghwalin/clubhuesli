@@ -21,6 +21,7 @@
                 <th><button type="button" class="table__sort" data-sort="email">E-Mail</button></th>
                 <th><button type="button" class="table__sort" data-sort="phone">Telefon</button></th>
                 <th data-manager-only><button type="button" class="table__sort" data-sort="invitationStatus">Einladung</button></th>
+                <th data-admin-only>Rollen</th>
                 <th class="table__actions">Aktionen</th>
             </tr>
             <tr class="table__filters">
@@ -41,6 +42,16 @@
                         <option value="open">Eingeladen (offen)</option>
                         <option value="expired">Abgelaufen</option>
                         <option value="active">Aktiviert</option>
+                    </select>
+                </th>
+                <th data-label="Rollen" data-admin-only>
+                    <select data-filter="roles" id="person-filter-role" aria-label="Rolle filtern">
+                        <option value="">Alle</option>
+                        <option value="admin">Admin</option>
+                        <option value="office">Geschäftsstelle</option>
+                        <option value="coach">Coach</option>
+                        <option value="helper_coordinator">Helferkoordinatorin</option>
+                        <option value="none">Ohne Rolle</option>
                     </select>
                 </th>
                 <th></th>

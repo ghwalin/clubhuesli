@@ -139,6 +139,36 @@ Funktionalität: Helfereinsätze ausschreiben
     Dann nennt die Vorschau die Empfänger "Anna Muster, Lia Muster, Peter Muster"
     Und nennt die Vorschau den Ausschluss "Lea Meier" mit dem Grund "Match"
 
+  Szenario: Szenario 4c – Verknüpftes Spiel zählt als Konflikt, auch an einem anderen Datum
+    Angenommen im Team "Damen 1" gibt es ein Match "Spiel Damen" in 20 Tagen
+    Und der Anlass ist erfasst:
+      | label     | Turnier Damen |
+      | eventType | Heimspiel     |
+      | date      | in 21 Tagen   |
+      | startTime | 18:00         |
+      | endTime   | 22:00         |
+      | games     | Spiel Damen   |
+    Wenn ich die Vorschau der Ausschreibung für den Anlass "Turnier Damen" öffne:
+      | includeSatisfiedPlayers | ja |
+    Dann nennt die Vorschau die Empfänger "Anna Muster, Lia Muster, Peter Muster"
+    Und nennt die Vorschau den Ausschluss "Nina Frei" mit dem Grund "Verknüpftes Spiel Spiel Damen"
+    Und nennt die Vorschau den Ausschluss "Lea Meier" mit dem Grund "keine Antwort"
+
+  Szenario: Szenario 4c – Mit Absage zum verknüpften Spiel gibt es keinen Konflikt
+    Angenommen im Team "Damen 1" gibt es ein Match "Spiel Damen" in 20 Tagen
+    Und "Nina Frei" hat für den Termin "Spiel Damen" abgesagt
+    Und der Anlass ist erfasst:
+      | label     | Turnier Damen |
+      | eventType | Heimspiel     |
+      | date      | in 21 Tagen   |
+      | startTime | 18:00         |
+      | endTime   | 22:00         |
+      | games     | Spiel Damen   |
+    Wenn ich die Vorschau der Ausschreibung für den Anlass "Turnier Damen" öffne:
+      | includeSatisfiedPlayers | ja |
+    Dann nennt die Vorschau die Empfänger "Anna Muster, Nina Frei, Lia Muster, Peter Muster"
+    Und nennt die Vorschau den Ausschluss "Lea Meier" mit dem Grund "Verknüpftes Spiel"
+
   Szenario: Szenario 5 – Kein Konflikt an einem anderen Datum
     Angenommen im Team "U17" gibt es ein Training "Training U17" in 21 Tagen
     Wenn ich die Vorschau der Ausschreibung für den Anlass "Heimspiel NLB" öffne:
@@ -292,6 +322,17 @@ Funktionalität: Helfereinsätze ausschreiben
     Wenn ich die Vorschau der Ausschreibung für den Anlass "Heimspiel NLB" öffne:
       | includeSatisfiedPlayers | ja |
     Dann nennt die Vorschau "Nina Frei" als nicht erreichbar
+
+  Szenario: Szenario 18 – Ausgetretene Personen gehören nicht zum Empfängerkreis
+    Angenommen ich bin mit der Rolle Admin angemeldet
+    Und ich bei "Nina Frei" in der Gruppe "Damen 1" und der Saison "Aktuell" das Austrittsdatum heute erfasse
+    Und ich bei "Carla Coach" in der Gruppe "U17" und der Saison "Aktuell" das Austrittsdatum heute erfasse
+    Und ich bin mit der Rolle Helferkoordinatorin angemeldet
+    Wenn ich die Vorschau der Ausschreibung für den Anlass "Heimspiel NLB" öffne:
+      | includeSatisfiedPlayers | ja |
+      | includeCoaches          | ja |
+    Dann nennt die Vorschau die Empfänger "Anna Muster, Lea Meier, Lia Muster, Peter Muster"
+    Und nennt die Vorschau keine Ausschlüsse
 
   Szenario: Szenario 19 – Abgesagter Anlass
     Angenommen ich den Anlass "Heimspiel NLB" absage

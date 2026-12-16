@@ -328,6 +328,25 @@ final class User
     }
 
     /**
+     * Starts the period in which the password still works for admin and office anew (after an access reset).
+     */
+    public function restartPasswordGrace(): void
+    {
+        $this->privilegedSince = $this->requiresStrongLogin() ? time() : null;
+    }
+
+    /**
+     * Returns the end of the period in which an admin or office account without passkey and Microsoft link may still
+     * log in with the password.
+     *
+     * @return int|null Seconds since 1970, or null when the roles demand nothing or the period is not known.
+     */
+    public function getPasswordGraceEnd(): ?int
+    {
+        return $this->requiresStrongLogin() && $this->privilegedSince !== null ? $this->privilegedSince + self::PASSWORD_GRACE_SECONDS : null;
+    }
+
+    /**
      * Tells whether the roles demand a login with passkey or Microsoft (admin and office).
      *
      * @return bool True for admin and office.

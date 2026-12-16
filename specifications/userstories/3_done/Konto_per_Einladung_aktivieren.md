@@ -6,11 +6,11 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 3):** Neu umgesetzt: Szenario 7 (Coach erfasst Personen nur mit Zuordnung zu einem eigenen Team und sieht nur Name, Kontaktangaben, Geburtsdatum und Teamzuordnung der Personen seiner Teams; `tests/behat/features/einladung.feature`), Szenario 15 (Einladungsstatus «Eingeladen (offen)», «Abgelaufen», «Aktiviert» als Spalte mit Filter für Admin und Geschäftsstelle, `GET /persons?invitation=open|expired|active|none`) und Szenario 13 (Passkey-Angebot nach dem Passwort; im Browser umgesetzt, nicht automatisch geprüft). Offen: Szenario 14 (E-Mail-Versand). Passwortregel (mindestens 12 Zeichen, Prüfung gegen häufige Passwörter) gilt auch für den Einladungslink und das Setzen im Rollen-Tab.
+> **Status (Sprint 3):** Neu umgesetzt: Szenario 7 (Coach erfasst Personen nur mit Zuordnung zu einem eigenen Team und sieht nur Name, Kontaktangaben, Geburtsdatum und Teamzuordnung der Personen seiner Teams; `tests/behat/features/einladung.feature`), Szenario 15 (Einladungsstatus «Eingeladen (offen)», «Abgelaufen», «Aktiviert» als Spalte mit Filter für Admin und Geschäftsstelle, `GET /persons?invitation=open|expired|active|none`) und Szenario 13 (Passkey-Angebot nach dem Passwort; im Browser umgesetzt, nicht automatisch geprüft). Szenario 14 (Einladung per E-Mail senden) ist umgesetzt: `POST /persons/{id}/invitation/send`, Schaltfläche «Einladung per E-Mail senden» neben dem Link; getestet in `einladung.feature` und `ui/einladung.feature`. Passwortregel (mindestens 12 Zeichen, Prüfung gegen häufige Passwörter) gilt auch für den Einladungslink und das Setzen im Rollen-Tab.
 >
 > **Status (Sprint 2):** Umgesetzt: alle Szenarien 1 bis 12 (API und Frontend), getestet in `tests/behat/features/einladung.feature`, `tests/unit/InvitationServiceTest.php` und `tests/unit/InvitationApiTest.php`. Browser-Szenarien: `tests/behat/ui/einladung.feature`. **Offen:** Rate-Limiting pro IP auf das Einlösen. Datenbank: `database/migrate_invitation.sql` (Tabelle `account_token`, Rolle `coach`). Die Szenarien 1 und 2 von [Story] Passkey_und_Passwort_verwalten (Einladung) werden hier umgesetzt und verfeinert; «Zugang vergessen» (Szenario 8) und Benachrichtigungen (Szenario 9) bleiben dort und sind weiterhin zurückgestellt.
 >
-> **Abhängigkeit:** Szenario 7 (Trainer erfasst Personen) braucht die Rolle **Coach**. Sie ist dafür in Sprint 2 vorgesehen (siehe [Story] [Benutzerrollen_zuweisen](Benutzerrollen_zuweisen.md), Szenarien 3 und 3a) und gehört damit in denselben Sprint.
+> **Abhängigkeit:** Szenario 7 (Trainer erfasst Personen) braucht die Rolle **Coach**. Sie ist dafür in Sprint 2 vorgesehen (siehe [Story] [Benutzerrollen_zuweisen](../2_doing/Benutzerrollen_zuweisen.md), Szenarien 3 und 3a) und gehört damit in denselben Sprint.
 
 ## 📖 User Story
 
@@ -39,10 +39,10 @@ Regeln dieser Story:
 - Epic: Benutzerverwaltung & Berechtigungen
 - Verwandte Stories:
   - [Story] [Natürliche_Personen_verwalten](../3_done/Natürliche_Personen_verwalten.md) (die Einladung entsteht beim Erfassen)
-  - [Story] [Benutzer_authentifizieren](Benutzer_authentifizieren.md) (Anmeldung nach der Aktivierung)
-  - [Story] [Benutzerrollen_zuweisen](Benutzerrollen_zuweisen.md) (Rollen, Konto sperren, Passwort durch Admin)
-  - [Story] [Eigenes_Profil_bearbeiten](Eigenes_Profil_bearbeiten.md) (Passwort später ändern, Passkey anlegen)
-  - [Story] [Passkey_und_Passwort_verwalten](../1_open/Passkey_und_Passwort_verwalten.md) (Zugang vergessen, Benachrichtigungen)
+  - [Story] [Benutzer_authentifizieren](../2_doing/Benutzer_authentifizieren.md) (Anmeldung nach der Aktivierung)
+  - [Story] [Benutzerrollen_zuweisen](../2_doing/Benutzerrollen_zuweisen.md) (Rollen, Konto sperren, Passwort durch Admin)
+  - [Story] [Eigenes_Profil_bearbeiten](../3_done/Eigenes_Profil_bearbeiten.md) (Passwort später ändern, Passkey anlegen)
+  - [Story] [Passkey_und_Passwort_verwalten](../3_done/Passkey_und_Passwort_verwalten.md) (Zugang vergessen, Benachrichtigungen)
 
 ## ✅ Akzeptanzkriterien
 
@@ -114,7 +114,7 @@ Regeln dieser Story:
     - **Und** habe ich die Rolle Admin oder Geschäftsstelle, ist der Passkey Pflicht bzw. nur bis zur Frist überspringbar (siehe [Story] Benutzer_authentifizieren, Szenarien 13 und 13a),
     - **Und** unterstützt mein Browser keine Passkeys, wird das Angebot nicht angezeigt (siehe Eigenes_Profil_bearbeiten, Szenario 11).
 
-- [ ] **Szenario 14:** Einladung per E-Mail senden *(sobald der E-Mail-Versand steht)*
+- [x] **Szenario 14:** Einladung per E-Mail senden *(der Client übergibt den Link, den er hält; der Server speichert nur den Hash)*
     - **Gegeben** ich habe eine Person erfasst und sehe ihren Einladungslink,
     - **Wenn** ich «Einladung per E-Mail senden» wähle,
     - **Dann** geht eine E-Mail mit dem Link und dem Ablaufzeitpunkt an die E-Mail-Adresse der Person (bei einem Kind ohne eigene Adresse an die Adresse der erziehungsberechtigten Person),

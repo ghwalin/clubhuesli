@@ -80,6 +80,20 @@ final class InMemoryHelperEventDao extends HelperEventDao
     /**
      * {@inheritDoc}
      */
+    public function eventIdOfGame(string $gameId): ?string
+    {
+        foreach ($this->events as $id => $data) {
+            if (in_array($gameId, unserialize($data)->getGameIds(), true)) {
+                return $id;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function register(string $assignmentId, array $values): bool
     {
         $event = $this->findByAssignment($assignmentId);

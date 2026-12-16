@@ -366,3 +366,45 @@ Funktionalität: Eigenes Profil bearbeiten
     Angenommen ich bin nicht angemeldet
     Wenn ich meine Gruppenzuordnungen abrufe
     Dann wird die Anfrage abgewiesen
+
+  Szenario: Szenario 16 – Passwortänderung wird an die Adresse gemeldet
+    Wenn ich mein Passwort von "geheimes-pw-1234" auf "neues-pw-1234" ändere
+    Dann wird gespeichert
+    Und liegt eine Mail «Passwort geändert» an "user@example.org" in der Warteschlange
+
+  Szenario: Szenario 16 – Adressänderung geht an die bisherige Adresse
+    Wenn ich meine E-Mail-Adresse auf "neu@example.org" ändere und mit dem Passwort "geheimes-pw-1234" bestätige
+    Dann wird gespeichert
+    Und liegen 1 Mail an "user@example.org" mit dem Betreff «Clubhüsli: E-Mail-Adresse geändert» und dem Text «n***@example.org» in der Warteschlange
+    Und liegen 0 Mails an "neu@example.org" mit dem Betreff «Clubhüsli: E-Mail-Adresse geändert» und dem Text «Hallo» in der Warteschlange
+
+  Szenario: Szenario 23 – Erziehungsberechtigte erfahren von Änderungen einer Minderjährigen
+    Angenommen die minderjährige Person "Lia Muster" hat die erziehungsberechtigten Personen "Peter Muster und Petra Muster"
+    Und ich bin als "Lia Muster" ohne Rolle angemeldet
+    Wenn ich meine Personalien mit dem Passwort "geheimes-pw-1234" wie folgt ändere:
+      | phone | 079 123 45 67 |
+    Dann wird gespeichert
+    Und liegen 1 Mail an "peter.muster@example.org" mit dem Betreff «Clubhüsli: Änderung am Profil von Lia Muster» und dem Text «Telefon» in der Warteschlange
+    Und liegen 1 Mail an "petra.muster@example.org" mit dem Betreff «Clubhüsli: Änderung am Profil von Lia Muster» und dem Text «Telefon» in der Warteschlange
+    Und liegen 0 Mails an "peter.muster@example.org" mit dem Betreff «Clubhüsli: Änderung am Profil» und dem Text «079» in der Warteschlange
+
+  Szenario: Szenario 23 – Auch Passwort und Passkeys einer Minderjährigen werden gemeldet
+    Angenommen die minderjährige Person "Lia Muster" hat die erziehungsberechtigten Personen "Peter Muster"
+    Und ich bin als "Lia Muster" ohne Rolle angemeldet
+    Wenn ich mein Passwort von "geheimes-pw-1234" auf "neues-pw-1234" ändere
+    Dann liegen 1 Mail an "peter.muster@example.org" mit dem Betreff «Clubhüsli: Änderung am Profil von Lia Muster» und dem Text «Passwort» in der Warteschlange
+
+  Szenario: Szenario 23 – Bei Volljährigen wird niemand informiert
+    Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
+    Wenn ich meine Personalien mit dem Passwort "geheimes-pw-1234" wie folgt ändere:
+      | phone | 079 123 45 67 |
+    Dann wird gespeichert
+    Und liegt keine Mail mit dem Betreff «Clubhüsli: Änderung am Profil von» in der Warteschlange
+
+  Szenario: Szenario 23 – Eine unveränderte Angabe löst keine Mail aus
+    Angenommen die minderjährige Person "Lia Muster" hat die erziehungsberechtigten Personen "Peter Muster"
+    Und ich bin als "Lia Muster" ohne Rolle angemeldet
+    Wenn ich meine Personalien mit dem Passwort "geheimes-pw-1234" wie folgt ändere:
+      | firstName | Lia |
+    Dann wird gespeichert
+    Und liegt keine Mail mit dem Betreff «Clubhüsli: Änderung am Profil von» in der Warteschlange

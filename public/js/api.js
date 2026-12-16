@@ -325,6 +325,27 @@ export const api = {
     },
 
     /**
+     * Resets the access of a person (admin): removes passkeys and password and issues a new invitation link.
+     *
+     * @param {string} id Id of the person.
+     * @returns {Promise<{invitation: {link: string, validUntil: string}, removedPasskeys: number}>} The new link.
+     */
+    async resetPersonAccess(id) {
+        return request(`persons/${id}/access/reset`, { method: 'POST' });
+    },
+
+    /**
+     * Sends the invitation of a person by e-mail (the link the client holds is handed back to the server).
+     *
+     * @param {string} id Id of the person.
+     * @param {string} link The invitation link.
+     * @returns {Promise<{queued: boolean, to: string}>} The address the mail goes to.
+     */
+    async sendInvitationEmail(id, link) {
+        return request(`persons/${id}/invitation/send`, { method: 'POST', body: { link } });
+    },
+
+    /**
      * Reads the status of the invitation of a person (never the link).
      *
      * @param {string} id Id of the person.
@@ -618,6 +639,25 @@ export const api = {
     },
 
     /**
+     * Lists the upcoming matches that can be linked to a helper event.
+     *
+     * @returns {Promise<Array<object>>} The matches with team, date, time, place and `linkedEventId`/`linkedEventLabel`.
+     */
+    async helperGames() {
+        return (await request('helper/games')).games;
+    },
+
+    /**
+     * Confirms the hints about moved or cancelled matches of a helper event.
+     *
+     * @param {string} id Id of the event.
+     * @returns {Promise<object>} The event without hints.
+     */
+    async acknowledgeHelperGames(id) {
+        return (await request(`helper/events/${id}/games/acknowledge`, { method: 'POST' })).event;
+    },
+
+    /**
      * Returns a helper event with its shifts and assignments.
      *
      * @param {string} id Id of the event.
@@ -663,10 +703,11 @@ export const api = {
      *
      * @param {string} id Id of the event.
      * @param {boolean} cancel True to cancel, false to reactivate.
+     * @param {boolean} notify False to cancel without a mail to the registered helpers.
      * @returns {Promise<object>} The event.
      */
-    async setHelperEventCancelled(id, cancel) {
-        return (await request(`helper/events/${id}/${cancel ? 'cancel' : 'reactivate'}`, { method: 'POST' })).event;
+    async setHelperEventCancelled(id, cancel, notify = true) {
+        return (await request(`helper/events/${id}/${cancel ? 'cancel' : 'reactivate'}`, { method: 'POST', body: cancel ? { notify } : undefined })).event;
     },
 
     /**
@@ -703,8 +744,8 @@ export const api = {
      * @param {boolean} confirm True when the loss of a registration is confirmed.
      * @returns {Promise<object>} The event.
      */
-    async removeHelperAssignment(id, confirm = false) {
-        return (await request(`helper/assignments/${id}`, { method: 'DELETE', query: { confirm: confirm ? '1' : undefined } })).event;
+    async removeHelperAssignment(id) {
+        return (await request(`helper/assignments/${id}`, { method: 'DELETE' })).event;
     },
 
     /**
@@ -832,6 +873,16 @@ export const api = {
      */
     async helperCallouts(eventId) {
         return (await request(`helper/events/${eventId}/callouts`)).callouts;
+    },
+
+    /**
+     * Lists name, e-mail, phone and age of all members (helper coordinator, admin).
+     *
+     * @param {string} search Optional search text.
+     * @returns {Promise<Array<{id: string, displayName: string, email: string|null, phone: string|null, age: number|null}>>} The members.
+     */
+    async helperMembers(search = '') {
+        return (await request(`helper/members${search === '' ? '' : `?search=${encodeURIComponent(search)}`}`)).members;
     },
 
     /**

@@ -47,4 +47,17 @@
             <button type="submit" class="button button--primary">Rollen speichern</button>
         </div>
     </form>
+
+    <section class="card" id="account-reset-card">
+        <header class="card__header"><h2>Zugang zurücksetzen</h2></header>
+        <p class="hint">Hat die Person ihren Passkey verloren, entfernt das Zurücksetzen alle Passkeys und das Passwort und beendet alle Sitzungen. Danach legt die Person über einen neuen Einladungslink ein Passwort fest und richtet einen neuen Passkey ein. Die Person erhält eine Benachrichtigung.</p>
+        <p class="form-error" id="account-reset-error" hidden></p>
+        <div class="field" id="account-reset-result" hidden>
+            <label for="account-reset-link">Neuer Einladungslink</label>
+            <input type="text" id="account-reset-link" readonly>
+        </div>
+        <div class="actions">
+            <button type="button" class="button" id="account-reset">Zugang zurücksetzen</button>
+        </div>
+    </section>
 </section>

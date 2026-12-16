@@ -117,6 +117,11 @@ export async function renderProfile(ctx, hooks) {
         document.getElementById('profile-email').value = profile.email ?? '';
         document.getElementById('profile-microsoft').hidden = !profile.microsoftLinked;
         document.getElementById('profile-credentials').hidden = profile.microsoftLinked;
+        const required = document.getElementById('profile-passkey-required');
+        required.hidden = !profile.passkeyRequiredUntil;
+        required.textContent = profile.passkeyRequiredUntil
+            ? `Für deine Rolle ist ein Passkey oder die Microsoft-Anmeldung nötig. Bitte richte bis ${new Date(profile.passkeyRequiredUntil).toLocaleDateString('de-CH')} einen Passkey ein; danach ist die Anmeldung mit dem Passwort nicht mehr möglich.`
+            : '';
         const readonly = document.getElementById('profile-email-readonly');
         readonly.hidden = !profile.microsoftLinked;
         readonly.textContent = profile.microsoftLinked ? `E-Mail-Adresse: ${profile.email}` : '';
