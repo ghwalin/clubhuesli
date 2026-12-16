@@ -1,0 +1,55 @@
+<section class="card">
+    <header class="card__header">
+        <h1 id="callout-title">Ausschreibung</h1>
+        <a class="button" href="#/helper/statistics">Zurück</a>
+    </header>
+    <p class="hint">Der E-Mail-Versand ist noch nicht eingerichtet: Die Ausschreibung wird mit ihren Empfängern protokolliert.</p>
+    <p class="form-error" id="callout-error" hidden></p>
+    <form id="callout-form" novalidate>
+        <fieldset class="field">
+            <legend>Empfänger</legend>
+            <label class="switch"><input type="radio" name="callout-mode" value="1" checked> Spielerinnen mit offenen Pflichteinsätzen, ohne Konflikt</label>
+            <label class="switch"><input type="radio" name="callout-mode" value="2"> Alle Spielerinnen ohne Konflikt</label>
+            <label class="switch"><input type="radio" name="callout-mode" value="3"> Alle Spielerinnen und Helfer (Konflikte ignoriert)</label>
+        </fieldset>
+        <div class="field">
+            <label class="switch"><input type="checkbox" id="callout-conflicts"> Ausgeschlossene wegen Konflikt trotzdem anschreiben</label>
+            <label class="switch"><input type="checkbox" id="callout-coaches"> Coaches der betroffenen Teams in Kopie</label>
+            <label class="switch"><input type="checkbox" id="callout-interval"> Trotzdem erneut senden (Mindestabstand 24 Stunden übergehen)</label>
+            <label class="switch"><input type="checkbox" id="callout-no-open"> Auch senden, wenn alle Einsätze besetzt sind</label>
+        </div>
+        <div class="field">
+            <label for="callout-message">Einleitungstext (optional)</label>
+            <textarea id="callout-message" rows="3" maxlength="2000"></textarea>
+            <p class="field-error" data-error-for="message"></p>
+        </div>
+        <div class="actions">
+            <button type="button" class="button" id="callout-preview">Vorschau</button>
+            <button type="submit" class="button button--primary" id="callout-send">Ausschreibung protokollieren</button>
+        </div>
+    </form>
+</section>
+
+<section class="card" id="callout-result" hidden>
+    <h2 id="callout-count"></h2>
+    <table class="table">
+        <thead><tr><th>Name</th><th>E-Mail</th><th>Rolle</th><th class="table__actions">Abwählen</th></tr></thead>
+        <tbody id="callout-recipients"></tbody>
+    </table>
+    <h3>Ausgeschlossen</h3>
+    <ul id="callout-excluded"></ul>
+    <h3>Nicht erreichbar</h3>
+    <ul id="callout-unreachable"></ul>
+    <h3>Coaches in Kopie</h3>
+    <ul id="callout-coach-list"></ul>
+    <h3>E-Mail</h3>
+    <pre id="callout-mail"></pre>
+</section>
+
+<section class="card">
+    <h2>Versandverlauf</h2>
+    <table class="table">
+        <thead><tr><th>Datum</th><th>Modus</th><th>Empfänger</th></tr></thead>
+        <tbody id="callout-history"></tbody>
+    </table>
+</section>

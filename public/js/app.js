@@ -11,7 +11,7 @@ import { renderMyEvents } from './attendance.js';
 import { renderInvitationPage, renderInvitationPanel } from './invitation.js';
 import { renderProfile } from './profile.js';
 import { renderLicenses } from './licenses.js';
-import { renderAssignmentTypes, renderEventTypes, renderHelperEvents, renderHelperPrint, renderHelperQuotas, renderHelperSignup, renderHelperStatistics } from './helpers.js';
+import { renderAssignmentTypes, renderEventTypes, renderHelperCallout, renderHelperEvents, renderHelperPrint, renderHelperQuotas, renderHelperSignup, renderHelperStatistics } from './helpers.js';
 import { passkeysSupported, usePasskey } from './webauthn.js';
 import {
     renderGroupDetail,
@@ -1087,6 +1087,10 @@ async function route() {
     }
     if (segments[0] === 'helper' && segments[1] === 'quotas' && isHelperManager()) {
         await renderHelperQuotas(viewContext);
+        return;
+    }
+    if (segments[0] === 'helper' && segments[1] === 'callout' && segments[2] && isHelperManager()) {
+        await renderHelperCallout(viewContext, segments[2]);
         return;
     }
     if (segments[0] === 'helper' && segments[1] === 'print' && segments[2] && isHelperManager()) {

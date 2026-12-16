@@ -53,6 +53,9 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | GET     | `/api/helper/quotas/{seasonId}/status` | Stand pro Spielerin (`required`, `done`, `planned`, `open`, `overridden`, `reason`) und `withoutCredit`; Helferkoordinatorin/Admin alle, Coach die eigenen Teams |
 | GET     | `/api/helper/my-status`      | Eigener Stand und der Stand der eigenen Kinder (laufende Saison); jedes Konto |
 | PUT     | `/api/helper/assignments/{id}/status` | Status setzen (`angemeldet`, `geleistet`, `nicht_erschienen`), geleistet/nicht erschienen erst nach dem Einsatz, mit Protokoll; Helferkoordinatorin/Admin |
+| GET     | `/api/helper/events/{id}/callouts/preview` | Vorschau einer Ausschreibung: `recipients`, `excluded` (mit Grund: Konflikt, abgewählt, Mindestabstand), `unreachable`, `coaches`, `openCount`, `mail`; Query `mode` (1–3), `includeConflicts`, `copyCoaches`, `overrideInterval`, `exclude`, `message`; Helferkoordinatorin/Admin |
+| POST    | `/api/helper/events/{id}/callouts` | Ausschreibung protokollieren (Body wie Vorschau, `recipientMode`, `exclude` als Liste, `confirmNoOpen`); `409` bei abgesagtem Anlass, ohne offene Einsätze (ohne Bestätigung) und ohne Empfänger. **Es wird noch keine E-Mail versendet.** |
+| GET     | `/api/helper/events/{id}/callouts` | Versandverlauf des Anlasses |
 | GET     | `/api/helper/statistics`     | Zahlen pro Anlass (`planned`, `registered`, `open`, `coverage`, `done`, `noShow`, `withSubstitute`, `withoutCredit`); Query `seasonId`, `from`, `to`, `onlyOpen=1`; Helferkoordinatorin/Admin |
 | GET     | `/api/helper/events/{id}/statistics` | Zahlen eines Anlasses, zusätzlich `byType` und `byShift`; Helferkoordinatorin/Admin |
 | GET     | `/api/helper/events/{id}/print` | Daten der Druckansicht (alle Einsätze mit Name von Helfer und Vertretung, ohne Kontaktangaben); Helferkoordinatorin/Admin |

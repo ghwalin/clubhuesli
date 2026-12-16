@@ -12,6 +12,7 @@ use Clubhuesli\Controller\GroupController;
 use Clubhuesli\Controller\HelperAssignmentTypeController;
 use Clubhuesli\Controller\HelperEventController;
 use Clubhuesli\Controller\HelperEventTypeController;
+use Clubhuesli\Controller\HelperCalloutController;
 use Clubhuesli\Controller\HelperOverviewController;
 use Clubhuesli\Controller\HelperQuotaController;
 use Clubhuesli\Controller\HelperSignupController;
@@ -25,8 +26,10 @@ use Clubhuesli\Dao\AccountTokenDao;
 use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\HelperAssignmentTypeDao;
 use Clubhuesli\Dao\HelperEventDao;
+use Clubhuesli\Dao\HelperCalloutDao;
 use Clubhuesli\Dao\HelperEventTypeDao;
 use Clubhuesli\Dao\HelperQuotaDao;
+use Clubhuesli\Service\HelperCalloutService;
 use Clubhuesli\Service\HelperQuotaService;
 use Clubhuesli\Service\HelperSignupService;
 use Clubhuesli\Service\HelperStatistics;
@@ -95,6 +98,7 @@ final class ApiKernel
         ?HelperEventTypeDao $helperEventTypeDao = null,
         ?HelperEventDao $helperEventDao = null,
         ?HelperQuotaDao $helperQuotaDao = null,
+        ?HelperCalloutDao $helperCalloutDao = null,
     ) {
         $personDao     = $personDao ?? new PersonDao();
         $userDao       = $userDao ?? new UserDao();
@@ -121,7 +125,8 @@ final class ApiKernel
         $seasons     = new SeasonController($seasonDao, $membershipDao, $session);
         $groups      = new GroupController($groupDao, $seasonDao, $membershipDao, $reader, $session);
         $eventDao      = $eventDao ?? new TeamEventDao();
-        $participation = new ParticipationService($participationDao ?? new ParticipationDao(), $eventDao, $reader);
+        $participationDao = $participationDao ?? new ParticipationDao();
+        $participation = new ParticipationService($participationDao, $eventDao, $reader);
         $events        = new EventController($eventDao, $groupDao, $reader, $session, $participation);
         $attendance    = new ParticipationController($participation, $eventDao, $groupDao, $personDao, $reader, $session);
         $memberships = new MembershipController($groupDao, $seasonDao, $membershipDao, $personDao, $reader, $session);
@@ -148,6 +153,23 @@ final class ApiKernel
             $membershipDao,
             $personDao,
             $reader,
+            $session
+        );
+        $helperCalloutDao = $helperCalloutDao ?? new HelperCalloutDao();
+        $helperCallout   = new HelperCalloutController(
+            new HelperCalloutService(
+                new HelperQuotaService($helperQuotaDao, $helperEventDao, $groupDao, $membershipDao, $personDao),
+                $helperCalloutDao,
+                $helperEventDao,
+                $groupDao,
+                $membershipDao,
+                $personDao,
+                $eventDao,
+                $participationDao
+            ),
+            $helperCalloutDao,
+            $helperEventDao,
+            new HelperSignupService($reader, $membershipDao, $groupDao, $personDao),
             $session
         );
         $helperOverview  = new HelperOverviewController(
@@ -291,6 +313,9 @@ final class ApiKernel
         $this->router->add('PUT', '/helper/quotas/{seasonId}/{groupId}', static fn (Request $r, array $p): Response => $helperQuota->setTeam($r, $p));
         $this->router->add('GET', '/helper/my-status', static fn (Request $r): Response => $helperQuota->mine($r));
         $this->router->add('PUT', '/helper/assignments/{id}/status', static fn (Request $r, array $p): Response => $helperQuota->setStatus($r, $p));
+        $this->router->add('GET', '/helper/events/{id}/callouts/preview', static fn (Request $r, array $p): Response => $helperCallout->preview($r, $p));
+        $this->router->add('GET', '/helper/events/{id}/callouts', static fn (Request $r, array $p): Response => $helperCallout->index($r, $p));
+        $this->router->add('POST', '/helper/events/{id}/callouts', static fn (Request $r, array $p): Response => $helperCallout->store($r, $p));
         $this->router->add('GET', '/helper/statistics', static fn (Request $r): Response => $helperOverview->overview($r));
         $this->router->add('GET', '/helper/events/{id}/statistics', static fn (Request $r, array $p): Response => $helperOverview->statistics($r, $p));
         $this->router->add('GET', '/helper/events/{id}/print', static fn (Request $r, array $p): Response => $helperOverview->print($r, $p));

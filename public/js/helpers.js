@@ -950,6 +950,7 @@ export async function renderHelperStatistics(ctx) {
                     <td class="table__actions">
                         <button type="button" class="button button--small" data-details="${event.id}">Details</button>
                         <a class="button button--small" href="#/helper/print/${event.id}">Druckansicht</a>
+                        <a class="button button--small" href="#/helper/callout/${event.id}">Ausschreibung</a>
                     </td></tr>
                     <tr hidden data-detail-row="${event.id}"><td colspan="7"></td></tr>
                     ${event.withSubstitute || event.withoutCredit ? `<tr><td colspan="7" class="hint">davon ${event.withSubstitute} mit Vertretung, ${event.withoutCredit} ohne Gutschrift${event.done || event.noShow ? `; geleistet ${event.done}, nicht erschienen ${event.noShow}` : ''}</td></tr>` : ''}`).join('');
@@ -1075,4 +1076,83 @@ export async function renderHelperQuotas(ctx) {
     }
     select.addEventListener('change', refresh);
     await refresh();
+}
+
+/**
+ * Renders the callout of an event: choose the recipients, check the preview and record the callout.
+ *
+ * @param {{showView: Function, setMessage: Function, showToast: Function, escapeHtml: Function}} ctx Application helpers.
+ * @param {string} eventId Id of the event.
+ * @returns {Promise<void>}
+ */
+export async function renderHelperCallout(ctx, eventId) {
+    await ctx.showView('helper-callout');
+    const excluded = new Set();
+    const mode = () => Number(document.querySelector('[name="callout-mode"]:checked').value);
+    const options = () => ({
+        recipientMode: mode(),
+        includeConflicts: document.getElementById('callout-conflicts').checked,
+        copyCoaches: document.getElementById('callout-coaches').checked,
+        overrideInterval: document.getElementById('callout-interval').checked,
+        confirmNoOpen: document.getElementById('callout-no-open').checked,
+        message: document.getElementById('callout-message').value,
+        exclude: [...excluded],
+    });
+    const fail = (error, fallback) => ctx.setMessage('callout-error', error instanceof ApiError ? error.message : fallback);
+    const list = (id, items) => {
+        document.getElementById(id).innerHTML = items.length === 0 ? '<li class="hint">keine</li>' : items.map((text) => `<li>${ctx.escapeHtml(text)}</li>`).join('');
+    };
+
+    const history = async () => {
+        const rows = await api.helperCallouts(eventId);
+        const labels = { 1: 'Offene Pflichteinsätze', 2: 'Alle Spielerinnen', 3: 'Alle' };
+        document.getElementById('callout-history').innerHTML = rows.length === 0 ? '<tr><td colspan="3" class="hint">Noch keine Ausschreibung.</td></tr>'
+            : rows.map((row) => `<tr><td>${ctx.escapeHtml(row.sentAt)} UTC</td><td>${labels[row.recipientMode]}</td><td>${row.recipientCount}</td></tr>`).join('');
+    };
+
+    const preview = async () => {
+        ctx.setMessage('callout-error', null);
+        try {
+            const result = await api.previewHelperCallout(eventId, options());
+            document.getElementById('callout-result').hidden = false;
+            document.getElementById('callout-count').textContent = `${result.recipientCount} Empfänger, ${result.openCount} offene Einsätze`;
+            document.getElementById('callout-recipients').innerHTML = result.recipients.map((row) => `<tr>
+                <td>${ctx.escapeHtml(row.names.join(', '))}</td><td>${ctx.escapeHtml(row.email)}</td><td>${ctx.escapeHtml(row.role)}</td>
+                <td class="table__actions"><button type="button" class="button button--small" data-deselect="${row.personId}">Abwählen</button></td></tr>`).join('');
+            document.querySelectorAll('[data-deselect]').forEach((button) => button.addEventListener('click', () => {
+                excluded.add(button.dataset.deselect);
+                preview();
+            }));
+            list('callout-excluded', result.excluded.map((row) => `${row.name}: ${row.reason}`));
+            list('callout-unreachable', result.unreachable.map((row) => row.name));
+            list('callout-coach-list', result.coaches.map((row) => `${row.name} (${row.team})`));
+            document.getElementById('callout-mail').textContent = `${result.mail.subject}\n\n${result.mail.body}`;
+        } catch (error) {
+            fail(error, 'Die Vorschau konnte nicht geladen werden');
+        }
+    };
+
+    document.getElementById('callout-preview').addEventListener('click', preview);
+    document.querySelectorAll('[name="callout-mode"], #callout-conflicts, #callout-coaches, #callout-interval').forEach((field) => field.addEventListener('change', () => {
+        excluded.clear();
+        preview();
+    }));
+    document.getElementById('callout-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        ctx.setMessage('callout-error', null);
+        try {
+            const callout = await api.sendHelperCallout(eventId, options());
+            ctx.showToast(`Ausschreibung protokolliert (${callout.recipientCount} Empfänger).`);
+            await history();
+            await preview();
+        } catch (error) {
+            fail(error, 'Die Ausschreibung konnte nicht gespeichert werden');
+        }
+    });
+    try {
+        await history();
+    } catch (error) {
+        fail(error, 'Der Verlauf konnte nicht geladen werden');
+    }
+    await preview();
 }

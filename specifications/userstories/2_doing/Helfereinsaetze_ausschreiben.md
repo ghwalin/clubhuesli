@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 4):** In Arbeit, noch nichts umgesetzt; alle Fragen sind geklärt. Der eigentliche E-Mail-Versand ist laut `../../sprints/sprint1.md` noch nicht umgesetzt (bisher nur Empfängerlisten).
+> **Status (Sprint 4):** Teilweise umgesetzt: Empfängerliste mit Vorschau, Konfliktprüfung, Mindestabstand, Protokoll und Verlauf (`HelperCalloutController`, `HelperCalloutService`, `HelperCalloutDao`; Oberfläche `#/helper/callout/{id}`; Tests `tests/behat/features/ausschreibung.feature`, `tests/behat/ui/ausschreibung.feature`). **Nicht umgesetzt:** der E-Mail-Versand selbst (die Ausschreibung wird nur protokolliert, `sent: false`), Szenario 4c (Spiel-Verknüpfung), 12c (Erinnerung an die Koordinatorin mit Einstellung) und 18 (Ausgetretene sind im Code ausgenommen, aber nicht getestet). Abweichung Modus 3: «weitere Personen» sind alle Personen mit Mitgliedschaft in der laufenden Saison plus alle, die schon einen Einsatz übernommen haben (nicht nur Konten).
 
 ## 📖 User Story
 
@@ -33,27 +33,27 @@ assignees: []
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Ausschreibung mit Modus 1
+- [x] **Szenario 1:** Ausschreibung mit Modus 1
     - **Gegeben** ich bin als Helferkoordinatorin angemeldet und der Anlass «Heimspiel NLB» vom 14.03.2027 hat 4 offene Einsätze
     - **Wenn** ich eine Ausschreibung mit Empfängermodus 1 («Spielerinnen mit offenen Einsätzen, ohne Konflikt») versende
     - **Dann** erhalten nur Spielerinnen mit offenen Pflichteinsätzen und ohne Spiel/Training am 14.03.2027 — sowie deren Erziehungsberechtigte — eine E-Mail mit den 4 offenen Einsätzen
-- [ ] **Szenario 2:** Ausschreibung mit Modus 2
+- [x] **Szenario 2:** Ausschreibung mit Modus 2
     - **Gegeben** die meisten Spielerinnen haben ihre Pflichteinsätze erfüllt, es sind aber noch Einsätze offen
     - **Wenn** ich mit Modus 2 («Spielerinnen ohne Konflikt») versende
     - **Dann** erhalten alle Spielerinnen ohne Konflikt am Datum des Anlasses — und ihre Erziehungsberechtigten — die E-Mail, unabhängig vom Stand der Pflichteinsätze
-- [ ] **Szenario 3:** Ausschreibung mit Modus 3
+- [x] **Szenario 3:** Ausschreibung mit Modus 3
     - **Gegeben** kurz vor dem Anlass sind noch zwei Einsätze offen
     - **Wenn** ich mit Modus 3 («Alle Spielerinnen und Helfer») versende
     - **Dann** erhalten alle Spielerinnen der aktuellen Saison, ihre Erziehungsberechtigten und alle weiteren Personen mit einem aktiven Konto die E-Mail (ohne inaktive Konten und ausgetretene Mitglieder; Personen ohne E-Mail-Adresse erscheinen als «nicht erreichbar»); Konflikte werden **nicht** berücksichtigt
-- [ ] **Szenario 4:** Konfliktprüfung gegen Spiele und Trainings
+- [x] **Szenario 4:** Konfliktprüfung gegen Spiele und Trainings
     - **Gegeben** das Team «Jun D» hat am 14.03.2027 ein Training und Lea Meier ist Spielerin in diesem Team
     - **Wenn** ich eine Ausschreibung für einen Helferanlass am 14.03.2027 mit Modus 1 oder 2 versende
     - **Dann** erhalten Lea Meier und ihre Erziehungsberechtigten keine E-Mail, sofern sie nicht abgesagt hat (siehe Szenario 4a)
-- [ ] **Szenario 4a:** Absage ist kein Konflikt
+- [x] **Szenario 4a:** Absage ist kein Konflikt
     - **Gegeben** Lea Meier hat für das Training am 14.03.2027 abgesagt
     - **Wenn** ich eine Ausschreibung mit Modus 1 oder 2 versende
     - **Dann** wird sie angeschrieben; bei Teilnahmestatus «Zusage» oder «keine Antwort» bleibt es ein Konflikt. In der Vorschau steht der Grund, z. B. «Training U17, Mittwoch 18:00, zugesagt»
-- [ ] **Szenario 4b:** Spiele und Trainings aller Teams
+- [x] **Szenario 4b:** Spiele und Trainings aller Teams
     - **Gegeben** Lea Meier spielt in den Teams «U17» und «Damen 1» und hat nur im Team «Damen 1» am 14.03.2027 ein Spiel (zugesagt)
     - **Wenn** ich eine Ausschreibung mit Modus 1 oder 2 versende
     - **Dann** ist das ein Konflikt; Teams, aus denen sie ausgetreten ist, zählen nicht
@@ -61,43 +61,43 @@ assignees: []
     - **Gegeben** der Anlass ist mit einem Heimspiel von «Damen 1» verknüpft
     - **Wenn** ich die Vorschau öffne
     - **Dann** werden die Spielerinnen von «Damen 1» mit Zusage oder ohne Antwort als Konflikt mit dem verknüpften Spiel aufgeführt
-- [ ] **Szenario 5:** Kein Konflikt an einem anderen Datum
+- [x] **Szenario 5:** Kein Konflikt an einem anderen Datum
     - **Gegeben** das Training von Lea Meier ist am 15.03.2027
     - **Wenn** ich eine Ausschreibung für den 14.03.2027 versende
     - **Dann** erhält sie die E-Mail
-- [ ] **Szenario 6:** Empfängerliste vor dem Versand prüfen
+- [x] **Szenario 6:** Empfängerliste vor dem Versand prüfen
     - **Gegeben** ich habe einen Anlass und einen Empfängermodus gewählt
     - **Wenn** ich die Vorschau öffne
     - **Dann** sehe ich die Anzahl der Empfänger, die Liste mit Namen und E-Mail-Adresse sowie separat die **wegen Konflikt ausgeschlossenen** Personen mit dem Grund (z. B. «Training Jun D am 14.03.2027»)
-- [ ] **Szenario 7:** Ausgeschlossene trotzdem anschreiben
+- [x] **Szenario 7:** Ausgeschlossene trotzdem anschreiben
     - **Gegeben** in der Vorschau von Modus 1 sind 3 Personen wegen eines Konflikts ausgeschlossen
     - **Wenn** ich die Option «ausgeschlossene Personen trotzdem anschreiben» setze
     - **Dann** werden sie der Empfängerliste hinzugefügt und erhalten die E-Mail ebenfalls
-- [ ] **Szenario 8:** Einzelne Empfänger abwählen
+- [x] **Szenario 8:** Einzelne Empfänger abwählen
     - **Gegeben** ich sehe die Empfängerliste in der Vorschau
     - **Wenn** ich einzelne Personen abwähle
     - **Dann** erhalten nur die verbleibenden Personen die E-Mail
-- [ ] **Szenario 9:** Inhalt der E-Mail
+- [x] **Szenario 9:** Inhalt der E-Mail
     - **Gegeben** ich versende eine Ausschreibung für den Anlass «Jun-D-Turnier» vom 25.04.2027
     - **Wenn** die E-Mail erzeugt wird
     - **Dann** enthält sie Bezeichnung, Datum, Zeit und Ort des Anlasses sowie alle **offenen** Einsätze mit Schicht, Aufgabe, Zeit und den Voraussetzungen (Mindestalter, Gruppe) und einen Link zur Anmeldung
-- [ ] **Szenario 10:** Nur offene Einsätze in der E-Mail
+- [x] **Szenario 10:** Nur offene Einsätze in der E-Mail
     - **Gegeben** von 9 Einsätzen sind 5 besetzt
     - **Wenn** ich die Ausschreibung versende
     - **Dann** sind in der E-Mail nur die 4 offenen Einsätze aufgeführt
-- [ ] **Szenario 11:** Eigener Begleittext
+- [x] **Szenario 11:** Eigener Begleittext
     - **Gegeben** ich versende eine Erinnerung
     - **Wenn** ich einen eigenen Einleitungstext erfasse
     - **Dann** erscheint er in der E-Mail über der Liste der offenen Einsätze
-- [ ] **Szenario 12:** Mehrfacher Versand
+- [x] **Szenario 12:** Mehrfacher Versand
     - **Gegeben** ich habe für diesen Anlass vor zwei Wochen bereits eine Ausschreibung versendet
     - **Wenn** ich eine zweite Ausschreibung versende
     - **Dann** wird sie versendet und enthält den **aktuellen** Stand der offenen Einsätze; es gibt keine Maximalzahl an Ausschreibungen
-- [ ] **Szenario 12a:** Mindestabstand von 24 Stunden
+- [x] **Szenario 12a:** Mindestabstand von 24 Stunden
     - **Gegeben** ich habe vor 3 Stunden an Anna Muster eine Ausschreibung für diesen Anlass versendet
     - **Wenn** ich erneut versende
     - **Dann** wird Anna Muster in der Vorschau als «gesperrt (letzter Versand vor 3 Stunden)» geführt und nicht angeschrieben; Personen, die beim ersten Versand nicht dabei waren, werden sofort angeschrieben; mit «Trotzdem erneut senden» hebe ich die Sperre auf
-- [ ] **Szenario 12b:** Kopie an die Coaches
+- [x] **Szenario 12b:** Kopie an die Coaches
     - **Gegeben** ich öffne die Vorschau
     - **Wenn** ich «Coaches der betroffenen Teams in Kopie» ankreuze (Standard: nicht angekreuzt)
     - **Dann** erhalten die Coaches der Teams der angeschriebenen Personen dieselbe E-Mail mit Betreff-Zusatz «(Kopie für Coaches)» und der Angabe, wer angeschrieben wurde; sie sehen nur Namen aus ihren eigenen Teams
@@ -105,23 +105,23 @@ assignees: []
     - **Gegeben** ein Anlass hat 7 Tage vor dem Datum noch 3 offene Einsätze
     - **Wenn** der Zeitpunkt erreicht ist
     - **Dann** erhält die Helferkoordinatorin einmalig eine E-Mail «Anlass X am … hat noch 3 offene Einsätze» mit Link zur Ausschreibung; es wird nichts automatisch an Helfer versendet; bei vollständig besetztem Anlass entfällt die Erinnerung; die Anzahl Tage ist systemweit einstellbar (Standard 7) und pro Anlass überschreibbar
-- [ ] **Szenario 13:** Versandverlauf
+- [x] **Szenario 13:** Versandverlauf
     - **Gegeben** für einen Anlass wurden mehrere Ausschreibungen versendet
     - **Wenn** ich den Anlass öffne
     - **Dann** sehe ich pro Versand Datum, Zeit, Empfängermodus und Anzahl Empfänger
-- [ ] **Szenario 14:** Keine offenen Einsätze
+- [x] **Szenario 14:** Keine offenen Einsätze
     - **Gegeben** alle Einsätze eines Anlasses sind besetzt
     - **Wenn** ich eine Ausschreibung versenden will
     - **Dann** werde ich darauf hingewiesen («Für diesen Anlass sind alle Einsätze besetzt») und kann nur nach ausdrücklicher Bestätigung versenden
-- [ ] **Szenario 15:** Keine Empfänger
+- [x] **Szenario 15:** Keine Empfänger
     - **Gegeben** der gewählte Modus ergibt keine Empfänger (z. B. alle haben einen Konflikt)
     - **Wenn** ich versenden will
     - **Dann** wird der Versand mit der Meldung «Keine Empfänger für diesen Modus» verhindert und ich werde auf die anderen Modi hingewiesen
-- [ ] **Szenario 16:** Gemeinsame E-Mail-Adresse
+- [x] **Szenario 16:** Gemeinsame E-Mail-Adresse
     - **Gegeben** Anna Muster und ihre Mutter nutzen dieselbe E-Mail-Adresse (laut `../../sprints/sprint2.md` ist die E-Mail-Adresse nicht eindeutig)
     - **Wenn** beide zum Empfängerkreis gehören
     - **Dann** wird die E-Mail nur **einmal** an diese Adresse versendet
-- [ ] **Szenario 17:** Person ohne E-Mail-Adresse
+- [x] **Szenario 17:** Person ohne E-Mail-Adresse
     - **Gegeben** eine Spielerin hat keine E-Mail-Adresse erfasst und auch keine Erziehungsberechtigten mit Adresse
     - **Wenn** ich die Vorschau öffne
     - **Dann** erscheint sie separat als «nicht erreichbar», damit ich sie anders kontaktieren kann
@@ -129,11 +129,11 @@ assignees: []
     - **Gegeben** eine Spielerin ist aus dem Team ausgetreten (`Ausgetreten` ist gesetzt)
     - **Wenn** ich eine Ausschreibung versende
     - **Dann** gehört sie nicht zum Empfängerkreis
-- [ ] **Szenario 19:** Abgesagter Anlass
+- [x] **Szenario 19:** Abgesagter Anlass
     - **Gegeben** der Anlass hat den Status «abgesagt»
     - **Wenn** ich eine Ausschreibung versenden will
     - **Dann** wird das abgelehnt
-- [ ] **Szenario 20:** Keine Berechtigung
+- [x] **Szenario 20:** Keine Berechtigung
     - **Gegeben** ich bin als Benutzer ohne die Rolle Helferkoordinatorin oder Admin angemeldet (z. B. Coach, Geschäftsstelle, Spielerin)
     - **Wenn** ich eine Ausschreibung versenden will
     - **Dann** wird die Funktion nicht angeboten bzw. die Anfrage mit «Keine Berechtigung» abgewiesen

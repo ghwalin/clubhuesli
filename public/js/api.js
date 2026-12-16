@@ -732,6 +732,46 @@ export const api = {
     },
 
     /**
+     * Shows the recipients and the mail of a callout.
+     *
+     * @param {string} eventId Id of the event.
+     * @param {object} options recipientMode, includeConflicts, copyCoaches, overrideInterval, exclude, message.
+     * @returns {Promise<object>} The preview.
+     */
+    async previewHelperCallout(eventId, options) {
+        const query = new URLSearchParams({ mode: options.recipientMode });
+        ['includeConflicts', 'copyCoaches', 'overrideInterval'].forEach((key) => options[key] && query.set(key, '1'));
+        if (options.exclude.length > 0) {
+            query.set('exclude', options.exclude.join(','));
+        }
+        if (options.message) {
+            query.set('message', options.message);
+        }
+        return request(`helper/events/${eventId}/callouts/preview?${query}`);
+    },
+
+    /**
+     * Records a callout.
+     *
+     * @param {string} eventId Id of the event.
+     * @param {object} body Options of the callout.
+     * @returns {Promise<object>} The callout.
+     */
+    async sendHelperCallout(eventId, body) {
+        return (await request(`helper/events/${eventId}/callouts`, { method: 'POST', body })).callout;
+    },
+
+    /**
+     * Lists the callouts of an event.
+     *
+     * @param {string} eventId Id of the event.
+     * @returns {Promise<Array<object>>} The callouts, the latest first.
+     */
+    async helperCallouts(eventId) {
+        return (await request(`helper/events/${eventId}/callouts`)).callouts;
+    },
+
+    /**
      * Lists the numbers of every event (helper coordinator, admin).
      *
      * @param {object} filter onlyOpen, seasonId, from, to.

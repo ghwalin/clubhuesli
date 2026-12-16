@@ -37,6 +37,9 @@ trait HelperSteps
     /** @var \Clubhuesli\Dao\HelperQuotaDao Mandatory assignments of the scenario. */
     private \Clubhuesli\Dao\HelperQuotaDao $helperQuotaDao;
 
+    /** @var \Clubhuesli\Dao\HelperCalloutDao Callouts of the scenario. */
+    private \Clubhuesli\Dao\HelperCalloutDao $helperCalloutDao;
+
     /** @var PDO|null Connection of the MySQL backend, null for the in-memory backend. */
     private ?PDO $helperPdo = null;
 
@@ -49,6 +52,7 @@ trait HelperSteps
     {
         $this->helperPdo     = $pdo;
         $this->helperQuotaDao = $pdo !== null ? new \Clubhuesli\Dao\HelperQuotaDao($pdo) : new \Clubhuesli\Tests\Fake\InMemoryHelperQuotaDao();
+        $this->helperCalloutDao = $pdo !== null ? new \Clubhuesli\Dao\HelperCalloutDao($pdo) : new \Clubhuesli\Tests\Fake\InMemoryHelperCalloutDao();
         $this->helperTypeDao = $pdo !== null ? new HelperAssignmentTypeDao($pdo) : new InMemoryHelperAssignmentTypeDao();
         if ($pdo !== null) {
             $this->helperEventDao     = new HelperEventDao($pdo);
@@ -1591,6 +1595,262 @@ trait HelperSteps
     {
         if (in_array($team, array_column($this->responseData()['teams'] ?? [], 'name'), true)) {
             throw new RuntimeException("Die Liste bietet das Team {$team} an");
+        }
+    }
+
+    /**
+     * Turns the options of a callout into the API payload.
+     *
+     * @param int                  $mode Recipient mode.
+     * @param array<string, string> $rows Table rows: includeConflicts, copyCoaches, overrideInterval, confirmNoOpen (ja), exclude (names), message.
+     *
+     * @return array<string, mixed> The payload.
+     */
+    private function calloutPayload(int $mode, array $rows): array
+    {
+        $payload = ['recipientMode' => $mode];
+        foreach ($rows as $key => $value) {
+            if (in_array($key, ['includeConflicts', 'copyCoaches', 'overrideInterval', 'confirmNoOpen'], true)) {
+                $payload[$key] = $value === 'ja';
+            } elseif ($key === 'exclude') {
+                $payload[$key] = array_map(fn (string $name): string => $this->idOf(trim($name)), explode(',', $value));
+            } else {
+                $payload[$key] = $value;
+            }
+        }
+
+        return $payload;
+    }
+
+    /**
+     * Opens the preview of a callout.
+     *
+     * @param string         $label Label of the event.
+     * @param int            $mode  Recipient mode.
+     * @param TableNode|null $table Options.
+     */
+    #[When('/^ich die Vorschau der Ausschreibung für den Anlass "([^"]*)" mit Modus (\d)(?: und den Optionen)? öffne(:)?$/')]
+    public function iPreviewTheCallout(string $label, int $mode, ?string $colon = null, ?TableNode $table = null): void
+    {
+        $payload = $this->calloutPayload($mode, $table?->getRowsHash() ?? []);
+        $query   = ['mode' => (string) $mode];
+        foreach ($payload as $key => $value) {
+            if ($value === true) {
+                $query[$key] = '1';
+            } elseif ($key === 'exclude') {
+                $query[$key] = implode(',', $value);
+            } elseif ($key === 'message') {
+                $query[$key] = (string) $value;
+            }
+        }
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/events/' . $this->helperEventByLabel($label)->getId() . '/callouts/preview', [], $query));
+    }
+
+    /**
+     * Records a callout.
+     *
+     * @param string         $label Label of the event.
+     * @param int            $mode  Recipient mode.
+     * @param TableNode|null $table Options.
+     */
+    #[When('/^ich die Ausschreibung für den Anlass "([^"]*)" mit Modus (\d) versende(:)?$/')]
+    public function iSendTheCallout(string $label, int $mode, ?string $colon = null, ?TableNode $table = null): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'POST',
+            '/helper/events/' . $this->helperEventByLabel($label)->getId() . '/callouts',
+            $this->calloutPayload($mode, $table?->getRowsHash() ?? [])
+        ));
+    }
+
+    /**
+     * Stores that a callout was sent some hours ago.
+     *
+     * @param string $label Label of the event.
+     * @param int    $mode  Recipient mode.
+     * @param int    $hours Hours ago.
+     */
+    #[Given('/^für den Anlass "([^"]*)" wurde mit Modus (\d) vor (\d+) Stunden ausgeschrieben$/')]
+    public function aCalloutWasSent(string $label, int $mode, int $hours): void
+    {
+        $this->iSendTheCallout($label, $mode);
+        $this->theRecordIsSaved();
+        $event = $this->helperEventByLabel($label);
+        if ($this->helperCalloutDao instanceof \Clubhuesli\Tests\Fake\InMemoryHelperCalloutDao) {
+            $this->helperCalloutDao->age((string) $event->getId(), $hours);
+        } else {
+            $this->helperPdo->prepare('UPDATE helper_callout SET sent_at = sent_at - INTERVAL :hours HOUR WHERE event_id = UNHEX(:id)')
+                ->execute(['hours' => $hours, 'id' => str_replace('-', '', (string) $event->getId())]);
+        }
+    }
+
+    /**
+     * Checks the names of the recipients of the preview.
+     *
+     * @param string $names Names separated by commas, empty for none.
+     */
+    #[Then('/^nennt die Vorschau die Empfänger "([^"]*)"$/')]
+    public function thePreviewListsRecipients(string $names): void
+    {
+        $actual = [];
+        foreach ($this->responseData()['recipients'] ?? [] as $row) {
+            array_push($actual, ...$row['names']);
+        }
+        $expected = array_values(array_filter(array_map('trim', explode(',', $names))));
+        sort($actual);
+        sort($expected);
+        if ($actual !== $expected) {
+            throw new RuntimeException('Empfänger: erwartet «' . implode(', ', $expected) . '», erhalten «' . implode(', ', $actual) . '»');
+        }
+    }
+
+    /**
+     * Checks that the preview names at least these recipients.
+     *
+     * @param string $names Names separated by commas.
+     */
+    #[Then('/^nennt die Vorschau unter den Empfängern "([^"]*)"$/')]
+    public function thePreviewListsAtLeast(string $names): void
+    {
+        $actual = [];
+        foreach ($this->responseData()['recipients'] ?? [] as $row) {
+            array_push($actual, ...$row['names']);
+        }
+        foreach (array_map('trim', explode(',', $names)) as $name) {
+            if (!in_array($name, $actual, true)) {
+                throw new RuntimeException("Die Vorschau nennt {$name} nicht: " . implode(', ', $actual));
+            }
+        }
+    }
+
+    /**
+     * Checks the number of addresses of the preview.
+     *
+     * @param int $count The number.
+     */
+    #[Then('/^nennt die Vorschau (\d+) Empfänger$/')]
+    public function thePreviewCountsRecipients(int $count): void
+    {
+        if (($this->responseData()['recipientCount'] ?? null) !== $count) {
+            throw new RuntimeException('Empfänger: erwartet ' . $count . ', erhalten ' . json_encode($this->responseData()['recipientCount'] ?? null));
+        }
+    }
+
+    /**
+     * Sets or clears the e-mail address of a person (test data).
+     *
+     * @param string      $name  Name of the person.
+     * @param string|null $email The address, null to clear.
+     */
+    #[Given('/^"([^"]*)" hat (?:die E-Mail-Adresse "([^"]*)"|keine E-Mail-Adresse)$/')]
+    public function thePersonHasTheEmail(string $name, ?string $email = null): void
+    {
+        $person = $this->personDao->find($this->idOf($name));
+        $person->setEmail($email);
+        $this->personDao->save($person);
+    }
+
+    /**
+     * Checks that the preview excludes a person for a reason.
+     *
+     * @param string $name   Name of the person.
+     * @param string $reason Text the reason must contain.
+     */
+    #[Then('/^nennt die Vorschau den Ausschluss "([^"]*)" mit dem Grund "([^"]*)"$/')]
+    public function thePreviewExcludes(string $name, string $reason): void
+    {
+        foreach ($this->responseData()['excluded'] ?? [] as $row) {
+            if ($row['name'] === $name && str_contains($row['reason'], $reason)) {
+                return;
+            }
+        }
+        throw new RuntimeException("Die Vorschau schliesst {$name} nicht mit dem Grund «{$reason}» aus: " . json_encode($this->responseData()['excluded'] ?? [], JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * Checks that the preview lists a person as not reachable.
+     *
+     * @param string $name Name of the person.
+     */
+    #[Then('/^nennt die Vorschau "([^"]*)" als nicht erreichbar$/')]
+    public function thePreviewListsUnreachable(string $name): void
+    {
+        if (!in_array($name, array_column($this->responseData()['unreachable'] ?? [], 'name'), true)) {
+            throw new RuntimeException("Die Vorschau nennt {$name} nicht als nicht erreichbar");
+        }
+    }
+
+    /**
+     * Checks the coaches in copy.
+     *
+     * @param string $names Names separated by commas, empty for none.
+     */
+    #[Then('/^nennt die Vorschau die Coaches "([^"]*)"$/')]
+    public function thePreviewListsCoaches(string $names): void
+    {
+        $actual   = array_column($this->responseData()['coaches'] ?? [], 'name');
+        $expected = array_values(array_filter(array_map('trim', explode(',', $names))));
+        sort($actual);
+        sort($expected);
+        if ($actual !== $expected) {
+            throw new RuntimeException('Coaches: erwartet «' . implode(', ', $expected) . '», erhalten «' . implode(', ', $actual) . '»');
+        }
+    }
+
+    /**
+     * Checks the number of open assignments of the preview.
+     *
+     * @param int $count The number.
+     */
+    #[Then('/^nennt die Vorschau (\d+) (?:offene Einsätze|offenen Einsatz|offene Einsatz)$/')]
+    public function thePreviewCountsOpen(int $count): void
+    {
+        if (($this->responseData()['openCount'] ?? null) !== $count) {
+            throw new RuntimeException('Offene Einsätze: erwartet ' . $count . ', erhalten ' . json_encode($this->responseData()['openCount'] ?? null));
+        }
+    }
+
+    /**
+     * Checks the text of the mail in the preview.
+     *
+     * @param string $text Text the mail contains.
+     */
+    #[Then('/^enthält die E-Mail "([^"]*)"$/')]
+    public function theCalloutMailContains(string $text): void
+    {
+        $mail = $this->responseData()['mail'] ?? [];
+        if (!str_contains($mail['subject'] . "\n" . $mail['body'], $text)) {
+            throw new RuntimeException("Die E-Mail enthält «{$text}» nicht: " . $mail['body']);
+        }
+    }
+
+    /**
+     * Checks that the mail does not contain a text.
+     *
+     * @param string $text Text the mail must not contain.
+     */
+    #[Then('/^enthält die E-Mail "([^"]*)" nicht$/')]
+    public function theCalloutMailDoesNotContain(string $text): void
+    {
+        $mail = $this->responseData()['mail'] ?? [];
+        if (str_contains($mail['subject'] . "\n" . $mail['body'], $text)) {
+            throw new RuntimeException("Die E-Mail enthält «{$text}»");
+        }
+    }
+
+    /**
+     * Checks the history of the callouts of an event.
+     *
+     * @param string $label Label of the event.
+     * @param int    $count Number of callouts.
+     */
+    #[Then('/^zeigt der Versandverlauf des Anlasses "([^"]*)" (\d+) Ausschreibungen?$/')]
+    public function theHistoryShows(string $label, int $count): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/events/' . $this->helperEventByLabel($label)->getId() . '/callouts'));
+        $actual = count($this->responseData()['callouts'] ?? []);
+        if ($actual !== $count) {
+            throw new RuntimeException("Versandverlauf: erwartet {$count}, erhalten {$actual}");
         }
     }
 
