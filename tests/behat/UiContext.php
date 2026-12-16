@@ -149,7 +149,8 @@ final class UiContext extends MinkContext
     #[When('I log out')]
     public function iLogOut(): void
     {
-        $this->pressButton('Abmelden');
+        // The top bar can be wider than the headless window and the page scrolled: click through the script instead of the position.
+        $this->getSession()->evaluateScript("document.getElementById('logout-button').click()");
         $this->iShouldEventuallySee('Chilis-Konto');
     }
 
@@ -185,7 +186,8 @@ final class UiContext extends MinkContext
     {
         $json = json_encode($text, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         if (!$this->getSession()->wait(5000, "document.body.innerText.includes({$json})")) {
-            throw new RuntimeException("The text «{$text}» did not appear within 5 seconds");
+            $page = (string) $this->getSession()->evaluateScript('document.body.innerText');
+            throw new RuntimeException("The text «{$text}» did not appear within 5 seconds. Page text:\n" . mb_substr($page, 0, 3000));
         }
     }
 
@@ -721,15 +723,40 @@ final class UiContext extends MinkContext
     #[Given('a coach account :email with the password :password exists')]
     public function aCoachAccountExists(string $email, string $password): void
     {
-        $persons = new \Clubhuesli\Dao\PersonDao();
-        $id      = $persons->save(\Clubhuesli\Model\NaturalPerson::fromArray([
-            'firstName' => 'Cora', 'lastName' => 'Trainerin', 'email' => $email,
-        ]));
+        $created = $this->api('POST', '/persons', [
+            'personType' => 'NATURAL', 'teamMember' => true, 'firstName' => 'Cora', 'lastName' => 'Trainerin', 'email' => $email,
+            'birthDate' => (new \DateTimeImmutable('-35 years'))->format('Y-m-d'),
+        ]);
+        $id = $created['person']['id'];
         $users = new UserDao();
         $user  = $users->findPerson($id) ?? throw new RuntimeException('Person nicht gespeichert');
         $user->setPassword($password);
         $user->setRoles([\Clubhuesli\Model\Role::COACH]);
         $users->save($user);
+        $this->coachPersonId = (string) $id;
+    }
+
+    /** @var string|null Id of the person of the last coach account. */
+    private ?string $coachPersonId = null;
+
+    /**
+     * Assigns the last coach account to a team as coach.
+     *
+     * @param string $group  Team name.
+     * @param string $season Season name.
+     */
+    #[Given('the coach is assigned to the team :group in the season :season')]
+    public function theCoachIsAssignedToTheTeam(string $group, string $season): void
+    {
+        $seasonId = null;
+        foreach ($this->api('GET', '/seasons')['seasons'] ?? [] as $row) {
+            if ($row['name'] === $season) {
+                $seasonId = $row['id'];
+            }
+        }
+        $this->api('POST', '/memberships', [
+            'groupId' => $this->groupId($group), 'personId' => $this->coachPersonId, 'seasonId' => $seasonId, 'role' => 'COACH',
+        ]);
     }
 
     /**

@@ -20,6 +20,7 @@ Feature: Basiszugang, Rolle Coach und eigene Personalien im Browser
     And I fill in "profile-house-number" with "12"
     And I fill in "profile-zip" with "3011"
     And I fill in "profile-city" with "Bern"
+    And I fill in "profile-personal-password" with "geheimes-pw-1234"
     And I press "Personalien speichern"
     Then I should eventually see "Personalien gespeichert"
     When I log out
@@ -31,6 +32,7 @@ Feature: Basiszugang, Rolle Coach und eigene Personalien im Browser
     Given I am logged in with "basil@seed.example.org" and "geheimes-pw-1234"
     And I should eventually see "Meine Personalien"
     When I fill in "profile-street" with "Bahnhofstrasse"
+    And I fill in "profile-personal-password" with "geheimes-pw-1234"
     And I press "Personalien speichern"
     Then I should eventually see "Bitte Adresse vollständig erfassen"
 

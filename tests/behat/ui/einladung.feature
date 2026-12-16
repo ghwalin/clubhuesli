@@ -18,6 +18,8 @@ Feature: Konto per Einladung im Browser
     When I fill in "invitation-password" with "geheimes-pw-4321"
     And I fill in "invitation-repeat" with "geheimes-pw-4321"
     And I press "Passwort speichern und anmelden"
+    Then I should eventually see "Passkey einrichten"
+    When I press "Später im Profil"
     Then I should eventually see "Meine Personalien"
     And I should see "Basiszugang"
     When I log out
@@ -40,6 +42,8 @@ Feature: Konto per Einladung im Browser
     Then I should eventually see "Die Passwörter stimmen nicht überein"
     When I fill in "invitation-repeat" with "geheimes-pw-4321"
     And I press "Passwort speichern und anmelden"
+    Then I should eventually see "Passkey einrichten"
+    When I press "Später im Profil"
     Then I should eventually see "Meine Personalien"
 
   Scenario: Szenario 5 – Ein verwendeter Link führt zur Anmeldung
@@ -55,6 +59,8 @@ Feature: Konto per Einladung im Browser
     And I fill in "invitation-password" with "geheimes-pw-4321"
     And I fill in "invitation-repeat" with "geheimes-pw-4321"
     And I press "Passwort speichern und anmelden"
+    Then I should eventually see "Passkey einrichten"
+    When I press "Später im Profil"
     And I should eventually see "Meine Personalien"
     And I open the remembered invitation link
     Then I should eventually see "bereits verwendet"
@@ -89,7 +95,10 @@ Feature: Konto per Einladung im Browser
     Then I should eventually see "Dieser Einladungslink ist ungültig"
 
   Scenario: Szenario 7 – Ein Trainer erfasst eine Person und sieht den Link
-    Given a coach account "cora@example.org" with the password "geheimes-pw-1234" exists
+    Given the current season "Aktuell" exists
+    And the group "Damen 1" of type TEAM exists
+    And a coach account "cora@example.org" with the password "geheimes-pw-1234" exists
+    And the coach is assigned to the team "Damen 1" in the season "Aktuell"
     And I am logged in with "cora@example.org" and "geheimes-pw-1234"
     Then I should eventually see "Meine Teams"
     And the navigation offers "Meine Teams"
@@ -99,6 +108,9 @@ Feature: Konto per Einladung im Browser
     Then I should eventually see "Neue Person"
     When I fill in "firstName" with "Nina"
     And I fill in "lastName" with "Neu"
+    And I fill in "birthDate" with "2005-04-12"
+    And I select "Damen 1" from "teamId"
+    And I select "Keine Lizenz" from "lizenz"
     And I fill in "email" with "nina@neu.example.org"
     And I press "Speichern"
     Then I should eventually see "Nina Neu wurde erfasst"
@@ -110,4 +122,6 @@ Feature: Konto per Einladung im Browser
     And I fill in "invitation-password" with "geheimes-pw-4321"
     And I fill in "invitation-repeat" with "geheimes-pw-4321"
     And I press "Passwort speichern und anmelden"
+    Then I should eventually see "Passkey einrichten"
+    When I press "Später im Profil"
     Then I should eventually see "Meine Personalien"
