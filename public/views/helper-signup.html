@@ -1,0 +1,61 @@
+<section class="card">
+    <header class="card__header">
+        <h1>Meine Einsätze</h1>
+    </header>
+    <p class="form-error" id="signup-error" hidden></p>
+    <table class="table" id="my-assignments-table">
+        <thead>
+            <tr><th>Wann</th><th>Einsatz</th><th>Gutschrift</th><th class="table__actions">Aktionen</th></tr>
+        </thead>
+        <tbody id="my-assignment-rows"></tbody>
+    </table>
+</section>
+
+<section class="card" id="signup-box" hidden>
+    <h2 id="signup-box-title">Anmelden</h2>
+    <form id="signup-form" novalidate>
+        <p id="signup-description" class="hint"></p>
+        <div class="field" id="signup-credit-field">
+            <label for="signup-credit">Gutschrift für eine Spielerin</label>
+            <select id="signup-credit" name="creditedPersonId"></select>
+            <p class="hint">Der Einsatz wird dieser Spielerin als Pflichteinsatz angerechnet; ohne Auswahl zählt er für niemanden.</p>
+            <p class="field-error" data-error-for="creditedPersonId"></p>
+        </div>
+        <div class="field" id="signup-age-box" hidden>
+            <p class="form-error" id="signup-age-text"></p>
+            <label class="switch"><input type="checkbox" id="signup-age-confirmed"> Ich bestätige: Eine Person mit dem geforderten Alter übernimmt den Einsatz für mich</label>
+            <p class="field-error" data-error-for="ageConfirmed"></p>
+        </div>
+        <div class="field" id="signup-substitute-box" hidden>
+            <label for="signup-substitute-name">Name der Vertretung</label>
+            <input type="text" id="signup-substitute-name" maxlength="100">
+            <p class="field-error" data-error-for="substituteName"></p>
+            <label for="signup-substitute-phone">Telefon der Vertretung (optional)</label>
+            <input type="tel" id="signup-substitute-phone">
+            <p class="field-error" data-error-for="substitutePhone"></p>
+            <label class="switch"><input type="checkbox" id="signup-substitute-confirmed"> Meine Vertretung erfüllt diese Voraussetzungen</label>
+            <p class="field-error" data-error-for="substituteConfirmed"></p>
+        </div>
+        <div class="field" id="signup-overlap-box" hidden>
+            <p class="form-error">Du bist zu dieser Zeit bereits für einen anderen Einsatz angemeldet.</p>
+            <label class="switch"><input type="checkbox" id="signup-overlap-confirmed"> Trotzdem anmelden</label>
+            <p class="field-error" data-error-for="confirmOverlap"></p>
+        </div>
+        <div class="field">
+            <label for="signup-remark">Bemerkung (optional)</label>
+            <input type="text" id="signup-remark" maxlength="500" placeholder="komme 10 Minuten später">
+            <p class="field-error" data-error-for="remark"></p>
+        </div>
+        <div class="actions">
+            <button type="submit" class="button button--primary" id="signup-submit">Verbindlich anmelden</button>
+            <button type="button" class="button" id="signup-cancel">Abbrechen</button>
+        </div>
+    </form>
+</section>
+
+<section class="card">
+    <header class="card__header">
+        <h2>Offene Einsätze</h2>
+    </header>
+    <div id="available-events"></div>
+</section>

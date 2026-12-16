@@ -12,6 +12,7 @@ use Clubhuesli\Controller\GroupController;
 use Clubhuesli\Controller\HelperAssignmentTypeController;
 use Clubhuesli\Controller\HelperEventController;
 use Clubhuesli\Controller\HelperEventTypeController;
+use Clubhuesli\Controller\HelperSignupController;
 use Clubhuesli\Controller\InvitationController;
 use Clubhuesli\Controller\MembershipController;
 use Clubhuesli\Controller\ParticipationController;
@@ -23,6 +24,7 @@ use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\HelperAssignmentTypeDao;
 use Clubhuesli\Dao\HelperEventDao;
 use Clubhuesli\Dao\HelperEventTypeDao;
+use Clubhuesli\Service\HelperSignupService;
 use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\PasskeyDao;
 use Clubhuesli\Dao\PersonNotificationDao;
@@ -122,8 +124,16 @@ final class ApiKernel
         $assignmentTypes = new HelperAssignmentTypeController($helperAssignmentTypeDao, $groupDao, $session);
         $helperEventTypeDao = $helperEventTypeDao ?? new HelperEventTypeDao();
         $eventTypes      = new HelperEventTypeController($helperEventTypeDao, $helperAssignmentTypeDao, $session);
+        $helperEventDao  = $helperEventDao ?? new HelperEventDao();
+        $helperSignup    = new HelperSignupController(
+            $helperEventDao,
+            $personDao,
+            $seasonDao,
+            new HelperSignupService($reader, $membershipDao, $groupDao, $personDao),
+            $session
+        );
         $helperEvents    = new HelperEventController(
-            $helperEventDao ?? new HelperEventDao(),
+            $helperEventDao,
             $helperEventTypeDao,
             $helperAssignmentTypeDao,
             $seasonDao,
@@ -246,6 +256,13 @@ final class ApiKernel
         $this->router->add('POST', '/helper/events/{id}/assignments', static fn (Request $r, array $p): Response => $helperEvents->addAssignment($r, $p));
         $this->router->add('PUT', '/helper/assignments/{id}', static fn (Request $r, array $p): Response => $helperEvents->updateAssignment($r, $p));
         $this->router->add('DELETE', '/helper/assignments/{id}', static fn (Request $r, array $p): Response => $helperEvents->removeAssignment($r, $p));
+
+        $this->router->add('GET', '/helper/available', static fn (Request $r): Response => $helperSignup->available($r));
+        $this->router->add('GET', '/helper/my-assignments', static fn (Request $r): Response => $helperSignup->mine($r));
+        $this->router->add('GET', '/helper/assignments/{id}/signup-check', static fn (Request $r, array $p): Response => $helperSignup->check($r, $p));
+        $this->router->add('POST', '/helper/assignments/{id}/signup', static fn (Request $r, array $p): Response => $helperSignup->signup($r, $p));
+        $this->router->add('PUT', '/helper/assignments/{id}/signup', static fn (Request $r, array $p): Response => $helperSignup->update($r, $p));
+        $this->router->add('DELETE', '/helper/assignments/{id}/signup', static fn (Request $r, array $p): Response => $helperSignup->withdraw($r, $p));
 
         $this->router->add('GET', '/seasons', static fn (): Response => $seasons->index());
         $this->router->add('POST', '/seasons', static fn (Request $r): Response => $seasons->store($r));

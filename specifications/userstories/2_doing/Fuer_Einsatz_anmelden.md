@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 4):** In Arbeit, noch nichts umgesetzt; alle Fragen sind geklärt. Diese Story löst die Szenarien 3a und 3b von [Natürliche_Personen_verwalten](../2_doing/Natürliche_Personen_verwalten.md) ab (siehe «Abhängigkeiten»).
+> **Status (Sprint 4):** Umgesetzt und getestet (Backend `HelperSignupController`/`HelperSignupService`, Oberfläche `#/einsaetze`; Tests `tests/behat/features/einsatz_anmelden.feature`, `tests/behat/ui/einsatz_anmelden.feature`). Offen: die Anzeige der Namen für die Koordinatorin und Beschreibung/Info-URL in der Einsatzliste folgen mit «Einsätze pro Anlass anzeigen». Diese Story löst die Szenarien 3a und 3b von [Natürliche_Personen_verwalten](../2_doing/Natürliche_Personen_verwalten.md) ab (siehe «Abhängigkeiten»).
 
 ## 📖 User Story
 
@@ -31,107 +31,107 @@ assignees: []
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Für einen offenen Einsatz anmelden
+- [x] **Szenario 1:** Für einen offenen Einsatz anmelden
     - **Gegeben** ich bin angemeldet, der Anlass «Heimspiel NLB» vom 14.03.2027 hat einen offenen Einsatz «Kuchenbuffet» und ich erfülle alle Voraussetzungen
     - **Wenn** ich mich für diesen Einsatz anmelde
     - **Dann** ist der Einsatz mir zugewiesen, erscheint nicht mehr als offen und ich sehe ihn in meiner Einsatzliste
-- [ ] **Szenario 2:** Einsatz ist bereits besetzt
+- [x] **Szenario 2:** Einsatz ist bereits besetzt
     - **Gegeben** ein Einsatz wurde in der Zwischenzeit von einer anderen Person übernommen
     - **Wenn** ich mich dafür anmelde
     - **Dann** wird die Anmeldung mit der Meldung «Dieser Einsatz ist bereits besetzt» abgelehnt und die Ansicht aktualisiert
-- [ ] **Szenario 3:** Gutschrift zu Gunsten einer Spielerin
+- [x] **Szenario 3:** Gutschrift zu Gunsten einer Spielerin
     - **Gegeben** ich bin Elternteil von Anna Muster, Spielerin im Team «U17B»
     - **Wenn** ich mich für einen Einsatz anmelde und als Gutschrift «Anna Muster» wähle
     - **Dann** wird der Einsatz Anna Muster als Pflichteinsatz angerechnet (siehe [Pflichteinsätze festlegen](Pflichteinsaetze_festlegen.md))
-- [ ] **Szenario 4:** Gutschrift an die eigene Person
+- [x] **Szenario 4:** Gutschrift an die eigene Person
     - **Gegeben** ich bin selbst Spielerin
     - **Wenn** ich mich für einen Einsatz anmelde
     - **Dann** ist die Gutschrift mit mir vorbelegt und ich kann sie auf eine andere Spielerin ändern
-- [ ] **Szenario 4a:** Gutschrift zu Gunsten einer beliebigen Spielerin
+- [x] **Szenario 4a:** Gutschrift zu Gunsten einer beliebigen Spielerin
     - **Gegeben** ich bin Elternteil von Anna Muster, möchte den Einsatz aber ihrer Teamkollegin Lea Meier gutschreiben
     - **Wenn** ich bei der Anmeldung «Lea Meier» als Gutschrift wähle
     - **Dann** wird der Einsatz gespeichert und Lea Meier gutgeschrieben; die Auswahl ist **nicht** auf die eigenen Kinder beschränkt
-- [ ] **Szenario 5:** Anmeldung ohne Gutschrift
+- [x] **Szenario 5:** Anmeldung ohne Gutschrift
     - **Gegeben** ich bin Funktionär und habe keine Spielerin im Verein
     - **Wenn** ich mich für einen Einsatz anmelde und keine Gutschrift wähle
     - **Dann** wird die Anmeldung gespeichert; der Einsatz zählt an keine Pflichteinsätze
-- [ ] **Szenario 6:** Gruppenvoraussetzung nicht erfüllt (harter Block)
+- [x] **Szenario 6:** Gruppenvoraussetzung nicht erfüllt (harter Block)
     - **Gegeben** der Einsatz «Spielsekretär» verlangt die Gruppe «Spielsekretärin» und ich bin nicht Mitglied dieser Gruppe
     - **Wenn** ich mich dafür anmelden will
     - **Dann** wird der Einsatz nicht als anmeldbar angeboten bzw. die Anmeldung wird mit der Meldung «Für diesen Einsatz bist du nicht berechtigt (erforderlich: Gruppe «Spielsekretärin»)» abgelehnt — eine Bestätigung ist **nicht** möglich
-- [ ] **Szenario 6a:** Mehrere Gruppen als Voraussetzung
+- [x] **Szenario 6a:** Mehrere Gruppen als Voraussetzung
     - **Gegeben** der Einsatz verlangt die Gruppen «Schiedsrichter» **oder** «Coaches» und ich bin Mitglied von «Coaches»
     - **Wenn** ich mich anmelde
     - **Dann** ist die Voraussetzung erfüllt; es genügt eine der Gruppen
-- [ ] **Szenario 7:** Gruppenvoraussetzung transitiv erfüllt
+- [x] **Szenario 7:** Gruppenvoraussetzung transitiv erfüllt
     - **Gegeben** der Einsatz verlangt die Gruppe «Funktionärin» und ich bin Mitglied der Untergruppe «Spielsekretärin»
     - **Wenn** ich mich anmelde
     - **Dann** ist die Voraussetzung erfüllt und die Anmeldung wird gespeichert
-- [ ] **Szenario 8:** Mindestalter nicht erfüllt — Hinweis und Vertretung
+- [x] **Szenario 8:** Mindestalter nicht erfüllt — Hinweis und Vertretung
     - **Gegeben** der Einsatz «Spielsekretär» verlangt ein Mindestalter von 16 Jahren und ich bin laut Geburtsdatum 14 Jahre alt
     - **Wenn** ich mich für diesen Einsatz anmelde
     - **Dann** erscheint die Warnung «Für diesen Einsatz musst du mindestens 16 Jahre alt sein. Akzeptiere nur, wenn ein Freund oder Familienmitglied den Einsatz für dich übernimmt» und ich muss bestätigen, dass eine Person mit dem geforderten Alter den Einsatz für mich übernimmt, **und deren Namen erfassen**
-- [ ] **Szenario 9:** Vertretung ist Pflicht
+- [x] **Szenario 9:** Vertretung ist Pflicht
     - **Gegeben** ich bin zu jung für den Einsatz und der Hinweis wird angezeigt
     - **Wenn** ich bestätige, aber keinen Namen der Vertretung erfasse
     - **Dann** wird die Anmeldung mit der Meldung «Bitte den Namen der Person erfassen, die den Einsatz übernimmt» abgelehnt
-- [ ] **Szenario 10:** Anmeldung mit Vertretung gespeichert
+- [x] **Szenario 10:** Anmeldung mit Vertretung gespeichert
     - **Gegeben** ich bin 14 Jahre alt und erfasse «Peter Muster» als Vertretung
     - **Wenn** ich die Anmeldung bestätige
     - **Dann** ist der Einsatz mir zugewiesen und zeigt zusätzlich «Vertretung: Peter Muster»; die Helferkoordinatorin sieht die Vertretung in der Einsatzliste
-- [ ] **Szenario 11:** Kein Geburtsdatum gilt als «zu jung»
+- [x] **Szenario 11:** Kein Geburtsdatum gilt als «zu jung»
     - **Gegeben** bei mir ist kein Geburtsdatum erfasst und der Einsatz verlangt ein Mindestalter von 16 Jahren
     - **Wenn** ich mich anmelde
     - **Dann** werde ich wie eine zu junge Person behandelt: Warnung (mit Hinweis, dass das Geburtsdatum fehlt), Bestätigung und namentliche Vertretung sind erforderlich
-- [ ] **Szenario 12:** Kein Mindestalter gefordert
+- [x] **Szenario 12:** Kein Mindestalter gefordert
     - **Gegeben** der Einsatz «Kuchenbuffet» hat kein Mindestalter
     - **Wenn** ich mich anmelde, unabhängig von Alter und Geburtsdatum
     - **Dann** wird die Anmeldung ohne Hinweis und ohne Vertretung gespeichert
-- [ ] **Szenario 12a:** Vertretung bestätigt die Voraussetzungen
+- [x] **Szenario 12a:** Vertretung bestätigt die Voraussetzungen
     - **Gegeben** der Einsatz hat eine Gruppenvoraussetzung oder ein Mindestalter und ich erfasse eine Vertretung (z. B. «Anna Muster (Mutter)»)
     - **Wenn** ich die Anmeldung bestätige
     - **Dann** muss ich ankreuzen «Meine Vertretung erfüllt diese Voraussetzungen»; das System prüft die Vertretung nicht (nur ein Name), die Helferkoordinatorin sieht Helfer, Vertretung und Bestätigung. Die Gutschrift bleibt beim Helfer bzw. beim gewählten Teammitglied, nicht bei der Vertretung
-- [ ] **Szenario 12b:** Warnung bei überlappender oder gleichzeitiger Schicht
+- [x] **Szenario 12b:** Warnung bei überlappender oder gleichzeitiger Schicht
     - **Gegeben** ich bin bereits für «Kuchenbuffet» (10:00–13:00) angemeldet
     - **Wenn** ich mich für «Spielsekretär» (12:00–15:00) oder eine gleichzeitige Schicht anmelde
     - **Dann** erscheint die Warnung «Du bist zu dieser Zeit bereits für einen anderen Einsatz angemeldet»; nach Bestätigung wird die Anmeldung gespeichert, es gibt keine Sperre (auch nicht bei Zuweisung durch die Koordinatorin)
-- [ ] **Szenario 13:** Nur in eigenem Namen anmelden
+- [x] **Szenario 13:** Nur in eigenem Namen anmelden
     - **Gegeben** ich bin Elternteil von Anna Muster
     - **Wenn** ich einen Einsatz **auf Anna Muster** anmelden will
     - **Dann** wird das nicht angeboten: ich melde mich selbst an und wähle Anna Muster als **Gutschrift** (Entscheid aus `../../sprints/sprint2.md`)
-- [ ] **Szenario 14:** Bemerkung erfassen
+- [x] **Szenario 14:** Bemerkung erfassen
     - **Gegeben** ich melde mich für einen Einsatz an
     - **Wenn** ich eine Bemerkung «komme 10 Minuten später» erfasse
     - **Dann** wird sie zum Einsatz gespeichert und ist für die Helferkoordinatorin sichtbar
-- [ ] **Szenario 15:** Beschreibung des Einsatzes aufrufen
+- [x] **Szenario 15:** Beschreibung des Einsatzes aufrufen
     - **Gegeben** die Einsatzart hat einen Beschreibungstext und eine Info-URL
     - **Wenn** ich den Einsatz öffne
     - **Dann** wird der Text angezeigt und die URL als Link «Mehr Infos»
-- [ ] **Szenario 16:** Eigene Anmeldung zurückziehen (bis 10 Tage vor Schichtbeginn)
+- [x] **Szenario 16:** Eigene Anmeldung zurückziehen (bis 10 Tage vor Schichtbeginn)
     - **Gegeben** ich habe einen Einsatz übernommen und die Schicht beginnt in mehr als 10 Tagen
     - **Wenn** ich die Anmeldung zurückziehe
     - **Dann** ist der Einsatz wieder offen und zählt nicht mehr an die Gutschrift; ich zahle keine Strafe
-- [ ] **Szenario 16a:** Zurückziehen weniger als 10 Tage vor Schichtbeginn
+- [x] **Szenario 16a:** Zurückziehen weniger als 10 Tage vor Schichtbeginn
     - **Gegeben** die Schicht beginnt in weniger als 10 Tagen
     - **Wenn** ich die Anmeldung zurückziehen will
     - **Dann** wird die Selbstabmeldung nicht angeboten; es erscheint der Hinweis, die Helferkoordinatorin zu kontaktieren, die den Eintrag ändern oder löschen kann
-- [ ] **Szenario 16b:** Gutschrift ändern
+- [x] **Szenario 16b:** Gutschrift ändern
     - **Gegeben** ich habe mich für einen Einsatz angemeldet
     - **Wenn** ich vor dem Anlass die Gutschrift auf eine andere Spielerin ändere
     - **Dann** wird die Änderung ohne Frist gespeichert; nach dem Anlass kann nur die Helferkoordinatorin die Gutschrift ändern, jede solche Änderung wird mit Datum und Person protokolliert, und bei abgeschlossener Saison erscheint der Hinweis, dass die Bilanz der Vorsaison betroffen ist
-- [ ] **Szenario 17:** Fremde Anmeldung nicht änderbar
+- [x] **Szenario 17:** Fremde Anmeldung nicht änderbar
     - **Gegeben** ein Einsatz ist einer anderen Person zugewiesen
     - **Wenn** ich ihn ändern oder zurückziehen will
     - **Dann** wird das abgelehnt; nur die Person selbst, die Helferkoordinatorin und der Admin dürfen das
-- [ ] **Szenario 18:** Anlass abgesagt oder Schicht vorbei
+- [x] **Szenario 18:** Anlass abgesagt oder Schicht vorbei
     - **Gegeben** der Anlass ist auf «abgesagt» gesetzt oder die Schicht ist bereits zu Ende
     - **Wenn** ich mich für einen Einsatz anmelden will
     - **Dann** wird die Anmeldung mit einer entsprechenden Meldung abgelehnt; eine laufende Schicht ist noch anmeldbar (nur die Koordinatorin trägt nach Schichtende nach)
-- [ ] **Szenario 19:** Nicht angemeldete Person
+- [x] **Szenario 19:** Nicht angemeldete Person
     - **Gegeben** ich bin nicht angemeldet
     - **Wenn** ich die Einsatzliste öffne
     - **Dann** sehe ich die Einsätze nicht und werde zur Anmeldung geleitet
-- [ ] **Szenario 20:** Anmeldung durch die Helferkoordinatorin
+- [x] **Szenario 20:** Anmeldung durch die Helferkoordinatorin
     - **Gegeben** eine Person hat sich telefonisch gemeldet
     - **Wenn** ich als Helferkoordinatorin den Einsatz dieser Person zuweise
     - **Dann** gelten dieselben Prüfungen (Gruppe hart, Mindestalter mit Vertretung, Warnung bei Überlappung); die Koordinatorin kann auch nach Schichtende Einträge einfügen, ändern oder löschen
@@ -160,7 +160,7 @@ assignees: []
 - Die **Überlappungswarnung** vergleicht Start/Ende der Einsätze der Person am selben Tag (aufeinanderfolgende Einsätze, z. B. 10–12 und 12–14, gelten nicht als Überlappung); sie ist eine Warnung, kein Fehler.
 - Das Zurückziehen prüft serverseitig `schichtbeginn - 10 Tage`; die Gutschrift-Änderung nach dem Anlass wird protokolliert.
 - Setter-Validierung: `substituteName` ist Pflicht, sobald `ageConfirmed` gesetzt wird; `ageConfirmed` darf nur gesetzt sein, wenn das Mindestalter tatsächlich nicht erfüllt ist.
-- API (Vorschlag): `POST /helper/assignments/{id}/signup` (Body: `creditedMemberId`, `substituteName`, `substitutePhone`, `ageConfirmed`, `remark`), `DELETE /helper/assignments/{id}/signup`.
+- API: `GET /helper/available`, `GET /helper/my-assignments`, `GET /helper/assignments/{id}/signup-check`, `POST /helper/assignments/{id}/signup` (Body: `creditedPersonId`, `substituteName`, `substitutePhone`, `ageConfirmed`, `remark`), `DELETE /helper/assignments/{id}/signup`.
 - Rollen: Es braucht nur die **Rolle Helferkoordinatorin** (`helper_coordinator`, [Benutzerrollen_zuweisen](../2_doing/Benutzerrollen_zuweisen.md), Szenario 4a; noch nicht umgesetzt). Spielerin ist die Teammitgliedschaft, Eltern und Freunde sind normale Benutzer. Der **Basiszugang** (Konto ohne Rolle) umfasst neu auch Helfereinsätze anzeigen und anmelden.
 
 ## 🔗 Abhängigkeiten

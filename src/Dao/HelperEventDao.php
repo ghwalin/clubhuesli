@@ -155,6 +155,84 @@ class HelperEventDao
     }
 
     /**
+     * Registers a helper for an open assignment in one conditional update: nothing happens when somebody else was faster.
+     *
+     * @param string               $assignmentId Id of the assignment.
+     * @param array<string, mixed> $values       helperId, creditedPersonId, substituteName, substitutePhone, ageConfirmed,
+     *                                           substituteConfirmed, remark and signedUpAt (UTC `YYYY-MM-DD HH:MM:SS`).
+     *
+     * @return bool True when the assignment was open and now belongs to the helper.
+     */
+    public function register(string $assignmentId, array $values): bool
+    {
+        $hexOrNull = static fn (?string $id): ?string => $id === null ? null : Uuid::toHex($id);
+        $statement = $this->connection()->prepare(
+            'UPDATE helper_assignment SET helper_id = UNHEX(:helper), credited_person_id = UNHEX(:credit),'
+            . ' substitute_name = :sname, substitute_phone = :sphone, age_confirmed = :aconf, substitute_confirmed = :sconf,'
+            . " remark = :remark, signed_up_at = :signed, status = 'angemeldet'"
+            . ' WHERE id = UNHEX(:id) AND helper_id IS NULL'
+        );
+        $statement->execute([
+            'id' => Uuid::toHex($assignmentId), 'helper' => $hexOrNull($values['helperId']),
+            'credit' => $hexOrNull($values['creditedPersonId']), 'sname' => $values['substituteName'],
+            'sphone' => $values['substitutePhone'], 'aconf' => (int) $values['ageConfirmed'],
+            'sconf' => (int) $values['substituteConfirmed'], 'remark' => $values['remark'], 'signed' => $values['signedUpAt'],
+        ]);
+
+        return $statement->rowCount() > 0;
+    }
+
+    /**
+     * Lists the assignments of a helper together with their events.
+     *
+     * @param string $personId Id of the helper.
+     *
+     * @return array<int, array{event: HelperEvent, assignment: HelperAssignment}> The assignments ordered by start.
+     */
+    public function findAssignmentsOfHelper(string $personId): array
+    {
+        $statement = $this->connection()->prepare(
+            'SELECT DISTINCT e.* FROM helper_event e JOIN helper_shift s ON s.event_id = e.id'
+            . ' JOIN helper_assignment a ON a.shift_id = s.id WHERE a.helper_id = UNHEX(:id)'
+        );
+        $statement->execute(['id' => Uuid::toHex($personId)]);
+        $result = [];
+        foreach ($statement->fetchAll() as $row) {
+            $event = $this->hydrate($row);
+            foreach ($event->getShifts() as $shift) {
+                foreach ($shift->getAssignments() as $assignment) {
+                    if ($assignment->getHelperId() === strtolower($personId)) {
+                        $result[] = ['event' => $event, 'assignment' => $assignment];
+                    }
+                }
+            }
+        }
+        usort($result, static fn (array $a, array $b): int => $a['assignment']->getStartAt() <=> $b['assignment']->getStartAt());
+
+        return $result;
+    }
+
+    /**
+     * Writes a change of the credit, the status or the helper to the log.
+     *
+     * @param string      $assignmentId Id of the assignment.
+     * @param string      $field        `gutschrift`, `status` or `helfer`.
+     * @param string|null $oldValue     Previous value.
+     * @param string|null $newValue     New value.
+     * @param string|null $changedBy    Id of the person who changed it.
+     */
+    public function logChange(string $assignmentId, string $field, ?string $oldValue, ?string $newValue, ?string $changedBy): void
+    {
+        $this->connection()->prepare(
+            'INSERT INTO helper_assignment_log (id, assignment_id, field, old_value, new_value, changed_by, changed_at)'
+            . ' VALUES (UNHEX(:id), UNHEX(:assignment), :field, :old, :new, UNHEX(:by), UTC_TIMESTAMP())'
+        )->execute([
+            'id' => Uuid::toHex(Uuid::generate()), 'assignment' => Uuid::toHex($assignmentId), 'field' => $field,
+            'old' => $oldValue, 'new' => $newValue, 'by' => $changedBy === null ? null : Uuid::toHex($changedBy),
+        ]);
+    }
+
+    /**
      * Deletes an event; its shifts and assignments go with it.
      *
      * @param string $id Id of the event.

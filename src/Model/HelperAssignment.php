@@ -329,6 +329,95 @@ class HelperAssignment
     }
 
     /**
+     * Returns all values for the registration of a helper.
+     *
+     * @return array<string, mixed> helperId, creditedPersonId, substituteName, substitutePhone, ageConfirmed,
+     *                              substituteConfirmed, remark and signedUpAt.
+     */
+    public function registrationValues(): array
+    {
+        return array_intersect_key($this->toStorage(), array_flip([
+            'helperId', 'creditedPersonId', 'substituteName', 'substitutePhone', 'ageConfirmed', 'substituteConfirmed', 'remark', 'signedUpAt',
+        ]));
+    }
+
+    /**
+     * Returns the person who gets the credit.
+     *
+     * @return string|null The person id.
+     */
+    public function getCreditedPersonId(): ?string
+    {
+        return $this->creditedPersonId;
+    }
+
+    /**
+     * Sets the person who gets the credit.
+     *
+     * @param string|null $personId The person id; null means no credit.
+     */
+    public function setCreditedPersonId(?string $personId): void
+    {
+        $this->creditedPersonId = $personId;
+    }
+
+    /**
+     * Takes the registration back: the assignment is open again and carries nothing of the helper.
+     */
+    public function release(): void
+    {
+        $this->helperId            = null;
+        $this->creditedPersonId    = null;
+        $this->substituteName      = null;
+        $this->substitutePhone     = null;
+        $this->ageConfirmed        = false;
+        $this->substituteConfirmed = false;
+        $this->remark              = null;
+        $this->signedUpAt          = null;
+        $this->status              = HelperAssignmentStatus::OPEN;
+    }
+
+    /**
+     * Returns the minimum age.
+     *
+     * @return int|null Years, null when none is required.
+     */
+    public function getMinimumAge(): ?int
+    {
+        return $this->minimumAge;
+    }
+
+    /**
+     * Returns the group requirement.
+     *
+     * @return array<int, string> Group ids; empty means none.
+     */
+    public function getGroupIds(): array
+    {
+        return $this->groupIds;
+    }
+
+    /**
+     * Returns the description.
+     *
+     * @return string|null The text.
+     */
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    /**
+     * Returns the info URL.
+     *
+     * @return string|null The URL.
+     */
+    public function getInfoUrl(): ?string
+    {
+        return $this->infoUrl;
+    }
+
+    /**
      * Returns the remark.
      *
      * @return string|null The remark.

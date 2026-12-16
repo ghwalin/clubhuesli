@@ -1187,12 +1187,428 @@ trait HelperSteps
                 $payload['shifts'] = $this->shiftList($value);
             } elseif ($key === 'shiftCount') {
                 $payload['shiftCount'] = ctype_digit($value) ? (int) $value : $value;
+            } elseif ($key === 'date' && preg_match('/^(in|vor) (\d+) Tagen$/', $value, $matches) === 1) {
+                $payload['date'] = (new \DateTimeImmutable('today'))->modify(($matches[1] === 'in' ? '+' : '-') . $matches[2] . ' days')->format('Y-m-d');
             } else {
                 $payload[$key] = $value;
             }
         }
 
         return $payload;
+    }
+
+    // ---------------------------------------------------------------------
+    // Registration for assignments
+    // ---------------------------------------------------------------------
+
+    /**
+     * Stores a person with a birth date relative to today (an adult by default in other steps).
+     *
+     * @param string $name  Display name «First Last».
+     * @param int    $years Age in years.
+     */
+    #[Given('/^die Person "([^"]*)" ist erfasst und (\d+) Jahre alt$/')]
+    public function thePersonIsStoredWithAge(string $name, int $years): void
+    {
+        $this->storeHelperPerson($name, (new \DateTimeImmutable('today'))->modify("-{$years} years -30 days")->format('Y-m-d'));
+    }
+
+    /**
+     * Stores a person without a birth date.
+     *
+     * @param string $name Display name «First Last».
+     */
+    #[Given('/^die Person "([^"]*)" ist ohne Geburtsdatum erfasst$/')]
+    public function thePersonIsStoredWithoutBirthDate(string $name): void
+    {
+        $this->storeHelperPerson($name, null);
+    }
+
+    /**
+     * Registers for the first open assignment with a label.
+     *
+     * @param string         $assignment Label of the assignment.
+     * @param string         $label      Label of the event.
+     * @param TableNode|null $table      Optional values: credit (name), substituteName, substitutePhone, ageConfirmed,
+     *                                   substituteConfirmed, confirmOverlap, remark, helper (name, managers only).
+     */
+    #[When('/^ich mich für den Einsatz "([^"]*)" im Anlass "([^"]*)" anmelde$/')]
+    #[When('/^ich mich für den Einsatz "([^"]*)" im Anlass "([^"]*)" anmelde:$/')]
+    public function iSignUp(string $assignment, string $label, ?TableNode $table = null): void
+    {
+        $found = $this->findOpenAssignment($this->helperEventByLabel($label), $assignment);
+        $this->response = $this->kernel->handle(Request::create(
+            'POST',
+            '/helper/assignments/' . $found->getId() . '/signup',
+            $this->signupPayload($table?->getRowsHash() ?? [])
+        ));
+    }
+
+    /**
+     * Tries to register for an assignment that somebody else took in the meantime.
+     *
+     * @param string $assignment Label of the assignment.
+     * @param string $label      Label of the event.
+     * @param string $name       Name of the person who is faster.
+     */
+    #[When('/^ich mich für den Einsatz "([^"]*)" im Anlass "([^"]*)" anmelde, während "([^"]*)" ihn übernimmt$/')]
+    public function iSignUpTooLate(string $assignment, string $label, string $name): void
+    {
+        $found = $this->findOpenAssignment($this->helperEventByLabel($label), $assignment);
+        $this->thePersonIsRegistered($name, $assignment, $label);
+        $this->response = $this->kernel->handle(Request::create('POST', '/helper/assignments/' . $found->getId() . '/signup', []));
+    }
+
+    /**
+     * Asks what a registration needs.
+     *
+     * @param string $assignment Label of the assignment.
+     * @param string $label      Label of the event.
+     */
+    #[When('/^ich die Voraussetzungen für den Einsatz "([^"]*)" im Anlass "([^"]*)" prüfe$/')]
+    public function iCheckTheSignup(string $assignment, string $label): void
+    {
+        $found = $this->findOpenAssignment($this->helperEventByLabel($label), $assignment);
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/assignments/' . $found->getId() . '/signup-check'));
+    }
+
+    /**
+     * Withdraws the registration of a person (or the own one).
+     *
+     * @param string $assignment Label of the assignment.
+     * @param string $label      Label of the event.
+     */
+    #[When('/^ich mich vom Einsatz "([^"]*)" im Anlass "([^"]*)" abmelde$/')]
+    public function iWithdraw(string $assignment, string $label): void
+    {
+        $found = $this->findRegisteredAssignment($this->helperEventByLabel($label), $assignment);
+        $this->response = $this->kernel->handle(Request::create('DELETE', '/helper/assignments/' . $found->getId() . '/signup'));
+    }
+
+    /**
+     * Changes the credit or the remark of a registration.
+     *
+     * @param string    $assignment Label of the assignment.
+     * @param string    $label      Label of the event.
+     * @param TableNode $table      Values: credit (name or empty), remark.
+     */
+    #[When('/^ich beim Einsatz "([^"]*)" im Anlass "([^"]*)" die Anmeldung ändere:$/')]
+    public function iChangeTheSignup(string $assignment, string $label, TableNode $table): void
+    {
+        $found = $this->findRegisteredAssignment($this->helperEventByLabel($label), $assignment);
+        $this->response = $this->kernel->handle(Request::create(
+            'PUT',
+            '/helper/assignments/' . $found->getId() . '/signup',
+            $this->signupPayload($table->getRowsHash())
+        ));
+    }
+
+    /**
+     * Opens the overview of the open assignments.
+     */
+    #[When('/^ich die verfügbaren Einsätze abrufe$/')]
+    public function iListAvailable(): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/available'));
+    }
+
+    /**
+     * Opens the list of the own assignments.
+     */
+    #[When('/^ich meine Einsätze abrufe$/')]
+    public function iListMine(): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/my-assignments'));
+    }
+
+    /**
+     * Registers a person for an assignment directly (as a former registration), without the rules.
+     *
+     * @param string $name       Name of the helper.
+     * @param string $assignment Label of the assignment.
+     * @param string $label      Label of the event.
+     */
+    #[Given('/^"([^"]*)" ist für den Einsatz "([^"]*)" im Anlass "([^"]*)" angemeldet$/')]
+    public function thePersonIsRegistered(string $name, string $assignment, string $label): void
+    {
+        $found = $this->findOpenAssignment($this->helperEventByLabel($label), $assignment);
+        $this->helperEventDao->register((string) $found->getId(), [
+            'helperId' => $this->idOf($name), 'creditedPersonId' => null, 'substituteName' => null, 'substitutePhone' => null,
+            'ageConfirmed' => false, 'substituteConfirmed' => false, 'remark' => null, 'signedUpAt' => gmdate('Y-m-d H:i:s'),
+        ]);
+    }
+
+    /**
+     * Checks values of the check of a registration.
+     *
+     * @param TableNode $table Rows key and value; booleans as «ja»/«nein», null as empty.
+     */
+    #[Then('/^zeigt die Prüfung:$/')]
+    public function theCheckShows(TableNode $table): void
+    {
+        $data = $this->responseData();
+        foreach ($table->getRowsHash() as $key => $expected) {
+            $value  = $data;
+            foreach (explode('.', $key) as $part) {
+                $value = is_array($value) ? ($value[$part] ?? null) : null;
+            }
+            $actual = is_bool($value) ? ($value ? 'ja' : 'nein') : (string) ($value ?? '');
+            if ($actual !== $expected) {
+                throw new RuntimeException("Prüfung «{$key}»: erwartet «{$expected}», erhalten «{$actual}»");
+            }
+        }
+    }
+
+    /**
+     * Checks the players offered for the credit.
+     *
+     * @param string $names Names separated by commas.
+     */
+    #[Then('/^bietet die Prüfung als Gutschrift "([^"]*)" an$/')]
+    public function theCheckOffersPlayers(string $names): void
+    {
+        $actual   = array_column($this->responseData()['players'] ?? [], 'name');
+        $expected = array_values(array_filter(array_map('trim', explode(',', $names))));
+        sort($actual);
+        sort($expected);
+        if ($actual !== $expected) {
+            throw new RuntimeException('Spielerinnen: erwartet «' . implode(', ', $expected) . '», erhalten «' . implode(', ', $actual) . '»');
+        }
+    }
+
+    /**
+     * Checks who holds the first assignment with a label.
+     *
+     * @param string $assignment Label of the assignment.
+     * @param string $label      Label of the event.
+     * @param string $name       Name of the helper, empty for an open assignment.
+     */
+    #[Then('/^ist der Einsatz "([^"]*)" im Anlass "([^"]*)" für "([^"]*)" eingetragen$/')]
+    public function theAssignmentBelongsTo(string $assignment, string $label, string $name): void
+    {
+        $this->findRegisteredAssignment($this->helperEventByLabel($label), $assignment, $this->idOf($name));
+    }
+
+    /**
+     * Checks that an assignment of an event is open.
+     *
+     * @param string $assignment Label of the assignment.
+     * @param string $label      Label of the event.
+     */
+    #[Then('/^ist der Einsatz "([^"]*)" im Anlass "([^"]*)" offen$/')]
+    public function theAssignmentIsOpen(string $assignment, string $label): void
+    {
+        $this->findOpenAssignment($this->helperEventByLabel($label), $assignment);
+    }
+
+    /**
+     * Checks details of the registration of a helper.
+     *
+     * @param string    $assignment Label of the assignment.
+     * @param string    $label      Label of the event.
+     * @param string    $name       Name of the helper.
+     * @param TableNode $table      Rows credit, substituteName, substituteConfirmed, ageConfirmed, remark.
+     */
+    #[Then('/^hat der Einsatz "([^"]*)" im Anlass "([^"]*)" von "([^"]*)" diese Angaben:$/')]
+    public function theRegistrationHas(string $assignment, string $label, string $name, TableNode $table): void
+    {
+        $values = $this->findRegisteredAssignment($this->helperEventByLabel($label), $assignment, $this->idOf($name))->toStorage();
+        $values['credit'] = $values['creditedPersonId'] === null ? '' : (string) $this->personDao->find($values['creditedPersonId'])?->getDisplayName();
+        foreach ($table->getRowsHash() as $key => $expected) {
+            $actual = $values[$key] ?? '';
+            $actual = is_bool($actual) ? ($actual ? 'ja' : 'nein') : (string) ($actual ?? '');
+            if ($actual !== $expected) {
+                throw new RuntimeException("Angabe «{$key}»: erwartet «{$expected}», erhalten «{$actual}»");
+            }
+        }
+    }
+
+    /**
+     * Checks the state of an assignment in the overview of the open assignments.
+     *
+     * @param string $assignment Label of the assignment.
+     * @param string $label      Label of the event.
+     * @param int    $count      Number of assignments in that state.
+     * @param string $state      offen, besetzt or meiner.
+     */
+    #[Then('/^zeigt die Übersicht beim Anlass "([^"]*)" (\d+) Eins(?:atz|ätze) "([^"]*)" im Zustand "([^"]*)"$/')]
+    public function theOverviewShows(string $label, int $count, string $assignment, string $state): void
+    {
+        $actual = 0;
+        foreach ($this->responseData()['events'] ?? [] as $event) {
+            if ($event['label'] !== $label) {
+                continue;
+            }
+            foreach ($event['shifts'] as $shift) {
+                foreach ($shift['assignments'] as $row) {
+                    $actual += ($row['label'] === $assignment && $row['state'] === $state) ? 1 : 0;
+                }
+            }
+        }
+        if ($actual !== $count) {
+            throw new RuntimeException("Übersicht «{$label}»: erwartet {$count}× «{$assignment}» «{$state}», erhalten {$actual}");
+        }
+    }
+
+    /**
+     * Checks that the overview shows no event of a label.
+     *
+     * @param string $label Label of the event.
+     */
+    #[Then('/^zeigt die Übersicht den Anlass "([^"]*)" nicht$/')]
+    public function theOverviewDoesNotShow(string $label): void
+    {
+        foreach ($this->responseData()['events'] ?? [] as $event) {
+            if ($event['label'] === $label) {
+                throw new RuntimeException("Die Übersicht zeigt den Anlass «{$label}»");
+            }
+        }
+    }
+
+    /**
+     * Checks that the response does not reveal who holds an assignment.
+     */
+    #[Then('/^nennt die Antwort keine anderen Helfer$/')]
+    public function theResponseNamesNoHelpers(): void
+    {
+        if (str_contains((string) json_encode($this->responseData()), 'helperId')) {
+            throw new RuntimeException('Die Antwort enthält Helfer');
+        }
+    }
+
+    /**
+     * Checks the labels of the own assignments.
+     *
+     * @param string $labels Labels separated by commas.
+     */
+    #[Then('/^zeigt die Liste meiner Einsätze "([^"]*)"$/')]
+    public function theMineListShows(string $labels): void
+    {
+        $actual   = array_column($this->responseData()['assignments'] ?? [], 'label');
+        $expected = array_values(array_filter(array_map('trim', explode(',', $labels))));
+        if ($actual !== $expected) {
+            throw new RuntimeException('Liste: erwartet «' . implode(', ', $expected) . '», erhalten «' . implode(', ', $actual) . '»');
+        }
+    }
+
+    /**
+     * Checks whether the first of the own assignments may be withdrawn.
+     *
+     * @param string $can «kann» or «kann nicht».
+     */
+    #[Then('/^(kann|kann nicht) ich den ersten Einsatz selbst zurückziehen$/')]
+    public function theMineCanBeWithdrawn(string $can): void
+    {
+        $first = ($this->responseData()['assignments'] ?? [])[0] ?? null;
+        if ($first === null || $first['canWithdraw'] !== ($can === 'kann')) {
+            throw new RuntimeException('Zurückziehen: erwartet «' . $can . '»');
+        }
+    }
+
+    /**
+     * Checks the changes of the credit that were logged.
+     *
+     * @param int $count Expected number of log entries (field gutschrift) in the in-memory backend.
+     */
+    #[Then('/^sind (\d+) Änderungen der Gutschrift protokolliert$/')]
+    public function theCreditChangesAreLogged(int $count): void
+    {
+        if ($this->helperPdo !== null) {
+            $actual = (int) $this->helperPdo->query("SELECT COUNT(*) FROM helper_assignment_log WHERE field = 'gutschrift'")->fetchColumn();
+        } else {
+            $actual = 0;
+            foreach ($this->helperEventDao->findAll() as $event) {
+                foreach ($event->getShifts() as $shift) {
+                    foreach ($shift->getAssignments() as $assignment) {
+                        $actual += count(array_filter(
+                            $this->helperEventDao->logOf((string) $assignment->getId()),
+                            static fn (array $entry): bool => $entry['field'] === 'gutschrift'
+                        ));
+                    }
+                }
+            }
+        }
+        if ($actual !== $count) {
+            throw new RuntimeException("Protokoll: erwartet {$count} Einträge, erhalten {$actual}");
+        }
+    }
+
+    /**
+     * Stores a natural person with a birth date.
+     *
+     * @param string      $name      Display name «First Last».
+     * @param string|null $birthDate Birth date `YYYY-MM-DD`.
+     */
+    private function storeHelperPerson(string $name, ?string $birthDate): void
+    {
+        [$first, $last] = explode(' ', $name, 2) + [1 => 'Muster'];
+        $this->personDao->save(\Clubhuesli\Model\NaturalPerson::fromArray([
+            'firstName' => $first, 'lastName' => $last,
+            'email'     => mb_strtolower($first . '.' . $last) . '@example.org', 'birthDate' => $birthDate,
+        ]));
+    }
+
+    /**
+     * Turns a step table into the payload of a registration.
+     *
+     * @param array<string, string> $rows Table rows.
+     *
+     * @return array<string, mixed> The payload.
+     */
+    private function signupPayload(array $rows): array
+    {
+        $payload = [];
+        foreach ($rows as $key => $value) {
+            if ($key === 'credit') {
+                $payload['creditedPersonId'] = $value === '' ? null : $this->idOf($value);
+            } elseif ($key === 'helper') {
+                $payload['helperId'] = $this->idOf($value);
+            } elseif (in_array($key, ['ageConfirmed', 'substituteConfirmed', 'confirmOverlap'], true)) {
+                $payload[$key] = $value === 'ja';
+            } else {
+                $payload[$key] = $value;
+            }
+        }
+
+        return $payload;
+    }
+
+    /**
+     * Finds the first open assignment with a label.
+     *
+     * @param \Clubhuesli\Model\HelperEvent $event The event.
+     * @param string                        $label Label of the assignment.
+     *
+     * @return \Clubhuesli\Model\HelperAssignment The assignment.
+     */
+    private function findOpenAssignment(\Clubhuesli\Model\HelperEvent $event, string $label): \Clubhuesli\Model\HelperAssignment
+    {
+        foreach ($this->allAssignments($event) as $assignment) {
+            if ($assignment->getLabel() === $label && !$assignment->hasHelper()) {
+                return $assignment;
+            }
+        }
+        throw new RuntimeException("Der Anlass hat keinen offenen Einsatz «{$label}»");
+    }
+
+    /**
+     * Finds the first registered assignment with a label.
+     *
+     * @param \Clubhuesli\Model\HelperEvent $event    The event.
+     * @param string                        $label    Label of the assignment.
+     * @param string|null                   $personId Only an assignment of this helper.
+     *
+     * @return \Clubhuesli\Model\HelperAssignment The assignment.
+     */
+    private function findRegisteredAssignment(\Clubhuesli\Model\HelperEvent $event, string $label, ?string $personId = null): \Clubhuesli\Model\HelperAssignment
+    {
+        foreach ($this->allAssignments($event) as $assignment) {
+            if ($assignment->getLabel() === $label && $assignment->hasHelper()
+                && ($personId === null || $assignment->getHelperId() === strtolower($personId))) {
+                return $assignment;
+            }
+        }
+        throw new RuntimeException("Der Anlass hat keinen vergebenen Einsatz «{$label}»");
     }
 
     /**

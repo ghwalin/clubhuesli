@@ -45,6 +45,12 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | POST    | `/api/helper/events/{id}/assignments` | Einsatz hinzufügen (`assignmentTypeId`, `shiftNumber`) |
 | PUT     | `/api/helper/assignments/{id}` | Zeiten übersteuern (`startAt`, `endAt` als `JJJJ-MM-TT HH:MM`) oder `remark` |
 | DELETE  | `/api/helper/assignments/{id}` | Einsatz entfernen; mit angemeldetem Helfer nur mit `?confirm=1` |
+| GET     | `/api/helper/available`      | Kommende Anlässe mit Schichten und Einsätzen (`state`: `offen`, `besetzt`, `meiner`; `eligible`/`blockReason` bei Gruppenvoraussetzung); ohne Namen anderer Helfer, abgesagte und vergangene Schichten fehlen; **jedes Konto** |
+| GET     | `/api/helper/my-assignments` | Eigene Einsätze mit `canWithdraw` und `withdrawUntil` (10 Tage vor Schichtbeginn); jedes Konto |
+| GET     | `/api/helper/assignments/{id}/signup-check` | Was die Anmeldung braucht: `groupBlock`, `age` (Warnung), `overlap`, `players` für die Gutschrift, `ownPlayerId` |
+| POST    | `/api/helper/assignments/{id}/signup` | Anmelden (`creditedPersonId`, `substituteName`, `substitutePhone`, `ageConfirmed`, `substituteConfirmed`, `confirmOverlap`, `remark`; Helferkoordinatorin/Admin zusätzlich `helperId`). Gruppen hart (`403`), Mindestalter und Überlappung brauchen Bestätigung (`422`), besetzt/abgesagt/Schicht vorbei `409` |
+| PUT     | `/api/helper/assignments/{id}/signup` | Gutschrift oder Bemerkung ändern: der Helfer bis Anlassbeginn, danach nur Helferkoordinatorin/Admin (mit Protokoll) |
+| DELETE  | `/api/helper/assignments/{id}/signup` | Anmeldung zurückziehen: Helfer bis 10 Tage vor Schichtbeginn (sonst `409`), Helferkoordinatorin/Admin jederzeit |
 | POST    | `/api/persons`               | Person erfassen                                 |
 | GET     | `/api/persons/{id}`          | Person inkl. Erziehungsberechtigte und Kinder   |
 | PUT     | `/api/persons/{id}`          | Person ändern                                   |

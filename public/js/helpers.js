@@ -748,3 +748,163 @@ export async function renderHelperEvents(ctx) {
     resetForm();
     await refresh();
 }
+
+/**
+ * Renders the view of the helper: the own assignments, the open assignments and the registration form.
+ *
+ * @param {{showView: Function, setMessage: Function, showToast: Function, escapeHtml: Function}} ctx Application helpers.
+ * @returns {Promise<void>}
+ */
+export async function renderHelperSignup(ctx) {
+    await ctx.showView('helper-signup');
+
+    const box = document.getElementById('signup-box');
+    const form = document.getElementById('signup-form');
+    let current = null;
+    const fail = (error, fallback) => ctx.setMessage('signup-error', error instanceof ApiError ? error.message : fallback);
+    const when = (assignment) => `${assignment.startAt.slice(8, 10)}.${assignment.startAt.slice(5, 7)}.${assignment.startAt.slice(0, 4)} `
+        + `${assignment.startAt.slice(11)}–${assignment.endAt.slice(11)}`;
+
+    /** Clears and hides the registration form. */
+    const closeBox = () => {
+        box.hidden = true;
+        current = null;
+        form.reset();
+        document.querySelectorAll('[data-error-for]').forEach((element) => {
+            element.textContent = '';
+        });
+    };
+
+    /**
+     * Opens the registration form for an assignment and shows what applies to this person.
+     *
+     * @param {object} assignment The assignment from the overview.
+     * @param {object} event The event of the assignment.
+     */
+    const openBox = async (assignment, event) => {
+        try {
+            const check = await api.checkHelperSignup(assignment.id);
+            current = { assignment, check };
+            document.getElementById('signup-box-title').textContent = `Anmelden: ${assignment.label} (${event.label})`;
+            document.getElementById('signup-description').innerHTML = `${ctx.escapeHtml(when(assignment))}`
+                + `${assignment.description ? ` – ${ctx.escapeHtml(assignment.description)}` : ''}`
+                + `${assignment.infoUrl ? ` <a href="${ctx.escapeHtml(assignment.infoUrl)}" target="_blank" rel="noopener">Mehr Infos</a>` : ''}`;
+            const credit = document.getElementById('signup-credit');
+            credit.innerHTML = '<option value="">Keine Gutschrift</option>' + check.players
+                .map((player) => `<option value="${player.id}">${ctx.escapeHtml(player.name)} (${ctx.escapeHtml(player.team)})</option>`).join('');
+            credit.value = check.ownPlayerId ?? '';
+            document.getElementById('signup-age-box').hidden = check.age === null;
+            document.getElementById('signup-age-text').textContent = check.age ? check.age.text : '';
+            document.getElementById('signup-substitute-box').hidden = !(check.age !== null || check.hasRequirement);
+            document.getElementById('signup-overlap-box').hidden = !check.overlap;
+            box.hidden = false;
+            box.scrollIntoView({ behavior: 'smooth' });
+        } catch (error) {
+            fail(error, 'Die Voraussetzungen konnten nicht geprüft werden');
+        }
+    };
+
+    /** Loads and draws the own assignments and the open ones. */
+    const refresh = async () => {
+        ctx.setMessage('signup-error', null);
+        try {
+            const [mine, events] = await Promise.all([api.myHelperAssignments(), api.availableHelperAssignments()]);
+            const rows = document.getElementById('my-assignment-rows');
+            rows.innerHTML = mine.length === 0
+                ? '<tr><td colspan="4" class="hint">Du bist für keinen Einsatz angemeldet.</td></tr>'
+                : mine.map((assignment) => `<tr>
+                        <td>${ctx.escapeHtml(when(assignment))}</td>
+                        <td>${ctx.escapeHtml(assignment.label)}<br><span class="hint">${ctx.escapeHtml(assignment.eventLabel)}${assignment.location ? `, ${ctx.escapeHtml(assignment.location)}` : ''}${assignment.substituteName ? `<br>Vertretung: ${ctx.escapeHtml(assignment.substituteName)}` : ''}${assignment.remark ? `<br>${ctx.escapeHtml(assignment.remark)}` : ''}</span></td>
+                        <td>${assignment.creditedName ? ctx.escapeHtml(assignment.creditedName) : '–'}</td>
+                        <td class="table__actions">${assignment.canWithdraw
+                            ? `<button type="button" class="button button--small" data-withdraw="${assignment.id}">Zurückziehen</button>`
+                            : '<span class="hint">Bitte die Helferkoordinatorin kontaktieren</span>'}</td>
+                    </tr>`).join('');
+            rows.querySelectorAll('[data-withdraw]').forEach((button) => button.addEventListener('click', async () => {
+                if (!window.confirm('Anmeldung wirklich zurückziehen?')) {
+                    return;
+                }
+                try {
+                    await api.withdrawHelperSignup(button.dataset.withdraw);
+                    ctx.showToast('Anmeldung zurückgezogen.');
+                    await refresh();
+                } catch (error) {
+                    fail(error, 'Zurückziehen fehlgeschlagen');
+                }
+            }));
+
+            const host = document.getElementById('available-events');
+            host.innerHTML = events.length === 0 ? '<p class="hint">Zurzeit gibt es keine Anlässe.</p>' : events.map((event) => `<h3>${ctx.escapeHtml(event.label)}</h3>
+                <p class="hint">${event.date} ${event.startTime}–${event.endTime}${event.location ? `, ${ctx.escapeHtml(event.location)}` : ''}</p>
+                ${event.shifts.map((shift) => `${event.shifts.length > 1 ? `<h4>Schicht ${shift.number}: ${shift.startTime}–${shift.endTime}</h4>` : ''}
+                <table class="table"><tbody>${shift.assignments.map((assignment) => `<tr>
+                    <td>${ctx.escapeHtml(assignment.label)}${assignment.minimumAge ? `<br><span class="hint">ab ${assignment.minimumAge} Jahren</span>` : ''}</td>
+                    <td>${ctx.escapeHtml(when(assignment))}</td>
+                    <td class="table__actions">${assignment.state === 'meiner' ? 'Mein Einsatz'
+                        : assignment.state === 'besetzt' ? '<span class="hint">besetzt</span>'
+                        : assignment.eligible ? `<button type="button" class="button button--small" data-signup="${assignment.id}">Anmelden</button>`
+                        : `<span class="hint">${ctx.escapeHtml(assignment.blockReason)}</span>`}</td>
+                </tr>`).join('')}</tbody></table>`).join('')}`).join('');
+            host.querySelectorAll('[data-signup]').forEach((button) => button.addEventListener('click', () => {
+                for (const event of events) {
+                    for (const shift of event.shifts) {
+                        const assignment = shift.assignments.find((item) => item.id === button.dataset.signup);
+                        if (assignment) {
+                            openBox(assignment, event);
+                            return;
+                        }
+                    }
+                }
+            }));
+        } catch (error) {
+            fail(error, 'Die Einsätze konnten nicht geladen werden');
+        }
+    };
+
+    document.getElementById('signup-cancel').addEventListener('click', closeBox);
+    form.addEventListener('submit', async (submitEvent) => {
+        submitEvent.preventDefault();
+        if (current === null) {
+            return;
+        }
+        const body = {
+            creditedPersonId: document.getElementById('signup-credit').value || null,
+            ageConfirmed: document.getElementById('signup-age-confirmed').checked,
+            substituteName: document.getElementById('signup-substitute-name').value,
+            substitutePhone: document.getElementById('signup-substitute-phone').value,
+            substituteConfirmed: document.getElementById('signup-substitute-confirmed').checked,
+            confirmOverlap: document.getElementById('signup-overlap-confirmed').checked,
+            remark: document.getElementById('signup-remark').value,
+        };
+        document.querySelectorAll('[data-error-for]').forEach((element) => {
+            element.textContent = '';
+        });
+        try {
+            await api.signUpForHelperAssignment(current.assignment.id, body);
+            ctx.showToast('Du bist angemeldet.');
+            closeBox();
+            await refresh();
+        } catch (error) {
+            let shown = false;
+            if (error instanceof ApiError) {
+                error.errors.forEach((item) => {
+                    const element = document.querySelector(`[data-error-for="${item.field}"]`);
+                    if (element) {
+                        element.textContent = item.message;
+                        shown = true;
+                    }
+                });
+            }
+            if (!shown) {
+                fail(error, 'Anmeldung fehlgeschlagen');
+                if (error instanceof ApiError && error.status === 409) {
+                    closeBox();
+                    await refresh();
+                    ctx.setMessage('signup-error', error.message);
+                }
+            }
+        }
+    });
+
+    await refresh();
+}

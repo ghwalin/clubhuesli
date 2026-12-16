@@ -395,6 +395,39 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Creates a person with an account without a role (basic access) through the API.
+     *
+     * @param string $email    E-mail address (also the login).
+     * @param string $password Password.
+     */
+    #[Given('a basic account :email with the password :password exists')]
+    public function aBasicAccountExists(string $email, string $password): void
+    {
+        $person = $this->api('POST', '/persons', [
+            'personType' => 'NATURAL', 'firstName' => 'Peter', 'lastName' => 'Muster', 'email' => $email, 'birthDate' => '1985-05-05',
+        ]);
+        $this->api('PUT', '/persons/' . $person['person']['id'] . '/account', ['roles' => [], 'password' => $password]);
+    }
+
+    /**
+     * Stores a helper event of an event type some days ahead through the API.
+     *
+     * @param string $label Label of the event.
+     * @param string $type  Label of the event type.
+     * @param int    $days  Days from today.
+     */
+    #[Given('the helper event :label of the event type :type in :days days exists')]
+    public function theHelperEventExists(string $label, string $type, int $days): void
+    {
+        $types = $this->api('GET', '/helper/event-types')['eventTypes'];
+        $id    = array_values(array_filter($types, static fn (array $row): bool => $row['label'] === $type))[0]['id'];
+        $this->api('POST', '/helper/events', [
+            'label' => $label, 'eventTypeId' => $id, 'date' => (new \DateTimeImmutable("+{$days} days"))->format('Y-m-d'),
+            'startTime' => '18:00', 'endTime' => '22:00',
+        ]);
+    }
+
+    /**
      * Makes a group a child group through the API.
      *
      * @param string $child  Child group.

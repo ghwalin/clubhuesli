@@ -11,7 +11,7 @@ import { renderMyEvents } from './attendance.js';
 import { renderInvitationPage, renderInvitationPanel } from './invitation.js';
 import { renderProfile } from './profile.js';
 import { renderLicenses } from './licenses.js';
-import { renderAssignmentTypes, renderEventTypes, renderHelperEvents } from './helpers.js';
+import { renderAssignmentTypes, renderEventTypes, renderHelperEvents, renderHelperSignup } from './helpers.js';
 import { passkeysSupported, usePasskey } from './webauthn.js';
 import {
     renderGroupDetail,
@@ -1062,6 +1062,10 @@ async function route() {
                 renderTopbar();
             },
         });
+        return;
+    }
+    if (segments[0] === 'einsaetze') {
+        await renderHelperSignup(viewContext);
         return;
     }
     if (segments[0] === 'termine') {

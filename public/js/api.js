@@ -644,6 +644,66 @@ export const api = {
         return (await request(`helper/assignments/${id}`, { method: 'DELETE', query: { confirm: confirm ? '1' : undefined } })).event;
     },
 
+    /**
+     * Lists the upcoming events with their open and taken assignments (no names of other helpers).
+     *
+     * @returns {Promise<Array<object>>} The events with shifts and assignments.
+     */
+    async availableHelperAssignments() {
+        return (await request('helper/available')).events;
+    },
+
+    /**
+     * Lists the own assignments.
+     *
+     * @returns {Promise<Array<object>>} The assignments.
+     */
+    async myHelperAssignments() {
+        return (await request('helper/my-assignments')).assignments;
+    },
+
+    /**
+     * Asks what a registration for an assignment needs (age warning, overlap, players for the credit).
+     *
+     * @param {string} id Id of the assignment.
+     * @returns {Promise<object>} The check.
+     */
+    async checkHelperSignup(id) {
+        return request(`helper/assignments/${id}/signup-check`);
+    },
+
+    /**
+     * Registers for an assignment.
+     *
+     * @param {string} id Id of the assignment.
+     * @param {object} body creditedPersonId, substituteName, substitutePhone, ageConfirmed, substituteConfirmed, confirmOverlap, remark.
+     * @returns {Promise<object>} The assignment.
+     */
+    async signUpForHelperAssignment(id, body) {
+        return (await request(`helper/assignments/${id}/signup`, { method: 'POST', body })).assignment;
+    },
+
+    /**
+     * Withdraws the own registration.
+     *
+     * @param {string} id Id of the assignment.
+     * @returns {Promise<void>}
+     */
+    async withdrawHelperSignup(id) {
+        await request(`helper/assignments/${id}/signup`, { method: 'DELETE' });
+    },
+
+    /**
+     * Changes the credit of the own registration.
+     *
+     * @param {string} id Id of the assignment.
+     * @param {string|null} creditedPersonId Player who gets the credit.
+     * @returns {Promise<object>} The assignment.
+     */
+    async changeHelperCredit(id, creditedPersonId) {
+        return (await request(`helper/assignments/${id}/signup`, { method: 'PUT', body: { creditedPersonId } })).assignment;
+    },
+
     /* ------------------------------ groups ----------------------------- */
 
     /**

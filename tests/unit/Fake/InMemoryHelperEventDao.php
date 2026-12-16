@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Clubhuesli\Tests\Fake;
 
 use Clubhuesli\Dao\HelperEventDao;
+use Clubhuesli\Model\HelperAssignment;
 use Clubhuesli\Model\HelperEvent;
 use Clubhuesli\Uuid;
 
@@ -71,6 +72,79 @@ final class InMemoryHelperEventDao extends HelperEventDao
         $this->events[$id] = serialize($event);
 
         return $id;
+    }
+
+    /** @var array<int, array{assignmentId: string, field: string, old: ?string, new: ?string, by: ?string}> Logged changes. */
+    private array $log = [];
+
+    /**
+     * {@inheritDoc}
+     */
+    public function register(string $assignmentId, array $values): bool
+    {
+        $event = $this->findByAssignment($assignmentId);
+        if ($event === null) {
+            return false;
+        }
+        foreach ($event->getShifts() as $shift) {
+            $assignments = $shift->getAssignments();
+            foreach ($assignments as $index => $assignment) {
+                if ($assignment->getId() === strtolower($assignmentId)) {
+                    if ($assignment->hasHelper()) {
+                        return false;
+                    }
+                    $assignments[$index] = HelperAssignment::fromStorage(
+                        $values + ['status' => 'angemeldet'] + $assignment->toStorage()
+                    );
+                    $shift->setAssignments($assignments);
+                    $this->save($event);
+
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function findAssignmentsOfHelper(string $personId): array
+    {
+        $result = [];
+        foreach ($this->findAll() as $event) {
+            foreach ($event->getShifts() as $shift) {
+                foreach ($shift->getAssignments() as $assignment) {
+                    if ($assignment->getHelperId() === strtolower($personId)) {
+                        $result[] = ['event' => $event, 'assignment' => $assignment];
+                    }
+                }
+            }
+        }
+        usort($result, static fn (array $a, array $b): int => $a['assignment']->getStartAt() <=> $b['assignment']->getStartAt());
+
+        return $result;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function logChange(string $assignmentId, string $field, ?string $oldValue, ?string $newValue, ?string $changedBy): void
+    {
+        $this->log[] = ['assignmentId' => $assignmentId, 'field' => $field, 'old' => $oldValue, 'new' => $newValue, 'by' => $changedBy];
+    }
+
+    /**
+     * Returns the logged changes of an assignment.
+     *
+     * @param string $assignmentId Id of the assignment.
+     *
+     * @return array<int, array{assignmentId: string, field: string, old: ?string, new: ?string, by: ?string}> The entries.
+     */
+    public function logOf(string $assignmentId): array
+    {
+        return array_values(array_filter($this->log, static fn (array $entry): bool => $entry['assignmentId'] === $assignmentId));
     }
 
     /**
