@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 5–8 und 11–15 mit den Rollen Admin und Geschäftsstelle (`tests/behat/features/rollen.feature`, `tests/behat/ui/rollen.feature`, `tests/unit/AccountApiTest.php`). Neu in Sprint 2 und umgesetzt: die Rolle **Coach** (Szenarien 3 und 3a) und der Basiszugang ohne Rolle (Szenario 5, angepasst), getestet in `tests/behat/features/rollen.feature` und `tests/unit/AccountApiTest.php`. Offen bleibt die Rolle Helferkoordinatorin (Szenario 4a; Szenario 4 entfällt, Spielerin und Eltern/Helfer sind keine Rollen), Szenario 9 (Filter nach Rolle) und Szenario 10 (Verlauf).
+> **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 5–8 und 11–15 mit den Rollen Admin und Geschäftsstelle (`tests/behat/features/rollen.feature`, `tests/behat/ui/rollen.feature`, `tests/unit/AccountApiTest.php`). Neu in Sprint 2 und umgesetzt: die Rolle **Coach** (Szenarien 3 und 3a) und der Basiszugang ohne Rolle (Szenario 5, angepasst), getestet in `tests/behat/features/rollen.feature` und `tests/unit/AccountApiTest.php`. Neu in Sprint 4: die Rolle **Helferkoordinatorin** lässt sich zuweisen (Szenario 4a, Teil «Rolle zuweisen» umgesetzt und getestet in `tests/behat/features/rollen.feature` und `tests/unit/UserTest.php`); die Sicht auf Name, E-Mail, Telefon und Alter aller Mitglieder folgt mit den Stories «Einsätze pro Anlass anzeigen» und «Helfereinsätze ausschreiben». Szenario 4 entfällt (Spielerin und Eltern/Helfer sind keine Rollen), Szenario 9 (Filter nach Rolle) und Szenario 10 (Verlauf).
 
 ## 📖 User Story
 
@@ -61,7 +61,7 @@ Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erf
     - **Wenn** ich im Tab «Rollen» nach diesen Rollen suche,
     - **Dann** gibt es sie nicht: Die Spielerin ergibt sich aus der Teammitgliedschaft, Eltern und Freunde sind Benutzer mit Basiszugang. Dieser umfasst Helfereinsätze anzeigen und anmelden; die **Gutschrift** ist nicht eingeschränkt, Einsätze können zu Gunsten **jeder** Spielerin geleistet werden (siehe [Für einen Einsatz anmelden](../2_doing/Fuer_Einsatz_anmelden.md)). Wer für ein Kind handeln darf, ergibt sich aus der Erziehungsberechtigung.
 
-- [ ] **Szenario 4a:** Helferkoordinatorin zuweisen *(nach Einführung der Rolle Helferkoordinatorin)*
+- [ ] **Szenario 4a:** Helferkoordinatorin zuweisen *(Zuweisung umgesetzt in Sprint 4; Sicht auf die Mitgliederdaten folgt)*
     - **Gegeben** ich weise einer Person die Rolle «Helferkoordinatorin» zu,
     - **Wenn** ich speichere, ohne ein Team oder eine Spielerin auszuwählen,
     - **Dann** wird die Rolle gespeichert — sie braucht keinen Bezug — und die Person darf Einsatzarten, Anlassarten, Anlässe und Pflichteinsätze pflegen sowie Ausschreibungen versenden. Mehrere Personen können die Rolle gleichzeitig haben; die Geschäftsstelle hat diese Rechte nicht,

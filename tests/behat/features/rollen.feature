@@ -175,6 +175,43 @@ Funktionalität: Rollen zuweisen
     Wenn ich "Carla Keller" die Rolle Coach gebe mit dem Passwort "geheimes-pw-1234"
     Dann wird nicht gespeichert und ich sehe die Meldung "Für die Rolle Coach braucht die Person mindestens eine Teamzuordnung als Coach"
 
+  Szenario: Szenario 4a – Die Rolle Helferkoordinatorin steht zur Auswahl
+    Wenn ich die Rolle von "Anna Muster" abrufe
+    Dann kann die Rolle "Helferkoordinatorin" vergeben werden
+
+  Szenario: Szenario 4a – Admin weist die Rolle Helferkoordinatorin ohne Team oder Spielerin zu
+    Wenn ich "Anna Muster" die Rolle Helferkoordinatorin gebe mit dem Passwort "geheimes-pw-1234"
+    Dann wird gespeichert
+    Und hat "Anna Muster" die Rolle Helferkoordinatorin
+
+  Szenario: Szenario 4a – Mehrere Personen können gleichzeitig Helferkoordinatorin sein
+    Angenommen die Person ist erfasst:
+      | personType | NATURAL         |
+      | firstName  | Berta           |
+      | lastName   | Beispiel        |
+      | birthDate  | vor 40 Jahren   |
+      | email      | berta@beispiel.ch |
+    Wenn ich "Anna Muster" die Rolle Helferkoordinatorin gebe mit dem Passwort "geheimes-pw-1234"
+    Und ich "Berta Beispiel" die Rolle Helferkoordinatorin gebe mit dem Passwort "geheimes-pw-5678"
+    Dann hat "Anna Muster" die Rolle Helferkoordinatorin
+    Und hat "Berta Beispiel" die Rolle Helferkoordinatorin
+
+  Szenario: Szenario 4a – Die Rolle Helferkoordinatorin gilt zusammen mit anderen Rollen
+    Wenn ich "Anna Muster" die Rollen Geschäftsstelle und Helferkoordinatorin gebe mit dem Passwort "geheimes-pw-1234"
+    Dann hat "Anna Muster" die Rollen Geschäftsstelle und Helferkoordinatorin
+
+  Szenario: Szenario 4a – Die Helferkoordinatorin sieht und ändert keine Rollen
+    Angenommen ich bin mit der Rolle Helferkoordinatorin angemeldet
+    Wenn ich die Rolle von "Anna Muster" abrufe
+    Dann wird die Anfrage abgewiesen
+    Wenn ich "Anna Muster" die Rolle Admin gebe
+    Dann wird die Anfrage abgewiesen
+
+  Szenario: Szenario 4a – Die Helferkoordinatorin verwaltet keine Personen
+    Angenommen ich bin mit der Rolle Helferkoordinatorin angemeldet
+    Wenn ich die Personenliste abrufe
+    Dann wird die Anfrage abgewiesen
+
   Szenario: Die Geschäftsstelle sieht und ändert keine Rollen
     Angenommen ich bin mit der Rolle Geschäftsstelle angemeldet
     Wenn ich die Rolle von "Anna Muster" abrufe

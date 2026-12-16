@@ -42,12 +42,12 @@ final class UserTest extends TestCase
     }
 
     /**
-     * Only the roles admin, office and coach are accepted.
+     * Only the roles admin, office, coach and helper_coordinator are accepted.
      */
     public function testUnknownRoleIsRejected(): void
     {
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Bitte gültige Rollen wählen (admin, office oder coach)');
+        $this->expectExceptionMessage('Bitte gültige Rollen wählen (admin, office, coach oder helper_coordinator)');
 
         (new User())->setRoles(['admin', 'communication']);
     }
@@ -66,6 +66,43 @@ final class UserTest extends TestCase
         self::assertTrue(Role::COACH->mayCapturePersons());
         self::assertFalse(Role::COACH->maySeeAhvNumber());
         self::assertSame('Coach', Role::COACH->label());
+    }
+
+    /**
+     * The helper coordinator manages the helper assignments club-wide but no persons; the admin has the
+     * same rights, the office and the coach have none for the helpers.
+     */
+    public function testHelperCoordinatorManagesOnlyTheHelpers(): void
+    {
+        $role = Role::HELPER_COORDINATOR;
+        self::assertSame('helper_coordinator', $role->value);
+        self::assertSame('Helferkoordinatorin', $role->label());
+        self::assertTrue($role->mayManageHelpers());
+        self::assertFalse($role->mayManagePersons());
+        self::assertFalse($role->mayCapturePersons());
+        self::assertFalse($role->maySeeAhvNumber());
+        self::assertTrue(Role::ADMIN->mayManageHelpers());
+        self::assertFalse(Role::OFFICE->mayManageHelpers());
+        self::assertFalse(Role::COACH->mayManageHelpers());
+    }
+
+    /**
+     * The helper coordinator needs no strong login and the rights come with the role, not with a team.
+     */
+    public function testHelperCoordinatorOnUserLevel(): void
+    {
+        $user = new User();
+        $user->setRoles(['helper_coordinator', 'coach']);
+
+        self::assertSame([Role::COACH, Role::HELPER_COORDINATOR], $user->getRoles());
+        self::assertTrue($user->mayManageHelpers());
+        self::assertFalse($user->mayManagePersons());
+        self::assertTrue($user->mayCapturePersons());
+        self::assertFalse($user->requiresStrongLogin());
+
+        $office = new User();
+        $office->setRoles(['office']);
+        self::assertFalse($office->mayManageHelpers());
     }
 
     /**

@@ -37,6 +37,10 @@ final class UiContext extends MinkContext
 
     /** Tables in the order in which they can be emptied without breaking foreign keys. */
     private const TABLES = [
+        'helper_callout_recipient', 'helper_callout', 'helper_quota_override', 'helper_quota',
+        'helper_assignment_log', 'helper_assignment_group', 'helper_assignment', 'helper_shift',
+        'helper_event_game', 'helper_event', 'helper_event_type_position', 'helper_event_type',
+        'helper_assignment_type_group', 'helper_assignment_type',
         'membership', 'group_hierarchy', 'club_group', 'guardianship', 'team_member',
         'natural_person', 'legal_person', 'person_role', 'passkey', 'account_token', 'person', 'season',
     ];

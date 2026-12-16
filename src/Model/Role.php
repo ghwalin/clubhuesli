@@ -9,14 +9,17 @@ namespace Clubhuesli\Model;
  *
  * A person without a role still has the basic access once it has a password or a
  * Microsoft link: it edits its own personal data and reads its group memberships.
- * The remaining roles of the permission concept (communication, member) arrive
- * with the stories that need them.
+ * A player is no role (it follows from the team membership of the season), and
+ * neither are parents or friends: for the helper assignments they are plain
+ * users with the basic access. Only the helper coordinator is a role of its own.
  */
 enum Role: string
 {
     case ADMIN  = 'admin';
     case OFFICE = 'office';
     case COACH  = 'coach';
+    /** Manages the helper assignments club-wide; needs no team or person. */
+    case HELPER_COORDINATOR = 'helper_coordinator';
 
     /**
      * Returns the German label shown in the user interface.
@@ -29,18 +32,20 @@ enum Role: string
             self::ADMIN  => 'Admin',
             self::OFFICE => 'Geschäftsstelle',
             self::COACH  => 'Coach',
+            self::HELPER_COORDINATOR => 'Helferkoordinatorin',
         };
     }
 
     /**
      * Tells whether this role may read and write person master data.
      * A coach does not: it only captures persons (see {@see self::mayCapturePersons()}).
+     * The helper coordinator does neither.
      *
      * @return bool True when the role manages persons.
      */
     public function mayManagePersons(): bool
     {
-        return $this !== self::COACH;
+        return $this === self::ADMIN || $this === self::OFFICE;
     }
 
     /**
@@ -51,7 +56,19 @@ enum Role: string
      */
     public function mayCapturePersons(): bool
     {
-        return true;
+        return $this !== self::HELPER_COORDINATOR;
+    }
+
+    /**
+     * Tells whether this role manages the helper assignments (types, events, quotas,
+     * callouts, sign-ups of others) and sees the names of the helpers. Admin has the
+     * rights of the helper coordinator; the office has no special rights here.
+     *
+     * @return bool True for the admin and the helper coordinator.
+     */
+    public function mayManageHelpers(): bool
+    {
+        return $this === self::ADMIN || $this === self::HELPER_COORDINATOR;
     }
 
     /**

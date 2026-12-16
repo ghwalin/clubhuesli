@@ -302,7 +302,7 @@ final class User
     /**
      * Sets the roles; duplicates are ignored, an empty list means no account.
      *
-     * @param array<int, Role|string> $roles The roles or their values (`admin`, `office`, `coach`).
+     * @param array<int, Role|string> $roles The roles or their values (`admin`, `office`, `coach`, `helper_coordinator`).
      *
      * @throws ValidationException When a role is unknown.
      */
@@ -312,7 +312,7 @@ final class User
         foreach ($roles as $role) {
             $resolved = $role instanceof Role ? $role : Role::tryFrom(strtolower(trim((string) $role)));
             if ($resolved === null) {
-                throw new ValidationException('roles', 'Bitte gültige Rollen wählen (admin, office oder coach)');
+                throw new ValidationException('roles', 'Bitte gültige Rollen wählen (admin, office, coach oder helper_coordinator)');
             }
             $selected[$resolved->value] = $resolved;
         }
@@ -508,6 +508,17 @@ final class User
     public function mayCapturePersons(): bool
     {
         return array_filter($this->roles, static fn (Role $role): bool => $role->mayCapturePersons()) !== [];
+    }
+
+    /**
+     * Tells whether one of the roles manages the helper assignments (admin and helper coordinator;
+     * everybody else is a plain user of the helper assignments, also the office).
+     *
+     * @return bool True when allowed.
+     */
+    public function mayManageHelpers(): bool
+    {
+        return array_filter($this->roles, static fn (Role $role): bool => $role->mayManageHelpers()) !== [];
     }
 
     /**

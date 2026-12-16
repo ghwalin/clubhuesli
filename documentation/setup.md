@@ -45,6 +45,8 @@
    Für das eigene Profil (Passkeys, Sitzungen beenden) zusätzlich `database/migrate_profile.sql`.
    Für die Rolle Coach und den Einladungslink (Tabelle `account_token`) `database/migrate_invitation.sql`
    (das Testschema braucht das nicht: die Browser-Tests bauen es selbst neu auf).
+   Für die Helfereinsätze (Sprint 4: Rolle `helper_coordinator` und die Tabellen `helper_*`) `database/migrate_helpers.sql`
+   (neue Installationen bekommen alles mit `schema.sql`).
    Optional in `config/config.php`: `invitation.ttl_hours` (Gültigkeit, Standard 48) und `app.url` (Adresse der Anwendung für den vollständigen Link).
    Passkeys brauchen HTTPS (oder `localhost`); `webauthn.rp_id` und `webauthn.origin` in `config/config.php` legen
    Domain und Adresse fest, sonst werden sie vom Host der Anfrage abgeleitet.

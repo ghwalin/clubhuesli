@@ -43,7 +43,8 @@ wird aus den Untergruppen abgeleitet und nicht gespeichert. Gruppen werden nie g
 deaktiviert.
 
 ## Rollen
-admin (alles) · office/Geschäftsstelle (Personen, Gruppen, Zuordnung, Helfer) · coach (Termine + An-/Abmeldungen seiner Teams; Coach = Gruppenrolle mit `is_coach`) · communication (E-Mail an Gruppen) · member (eigene/Kinder-Anmeldungen, Helfer eintragen).
+admin (alles) · office/Geschäftsstelle (Personen, Gruppen, Zuordnung; bei den Helfereinsätzen wie ein normaler Benutzer) · coach (Termine + An-/Abmeldungen seiner Teams) · helper_coordinator/Helferkoordinatorin (verwaltet die Helfereinsätze clubweit, ohne Team- oder Personenbezug; der Admin hat dieselben Rechte, `Role::mayManageHelpers()`) · communication (E-Mail an Gruppen, noch nicht umgesetzt).
+**Spielerin ist keine Rolle** (sie ergibt sich aus der Teammitgliedschaft `PLAYER` der aktuellen Saison); **Eltern, Freunde, Partner und Geschwister** sind ebenfalls keine Rolle, sondern Benutzer mit Basiszugang (inkl. Helfereinsätze anzeigen und anmelden).
 Jede natürliche Person ist ein potenzieller Benutzer: das Konto ist keine eigene Tabelle, sondern
 besteht aus den Spalten `password_hash`, `active` und `external_id` (Microsoft-`oid`) der
 Tabelle `person` und den Rollen in `person_role` (eine Person kann mehrere Rollen haben). Ein Konto hat, wer ein
