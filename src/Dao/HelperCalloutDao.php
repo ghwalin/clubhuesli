@@ -42,7 +42,7 @@ class HelperCalloutDao
     /**
      * Stores a callout with its recipients.
      *
-     * @param array<string, mixed>                                                                    $callout    eventId, recipientMode, includeConflicts, copyCoaches,
+     * @param array<string, mixed>                                                                    $callout    eventId, includeSatisfiedPlayers, includeCoaches, includeOtherHelpers, includeConflicts,
      *                                                                                                            overrideMinInterval, message, sentAt (UTC), sentBy.
      * @param array<int, array{personId: string, email: string|null, excluded: bool, reason: string|null}> $recipients The recipients, also the excluded ones.
      *
@@ -56,12 +56,13 @@ class HelperCalloutDao
         $hexOrNull = static fn (?string $value): ?string => $value === null ? null : Uuid::toHex($value);
         $pdo->beginTransaction();
         $pdo->prepare(
-            'INSERT INTO helper_callout (id, event_id, recipient_mode, include_conflicts, copy_coaches, override_min_interval, message,'
-            . ' sent_at, sent_by, recipient_count) VALUES (UNHEX(:id), UNHEX(:event), :mode, :conflicts, :coaches, :override, :message,'
-            . ' :sent, UNHEX(:by), :count)'
+            'INSERT INTO helper_callout (id, event_id, include_satisfied, include_coaches, include_others, include_conflicts,'
+            . ' override_min_interval, message, sent_at, sent_by, recipient_count) VALUES (UNHEX(:id), UNHEX(:event), :satisfied,'
+            . ' :coaches, :others, :conflicts, :override, :message, :sent, UNHEX(:by), :count)'
         )->execute([
-            'id' => Uuid::toHex($id), 'event' => Uuid::toHex($callout['eventId']), 'mode' => $callout['recipientMode'],
-            'conflicts' => (int) $callout['includeConflicts'], 'coaches' => (int) $callout['copyCoaches'],
+            'id' => Uuid::toHex($id), 'event' => Uuid::toHex($callout['eventId']), 'satisfied' => (int) $callout['includeSatisfiedPlayers'],
+            'coaches' => (int) $callout['includeCoaches'], 'others' => (int) $callout['includeOtherHelpers'],
+            'conflicts' => (int) $callout['includeConflicts'],
             'override' => (int) $callout['overrideMinInterval'], 'message' => $callout['message'], 'sent' => $callout['sentAt'],
             'by' => $hexOrNull($callout['sentBy']), 'count' => $count,
         ]);
@@ -85,19 +86,20 @@ class HelperCalloutDao
      *
      * @param string $eventId Id of the event.
      *
-     * @return array<int, array<string, mixed>> id, recipientMode, includeConflicts, copyCoaches, message, sentAt (UTC), recipientCount.
+     * @return array<int, array<string, mixed>> id, includeSatisfiedPlayers, includeCoaches, includeOtherHelpers, includeConflicts, message, sentAt (UTC), recipientCount.
      */
     public function findByEvent(string $eventId): array
     {
         $statement = $this->connection()->prepare(
-            'SELECT id, recipient_mode, include_conflicts, copy_coaches, message, sent_at, recipient_count FROM helper_callout'
+            'SELECT id, include_satisfied, include_coaches, include_others, include_conflicts, message, sent_at, recipient_count FROM helper_callout'
             . ' WHERE event_id = UNHEX(:event) ORDER BY sent_at DESC'
         );
         $statement->execute(['event' => Uuid::toHex($eventId)]);
 
         return array_map(static fn (array $row): array => [
-            'id' => Uuid::fromBinary($row['id']), 'recipientMode' => (int) $row['recipient_mode'],
-            'includeConflicts' => (bool) $row['include_conflicts'], 'copyCoaches' => (bool) $row['copy_coaches'],
+            'id' => Uuid::fromBinary($row['id']), 'includeSatisfiedPlayers' => (bool) $row['include_satisfied'],
+            'includeCoaches' => (bool) $row['include_coaches'], 'includeOtherHelpers' => (bool) $row['include_others'],
+            'includeConflicts' => (bool) $row['include_conflicts'],
             'message' => $row['message'], 'sentAt' => $row['sent_at'], 'recipientCount' => (int) $row['recipient_count'],
         ], $statement->fetchAll());
     }

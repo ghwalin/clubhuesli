@@ -16,3 +16,14 @@ Feature: Helfereinsätze ausschreiben
     Then I should eventually see "Noch keine Ausschreibung"
     And I should eventually see "1 offene Einsätze"
     And I should eventually see "Helfer gesucht: Heimspiel Chilis"
+
+  Scenario: Zusätzliche Empfängergruppen lassen sich zuschalten
+    When I follow "Statistik"
+    And I follow "Ausschreibung"
+    Then I should eventually see "Auch Spielerinnen mit genügend Einsätzen"
+    And I should eventually see "Auch Coaches"
+    And I should eventually see "Auch Personen mit Helfereinsätzen in dieser Saison"
+    When I check "callout-coaches"
+    And I check "callout-others"
+    And I check "callout-satisfied"
+    Then I should eventually see "0 Empfänger, 1 offene Einsätze"

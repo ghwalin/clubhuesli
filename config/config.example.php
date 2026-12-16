@@ -27,6 +27,10 @@ return [
     // 'webauthn' => ['rp_id' => 'clubadmin.example.org', 'origin' => 'https://clubadmin.example.org', 'rp_name' => 'Clubadmin'],
     // Einladungslink: Gültigkeit in Stunden (Standard 48) und Adresse der Anwendung für den vollständigen Link
     // 'invitation' => ['ttl_hours' => 48],
+    // Selbstregistrierung von Helfern: Gültigkeit des Bestätigungslinks in Stunden (Standard 48)
+    // 'registration' => ['ttl_hours' => 48],
+    // «Zugang vergessen»: Gültigkeit des Links in Minuten (Standard 30)
+    // 'recovery' => ['ttl_minutes' => 30],
     // 'app' => ['url' => 'https://clubadmin.example.org'],
     // E-Mail-Versand über SMTP (optional; ohne 'host' wird das Mailsystem des Servers genutzt).
     // Lokal: python3 bin/smtp_sink.py nimmt Mails an, ohne sie zu versenden (Ablage in var/mails/).

@@ -61,12 +61,12 @@ Personen ohne Chilis-Konto melden sich primär per Passkey an, Passwort ist der 
     - **Wenn** es zu kurz ist oder zu den häufig verwendeten Passwörtern gehört,
     - **Dann** wird es abgelehnt und der Grund wird erklärt.
 
-- [ ] **Szenario 8:** Zugang zurücksetzen
+- [x] **Szenario 8:** Zugang zurücksetzen *(per E-Mail-Link, 30 Minuten gültig, einmalig; Rate-Limit 3 Mails pro Konto und 10 Anfragen pro IP-Adresse und Stunde; das neue Passwort meldet nicht an; ein neuer Passkey folgt danach im Profil)*
     - **Gegeben** ich kann mich nicht mehr anmelden,
     - **Wenn** ich «Zugang vergessen» wähle und meine E-Mail-Adresse oder Telefonnummer eingebe,
     - **Dann** erhalte ich (falls das Konto existiert) einen zeitlich begrenzten Link bzw. Code, mit dem ich ein neues Passwort oder einen neuen Passkey einrichten kann. Die Antwort ist in jedem Fall dieselbe, damit nicht erkennbar ist, ob das Konto existiert.
 
-- [ ] **Szenario 9:** Benachrichtigung bei Änderungen
+- [x] **Szenario 9:** Benachrichtigung bei Änderungen *(Mail an die Anmelde-Adresse über die Mail-Warteschlange; Passkey hinzugefügt/entfernt, Passwort geändert/zurückgesetzt)*
     - **Gegeben** an meinen Anmeldemethoden wurde etwas geändert (Passkey hinzugefügt/entfernt, Passwort geändert oder zurückgesetzt),
     - **Wenn** die Änderung gespeichert wird,
     - **Dann** erhalte ich eine Benachrichtigung an meine hinterlegte E-Mail-Adresse oder Telefonnummer.

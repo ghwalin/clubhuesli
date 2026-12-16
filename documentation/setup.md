@@ -48,6 +48,12 @@
    Für die Helfereinsätze (Sprint 4: Rolle `helper_coordinator` und die Tabellen `helper_*`) `database/migrate_helpers.sql`
    (neue Installationen bekommen alles mit `schema.sql`).
    Optional in `config/config.php`: `invitation.ttl_hours` (Gültigkeit, Standard 48) und `app.url` (Adresse der Anwendung für den vollständigen Link).
+   Für «Zugang vergessen» (Zähler gegen Missbrauch, Tabelle `recovery_request`) `database/migrate_recovery.sql`;
+   optional `recovery.ttl_minutes` (Gültigkeit des Links, Standard 30). Die Mails (Link, Benachrichtigung bei geänderten
+   Anmeldemethoden) laufen über die Mail-Warteschlange: `bin/send_mails.php` muss regelmässig laufen, und `app.url`
+   muss gesetzt sein, sonst enthält die Mail nur einen relativen Link.
+   Für die Selbstregistrierung von Helfern (Tabelle `registration`) `database/migrate_registration.sql`; optional
+   `registration.ttl_hours` (Gültigkeit des Links, Standard 48). Auch hier müssen `app.url` und `bin/send_mails.php` eingerichtet sein.
    Passkeys brauchen HTTPS (oder `localhost`); `webauthn.rp_id` und `webauthn.origin` in `config/config.php` legen
    Domain und Adresse fest, sonst werden sie vom Host der Anfrage abgeleitet.
 5. Webroot auf `public/` setzen (bzw. `http://localhost/clubhuesli/public/`). `config/`, `src/`,

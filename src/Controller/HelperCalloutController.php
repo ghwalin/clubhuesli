@@ -46,7 +46,7 @@ final class HelperCalloutController
     /**
      * Shows the recipients and the mail: `GET /api/helper/events/{id}/callouts/preview`.
      *
-     * Query: `mode` (1-3), `includeConflicts`, `copyCoaches`, `overrideInterval` (`1`), `exclude` (person ids separated by commas), `message`.
+     * Query: `includeSatisfiedPlayers`, `includeCoaches`, `includeOtherHelpers`, `includeConflicts`, `overrideInterval` (`1`), `exclude` (person ids separated by commas), `message`.
      *
      * @param Request               $request    The request.
      * @param array<string, string> $parameters Route parameters with `id`.
@@ -58,9 +58,10 @@ final class HelperCalloutController
         $this->requireManager();
         $event   = $this->event($parameters['id']);
         $options = $this->options([
-            'recipientMode'    => $request->getQueryParam('mode'),
+            'includeSatisfiedPlayers' => $request->getQueryParam('includeSatisfiedPlayers') === '1',
+            'includeCoaches'         => $request->getQueryParam('includeCoaches') === '1',
+            'includeOtherHelpers'    => $request->getQueryParam('includeOtherHelpers') === '1',
             'includeConflicts' => $request->getQueryParam('includeConflicts') === '1',
-            'copyCoaches'      => $request->getQueryParam('copyCoaches') === '1',
             'overrideInterval' => $request->getQueryParam('overrideInterval') === '1',
             'exclude'          => array_values(array_filter(explode(',', (string) $request->getQueryParam('exclude')))),
             'message'          => $request->getQueryParam('message'),
@@ -72,11 +73,11 @@ final class HelperCalloutController
     /**
      * Queues the mails of a callout and records it: `POST /api/helper/events/{id}/callouts`.
      *
-     * @param Request               $request    Request with the same options as the preview (`recipientMode`, `exclude` as list, `message`)
+     * @param Request               $request    Request with the same options as the preview (`exclude` as list, `message`)
      *                                          and `confirmNoOpen`.
      * @param array<string, string> $parameters Route parameters with `id`.
      *
-     * @return Response The callout with `recipientCount`, `queued` (mails, with the copies for the coaches) and `sent` (always false: the cron job sends).
+     * @return Response The callout with `recipientCount`, `queued` (mails) and `sent` (always false: the cron job sends).
      *
      * @throws HttpException       When the event is cancelled, nothing is open without confirmation, or nobody is addressed.
      * @throws ValidationException When an option is invalid.
@@ -95,27 +96,24 @@ final class HelperCalloutController
         }
         $result = $this->service->recipients($event, $options, $this->signup->now());
         if ($result['recipients'] === []) {
-            throw new HttpException(409, 'Keine Empfänger für diesen Modus; bitte einen anderen Modus wählen');
+            throw new HttpException(409, 'Keine Empfänger; bitte weitere Empfängergruppen zuschalten');
         }
 
-        $mail   = $this->service->mail($event, $options['message']);
+        $mails  = [];
         $rows   = [];
         $queued = [];
         foreach ($result['recipients'] as $recipient) {
             $rows[]   = ['personId' => $recipient['personId'], 'email' => $recipient['email'], 'excluded' => false, 'reason' => null];
+            $mail     = $mails[$recipient['group']] ??= $this->service->mail($event, $options['message'], $recipient['group']);
             $queued[] = ['to' => $recipient['email'], 'subject' => $mail['subject'], 'body' => $mail['body']];
-        }
-        if ($options['copyCoaches']) {
-            foreach ($result['coaches'] as $coach) {
-                $queued[] = ['to' => $coach['email'], 'subject' => 'Kopie: ' . $mail['subject'], 'body' => $mail['body']];
-            }
         }
         foreach ($result['excluded'] as $excluded) {
             $rows[] = ['personId' => $excluded['personId'], 'email' => null, 'excluded' => true, 'reason' => $excluded['type'] === 'interval' ? 'Mindestabstand' : $excluded['type']];
         }
         $id = $this->callouts->save([
-            'eventId' => (string) $event->getId(), 'recipientMode' => $options['mode'], 'includeConflicts' => $options['includeConflicts'],
-            'copyCoaches' => $options['copyCoaches'], 'overrideMinInterval' => $options['overrideInterval'], 'message' => $options['message'],
+            'eventId' => (string) $event->getId(), 'includeSatisfiedPlayers' => $options['includeSatisfiedPlayers'],
+            'includeCoaches' => $options['includeCoaches'], 'includeOtherHelpers' => $options['includeOtherHelpers'],
+            'includeConflicts' => $options['includeConflicts'], 'overrideMinInterval' => $options['overrideInterval'], 'message' => $options['message'],
             'sentAt' => gmdate('Y-m-d H:i:s'), 'sentBy' => $user->getPersonId(),
         ], $rows);
         $this->queue->enqueue($queued, $id);
@@ -158,8 +156,28 @@ final class HelperCalloutController
             'recipientCount' => count($result['recipients']),
             'openCount'      => $this->service->openCount($event),
             'cancelled'      => $event->getStatus() === HelperEventStatus::CANCELLED,
+            'mails'          => $this->previewMails($event, $result['recipients'], $options['message']),
             'mail'           => $this->service->mail($event, $options['message']),
         ];
+    }
+
+    /**
+     * Builds the mail of each group that has recipients.
+     *
+     * @param HelperEvent                      $event      The event.
+     * @param array<int, array<string, mixed>> $recipients The recipients.
+     * @param string|null                      $message    Introduction of the coordinator.
+     *
+     * @return array<string, array{subject: string, body: string}> The mails by group (player, coach, helper).
+     */
+    private function previewMails(HelperEvent $event, array $recipients, ?string $message): array
+    {
+        $mails = [];
+        foreach (array_unique(array_column($recipients, 'group')) as $group) {
+            $mails[$group] = $this->service->mail($event, $message, $group);
+        }
+
+        return $mails;
     }
 
     /**
@@ -167,26 +185,22 @@ final class HelperCalloutController
      *
      * @param array<string, mixed> $data Request data.
      *
-     * @return array<string, mixed> mode, includeConflicts, copyCoaches, overrideInterval, exclude, message.
+     * @return array<string, mixed> includeSatisfiedPlayers, includeCoaches, includeOtherHelpers, includeConflicts, overrideInterval, exclude, message.
      *
-     * @throws ValidationException When the mode or the message is invalid.
+     * @throws ValidationException When the message is invalid.
      */
     private function options(array $data): array
     {
-        $mode = $data['recipientMode'] ?? null;
-        $mode = is_numeric($mode) ? (int) $mode : 0;
-        if ($mode < 1 || $mode > 3) {
-            throw new ValidationException('recipientMode', 'Bitte einen Empfängermodus wählen');
-        }
         $message = is_scalar($data['message'] ?? null) ? trim((string) $data['message']) : '';
         if (mb_strlen($message) > 2000) {
             throw new ValidationException('message', 'Der Begleittext darf höchstens 2000 Zeichen lang sein');
         }
 
         return [
-            'mode'             => $mode,
+            'includeSatisfiedPlayers' => ($data['includeSatisfiedPlayers'] ?? false) === true,
+            'includeCoaches'         => ($data['includeCoaches'] ?? false) === true,
+            'includeOtherHelpers'    => ($data['includeOtherHelpers'] ?? false) === true,
             'includeConflicts' => ($data['includeConflicts'] ?? false) === true,
-            'copyCoaches'      => ($data['copyCoaches'] ?? false) === true,
             'overrideInterval' => ($data['overrideInterval'] ?? false) === true,
             'exclude'          => is_array($data['exclude'] ?? null) ? array_map('strval', $data['exclude']) : [],
             'message'          => $message === '' ? null : $message,

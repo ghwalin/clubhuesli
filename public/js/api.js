@@ -155,10 +155,11 @@ export const api = {
     /**
      * Starts the registration of a passkey.
      *
+     * @param {string} [currentPassword] The current password; without a password a fresh login confirms instead.
      * @returns {Promise<{options: object}>} Options for the device.
      */
-    async passkeyOptions() {
-        return request('me/passkeys/options', { method: 'POST' });
+    async passkeyOptions(currentPassword) {
+        return request('me/passkeys/options', { method: 'POST', body: { currentPassword } });
     },
 
     /**
@@ -166,20 +167,22 @@ export const api = {
      *
      * @param {object} credential Answer of the device.
      * @param {string} label Optional name of the passkey.
+     * @param {string} [currentPassword] The current password; without a password a fresh login confirms instead.
      * @returns {Promise<{profile: object}>} The profile.
      */
-    async addPasskey(credential, label) {
-        return request('me/passkeys', { method: 'POST', body: { credential, label } });
+    async addPasskey(credential, label, currentPassword) {
+        return request('me/passkeys', { method: 'POST', body: { credential, label, currentPassword } });
     },
 
     /**
      * Removes a passkey.
      *
      * @param {string} id Id of the passkey.
+     * @param {string} [currentPassword] The current password; without a password a fresh login confirms instead.
      * @returns {Promise<{profile: object}>} The profile.
      */
-    async removePasskey(id) {
-        return request(`me/passkeys/${id}`, { method: 'DELETE' });
+    async removePasskey(id, currentPassword) {
+        return request(`me/passkeys/${id}`, { method: 'DELETE', body: { currentPassword } });
     },
 
     /**
@@ -349,6 +352,66 @@ export const api = {
      */
     async completeInvitation(data) {
         return (await request('auth/invitation/complete', { method: 'POST', body: data })).user;
+    },
+
+    /**
+     * Registers a helper; the answer is the same whether the address and name are known or not.
+     *
+     * @param {{firstName: string, lastName: string, phone: string, email: string, consent: boolean, website: string}} data The form.
+     * @returns {Promise<string>} The message to show.
+     */
+    async register(data) {
+        return (await request('auth/registration', { method: 'POST', body: data })).message;
+    },
+
+    /**
+     * Checks the token of a registration link before the password form is shown.
+     *
+     * @param {string} token Token of the link.
+     * @returns {Promise<'valid'|'expired'|'used'|'invalid'>} The state of the token.
+     */
+    async checkRegistration(token) {
+        return (await request('auth/registration/check', { method: 'POST', body: { token } })).status;
+    },
+
+    /**
+     * Sets the password over a registration link: creates the person and logs in.
+     *
+     * @param {{token: string, password: string, passwordRepeat: string}} data The data of the form.
+     * @returns {Promise<object>} The logged-in account.
+     */
+    async completeRegistration(data) {
+        return (await request('auth/registration/complete', { method: 'POST', body: data })).user;
+    },
+
+    /**
+     * Asks for the link of «Zugang vergessen»; the answer is the same whether the address has an account or not.
+     *
+     * @param {string} email E-Mail address of the account.
+     * @returns {Promise<string>} The message to show.
+     */
+    async requestRecovery(email) {
+        return (await request('auth/recovery', { method: 'POST', body: { email } })).message;
+    },
+
+    /**
+     * Checks the token of a recovery link before the form is shown.
+     *
+     * @param {string} token Token of the link.
+     * @returns {Promise<'valid'|'expired'|'used'|'invalid'>} The state of the token.
+     */
+    async checkRecovery(token) {
+        return (await request('auth/recovery/check', { method: 'POST', body: { token } })).status;
+    },
+
+    /**
+     * Sets the new password over a recovery link. The person is not logged in afterwards.
+     *
+     * @param {{token: string, password: string, passwordRepeat: string}} data The data of the form.
+     * @returns {Promise<void>}
+     */
+    async completeRecovery(data) {
+        await request('auth/recovery/complete', { method: 'POST', body: data });
     },
 
     /**
@@ -735,12 +798,12 @@ export const api = {
      * Shows the recipients and the mail of a callout.
      *
      * @param {string} eventId Id of the event.
-     * @param {object} options recipientMode, includeConflicts, copyCoaches, overrideInterval, exclude, message.
+     * @param {object} options includeSatisfiedPlayers, includeCoaches, includeOtherHelpers, includeConflicts, overrideInterval, exclude, message.
      * @returns {Promise<object>} The preview.
      */
     async previewHelperCallout(eventId, options) {
-        const query = new URLSearchParams({ mode: options.recipientMode });
-        ['includeConflicts', 'copyCoaches', 'overrideInterval'].forEach((key) => options[key] && query.set(key, '1'));
+        const query = new URLSearchParams();
+        ['includeSatisfiedPlayers', 'includeCoaches', 'includeOtherHelpers', 'includeConflicts', 'overrideInterval'].forEach((key) => options[key] && query.set(key, '1'));
         if (options.exclude.length > 0) {
             query.set('exclude', options.exclude.join(','));
         }

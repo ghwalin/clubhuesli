@@ -141,6 +141,41 @@ Funktionalität: Eigenes Profil bearbeiten
     Und enthält meine Passkey-Liste 0 Einträge
     Und kann ich mich mit dem Passkey nicht mehr anmelden
 
+  Szenario: Szenario 6 – Falsche Passwörter bei der Bestätigung zählen als Fehlversuche
+    Wenn ich mein Passwort von "falsches-pw-1234" auf "neues-pw-123" ändere
+    Und ich mein Passwort von "falsches-pw-1234" auf "neues-pw-123" ändere
+    Dann wird nicht gespeichert und ich sehe die Meldung "Das aktuelle Passwort ist falsch"
+    Wenn ich mein Passwort von "falsches-pw-1234" auf "neues-pw-123" ändere
+    Dann wird die Anfrage abgewiesen
+    Und sehe ich eine Meldung, die "gesperrt" enthält
+    Wenn ich einen Passkey hinzufüge
+    Dann wird die Anfrage abgewiesen
+    Und sehe ich eine Meldung, die "gesperrt" enthält
+    Und enthält meine Passkey-Liste 0 Einträge
+
+  Szenario: Szenario 12 – Passkey hinzufügen und entfernen braucht das aktuelle Passwort
+    Wenn ich einen Passkey mit dem Passwort "falsches-pw-1234" hinzufüge
+    Dann wird nicht gespeichert und ich sehe die Meldung "Das aktuelle Passwort ist falsch"
+    Und enthält meine Passkey-Liste 0 Einträge
+    Wenn ich einen Passkey hinzufüge
+    Dann wird gespeichert
+    Wenn ich den Passkey mit dem Passwort "falsches-pw-1234" entferne
+    Dann wird nicht gespeichert und ich sehe die Meldung "Das aktuelle Passwort ist falsch"
+    Und enthält meine Passkey-Liste 1 Eintrag
+    Wenn ich den Passkey entferne
+    Dann wird gespeichert
+    Und enthält meine Passkey-Liste 0 Einträge
+
+  Szenario: Szenario 12 – Ohne Passwort bestätigt eine frische Anmeldung mit Passkey die Passkey-Änderung
+    Angenommen ich bin als "Paula Passkey" ohne Passwort mit Passkey angemeldet
+    Wenn ich einen Passkey hinzufüge
+    Dann wird gespeichert
+
+  Szenario: Szenario 12 – Eine ältere Anmeldung mit Passkey genügt für die Passkey-Änderung nicht
+    Angenommen ich bin als "Paula Passkey" ohne Passwort mit Passkey angemeldet vor 6 Minuten
+    Wenn ich einen Passkey hinzufüge
+    Dann wird nicht gespeichert und ich sehe die Meldung "Bitte melde dich erneut mit Passkey oder Microsoft an, um diese Änderung zu bestätigen"
+
   Szenario: Szenario 13 – Chilis-Konto ändert keine Zugangsdaten
     Angenommen mein Konto ist mit einem Chilis-Konto verknüpft
     Wenn ich mein Profil öffne

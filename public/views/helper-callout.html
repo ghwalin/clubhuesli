@@ -8,13 +8,13 @@
     <form id="callout-form" novalidate>
         <fieldset class="field">
             <legend>Empfänger</legend>
-            <label class="switch"><input type="radio" name="callout-mode" value="1" checked> Spielerinnen mit offenen Pflichteinsätzen, ohne Konflikt</label>
-            <label class="switch"><input type="radio" name="callout-mode" value="2"> Alle Spielerinnen ohne Konflikt</label>
-            <label class="switch"><input type="radio" name="callout-mode" value="3"> Alle Spielerinnen und Helfer (Konflikte ignoriert)</label>
+            <p class="hint">Immer: Spielerinnen mit offenen Pflichteinsätzen und ohne Terminkonflikt, mit ihren Erziehungsberechtigten.</p>
+            <label class="switch"><input type="checkbox" id="callout-satisfied"> Auch Spielerinnen mit genügend Einsätzen</label>
+            <label class="switch"><input type="checkbox" id="callout-coaches"> Auch Coaches (Aufruf, ihre Spielerinnen zur Mithilfe aufzufordern)</label>
+            <label class="switch"><input type="checkbox" id="callout-others"> Auch Personen mit Helfereinsätzen in dieser Saison (Bitte um Mithilfe)</label>
         </fieldset>
         <div class="field">
             <label class="switch"><input type="checkbox" id="callout-conflicts"> Ausgeschlossene wegen Konflikt trotzdem anschreiben</label>
-            <label class="switch"><input type="checkbox" id="callout-coaches"> Coaches der betroffenen Teams in Kopie</label>
             <label class="switch"><input type="checkbox" id="callout-interval"> Trotzdem erneut senden (Mindestabstand 24 Stunden übergehen)</label>
             <label class="switch"><input type="checkbox" id="callout-no-open"> Auch senden, wenn alle Einsätze besetzt sind</label>
         </div>
@@ -40,16 +40,14 @@
     <ul id="callout-excluded"></ul>
     <h3>Nicht erreichbar</h3>
     <ul id="callout-unreachable"></ul>
-    <h3>Coaches in Kopie</h3>
-    <ul id="callout-coach-list"></ul>
     <h3>E-Mail</h3>
-    <pre id="callout-mail"></pre>
+    <div id="callout-mails"></div>
 </section>
 
 <section class="card">
     <h2>Versandverlauf</h2>
     <table class="table">
-        <thead><tr><th>Datum</th><th>Modus</th><th>Empfänger</th><th>E-Mails</th></tr></thead>
+        <thead><tr><th>Datum</th><th>Empfängergruppen</th><th>Empfänger</th><th>E-Mails</th></tr></thead>
         <tbody id="callout-history"></tbody>
     </table>
 </section>

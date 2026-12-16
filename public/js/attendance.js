@@ -53,6 +53,68 @@ function showError(error, scope, messageId, ctx) {
 }
 
 /**
+ * Tells whether the person plays in or coaches a team of the current season.
+ *
+ * @returns {Promise<boolean>} True for a team member; also when it cannot be read, so that nothing is hidden by mistake.
+ */
+async function belongsToATeam() {
+    try {
+        const { memberships } = await api.myMemberships();
+        return memberships.some((membership) => membership.groupType === 'TEAM');
+    } catch (error) {
+        return true;
+    }
+}
+
+/**
+ * Formats the start and end of an assignment for the display.
+ *
+ * @param {{startAt: string, endAt: string}} assignment The assignment.
+ * @returns {string} E.g. `14.03.2027 18:00–20:00`.
+ */
+function assignmentTime(assignment) {
+    return `${assignment.startAt.slice(8, 10)}.${assignment.startAt.slice(5, 7)}.${assignment.startAt.slice(0, 4)} `
+        + `${assignment.startAt.slice(11)}–${assignment.endAt.slice(11)}`;
+}
+
+/**
+ * Shows the helper assignments: the ones the person signed up for, and the open ones of the coming events.
+ *
+ * @param {Context} ctx Application helpers.
+ * @returns {Promise<void>}
+ */
+async function renderHelperAssignments(ctx) {
+    try {
+        const [mine, events] = await Promise.all([
+            api.myHelperAssignments(),
+            api.availableHelperAssignments({ onlyOpen: true, includeConflicts: true }),
+        ]);
+        document.getElementById('my-helper-table').hidden = mine.length === 0;
+        document.getElementById('my-helper-empty').hidden = mine.length > 0;
+        document.getElementById('my-helper-rows').innerHTML = mine.map((assignment) => `<tr>
+            <td data-label="Wann">${ctx.escapeHtml(assignmentTime(assignment))}</td>
+            <td data-label="Einsatz">${ctx.escapeHtml(assignment.label)}</td>
+            <td data-label="Anlass">${ctx.escapeHtml(assignment.eventLabel)}</td>
+            <td data-label="Gutschrift">${ctx.escapeHtml(assignment.creditedName ?? '–')}</td>
+        </tr>`).join('');
+
+        const open = events
+            .map((event) => ({
+                event,
+                assignments: event.shifts.flatMap((shift) => shift.assignments).filter((assignment) => assignment.state === 'offen'),
+            }))
+            .filter((entry) => entry.assignments.length > 0);
+        document.getElementById('open-helper-empty').hidden = open.length > 0;
+        document.getElementById('open-helper-list').innerHTML = open.map(({ event, assignments }) => `<li>
+            <strong>${ctx.escapeHtml(event.label)}</strong> (${ctx.escapeHtml(ctx.formatDate(event.date))}):
+            ${assignments.length} offen, z. B. ${ctx.escapeHtml([...new Set(assignments.map((assignment) => assignment.label))].slice(0, 3).join(', '))}
+        </li>`).join('');
+    } catch (error) {
+        ctx.setMessage('my-helper-error', error instanceof ApiError ? error.message : 'Die Helfereinsätze konnten nicht geladen werden');
+    }
+}
+
+/**
  * Shows the own events.
  *
  * @param {Context} ctx Application helpers.
@@ -60,6 +122,13 @@ function showError(error, scope, messageId, ctx) {
  */
 export async function renderMyEvents(ctx) {
     await ctx.showView('my-events');
+    await renderHelperAssignments(ctx);
+    if (!(await belongsToATeam())) {
+        // Without a team (e.g. a helper who is no member) there are no trainings and matches: only the helper assignments.
+        document.getElementById('team-events-card').hidden = true;
+        document.getElementById('absence-card').hidden = true;
+        return;
+    }
     document.getElementById('absence-reason').innerHTML = reasonOptions(ctx);
 
     /** Number of weeks the calendar shows. */

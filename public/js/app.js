@@ -8,7 +8,9 @@ import { api, ApiError } from './api.js';
 import { renderPersonRoles } from './roles.js';
 import { renderTeamEvents } from './events.js';
 import { renderMyEvents } from './attendance.js';
-import { renderInvitationPage, renderInvitationPanel } from './invitation.js';
+import { FLOWS, renderInvitationPage, renderInvitationPanel } from './invitation.js';
+import { renderRegistration } from './register.js';
+import { renderRecoveryRequest, renderRecoveryReset } from './recovery.js';
 import { renderProfile } from './profile.js';
 import { renderLicenses } from './licenses.js';
 import { renderAssignmentTypes, renderEventTypes, renderHelperCallout, renderHelperEvents, renderHelperPrint, renderHelperQuotas, renderHelperSignup, renderHelperStatistics } from './helpers.js';
@@ -32,6 +34,12 @@ const state = {
 
 /** @type {string|null} Token of the invitation link the page was opened with; kept in memory only. */
 let invitationToken = null;
+
+/** @type {string|null} Token of the confirmation link of a self-registration; kept in memory only. */
+let registrationToken = null;
+
+/** @type {string|null} Token of the «Zugang vergessen» link the page was opened with; kept in memory only. */
+let recoveryToken = null;
 
 /**
  * Tells whether the logged-in account may read and write person master data (admin, Geschäftsstelle).
@@ -484,7 +492,7 @@ function personRow(person) {
             <td>${person.personType === 'LEGAL' ? 'Juristisch' : 'Natürlich'}</td>
             <td>${person.email ? `<a href="mailto:${escapeHtml(person.email)}">${escapeHtml(person.email)}</a>` : '–'}</td>
             <td>${escapeHtml(person.phone ?? '–')}</td>
-            <td ${isManager() ? '' : 'hidden'}>${escapeHtml(INVITATION_LABELS[person.invitationStatus] ?? '–')}</td>
+            <td ${isManager() ? '' : 'hidden'}>${escapeHtml(person.selfRegistered ? 'Selbst registriert' : (INVITATION_LABELS[person.invitationStatus] ?? '–'))}</td>
             <td class="table__actions"><a class="button button--small" href="#/persons/${person.id}">Bearbeiten</a></td>
         </tr>`;
 }
@@ -1049,6 +1057,57 @@ async function route() {
         });
         return;
     }
+    // The same for the confirmation link of a self-registered helper.
+    if (registrationToken !== null && window.location.hash !== '#/registrierung') {
+        registrationToken = null;
+    }
+    if (registrationToken !== null) {
+        await renderInvitationPage(viewContext, registrationToken, {
+            onActivated: async (user) => {
+                registrationToken = null;
+                state.user = user;
+                state.meta = null;
+                await ensureMeta();
+                renderTopbar();
+                navigate(landingHash());
+                await route();
+            },
+            onUsed: async () => {
+                registrationToken = null;
+                state.user = null;
+                renderTopbar();
+                navigate('#/login', true);
+                await renderLogin();
+                setMessage('login-external-error', 'Dieser Link wurde bereits verwendet. Bitte melde dich an.');
+            },
+        }, FLOWS.registration);
+        return;
+    }
+    if (state.user === null && window.location.hash === '#/registrieren') {
+        await renderRegistration(viewContext);
+        return;
+    }
+    // Leaving the page of the reset link drops its token as well.
+    if (recoveryToken !== null && window.location.hash !== '#/zugang') {
+        recoveryToken = null;
+    }
+    if (recoveryToken !== null) {
+        await renderRecoveryReset(viewContext, recoveryToken, {
+            onDone: async () => {
+                recoveryToken = null;
+                state.user = null;
+                renderTopbar();
+                navigate('#/login', true);
+                await renderLogin();
+                showToast('Das neue Passwort ist gespeichert. Bitte melde dich an.');
+            },
+        });
+        return;
+    }
+    if (state.user === null && window.location.hash === '#/zugang-vergessen') {
+        await renderRecoveryRequest(viewContext);
+        return;
+    }
     if (state.user === null) {
         await renderLogin();
         return;
@@ -1180,6 +1239,15 @@ async function start() {
     if (params.has('einladung')) {
         invitationToken = params.get('einladung');
         window.history.replaceState(null, '', window.location.pathname + '#/einladung');
+    }
+
+    if (params.has('registrierung')) {
+        registrationToken = params.get('registrierung');
+        window.history.replaceState(null, '', window.location.pathname + '#/registrierung');
+    }
+    if (params.has('zugang')) {
+        recoveryToken = params.get('zugang');
+        window.history.replaceState(null, '', window.location.pathname + '#/zugang');
     }
 
     try {

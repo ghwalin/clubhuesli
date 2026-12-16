@@ -55,6 +55,8 @@ use RuntimeException;
 final class FeatureContext implements Context
 {
     use HelperSteps;
+    use RegistrationSteps;
+    use RecoverySteps;
 
     /** @var PersonDao Data access for persons. */
     private PersonDao $personDao;
@@ -83,6 +85,12 @@ final class FeatureContext implements Context
 
     /** @var AccountTokenDao&TokenFixture Invitation tokens of the scenario. */
     private AccountTokenDao&TokenFixture $tokenDao;
+
+    /** @var \Clubhuesli\Dao\RegistrationDao Self-registrations of helpers. */
+    private \Clubhuesli\Dao\RegistrationDao $registrationDao;
+
+    /** @var \Clubhuesli\Dao\RecoveryRequestDao Counter of the requests of «Zugang vergessen» and of the registration. */
+    private \Clubhuesli\Dao\RecoveryRequestDao $recoveryRequestDao;
 
     /** @var FakeAuthenticator The device of the person in the scenario. */
     private FakeAuthenticator $device;
@@ -233,6 +241,8 @@ final class FeatureContext implements Context
             $this->passkeyDao       = new PasskeyDao($pdo);
             $this->notificationDao  = new \Clubhuesli\Dao\PersonNotificationDao($pdo);
             $this->tokenDao         = new MysqlAccountTokenDao($pdo);
+            $this->registrationDao  = new \Clubhuesli\Dao\RegistrationDao($pdo);
+            $this->recoveryRequestDao = new \Clubhuesli\Dao\RecoveryRequestDao($pdo);
             $this->seasonDao        = new SeasonDao($pdo);
             $this->groupDao         = new GroupDao($pdo);
             $this->membershipDao    = new MembershipDao($pdo);
@@ -244,6 +254,8 @@ final class FeatureContext implements Context
             $this->passkeyDao       = new InMemoryPasskeyDao();
             $this->notificationDao  = new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao();
             $this->tokenDao         = new InMemoryAccountTokenDao();
+            $this->registrationDao  = new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao();
+            $this->recoveryRequestDao = new \Clubhuesli\Tests\Fake\InMemoryRecoveryRequestDao();
             $this->seasonDao        = new InMemorySeasonDao();
             $this->groupDao         = new InMemoryGroupDao();
             $this->membershipDao    = new InMemoryMembershipDao();
@@ -966,18 +978,23 @@ final class FeatureContext implements Context
     /**
      * Creates a passkey on the device of the scenario.
      *
-     * @param string|null $label Optional name.
+     * Adding a passkey is confirmed with the current password (the one of the scenario unless another is given);
+     * a person without password is confirmed by a fresh login with a passkey.
+     *
+     * @param string|null $label    Optional name.
+     * @param string|null $password Optional password to confirm with.
      */
-    #[When('/^ich einen Passkey(?: mit der Bezeichnung "(?P<label>[^"]*)")? hinzufüge$/')]
-    public function iAddAPasskey(?string $label = null): void
+    #[When('/^ich einen Passkey(?: mit der Bezeichnung "(?P<label>[^"]*)")?(?: mit dem Passwort "(?P<password>[^"]*)")? hinzufüge$/')]
+    public function iAddAPasskey(?string $label = null, ?string $password = null): void
     {
-        $options = $this->kernel->handle(Request::create('POST', '/me/passkeys/options'));
+        $confirmation = ['currentPassword' => $password ?? 'geheimes-pw-1234'];
+        $options = $this->kernel->handle(Request::create('POST', '/me/passkeys/options', $confirmation));
         if ($options->getStatus() !== 200) {
             $this->response = $options;
 
             return;
         }
-        $body = ['credential' => $this->device->register($options->getData()['options'])];
+        $body = ['credential' => $this->device->register($options->getData()['options'])] + $confirmation;
         if ($label !== null) {
             $body['label'] = $label;
         }
@@ -990,9 +1007,10 @@ final class FeatureContext implements Context
     #[When('/^ich einen Passkey hinzufügen will und die Prüfung auf dem Gerät fehlschlägt$/')]
     public function theDeviceCheckFails(): void
     {
-        $options = $this->kernel->handle(Request::create('POST', '/me/passkeys/options'))->getData()['options'];
+        $options = $this->kernel->handle(Request::create('POST', '/me/passkeys/options', ['currentPassword' => 'geheimes-pw-1234']))->getData()['options'];
         $this->response = $this->kernel->handle(Request::create('POST', '/me/passkeys', [
-            'credential' => $this->device->register($options, 'https://fremd.example'),
+            'credential'      => $this->device->register($options, 'https://fremd.example'),
+            'currentPassword' => 'geheimes-pw-1234',
         ]));
     }
 
@@ -1036,14 +1054,16 @@ final class FeatureContext implements Context
     }
 
     /**
-     * Removes the first passkey.
+     * Removes the first passkey, confirmed with the current password (the one of the scenario unless another is given).
+     *
+     * @param string|null $password Optional password to confirm with.
      */
-    #[When('/^ich den Passkey entferne$/')]
-    public function iRemoveThePasskey(): void
+    #[When('/^ich den Passkey(?: mit dem Passwort "(?P<password>[^"]*)")? entferne$/')]
+    public function iRemoveThePasskey(?string $password = null): void
     {
         $this->iOpenMyProfile();
         $id             = $this->responseData()['profile']['passkeys'][0]['id'] ?? '';
-        $this->response = $this->kernel->handle(Request::create('DELETE', '/me/passkeys/' . $id));
+        $this->response = $this->kernel->handle(Request::create('DELETE', '/me/passkeys/' . $id, ['currentPassword' => $password ?? 'geheimes-pw-1234']));
     }
 
     /**
@@ -1523,7 +1543,9 @@ final class FeatureContext implements Context
             $this->helperEventDao,
             $this->helperQuotaDao,
             $this->helperCalloutDao,
-            $this->mailQueueDao
+            $this->mailQueueDao,
+            $this->recoveryRequestDao,
+            $this->registrationDao
         );
     }
 

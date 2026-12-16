@@ -17,6 +17,7 @@ use Clubhuesli\Model\AbstractPerson;
 use Clubhuesli\Model\NaturalPerson;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Model\User;
+use Clubhuesli\Service\CredentialNotifier;
 use Clubhuesli\Service\MembershipReader;
 use Clubhuesli\Validation\ValidationException;
 use RuntimeException;
@@ -46,6 +47,7 @@ final class ProfileController
      * @param WebAuthn   $webAuthn   WebAuthn relying party.
      * @param PersonDao  $personDao  Data access for persons (the personal data is the record the office maintains).
      * @param MembershipReader $reader Read service for the memberships of the person.
+     * @param CredentialNotifier|null $notifier Tells the person by mail about changes of its ways to log in.
      */
     public function __construct(
         private readonly UserDao $userDao,
@@ -54,6 +56,7 @@ final class ProfileController
         private readonly WebAuthn $webAuthn,
         private readonly PersonDao $personDao,
         private readonly MembershipReader $reader,
+        private readonly ?CredentialNotifier $notifier = null,
     ) {
     }
 
@@ -204,6 +207,7 @@ final class ProfileController
         $user->touchCredentials();
         $this->userDao->save($user);
         $this->session->keepAfterCredentialChange($user);
+        $this->notifier?->notify($user, CredentialNotifier::PASSWORD_CHANGED);
 
         return Response::ok($this->profile($user));
     }
@@ -211,13 +215,20 @@ final class ProfileController
     /**
      * Starts the registration of a passkey: `POST /api/me/passkeys/options`.
      *
+     * Like every change of the ways to log in it needs a confirmation: the current password, or a fresh login with
+     * passkey or Microsoft for a person without a password.
+     *
+     * @param Request $request Request with `currentPassword`.
+     *
      * @return Response The options for `navigator.credentials.create()`.
      *
-     * @throws HttpException When nobody is logged in or the account is managed at Microsoft.
+     * @throws HttpException       When nobody is logged in or the account is managed at Microsoft.
+     * @throws ValidationException When the confirmation is missing or wrong.
      */
-    public function passkeyOptions(): Response
+    public function passkeyOptions(Request $request): Response
     {
         $user      = $this->requireOwnCredentials();
+        $this->assertConfirmed($user, $request->getBody()['currentPassword'] ?? null);
         $challenge = WebAuthn::newChallenge();
         $this->session->put(self::CHALLENGE_KEY, ['challenge' => $challenge, 'until' => time() + self::CHALLENGE_LIFETIME]);
 
@@ -238,7 +249,8 @@ final class ProfileController
     /**
      * Stores a new passkey: `POST /api/me/passkeys`.
      *
-     * @param Request $request Request with `credential` (the answer of the device) and an optional `label`.
+     * @param Request $request Request with `credential` (the answer of the device), an optional `label` and the
+     *                         confirmation `currentPassword` (see {@see self::passkeyOptions()}).
      *
      * @return Response The profile.
      *
@@ -248,6 +260,7 @@ final class ProfileController
     public function addPasskey(Request $request): Response
     {
         $user      = $this->requireOwnCredentials();
+        $this->assertConfirmed($user, $request->getBody()['currentPassword'] ?? null);
         $pending   = $this->session->pull(self::CHALLENGE_KEY);
         $body      = $request->getBody();
         $credential = is_array($body['credential'] ?? null) ? $body['credential'] : [];
@@ -269,6 +282,7 @@ final class ProfileController
             throw new ValidationException('credential', 'Dieser Passkey ist bereits registriert');
         }
         $this->passkeyDao->add((string) $user->getId(), $verified['credentialId'], $verified['publicKey'], $verified['signCount'], $label === '' ? null : $label);
+        $this->notifier?->notify($user, CredentialNotifier::PASSKEY_ADDED, $label);
 
         return Response::created($this->profile($user));
     }
@@ -276,17 +290,18 @@ final class ProfileController
     /**
      * Removes a passkey: `DELETE /api/me/passkeys/{id}`.
      *
-     * @param Request               $request    The request.
+     * @param Request               $request    Request with the confirmation `currentPassword`.
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
      * @return Response The profile.
      *
      * @throws HttpException       When nobody is logged in or the passkey is not one of the person.
-     * @throws ValidationException When it is the last way to log in.
+     * @throws ValidationException When the confirmation is missing or wrong, or it is the last way to log in.
      */
     public function removePasskey(Request $request, array $parameters): Response
     {
         $user      = $this->requireOwnCredentials();
+        $this->assertConfirmed($user, $request->getBody()['currentPassword'] ?? null);
         $passkeys  = $this->passkeyDao->findByPerson((string) $user->getId());
         $remaining = ($user->getPasswordHash() !== null ? 1 : 0) + count($passkeys) - 1;
         $owned     = array_filter($passkeys, static fn (array $passkey): bool => $passkey['id'] === strtolower((string) $parameters['id']));
@@ -297,6 +312,7 @@ final class ProfileController
             throw new ValidationException('passkey', 'Die letzte Anmeldemethode kann nicht entfernt werden');
         }
         $this->passkeyDao->delete((string) $parameters['id'], (string) $user->getId());
+        $this->notifier?->notify($user, CredentialNotifier::PASSKEY_REMOVED, (string) (array_values($owned)[0]['label'] ?? ''));
 
         return Response::ok($this->profile($user));
     }
@@ -322,10 +338,15 @@ final class ProfileController
      * Confirms a sensitive change: with the current password, or, for a person without a password, with a login
      * by passkey or Microsoft that is at most five minutes old.
      *
+     * A wrong password counts as a failed login: the third one in a row locks the password (confirmation and login)
+     * for 5 minutes, then twice as long each time, at most 24 hours. While it is locked nothing is checked. A
+     * correct password resets the counter.
+     *
      * @param User  $user     The account.
      * @param mixed $password The password sent by the client.
      *
      * @throws ValidationException When the password is wrong or there is no fresh login.
+     * @throws HttpException       When the password is locked after failed attempts (429).
      */
     private function assertConfirmed(User $user, mixed $password): void
     {
@@ -339,9 +360,44 @@ final class ProfileController
 
             return;
         }
-        if (!is_string($password) || !$user->verifyPassword($password)) {
+        $now = time();
+        if ($user->isLocked($now)) {
+            throw $this->lockedException($user, $now);
+        }
+        if (!is_string($password) || $password === '') {
+            throw new ValidationException('currentPassword', 'Das aktuelle Passwort ist falsch'); // nothing was tried
+        }
+        if (!$user->verifyPassword($password)) {
+            // A wrong password counts like a failed login: the same counter, the same locks.
+            $user->registerFailedLogin($now);
+            $this->userDao->save($user);
+            if ($user->isLocked($now)) {
+                throw $this->lockedException($user, $now);
+            }
+
             throw new ValidationException('currentPassword', 'Das aktuelle Passwort ist falsch');
         }
+        if ($user->getFailedAttempts() > 0 || $user->getLockoutLevel() > 0) {
+            $user->registerSuccessfulLogin();
+            $this->userDao->save($user);
+        }
+    }
+
+    /**
+     * Builds the error for a locked password.
+     *
+     * @param User $user The locked account.
+     * @param int  $now  The current time in seconds since 1970.
+     *
+     * @return HttpException The error (429) with the waiting time.
+     */
+    private function lockedException(User $user, int $now): HttpException
+    {
+        $minutes = max(1, (int) ceil((($user->getLockedUntil() ?? $now) - $now) / 60));
+
+        return HttpException::tooManyRequests(
+            "Zu viele Fehlversuche. Die Bestätigung mit Passwort ist für etwa {$minutes} Minuten gesperrt."
+        );
     }
 
     /**

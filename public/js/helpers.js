@@ -1088,11 +1088,11 @@ export async function renderHelperQuotas(ctx) {
 export async function renderHelperCallout(ctx, eventId) {
     await ctx.showView('helper-callout');
     const excluded = new Set();
-    const mode = () => Number(document.querySelector('[name="callout-mode"]:checked').value);
     const options = () => ({
-        recipientMode: mode(),
+        includeSatisfiedPlayers: document.getElementById('callout-satisfied').checked,
+        includeCoaches: document.getElementById('callout-coaches').checked,
+        includeOtherHelpers: document.getElementById('callout-others').checked,
         includeConflicts: document.getElementById('callout-conflicts').checked,
-        copyCoaches: document.getElementById('callout-coaches').checked,
         overrideInterval: document.getElementById('callout-interval').checked,
         confirmNoOpen: document.getElementById('callout-no-open').checked,
         message: document.getElementById('callout-message').value,
@@ -1105,9 +1105,10 @@ export async function renderHelperCallout(ctx, eventId) {
 
     const history = async () => {
         const rows = await api.helperCallouts(eventId);
-        const labels = { 1: 'Offene Pflichteinsätze', 2: 'Alle Spielerinnen', 3: 'Alle' };
+        const groups = (row) => ['Spielerinnen mit offenen Einsätzen', row.includeSatisfiedPlayers && 'Spielerinnen mit genügend Einsätzen',
+            row.includeCoaches && 'Coaches', row.includeOtherHelpers && 'sonstige Helfer'].filter(Boolean).join(', ');
         document.getElementById('callout-history').innerHTML = rows.length === 0 ? '<tr><td colspan="4" class="hint">Noch keine Ausschreibung.</td></tr>'
-            : rows.map((row) => `<tr><td>${ctx.escapeHtml(row.sentAt)} UTC</td><td>${labels[row.recipientMode]}</td><td>${row.recipientCount}</td>
+            : rows.map((row) => `<tr><td>${ctx.escapeHtml(row.sentAt)} UTC</td><td>${ctx.escapeHtml(groups(row))}</td><td>${row.recipientCount}</td>
                 <td>${row.sent} versendet, ${row.pending} wartend, ${row.failed} fehlgeschlagen</td></tr>`).join('');
     };
 
@@ -1126,15 +1127,17 @@ export async function renderHelperCallout(ctx, eventId) {
             }));
             list('callout-excluded', result.excluded.map((row) => `${row.name}: ${row.reason}`));
             list('callout-unreachable', result.unreachable.map((row) => row.name));
-            list('callout-coach-list', result.coaches.map((row) => `${row.name} (${row.team})`));
-            document.getElementById('callout-mail').textContent = `${result.mail.subject}\n\n${result.mail.body}`;
+            const titles = { player: 'Spielerinnen und Erziehungsberechtigte', coach: 'Coaches', helper: 'Sonstige Helfer' };
+            const mails = Object.keys(result.mails).length === 0 ? { player: result.mail } : result.mails;
+            document.getElementById('callout-mails').innerHTML = Object.entries(mails).map(([group, mail]) =>
+                `<h4>${titles[group]}</h4><pre>${ctx.escapeHtml(`${mail.subject}\n\n${mail.body}`)}</pre>`).join('');
         } catch (error) {
             fail(error, 'Die Vorschau konnte nicht geladen werden');
         }
     };
 
     document.getElementById('callout-preview').addEventListener('click', preview);
-    document.querySelectorAll('[name="callout-mode"], #callout-conflicts, #callout-coaches, #callout-interval').forEach((field) => field.addEventListener('change', () => {
+    document.querySelectorAll('#callout-satisfied, #callout-coaches, #callout-others, #callout-conflicts, #callout-interval').forEach((field) => field.addEventListener('change', () => {
         excluded.clear();
         preview();
     }));

@@ -132,6 +132,14 @@ final class InMemoryUserDao extends UserDao implements AccountFixture
     /**
      * {@inheritDoc}
      */
+    public function findPersonsByEmail(string $email): array
+    {
+        return $this->findByEmail($email);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function findByRole(Role $role): array
     {
         return array_values(array_map(

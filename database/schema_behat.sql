@@ -50,6 +50,8 @@ DROP TABLE IF EXISTS person_notification;
 DROP TABLE IF EXISTS team_member;
 DROP TABLE IF EXISTS natural_person;
 DROP TABLE IF EXISTS passkey;
+DROP TABLE IF EXISTS registration;
+DROP TABLE IF EXISTS recovery_request;
 DROP TABLE IF EXISTS account_token;
 DROP TABLE IF EXISTS person_role;
 DROP TABLE IF EXISTS person;
@@ -117,6 +119,39 @@ CREATE TABLE account_token
     INDEX idx_account_token_person (person_id, zweck),
     CONSTRAINT fk_account_token_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE,
     CONSTRAINT fk_account_token_creator FOREIGN KEY (erstellt_von) REFERENCES person (id) ON DELETE SET NULL
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- «Zugang vergessen»: requests per IP address and per account (rate limit)
+-- ---------------------------------------------------------------------------
+CREATE TABLE recovery_request
+(
+    id         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    bucket     CHAR(64) NOT NULL COMMENT 'SHA-256 of the IP address or of the account id; never the clear text',
+    created_at DATETIME NOT NULL COMMENT 'UTC',
+    INDEX idx_recovery_request_bucket (bucket, created_at)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- Self-registration of helpers: pending registrations (until the e-mail address is confirmed); a row with
+-- person_id marks the person as self-registered
+-- ---------------------------------------------------------------------------
+CREATE TABLE registration
+(
+    id          BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
+    token_hash  CHAR(64)     NOT NULL COMMENT 'SHA-256 of the token; the token itself is never stored',
+    first_name  VARCHAR(50)  NOT NULL,
+    last_name   VARCHAR(50)  NOT NULL,
+    email       VARCHAR(190) NOT NULL,
+    phone       VARCHAR(40)  NOT NULL,
+    valid_until DATETIME     NOT NULL COMMENT 'UTC; creation + 48 hours',
+    created_at  DATETIME     NOT NULL COMMENT 'UTC',
+    used_at     DATETIME NULL COMMENT 'UTC; set when the e-mail address was confirmed',
+    person_id   BINARY(16) NULL COMMENT 'the person that was created; marks it as self-registered',
+    UNIQUE KEY uq_registration_hash (token_hash),
+    INDEX idx_registration_email (email),
+    INDEX idx_registration_person (person_id),
+    CONSTRAINT fk_registration_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE SET NULL
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------------
@@ -529,9 +564,10 @@ CREATE TABLE helper_callout
 (
     id                    BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
     event_id              BINARY(16)        NOT NULL,
-    recipient_mode        TINYINT UNSIGNED  NOT NULL COMMENT '1 open assignments without conflict, 2 without conflict, 3 everybody',
+    include_satisfied     TINYINT(1)        NOT NULL DEFAULT 0 COMMENT 'also players with enough assignments',
+    include_coaches       TINYINT(1)        NOT NULL DEFAULT 0 COMMENT 'also the coaches',
+    include_others        TINYINT(1)        NOT NULL DEFAULT 0 COMMENT 'also other persons with assignments this season',
     include_conflicts     TINYINT(1)        NOT NULL DEFAULT 0,
-    copy_coaches          TINYINT(1)        NOT NULL DEFAULT 0,
     override_min_interval TINYINT(1)        NOT NULL DEFAULT 0,
     message               TEXT NULL,
     sent_at               DATETIME          NOT NULL COMMENT 'UTC',
@@ -539,8 +575,7 @@ CREATE TABLE helper_callout
     recipient_count       INT UNSIGNED      NOT NULL DEFAULT 0,
     INDEX idx_helper_callout_event (event_id, sent_at),
     CONSTRAINT fk_helper_callout_event FOREIGN KEY (event_id) REFERENCES helper_event (id) ON DELETE CASCADE,
-    CONSTRAINT fk_helper_callout_sent_by FOREIGN KEY (sent_by) REFERENCES person (id) ON DELETE SET NULL,
-    CONSTRAINT chk_helper_callout_mode CHECK (recipient_mode BETWEEN 1 AND 3)
+    CONSTRAINT fk_helper_callout_sent_by FOREIGN KEY (sent_by) REFERENCES person (id) ON DELETE SET NULL
 ) ENGINE = InnoDB;
 
 CREATE TABLE helper_callout_recipient

@@ -182,6 +182,15 @@
             Dieser Browser oder diese Verbindung unterstützt keine Passkeys (HTTPS ist nötig). Du kannst
             Passwort und E-Mail-Adresse trotzdem ändern.
         </p>
+        <div class="field" id="profile-passkey-confirm" hidden>
+            <label for="profile-passkey-password">Aktuelles Passwort</label>
+            <input type="password" id="profile-passkey-password" autocomplete="current-password">
+            <p class="hint">Zum Hinzufügen und Entfernen eines Passkeys bestätigst du mit deinem aktuellen Passwort.</p>
+        </div>
+        <p class="hint" id="profile-passkey-fresh" hidden>
+            Zum Hinzufügen und Entfernen eines Passkeys meldest du dich kurz vorher (höchstens 5 Minuten) mit Passkey oder
+            Chilis-Konto an.
+        </p>
         <table class="table" id="profile-passkey-table">
             <thead>
                 <tr>

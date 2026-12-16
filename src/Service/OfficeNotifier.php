@@ -121,11 +121,11 @@ final class OfficeNotifier
         $base    = rtrim((string) Config::get('app.url', ''), '/');
 
         $lines = [
-            'Es wurde eine neue Person erfasst.',
+            $createdBy === (string) $person->getId() ? 'Eine neue Person hat sich selbst als Helfer registriert.' : 'Es wurde eine neue Person erfasst.',
             '',
             'Name: ' . $person->getDisplayName(),
             'Team: ' . ($teams === [] ? '–' : implode(', ', $teams)),
-            'Erfasst von: ' . $creator,
+            $createdBy === (string) $person->getId() ? 'Registrierung: selbst (E-Mail-Adresse bestätigt)' : 'Erfasst von: ' . $creator,
             'Zeitpunkt: ' . $createdAt,
         ];
         if ($person instanceof TeamMember && $person->getLicense() !== null) {

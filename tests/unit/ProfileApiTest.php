@@ -30,11 +30,14 @@ final class ProfileApiTest extends TestCase
 
     private ApiKernel $kernel;
 
+    private \Clubhuesli\Tests\Fake\InMemoryMailQueueDao $mails;
+
     private Session $session;
 
     protected function setUp(): void
     {
         $_SESSION         = [];
+        $this->mails      = new \Clubhuesli\Tests\Fake\InMemoryMailQueueDao();
         $this->userDao    = new InMemoryUserDao('anna@muster.ch', 'geheimes-pw-1234', Role::OFFICE, 'Anna', 'Muster');
         $this->passkeyDao = new InMemoryPasskeyDao();
         $this->webAuthn   = new WebAuthn('localhost', 'http://localhost');
@@ -189,18 +192,18 @@ final class ProfileApiTest extends TestCase
         $device = new FakeAuthenticator();
         $this->registerPasskey($device);
 
-        $options  = $this->call('POST', '/me/passkeys/options')->getData()['options'];
+        $options  = $this->call('POST', '/me/passkeys/options', ['currentPassword' => 'geheimes-pw-1234'])->getData()['options'];
         self::assertSame([$device->credentialId()], array_column($options['excludeCredentials'], 'id'));
 
-        $response = $this->call('POST', '/me/passkeys', ['credential' => $device->register($options)]);
+        $response = $this->call('POST', '/me/passkeys', ['credential' => $device->register($options), 'currentPassword' => 'geheimes-pw-1234']);
         self::assertSame(422, $response->getStatus());
         self::assertSame('Dieser Passkey ist bereits registriert', $response->getData()['error']);
     }
 
     public function testAnInvalidAnswerOfTheDeviceStoresNothing(): void
     {
-        $options  = $this->call('POST', '/me/passkeys/options')->getData()['options'];
-        $response = $this->call('POST', '/me/passkeys', ['credential' => (new FakeAuthenticator())->register($options, 'https://evil.example')]);
+        $options  = $this->call('POST', '/me/passkeys/options', ['currentPassword' => 'geheimes-pw-1234'])->getData()['options'];
+        $response = $this->call('POST', '/me/passkeys', ['credential' => (new FakeAuthenticator())->register($options, 'https://evil.example'), 'currentPassword' => 'geheimes-pw-1234']);
 
         self::assertSame(422, $response->getStatus());
         self::assertSame([], $this->call('GET', '/me/profile')->getData()['profile']['passkeys']);
@@ -208,7 +211,7 @@ final class ProfileApiTest extends TestCase
 
     public function testWithoutAnIssuedChallengeNothingIsStored(): void
     {
-        $response = $this->call('POST', '/me/passkeys', ['credential' => []]);
+        $response = $this->call('POST', '/me/passkeys', ['credential' => [], 'currentPassword' => 'geheimes-pw-1234']);
 
         self::assertSame(422, $response->getStatus());
     }
@@ -216,9 +219,9 @@ final class ProfileApiTest extends TestCase
     public function testTheLabelIsLimitedTo50Characters(): void
     {
         $device  = new FakeAuthenticator();
-        $options = $this->call('POST', '/me/passkeys/options')->getData()['options'];
+        $options = $this->call('POST', '/me/passkeys/options', ['currentPassword' => 'geheimes-pw-1234'])->getData()['options'];
 
-        $response = $this->call('POST', '/me/passkeys', ['credential' => $device->register($options), 'label' => str_repeat('x', 51)]);
+        $response = $this->call('POST', '/me/passkeys', ['credential' => $device->register($options), 'label' => str_repeat('x', 51), 'currentPassword' => 'geheimes-pw-1234']);
 
         self::assertSame(422, $response->getStatus());
         self::assertSame('label', $response->getData()['errors'][0]['field']);
@@ -229,10 +232,136 @@ final class ProfileApiTest extends TestCase
         $this->registerPasskey(new FakeAuthenticator());
         $id = $this->call('GET', '/me/profile')->getData()['profile']['passkeys'][0]['id'];
 
-        $response = $this->call('DELETE', '/me/passkeys/' . $id);
+        $response = $this->call('DELETE', '/me/passkeys/' . $id, ['currentPassword' => 'geheimes-pw-1234']);
 
         self::assertSame(200, $response->getStatus());
         self::assertSame([], $response->getData()['profile']['passkeys']);
+    }
+
+    public function testAddingAPasskeyTellsThePerson(): void
+    {
+        $this->registerPasskey(new FakeAuthenticator(), 'iPhone von Anna');
+
+        $mails = $this->mails->nextPackage(10);
+        self::assertCount(1, $mails);
+        self::assertSame('anna@muster.ch', $mails[0]['to']);
+        self::assertSame('Clubhüsli: Passkey hinzugefügt', $mails[0]['subject']);
+        self::assertStringContainsString('iPhone von Anna', $mails[0]['body']);
+    }
+
+    public function testRemovingAPasskeyTellsThePerson(): void
+    {
+        $this->registerPasskey(new FakeAuthenticator(), 'Laptop');
+        $id = $this->call('GET', '/me/profile')->getData()['profile']['passkeys'][0]['id'];
+
+        $this->call('DELETE', '/me/passkeys/' . $id, ['currentPassword' => 'geheimes-pw-1234']);
+
+        $mails = $this->mails->nextPackage(10);
+        self::assertCount(2, $mails);
+        self::assertSame('Clubhüsli: Passkey entfernt', $mails[1]['subject']);
+        self::assertStringContainsString('Laptop', $mails[1]['body']);
+    }
+
+    public function testChangingThePasswordTellsThePersonWithoutThePassword(): void
+    {
+        $this->password('geheimes-pw-1234', 'neues-pw-123');
+
+        $mails = $this->mails->nextPackage(10);
+        self::assertCount(1, $mails);
+        self::assertSame('Clubhüsli: Passwort geändert', $mails[0]['subject']);
+        self::assertStringNotContainsString('neues-pw-123', $mails[0]['body']);
+        self::assertStringNotContainsString('geheimes-pw-1234', $mails[0]['body']);
+    }
+
+    public function testNothingIsSentWhenAChangeIsRefused(): void
+    {
+        $this->password('falsches-pw-1234', 'neues-pw-123');
+
+        self::assertCount(0, $this->mails->nextPackage(10));
+    }
+
+    public function testWrongConfirmationPasswordsCountAndLockLikeAFailedLogin(): void
+    {
+        $user = fn () => $this->userDao->find((string) $this->userDao->getUser()->getId());
+
+        self::assertSame(422, $this->password('falsches-pw-1234', 'neues-pw-123')->getStatus());
+        self::assertSame(422, $this->call('POST', '/me/passkeys/options', ['currentPassword' => 'falsches-pw-1234'])->getStatus());
+        self::assertSame(2, $user()?->getFailedAttempts());
+
+        $third = $this->call('DELETE', '/me/passkeys/' . str_repeat('0', 32), ['currentPassword' => 'falsches-pw-1234']);
+        self::assertSame(429, $third->getStatus());
+        self::assertStringContainsString('gesperrt', $third->getData()['error']);
+        self::assertTrue($user()?->isLocked(time()));
+
+        // While locked, even the correct password confirms nothing, and nothing changes.
+        self::assertSame(429, $this->password('geheimes-pw-1234', 'neues-pw-123')->getStatus());
+        self::assertTrue($user()?->verifyPassword('geheimes-pw-1234'));
+        self::assertTrue($user()?->isLocked(time()));
+    }
+
+    public function testACorrectConfirmationPasswordResetsTheCounter(): void
+    {
+        $this->password('falsches-pw-1234', 'neues-pw-123');
+        $this->password('falsches-pw-1234', 'neues-pw-123');
+        self::assertSame(2, $this->userDao->find((string) $this->userDao->getUser()->getId())?->getFailedAttempts());
+
+        self::assertSame(200, $this->password('geheimes-pw-1234', 'neues-pw-123')->getStatus());
+
+        self::assertSame(0, $this->userDao->find((string) $this->userDao->getUser()->getId())?->getFailedAttempts());
+    }
+
+    public function testPasskeyActionsNeedTheCurrentPassword(): void
+    {
+        $device  = new FakeAuthenticator();
+        $options = $this->call('POST', '/me/passkeys/options', ['currentPassword' => 'geheimes-pw-1234'])->getData()['options'];
+
+        foreach ([[], ['currentPassword' => 'falsches-pw-1234']] as $body) {
+            $response = $this->call('POST', '/me/passkeys/options', $body);
+            self::assertSame(422, $response->getStatus());
+            self::assertSame('currentPassword', $response->getData()['errors'][0]['field']);
+
+            $response = $this->call('POST', '/me/passkeys', ['credential' => $device->register($options)] + $body);
+            self::assertSame(422, $response->getStatus());
+            self::assertSame('currentPassword', $response->getData()['errors'][0]['field']);
+        }
+        self::assertSame([], $this->call('GET', '/me/profile')->getData()['profile']['passkeys']);
+        self::assertCount(0, $this->mails->nextPackage(10));
+        // Two wrong passwords counted; a missing one does not.
+        self::assertSame(2, $this->userDao->find((string) $this->userDao->getUser()->getId())?->getFailedAttempts());
+    }
+
+    public function testRemovingAPasskeyNeedsTheCurrentPassword(): void
+    {
+        $this->registerPasskey(new FakeAuthenticator());
+        $id = $this->call('GET', '/me/profile')->getData()['profile']['passkeys'][0]['id'];
+
+        foreach ([[], ['currentPassword' => 'falsches-pw-1234']] as $body) {
+            $response = $this->call('DELETE', '/me/passkeys/' . $id, $body);
+            self::assertSame(422, $response->getStatus());
+            self::assertSame('Das aktuelle Passwort ist falsch', $response->getData()['error']);
+        }
+        self::assertCount(1, $this->call('GET', '/me/profile')->getData()['profile']['passkeys']);
+    }
+
+    public function testWithoutAPasswordAFreshPasskeyLoginConfirmsAndAnOlderOneDoesNot(): void
+    {
+        $users = new InMemoryUserDao('lea@meier.ch', '', Role::OFFICE, 'Lea', 'Meier');
+        $fresh = new Session($users);
+        $fresh->login($users->getUser(), Session::METHOD_PASSKEY);
+        $old   = new Session($users);
+        $old->login($users->getUser(), Session::METHOD_PASSKEY, time() - 6 * 60);
+        $device = new FakeAuthenticator();
+
+        $kernel  = $this->kernelFor($fresh, $users);
+        $options = $kernel->handle(Request::create('POST', '/me/passkeys/options'))->getData()['options'];
+        self::assertSame(201, $kernel->handle(Request::create('POST', '/me/passkeys', ['credential' => $device->register($options)]))->getStatus());
+
+        $kernel   = $this->kernelFor($old, $users);
+        $response = $kernel->handle(Request::create('POST', '/me/passkeys/options'));
+        self::assertSame(422, $response->getStatus());
+        self::assertSame('Bitte melde dich erneut mit Passkey oder Microsoft an, um diese Änderung zu bestätigen', $response->getData()['error']);
+        $id = $kernel->handle(Request::create('GET', '/me/profile'))->getData()['profile']['passkeys'][0]['id'];
+        self::assertSame(422, $kernel->handle(Request::create('DELETE', '/me/passkeys/' . $id))->getStatus());
     }
 
     public function testTheLastLoginMethodCannotBeRemoved(): void
@@ -240,7 +369,7 @@ final class ProfileApiTest extends TestCase
         // An account without password that only has one passkey.
         $users   = new InMemoryUserDao('lea@meier.ch', '', Role::OFFICE, 'Lea', 'Meier');
         $session = new Session($users);
-        $session->login($users->getUser());
+        $session->login($users->getUser(), Session::METHOD_PASSKEY);
         $kernel  = $this->kernelFor($session, $users);
         $device  = new FakeAuthenticator();
         $options = $kernel->handle(Request::create('POST', '/me/passkeys/options'))->getData()['options'];
@@ -258,7 +387,7 @@ final class ProfileApiTest extends TestCase
         $other = $this->userDao->add('peter@muster.ch', 'geheimes-pw-5678', Role::OFFICE, 'Peter', 'Muster');
         $id    = $this->passkeyDao->add((string) $other->getId(), 'cred', 'pem', 0, null);
 
-        self::assertSame(404, $this->call('DELETE', '/me/passkeys/' . $id)->getStatus());
+        self::assertSame(404, $this->call('DELETE', '/me/passkeys/' . $id, ['currentPassword' => 'geheimes-pw-1234'])->getStatus());
         self::assertCount(1, $this->passkeyDao->findByPerson((string) $other->getId()));
     }
 
@@ -316,7 +445,8 @@ final class ProfileApiTest extends TestCase
             null,
             $this->passkeyDao,
             $this->webAuthn,
-            personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao()
+            personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(),
+            mailQueueDao: $this->mails
         );
     }
 
@@ -337,8 +467,8 @@ final class ProfileApiTest extends TestCase
 
     private function registerPasskey(FakeAuthenticator $device, ?string $label = null): void
     {
-        $options = $this->call('POST', '/me/passkeys/options')->getData()['options'];
-        $body    = ['credential' => $device->register($options)];
+        $options = $this->call('POST', '/me/passkeys/options', ['currentPassword' => 'geheimes-pw-1234'])->getData()['options'];
+        $body    = ['credential' => $device->register($options), 'currentPassword' => 'geheimes-pw-1234'];
         if ($label !== null) {
             $body['label'] = $label;
         }

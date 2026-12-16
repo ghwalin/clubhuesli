@@ -1608,16 +1608,15 @@ trait HelperSteps
     /**
      * Turns the options of a callout into the API payload.
      *
-     * @param int                  $mode Recipient mode.
-     * @param array<string, string> $rows Table rows: includeConflicts, copyCoaches, overrideInterval, confirmNoOpen (ja), exclude (names), message.
+     * @param array<string, string> $rows Table rows: includeSatisfiedPlayers, includeCoaches, includeOtherHelpers, includeConflicts, overrideInterval, confirmNoOpen (ja), exclude (names), message.
      *
      * @return array<string, mixed> The payload.
      */
-    private function calloutPayload(int $mode, array $rows): array
+    private function calloutPayload(array $rows): array
     {
-        $payload = ['recipientMode' => $mode];
+        $payload = [];
         foreach ($rows as $key => $value) {
-            if (in_array($key, ['includeConflicts', 'copyCoaches', 'overrideInterval', 'confirmNoOpen'], true)) {
+            if (in_array($key, ['includeSatisfiedPlayers', 'includeCoaches', 'includeOtherHelpers', 'includeConflicts', 'overrideInterval', 'confirmNoOpen'], true)) {
                 $payload[$key] = $value === 'ja';
             } elseif ($key === 'exclude') {
                 $payload[$key] = array_map(fn (string $name): string => $this->idOf(trim($name)), explode(',', $value));
@@ -1633,14 +1632,13 @@ trait HelperSteps
      * Opens the preview of a callout.
      *
      * @param string         $label Label of the event.
-     * @param int            $mode  Recipient mode.
      * @param TableNode|null $table Options.
      */
-    #[When('/^ich die Vorschau der Ausschreibung für den Anlass "([^"]*)" mit Modus (\d)(?: und den Optionen)? öffne(:)?$/')]
-    public function iPreviewTheCallout(string $label, int $mode, ?string $colon = null, ?TableNode $table = null): void
+    #[When('/^ich die Vorschau der Ausschreibung für den Anlass "([^"]*)" öffne(:)?$/')]
+    public function iPreviewTheCallout(string $label, ?string $colon = null, ?TableNode $table = null): void
     {
-        $payload = $this->calloutPayload($mode, $table?->getRowsHash() ?? []);
-        $query   = ['mode' => (string) $mode];
+        $payload = $this->calloutPayload($table?->getRowsHash() ?? []);
+        $query   = [];
         foreach ($payload as $key => $value) {
             if ($value === true) {
                 $query[$key] = '1';
@@ -1657,16 +1655,15 @@ trait HelperSteps
      * Records a callout.
      *
      * @param string         $label Label of the event.
-     * @param int            $mode  Recipient mode.
      * @param TableNode|null $table Options.
      */
-    #[When('/^ich die Ausschreibung für den Anlass "([^"]*)" mit Modus (\d) versende(:)?$/')]
-    public function iSendTheCallout(string $label, int $mode, ?string $colon = null, ?TableNode $table = null): void
+    #[When('/^ich die Ausschreibung für den Anlass "([^"]*)" versende(:)?$/')]
+    public function iSendTheCallout(string $label, ?string $colon = null, ?TableNode $table = null): void
     {
         $this->response = $this->kernel->handle(Request::create(
             'POST',
             '/helper/events/' . $this->helperEventByLabel($label)->getId() . '/callouts',
-            $this->calloutPayload($mode, $table?->getRowsHash() ?? [])
+            $this->calloutPayload($table?->getRowsHash() ?? [])
         ));
     }
 
@@ -1731,13 +1728,12 @@ trait HelperSteps
      * Stores that a callout was sent some hours ago.
      *
      * @param string $label Label of the event.
-     * @param int    $mode  Recipient mode.
      * @param int    $hours Hours ago.
      */
-    #[Given('/^für den Anlass "([^"]*)" wurde mit Modus (\d) vor (\d+) Stunden ausgeschrieben$/')]
-    public function aCalloutWasSent(string $label, int $mode, int $hours): void
+    #[Given('/^für den Anlass "([^"]*)" wurde mit allen Spielerinnen vor (\d+) Stunden ausgeschrieben$/')]
+    public function aCalloutWasSent(string $label, int $hours): void
     {
-        $this->iSendTheCallout($label, $mode);
+        $this->iSendTheCallout($label, ':', new TableNode([['includeSatisfiedPlayers', 'ja']]));
         $this->theRecordIsSaved();
         $event = $this->helperEventByLabel($label);
         if ($this->helperCalloutDao instanceof \Clubhuesli\Tests\Fake\InMemoryHelperCalloutDao) {
@@ -1845,19 +1841,38 @@ trait HelperSteps
     }
 
     /**
-     * Checks the coaches in copy.
+     * Checks the group of a recipient of the preview.
      *
-     * @param string $names Names separated by commas, empty for none.
+     * @param string $name  Name of the recipient.
+     * @param string $group Expected group: player, coach or helper.
      */
-    #[Then('/^nennt die Vorschau die Coaches "([^"]*)"$/')]
-    public function thePreviewListsCoaches(string $names): void
+    #[Then('/^gehört "([^"]*)" in der Vorschau zur Gruppe "(player|coach|helper)"$/')]
+    public function thePreviewGroupOf(string $name, string $group): void
     {
-        $actual   = array_column($this->responseData()['coaches'] ?? [], 'name');
-        $expected = array_values(array_filter(array_map('trim', explode(',', $names))));
-        sort($actual);
-        sort($expected);
-        if ($actual !== $expected) {
-            throw new RuntimeException('Coaches: erwartet «' . implode(', ', $expected) . '», erhalten «' . implode(', ', $actual) . '»');
+        foreach ($this->responseData()['recipients'] ?? [] as $row) {
+            if (in_array($name, $row['names'], true)) {
+                if ($row['group'] !== $group) {
+                    throw new RuntimeException("{$name} gehört zur Gruppe {$row['group']}, erwartet {$group}");
+                }
+
+                return;
+            }
+        }
+        throw new RuntimeException("{$name} steht nicht unter den Empfängern");
+    }
+
+    /**
+     * Checks the text of the mail of a group in the preview.
+     *
+     * @param string $group Group: player, coach or helper.
+     * @param string $text  Expected text.
+     */
+    #[Then('/^enthält die E-Mail für die Gruppe "(player|coach|helper)" den Text "([^"]*)"$/')]
+    public function theGroupMailContains(string $group, string $text): void
+    {
+        $mail = $this->responseData()['mails'][$group] ?? throw new RuntimeException("Keine E-Mail für die Gruppe {$group}");
+        if (!str_contains($mail['subject'] . "\n" . $mail['body'], $text)) {
+            throw new RuntimeException("Die E-Mail der Gruppe {$group} enthält «{$text}» nicht");
         }
     }
 

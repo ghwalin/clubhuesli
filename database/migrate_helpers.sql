@@ -192,9 +192,10 @@ CREATE TABLE IF NOT EXISTS helper_callout
 (
     id                    BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
     event_id              BINARY(16)        NOT NULL,
-    recipient_mode        TINYINT UNSIGNED  NOT NULL COMMENT '1 open assignments without conflict, 2 without conflict, 3 everybody',
+    include_satisfied     TINYINT(1)        NOT NULL DEFAULT 0 COMMENT 'also players with enough assignments',
+    include_coaches       TINYINT(1)        NOT NULL DEFAULT 0 COMMENT 'also the coaches',
+    include_others        TINYINT(1)        NOT NULL DEFAULT 0 COMMENT 'also other persons with assignments this season',
     include_conflicts     TINYINT(1)        NOT NULL DEFAULT 0,
-    copy_coaches          TINYINT(1)        NOT NULL DEFAULT 0,
     override_min_interval TINYINT(1)        NOT NULL DEFAULT 0,
     message               TEXT NULL,
     sent_at               DATETIME          NOT NULL COMMENT 'UTC',
@@ -202,8 +203,7 @@ CREATE TABLE IF NOT EXISTS helper_callout
     recipient_count       INT UNSIGNED      NOT NULL DEFAULT 0,
     INDEX idx_helper_callout_event (event_id, sent_at),
     CONSTRAINT fk_helper_callout_event FOREIGN KEY (event_id) REFERENCES helper_event (id) ON DELETE CASCADE,
-    CONSTRAINT fk_helper_callout_sent_by FOREIGN KEY (sent_by) REFERENCES person (id) ON DELETE SET NULL,
-    CONSTRAINT chk_helper_callout_mode CHECK (recipient_mode BETWEEN 1 AND 3)
+    CONSTRAINT fk_helper_callout_sent_by FOREIGN KEY (sent_by) REFERENCES person (id) ON DELETE SET NULL
 ) ENGINE = InnoDB;
 
 CREATE TABLE IF NOT EXISTS helper_callout_recipient

@@ -60,7 +60,8 @@ final class InvitationApiTest extends TestCase
             new InMemoryGroupDao(),
             new InMemoryMembershipDao(),
             accountTokenDao: $this->tokens,
-            personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao()
+            personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(),
+            registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao()
         );
     }
 

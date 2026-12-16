@@ -8,6 +8,7 @@ use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\PersonNotificationDao;
+use Clubhuesli\Dao\RegistrationDao;
 use Clubhuesli\Http\HttpException;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Response;
@@ -63,6 +64,7 @@ final class PersonController
         private readonly ?MembershipDao $membershipDao = null,
         private readonly ?GroupDao $groupDao = null,
         private readonly ?PersonNotificationDao $notifications = null,
+        private readonly ?RegistrationDao $registrations = null,
     ) {
     }
 
@@ -87,6 +89,7 @@ final class PersonController
         }
 
         $activeIds = array_flip($this->personDao->findActiveIds());
+        $selfRegistered = $user->mayManagePersons() && $this->registrations !== null ? array_flip($this->registrations->selfRegisteredIds()) : [];
         $persons   = [];
         foreach ($this->personDao->findAll($request->getQueryParam('search'), $personType) as $person) {
             if ($own !== null && !isset($own[$person->getId()])) {
@@ -96,6 +99,7 @@ final class PersonController
             $data['active'] = isset($activeIds[$person->getId()]);
             if ($user->mayManagePersons() && $this->invitations !== null && $person instanceof NaturalPerson) {
                 $data['invitationStatus'] = $this->invitations->listStatus((string) $person->getId());
+                $data['selfRegistered']   = isset($selfRegistered[$person->getId()]);
             }
             if ($invitation !== null && ($data['invitationStatus'] ?? null) !== ($invitation === 'none' ? null : $invitation)) {
                 continue;

@@ -16,6 +16,7 @@ use Clubhuesli\Model\GroupStatus;
 use Clubhuesli\Model\GroupType;
 use Clubhuesli\Model\HelperAssignment;
 use Clubhuesli\Model\HelperEvent;
+use Clubhuesli\Model\HelperEventStatus;
 use Clubhuesli\Model\MembershipRole;
 use Clubhuesli\Model\Participation;
 use Clubhuesli\Model\TeamEvent;
@@ -24,8 +25,8 @@ use DateTimeImmutable;
 /**
  * Works out who is addressed by a callout (Ausschreibung) for the open assignments of an event, and what the mail says.
  *
- * Mode 1: players with open mandatory assignments; mode 2: all players; both without a conflict on the day of the event.
- * Mode 3: everybody active, conflicts ignored. Guardians of a player are always included.
+ * Default: players with open mandatory assignments and without a conflict on the day of the event. Optional groups:
+ * players with enough assignments, coaches, other persons with assignments in the season. Guardians of a player are always included.
  */
 final class HelperCalloutService
 {
@@ -69,17 +70,21 @@ final class HelperCalloutService
     /**
      * Calculates the recipients.
      *
+     * Default: players with open mandatory assignments and without a conflict (and their guardians). Optional groups:
+     * players with enough assignments, all coaches (same conflict rule as players) and other persons with assignments in
+     * the season (excluded when they already work in a shift of this event that still has open assignments).
+     *
      * @param HelperEvent          $event   The event.
-     * @param array<string, mixed> $options mode (1-3), includeConflicts, copyCoaches, overrideInterval, exclude (person ids).
+     * @param array<string, mixed> $options includeSatisfiedPlayers, includeCoaches, includeOtherHelpers, includeConflicts, overrideInterval, exclude (person ids).
      * @param DateTimeImmutable    $now     The moment.
      *
-     * @return array<string, mixed> recipients, excluded, unreachable, coaches.
+     * @return array<string, mixed> recipients (with `group`: player, coach or helper), excluded, unreachable.
      */
     public function recipients(HelperEvent $event, array $options, DateTimeImmutable $now): array
     {
-        $mode      = (int) $options['mode'];
-        $conflicts = $mode === 3 ? false : !($options['includeConflicts'] ?? false);
+        $conflicts = !($options['includeConflicts'] ?? false);
         $seasonId  = (int) $event->getSeasonId();
+        $date      = (string) $event->getDate();
         $teams     = [];
         foreach ($this->groupDao->findAll() as $group) {
             if ($group->getGroupType() === GroupType::TEAM && $group->getStatus() === GroupStatus::ACTIVE) {
@@ -96,46 +101,43 @@ final class HelperCalloutService
             if ($membership->getRole() === MembershipRole::PLAYER) {
                 $players[(string) $membership->getPersonId()][] = $team;
             } elseif ($membership->getRole() === MembershipRole::COACH) {
-                $coaches[$team][] = (string) $membership->getPersonId();
+                $coaches[(string) $membership->getPersonId()][] = $team;
             }
         }
         $open = [];
-        if ($mode === 1) {
-            foreach ($this->quota->standOf($seasonId, $now)['players'] as $row) {
-                $open[$row['personId']] = $row['open'] > 0;
-            }
+        foreach ($this->quota->standOf($seasonId, $now)['players'] as $row) {
+            $open[$row['personId']] = $row['open'] > 0;
         }
         $last = $this->callouts->lastSentTo((string) $event->getId());
 
-        // Addressees: personId => ['sources' => [playerId => conflictReason|null]].
+        // Addressees: personId => ['sources' => [sourceKey => ['group' => ..., 'reason' => conflictReason|null]]].
         $addressees = [];
-        $skipped    = [];
         foreach ($players as $playerId => $playerTeams) {
-            if ($mode === 1 && !($open[$playerId] ?? false)) {
+            if (!($options['includeSatisfiedPlayers'] ?? false) && !($open[$playerId] ?? false)) {
                 continue;
             }
-            $reason = $conflicts ? $this->conflictOf($playerId, array_unique($playerTeams), $teams, (string) $event->getDate()) : null;
+            $reason = $conflicts ? $this->conflictOf($playerId, array_unique($playerTeams), $teams, $date) : null;
             $family = [$playerId];
             foreach ($this->personDao->findGuardiansOf($playerId) as $guardian) {
                 $family[] = (string) $guardian->getId();
             }
             foreach ($family as $personId) {
-                $addressees[$personId]['sources'][$playerId] = $reason;
+                $addressees[$personId]['sources']['player:' . $playerId] = ['group' => 'player', 'reason' => $reason];
             }
         }
-        if ($mode === 3) {
-            $extra = $this->personDao->findActiveIds();
-            foreach ($this->helperEvents->findAll() as $other) {
-                foreach ($other->getShifts() as $shift) {
-                    foreach ($shift->getAssignments() as $assignment) {
-                        if ($assignment->getHelperId() !== null) {
-                            $extra[] = $assignment->getHelperId();
-                        }
-                    }
-                }
+        if ($options['includeCoaches'] ?? false) {
+            foreach ($coaches as $coachId => $coachTeams) {
+                $reason = $conflicts ? $this->conflictOf($coachId, array_unique($coachTeams), $teams, $date) : null;
+                $addressees[$coachId]['sources']['coach'] = ['group' => 'coach', 'reason' => $reason];
             }
-            foreach (array_unique($extra) as $personId) {
-                $addressees[$personId]['sources'][$personId] ??= null;
+        }
+        if ($options['includeOtherHelpers'] ?? false) {
+            $busy = $this->busyInOpenShifts($event);
+            foreach ($this->helpersOfSeason($seasonId) as $personId) {
+                $addressees[$personId]['sources']['helper'] = [
+                    'group'  => 'helper',
+                    'reason' => $conflicts && isset($busy[$personId]) ? "Einsatz in Schicht {$busy[$personId]} dieses Anlasses" : null,
+                ];
             }
         }
 
@@ -143,16 +145,16 @@ final class HelperCalloutService
         $excluded    = [];
         $unreachable = [];
         $manual      = array_map('strtolower', (array) ($options['exclude'] ?? []));
-        $included    = [];
+        $order       = ['player' => 0, 'coach' => 1, 'helper' => 2];
         foreach ($addressees as $personId => $info) {
             $person = $this->personDao->find($personId);
             if ($person === null) {
                 continue;
             }
-            $name   = $person->getDisplayName();
-            $free   = array_filter($info['sources'], static fn (?string $reason): bool => $reason === null);
+            $name = $person->getDisplayName();
+            $free = array_filter($info['sources'], static fn (array $source): bool => $source['reason'] === null);
             if ($free === []) {
-                $excluded[] = ['personId' => $personId, 'name' => $name, 'type' => 'conflict', 'reason' => (string) array_values($info['sources'])[0]];
+                $excluded[] = ['personId' => $personId, 'name' => $name, 'type' => 'conflict', 'reason' => (string) array_values($info['sources'])[0]['reason']];
                 continue;
             }
             if (in_array($personId, $manual, true)) {
@@ -166,9 +168,14 @@ final class HelperCalloutService
                     continue;
                 }
             }
+            $groups = array_unique(array_column($free, 'group'));
+            usort($groups, static fn (string $x, string $y): int => $order[$x] <=> $order[$y]);
+            $group = $groups[0];
             $email = $person->getEmail();
             if ($email === null || $email === '') {
-                if ($mode === 3 && !isset($players[$personId]) && !$this->hasGuardians($personId)) {
+                if ($group !== 'player') {
+                    $unreachable[$personId] = ['personId' => $personId, 'name' => $name];
+                } elseif (isset($players[$personId]) && !$this->guardianMail($personId)) {
                     $unreachable[$personId] = ['personId' => $personId, 'name' => $name];
                 }
                 continue;
@@ -176,49 +183,91 @@ final class HelperCalloutService
             $key = strtolower($email);
             if (isset($recipients[$key])) {
                 $recipients[$key]['names'][] = $name;
+                if ($order[$group] < $order[$recipients[$key]['group']]) {
+                    $recipients[$key]['group'] = $group;
+                    $recipients[$key]['role']  = $this->roleLabel($group, isset($players[$personId]));
+                }
                 continue;
             }
             $recipients[$key] = [
                 'personId' => $personId, 'name' => $name, 'names' => [$name], 'email' => $email,
-                'role' => isset($players[$personId]) ? 'Spielerin' : (array_keys($info['sources']) === [$personId] ? 'Weitere Person' : 'Erziehungsberechtigte'),
+                'group' => $group, 'role' => $this->roleLabel($group, isset($players[$personId])),
             ];
-            $included[$personId] = array_keys($info['sources']);
-        }
-
-        foreach ($players as $playerId => $playerTeams) {
-            $candidate = isset($addressees[$playerId]) && array_filter($addressees[$playerId]['sources'], static fn (?string $reason): bool => $reason === null) !== []
-                && !in_array($playerId, $manual, true);
-            $person    = $candidate ? $this->personDao->find($playerId) : null;
-            if ($person !== null && ($person->getEmail() === null || $person->getEmail() === '') && !$this->guardianMail($playerId)) {
-                $unreachable[$playerId] = ['personId' => $playerId, 'name' => $person->getDisplayName()];
-            }
-        }
-
-        $copy = [];
-        if ($options['copyCoaches'] ?? false) {
-            $playerIds = array_unique(array_merge(...array_values($included) ?: [[]]));
-            $copyTeams = [];
-            foreach ($playerIds as $playerId) {
-                foreach ($players[$playerId] ?? [] as $team) {
-                    $copyTeams[$team] = true;
-                }
-            }
-            foreach (array_keys($copyTeams) as $team) {
-                foreach ($coaches[$team] ?? [] as $coachId) {
-                    $coach = $this->personDao->find($coachId);
-                    if ($coach !== null && $coach->getEmail() !== null && $coach->getEmail() !== '') {
-                        $copy[$coachId] = ['personId' => $coachId, 'name' => $coach->getDisplayName(), 'email' => $coach->getEmail(), 'team' => $teams[$team]];
-                    }
-                }
-            }
         }
 
         return [
             'recipients'  => array_values($recipients),
             'excluded'    => $excluded,
             'unreachable' => array_values($unreachable),
-            'coaches'     => array_values($copy),
         ];
+    }
+
+    /**
+     * Names the role of a recipient for the preview.
+     *
+     * @param string $group  player, coach or helper.
+     * @param bool   $player Whether the person is a player.
+     *
+     * @return string The label.
+     */
+    private function roleLabel(string $group, bool $player): string
+    {
+        return match ($group) {
+            'coach'  => 'Coach',
+            'helper' => 'Helfer',
+            default  => $player ? 'Spielerin' : 'Erziehungsberechtigte',
+        };
+    }
+
+    /**
+     * Lists the persons with an assignment in a (not cancelled) helper event of the season.
+     *
+     * @param int $seasonId Id of the season.
+     *
+     * @return array<int, string> The person ids.
+     */
+    private function helpersOfSeason(int $seasonId): array
+    {
+        $ids = [];
+        foreach ($this->helperEvents->findAll() as $other) {
+            if ((int) $other->getSeasonId() !== $seasonId || $other->getStatus() === HelperEventStatus::CANCELLED) {
+                continue;
+            }
+            foreach ($other->getShifts() as $shift) {
+                foreach ($shift->getAssignments() as $assignment) {
+                    if ($assignment->getHelperId() !== null) {
+                        $ids[] = $assignment->getHelperId();
+                    }
+                }
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * Finds the persons that already work in a shift of the event which still has an open assignment.
+     *
+     * @param HelperEvent $event The event.
+     *
+     * @return array<string, int> Shift number per person id.
+     */
+    private function busyInOpenShifts(HelperEvent $event): array
+    {
+        $busy = [];
+        foreach ($event->getShifts() as $shift) {
+            $hasOpen = array_filter($shift->getAssignments(), static fn (HelperAssignment $assignment): bool => !$assignment->hasHelper()) !== [];
+            if (!$hasOpen) {
+                continue;
+            }
+            foreach ($shift->getAssignments() as $assignment) {
+                if ($assignment->getHelperId() !== null) {
+                    $busy[$assignment->getHelperId()] ??= $shift->getNumber();
+                }
+            }
+        }
+
+        return $busy;
     }
 
     /**
@@ -226,12 +275,19 @@ final class HelperCalloutService
      *
      * @param HelperEvent $event   The event.
      * @param string|null $message Introduction of the coordinator.
+     * @param string      $group   player (also guardians), coach or helper: the opening sentence differs.
      *
      * @return array{subject: string, body: string} The mail.
      */
-    public function mail(HelperEvent $event, ?string $message): array
+    public function mail(HelperEvent $event, ?string $message, string $group = 'player'): array
     {
         $lines = [];
+        $lines[] = match ($group) {
+            'coach'  => 'Als Coach bitten wir dich, deine Spielerinnen aufzufordern, sich für einen der offenen Einsätze anzumelden.',
+            'helper' => 'Du hast uns in dieser Saison schon geholfen, herzlichen Dank! Dürften wir dich für diesen Anlass nochmals um Mithilfe bitten?',
+            default  => 'Für diesen Anlass werden noch Helferinnen und Helfer gesucht. Bitte melde dich (oder dein Kind) für einen offenen Einsatz an.',
+        };
+        $lines[] = '';
         if ($message !== null && $message !== '') {
             $lines[] = $message;
             $lines[] = '';
@@ -261,7 +317,7 @@ final class HelperCalloutService
         $lines[] = '';
         $lines[] = 'Anmeldung im Clubadmin unter «Einsätze».';
 
-        return ['subject' => "Helfer gesucht: {$event->getLabel()} am {$event->getDate()}", 'body' => implode("\n", $lines)];
+        return ['subject' => "Helfer gesucht: {$event->getLabel()} am {$event->getDate()}" . ($group === 'coach' ? ' (Aufruf an Coaches)' : ''), 'body' => implode("\n", $lines)];
     }
 
     /**

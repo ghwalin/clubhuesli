@@ -21,6 +21,8 @@ use Clubhuesli\Controller\MembershipController;
 use Clubhuesli\Controller\ParticipationController;
 use Clubhuesli\Controller\PersonController;
 use Clubhuesli\Controller\ProfileController;
+use Clubhuesli\Controller\RecoveryController;
+use Clubhuesli\Controller\RegistrationController;
 use Clubhuesli\Controller\SeasonController;
 use Clubhuesli\Dao\AccountTokenDao;
 use Clubhuesli\Dao\GroupDao;
@@ -37,6 +39,8 @@ use Clubhuesli\Service\HelperStatistics;
 use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\PasskeyDao;
 use Clubhuesli\Dao\PersonNotificationDao;
+use Clubhuesli\Dao\RecoveryRequestDao;
+use Clubhuesli\Dao\RegistrationDao;
 use Clubhuesli\Controller\LicenseController;
 use Clubhuesli\Dao\ParticipationDao;
 use Clubhuesli\Dao\PersonDao;
@@ -44,7 +48,10 @@ use Clubhuesli\Dao\TeamEventDao;
 use Clubhuesli\Dao\SeasonDao;
 use Clubhuesli\Dao\UserDao;
 use Clubhuesli\Auth\WebAuthn;
+use Clubhuesli\Service\CredentialNotifier;
 use Clubhuesli\Service\InvitationService;
+use Clubhuesli\Service\RecoveryService;
+use Clubhuesli\Service\RegistrationService;
 use Clubhuesli\Service\MembershipReader;
 use Clubhuesli\Service\ParticipationService;
 use Clubhuesli\Validation\ValidationException;
@@ -101,6 +108,8 @@ final class ApiKernel
         ?HelperQuotaDao $helperQuotaDao = null,
         ?HelperCalloutDao $helperCalloutDao = null,
         ?MailQueueDao $mailQueueDao = null,
+        ?RecoveryRequestDao $recoveryRequestDao = null,
+        ?RegistrationDao $registrationDao = null,
     ) {
         $personDao     = $personDao ?? new PersonDao();
         $userDao       = $userDao ?? new UserDao();
@@ -114,7 +123,30 @@ final class ApiKernel
         $webAuthn    = $webAuthn ?? WebAuthn::fromEnvironment($_SERVER, (array) Config::get('webauthn', []));
 
         $auth        = new AuthController($userDao, $session, null, $passkeyDao, $webAuthn);
-        $profile     = new ProfileController($userDao, $passkeyDao, $session, $webAuthn, $personDao, $reader);
+        $mailQueueDao = $mailQueueDao ?? new MailQueueDao();
+        $notifier    = new CredentialNotifier($mailQueueDao);
+        $profile     = new ProfileController($userDao, $passkeyDao, $session, $webAuthn, $personDao, $reader, $notifier);
+        $registrationDao = $registrationDao ?? new RegistrationDao();
+        $recoveryRequestDao = $recoveryRequestDao ?? new RecoveryRequestDao();
+        $personNotificationDao = $personNotificationDao ?? new PersonNotificationDao();
+        $registration = new RegistrationController(
+            $userDao,
+            $personDao,
+            new RegistrationService($registrationDao, (int) Config::get('registration.ttl_hours', RegistrationService::DEFAULT_TTL_HOURS)),
+            $mailQueueDao,
+            $recoveryRequestDao,
+            $personNotificationDao,
+            $session,
+            (string) ($_SERVER['REMOTE_ADDR'] ?? '')
+        );
+        $recovery    = new RecoveryController(
+            $userDao,
+            new RecoveryService($accountTokenDao ?? new AccountTokenDao(), (int) Config::get('recovery.ttl_minutes', RecoveryService::DEFAULT_TTL_MINUTES)),
+            $mailQueueDao,
+            $recoveryRequestDao,
+            $notifier,
+            (string) ($_SERVER['REMOTE_ADDR'] ?? '')
+        );
         $ttlHours    = (int) Config::get('invitation.ttl_hours', InvitationService::DEFAULT_TTL_HOURS);
         $invitations = new InvitationController(
             $personDao,
@@ -122,7 +154,7 @@ final class ApiKernel
             new InvitationService($accountTokenDao ?? new AccountTokenDao(), $ttlHours),
             $session
         );
-        $persons     = new PersonController($personDao, $session, $invitations, $reader, $membershipDao, $groupDao, $personNotificationDao ?? new PersonNotificationDao());
+        $persons     = new PersonController($personDao, $session, $invitations, $reader, $membershipDao, $groupDao, $personNotificationDao, $registrationDao);
         $accounts    = new AccountController($personDao, $userDao, $session, $reader);
         $seasons     = new SeasonController($seasonDao, $membershipDao, $session);
         $groups      = new GroupController($groupDao, $seasonDao, $membershipDao, $reader, $session);
@@ -196,6 +228,12 @@ final class ApiKernel
         $this->router->add('POST', '/auth/login', static fn (Request $r): Response => $auth->login($r));
         $this->router->add('POST', '/auth/passkey/options', static fn (): Response => $auth->passkeyOptions());
         $this->router->add('POST', '/auth/passkey/verify', static fn (Request $r): Response => $auth->passkeyLogin($r));
+        $this->router->add('POST', '/auth/registration', static fn (Request $r): Response => $registration->register($r));
+        $this->router->add('POST', '/auth/registration/check', static fn (Request $r): Response => $registration->check($r));
+        $this->router->add('POST', '/auth/registration/complete', static fn (Request $r): Response => $registration->complete($r));
+        $this->router->add('POST', '/auth/recovery', static fn (Request $r): Response => $recovery->request($r));
+        $this->router->add('POST', '/auth/recovery/check', static fn (Request $r): Response => $recovery->check($r));
+        $this->router->add('POST', '/auth/recovery/complete', static fn (Request $r): Response => $recovery->complete($r));
         $this->router->add('POST', '/auth/invitation/check', static fn (Request $r): Response => $invitations->check($r));
         $this->router->add('POST', '/auth/invitation/complete', static fn (Request $r): Response => $invitations->complete($r));
         $this->router->add('GET', '/me/profile', static fn (): Response => $profile->show());
@@ -203,7 +241,7 @@ final class ApiKernel
         $this->router->add('GET', '/me/memberships', static fn (): Response => $profile->memberships());
         $this->router->add('PUT', '/me/email', static fn (Request $r): Response => $profile->changeEmail($r));
         $this->router->add('PUT', '/me/password', static fn (Request $r): Response => $profile->changePassword($r));
-        $this->router->add('POST', '/me/passkeys/options', static fn (): Response => $profile->passkeyOptions());
+        $this->router->add('POST', '/me/passkeys/options', static fn (Request $r): Response => $profile->passkeyOptions($r));
         $this->router->add('POST', '/me/passkeys', static fn (Request $r): Response => $profile->addPasskey($r));
         $this->router->add('DELETE', '/me/passkeys/{id}', static fn (Request $r, array $p): Response => $profile->removePasskey($r, $p));
         $this->router->add('POST', '/auth/identify', static fn (Request $r): Response => $auth->identify($r));

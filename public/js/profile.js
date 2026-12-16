@@ -125,6 +125,8 @@ export async function renderProfile(ctx, hooks) {
         document.getElementById('profile-password-state').textContent = profile.hasPassword
             ? ''
             : 'Es ist noch kein Passwort gesetzt. Die Anmeldung läuft über Passkey.';
+        document.getElementById('profile-passkey-confirm').hidden = !profile.hasPassword;
+        document.getElementById('profile-passkey-fresh').hidden = profile.hasPassword;
         document.getElementById('profile-passkey-table').hidden = profile.passkeys.length === 0;
         document.getElementById('profile-passkeys').innerHTML = profile.passkeys.map((passkey) => `<tr>
             <td data-label="Bezeichnung">${ctx.escapeHtml(passkey.label ?? 'Passkey')}</td>
@@ -135,7 +137,8 @@ export async function renderProfile(ctx, hooks) {
         document.querySelectorAll('#profile-passkeys [data-remove]').forEach((button) => button.addEventListener('click', async () => {
             ctx.setMessage('profile-passkey-error', null);
             try {
-                fill((await api.removePasskey(button.dataset.remove)).profile);
+                fill((await api.removePasskey(button.dataset.remove, passkeyPassword())).profile);
+                document.getElementById('profile-passkey-password').value = '';
                 ctx.showToast('Passkey entfernt.');
             } catch (error) {
                 ctx.setMessage('profile-passkey-error', error instanceof ApiError ? error.message : 'Entfernen fehlgeschlagen');
@@ -221,6 +224,9 @@ export async function renderProfile(ctx, hooks) {
         }
     });
 
+    /** The current password the person typed to confirm a change of the passkeys (empty without a password). */
+    const passkeyPassword = () => document.getElementById('profile-passkey-password').value;
+
     const passkeyForm = document.getElementById('profile-passkey-form');
     const supported = passkeysSupported();
     document.getElementById('profile-passkey-unsupported').hidden = supported;
@@ -231,7 +237,7 @@ export async function renderProfile(ctx, hooks) {
         ctx.setMessage('profile-passkey-error', null);
         let answer;
         try {
-            const { options } = await api.passkeyOptions();
+            const { options } = await api.passkeyOptions(passkeyPassword());
             answer = await createPasskey(options);
         } catch (error) {
             const message = error instanceof ApiError
@@ -243,12 +249,13 @@ export async function renderProfile(ctx, hooks) {
             return;
         }
         try {
-            fill((await api.addPasskey(answer, document.getElementById('profile-passkey-label').value.trim())).profile);
+            fill((await api.addPasskey(answer, document.getElementById('profile-passkey-label').value.trim(), passkeyPassword())).profile);
             passkeyForm.reset();
+            document.getElementById('profile-passkey-password').value = '';
             ctx.showToast('Passkey hinzugefügt.');
         } catch (error) {
             showError(error, passkeyForm, 'profile-passkey-error');
-            if (error instanceof ApiError && error.errors.some((item) => item.field === 'credential')) {
+            if (error instanceof ApiError && error.errors.some((item) => item.field === 'credential' || item.field === 'currentPassword')) {
                 ctx.setMessage('profile-passkey-error', error.message);
             }
         }

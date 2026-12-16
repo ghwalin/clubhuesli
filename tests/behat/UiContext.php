@@ -42,7 +42,7 @@ final class UiContext extends MinkContext
         'helper_event_game', 'helper_event', 'helper_event_type_position', 'helper_event_type',
         'helper_assignment_type_group', 'helper_assignment_type',
         'membership', 'group_hierarchy', 'club_group', 'guardianship', 'team_member',
-        'natural_person', 'legal_person', 'person_role', 'passkey', 'account_token', 'person', 'season',
+        'natural_person', 'legal_person', 'person_role', 'passkey', 'account_token', 'registration', 'recovery_request', 'person', 'season',
     ];
 
     /**
@@ -636,6 +636,83 @@ final class UiContext extends MinkContext
         $data = $response->getData();
 
         return is_array($data) ? $data : [];
+    }
+
+    // ---------------------------------------------------------------------
+    // Self-registration of helpers
+    // ---------------------------------------------------------------------
+
+    /**
+     * Reads the last mail to an address from the queue and returns the confirmation link of the registration.
+     *
+     * @param string $email     Recipient.
+     * @param string $parameter Query parameter of the link: `registrierung` or `zugang`.
+     *
+     * @return string The link as written in the mail (relative to the application when `app.url` is not set).
+     */
+    private function registrationLinkOf(string $email, string $parameter = 'registrierung'): string
+    {
+        $statement = Database::connection()->prepare('SELECT body FROM mail_queue WHERE recipient = :email ORDER BY id DESC LIMIT 1');
+        $statement->execute(['email' => $email]);
+        $body = (string) $statement->fetchColumn();
+        if (preg_match('~(\S*\?' . $parameter . '=[A-Za-z0-9_-]+)~', $body, $match) !== 1) {
+            throw new RuntimeException("Die Mail an {$email} enthält keinen Bestätigungslink: {$body}");
+        }
+
+        return $match[1];
+    }
+
+    /**
+     * Opens the confirmation link of the last registration mail, as a visitor who is not logged in.
+     *
+     * @param string $email Recipient of the mail.
+     */
+    #[When('I open the confirmation link from the mail to :email')]
+    public function iOpenTheConfirmationLinkFromTheMail(string $email): void
+    {
+        $this->visit('/' . ltrim((string) preg_replace('~^https?://[^/]+/?~', '', $this->registrationLinkOf($email)), '/'));
+        $this->getSession()->wait(5000, "document.querySelector('#invitation-checking') !== null || document.querySelector('#login-email') !== null");
+    }
+
+    /**
+     * Opens the link of the last «Zugang vergessen» mail, as a visitor who is not logged in.
+     *
+     * @param string $email Recipient of the mail.
+     */
+    #[When('I open the reset link from the mail to :email')]
+    public function iOpenTheResetLinkFromTheMail(string $email): void
+    {
+        $this->visit('/' . ltrim((string) preg_replace('~^https?://[^/]+/?~', '', $this->registrationLinkOf($email, 'zugang')), '/'));
+        $this->getSession()->wait(5000, "document.querySelector('#recovery-checking') !== null");
+    }
+
+    /**
+     * Registers a helper through the API and confirms the mail, so that the account exists (the visitor is not logged in).
+     *
+     * @param string $name     «First Last».
+     * @param string $email    E-mail address.
+     * @param string $password Password.
+     */
+    #[Given('a self-registered helper :name with the e-mail address :email and the password :password exists')]
+    public function aSelfRegisteredHelperExists(string $name, string $email, string $password): void
+    {
+        [$first, $last] = explode(' ', $name, 2);
+        $userDao = new UserDao();
+        $visitor = new ApiKernel(null, $userDao, new Session($userDao));
+        $answer  = $visitor->handle(Request::create('POST', '/auth/registration', [
+            'firstName' => $first, 'lastName' => $last, 'email' => $email, 'phone' => '079 123 45 67', 'consent' => true,
+        ]));
+        if ($answer->getStatus() !== 200) {
+            throw new RuntimeException('Registrierung fehlgeschlagen: ' . json_encode($answer->getData(), JSON_UNESCAPED_UNICODE));
+        }
+        $link  = $this->registrationLinkOf($email);
+        $token = substr($link, (int) strpos($link, '?registrierung=') + strlen('?registrierung='));
+        $done  = $visitor->handle(Request::create('POST', '/auth/registration/complete', [
+            'token' => $token, 'password' => $password, 'passwordRepeat' => $password,
+        ]));
+        if ($done->getStatus() !== 200) {
+            throw new RuntimeException('Bestätigung fehlgeschlagen: ' . json_encode($done->getData(), JSON_UNESCAPED_UNICODE));
+        }
     }
 
     // ---------------------------------------------------------------------

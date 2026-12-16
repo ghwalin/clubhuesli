@@ -1,0 +1,57 @@
+<section class="card card--narrow" id="recovery-card">
+    <header class="card__header">
+        <h1>Zugang vergessen</h1>
+    </header>
+
+    <form id="recovery-request-form" novalidate hidden>
+        <p class="hint">
+            Gib die E-Mail-Adresse deines Kontos ein. Wenn es dazu ein Konto gibt, schicken wir dir einen Link, mit dem du
+            ein neues Passwort festlegst. Der Link ist nur kurz gültig.
+        </p>
+        <p class="form-error" id="recovery-request-error" hidden></p>
+        <div class="field">
+            <label for="recovery-email">E-Mail-Adresse</label>
+            <input type="email" id="recovery-email" name="email" autocomplete="username" required>
+        </div>
+        <div class="actions">
+            <button type="submit" class="button button--primary">Link anfordern</button>
+            <a class="button" href="#/login">Zur Anmeldung</a>
+        </div>
+    </form>
+
+    <div id="recovery-sent" hidden>
+        <p id="recovery-sent-text"></p>
+        <div class="actions">
+            <a class="button" href="#/login">Zur Anmeldung</a>
+        </div>
+    </div>
+
+    <p class="hint" id="recovery-checking" hidden>Der Link wird geprüft …</p>
+
+    <div id="recovery-problem" hidden>
+        <p class="form-error" id="recovery-problem-text"></p>
+        <div class="actions">
+            <a class="button button--primary" href="#/zugang-vergessen">Neuen Link anfordern</a>
+            <a class="button" href="#/login">Zur Anmeldung</a>
+        </div>
+    </div>
+
+    <form id="recovery-reset-form" novalidate hidden>
+        <p class="hint">Lege dein neues Passwort fest. Alle bisherigen Sitzungen werden beendet.</p>
+        <p class="form-error" id="recovery-reset-error" hidden></p>
+        <div class="field">
+            <label for="recovery-password">Neues Passwort</label>
+            <input type="password" id="recovery-password" name="password" autocomplete="new-password">
+            <p class="hint">Mindestens 12 Zeichen.</p>
+            <p class="field-error" data-error-for="password"></p>
+        </div>
+        <div class="field">
+            <label for="recovery-repeat">Passwort wiederholen</label>
+            <input type="password" id="recovery-repeat" name="passwordRepeat" autocomplete="new-password">
+            <p class="field-error" data-error-for="passwordRepeat"></p>
+        </div>
+        <div class="actions">
+            <button type="submit" class="button button--primary">Passwort speichern</button>
+        </div>
+    </form>
+</section>

@@ -73,6 +73,21 @@ class UserDao
     }
 
     /**
+     * Returns all natural persons that use an e-mail address, with or without an account.
+     *
+     * @param string $email The e-mail address; case does not matter.
+     *
+     * @return array<int, User> The persons as accounts (see {@see self::hasAccount()} on the account), possibly none.
+     */
+    public function findPersonsByEmail(string $email): array
+    {
+        $statement = $this->connection()->prepare(self::SELECT . ' WHERE p.email = :email ORDER BY n.last_name, n.first_name');
+        $statement->execute(['email' => mb_strtolower(trim($email))]);
+
+        return array_map($this->hydrate(...), $statement->fetchAll());
+    }
+
+    /**
      * Returns all accounts with a role.
      *
      * @param Role $role The role.

@@ -39,8 +39,9 @@ final class InMemoryHelperCalloutDao extends HelperCalloutDao
                 continue;
             }
             $rows[] = [
-                'id' => $stored['id'], 'recipientMode' => $stored['callout']['recipientMode'],
-                'includeConflicts' => $stored['callout']['includeConflicts'], 'copyCoaches' => $stored['callout']['copyCoaches'],
+                'id' => $stored['id'], 'includeSatisfiedPlayers' => $stored['callout']['includeSatisfiedPlayers'],
+                'includeCoaches' => $stored['callout']['includeCoaches'], 'includeOtherHelpers' => $stored['callout']['includeOtherHelpers'],
+                'includeConflicts' => $stored['callout']['includeConflicts'],
                 'message' => $stored['callout']['message'], 'sentAt' => $stored['callout']['sentAt'],
                 'recipientCount' => count(array_filter($stored['recipients'], static fn (array $row): bool => !$row['excluded'])),
             ];

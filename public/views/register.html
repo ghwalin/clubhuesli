@@ -1,0 +1,58 @@
+<section class="card card--narrow" id="register-card">
+    <header class="card__header">
+        <h1>Als Helfer registrieren</h1>
+    </header>
+
+    <form id="register-form" novalidate>
+        <p class="hint">
+            Für Helferinnen und Helfer, die keine Vereinsmitglieder sind. Du erhältst eine E-Mail mit einem Link, mit dem du
+            deine Adresse bestätigst und dein Passwort festlegst. Danach kannst du dich für Helfereinsätze anmelden.
+        </p>
+        <p class="form-error" id="register-error" hidden></p>
+
+        <div class="field">
+            <label for="register-first-name">Vorname</label>
+            <input type="text" id="register-first-name" name="firstName" autocomplete="given-name" maxlength="50">
+            <p class="field-error" data-error-for="firstName"></p>
+        </div>
+        <div class="field">
+            <label for="register-last-name">Nachname</label>
+            <input type="text" id="register-last-name" name="lastName" autocomplete="family-name" maxlength="50">
+            <p class="field-error" data-error-for="lastName"></p>
+        </div>
+        <div class="field">
+            <label for="register-phone">Mobilnummer</label>
+            <input type="tel" id="register-phone" name="phone" autocomplete="tel" placeholder="079 123 45 67">
+            <p class="field-error" data-error-for="phone"></p>
+        </div>
+        <div class="field">
+            <label for="register-email">E-Mail-Adresse</label>
+            <input type="email" id="register-email" name="email" autocomplete="email">
+            <p class="field-error" data-error-for="email"></p>
+        </div>
+        <!-- Honeypot: stays empty for people; bots fill it -->
+        <div class="visually-hidden" aria-hidden="true">
+            <label for="register-website">Website</label>
+            <input type="text" id="register-website" name="website" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="field field--checkbox">
+            <label>
+                <input type="checkbox" id="register-consent" name="consent">
+                Ich bin mit der Bearbeitung meiner Angaben für die Helfereinsätze einverstanden.
+            </label>
+            <p class="field-error" data-error-for="consent"></p>
+        </div>
+        <div class="actions">
+            <button type="submit" class="button button--primary">Registrieren</button>
+            <a class="button" href="#/login">Zur Anmeldung</a>
+        </div>
+    </form>
+
+    <div id="register-sent" hidden>
+        <p id="register-sent-text"></p>
+        <p class="hint">Der Link ist 48 Stunden gültig. Schau auch im Spam-Ordner nach.</p>
+        <div class="actions">
+            <a class="button" href="#/login">Zur Anmeldung</a>
+        </div>
+    </div>
+</section>

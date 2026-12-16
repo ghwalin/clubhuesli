@@ -15,6 +15,27 @@ const STATUS_TEXT = {
 };
 
 /**
+ * The two ways to this page: the invitation link of a captured person and the confirmation link of a self-registered
+ * helper. They differ in the endpoints and in a few words only.
+ *
+ * @type {{invitation: object, registration: object}}
+ */
+export const FLOWS = {
+    invitation: {
+        check: (token) => api.checkInvitation(token),
+        complete: (data) => api.completeInvitation(data),
+        noun: 'Einladungslink',
+        expiredHint: 'Bitte fordern Sie einen neuen Link an.',
+    },
+    registration: {
+        check: (token) => api.checkRegistration(token),
+        complete: (data) => api.completeRegistration(data),
+        noun: 'Link',
+        expiredHint: 'Bitte registriere dich erneut.',
+    },
+};
+
+/**
  * Turns the link of the API into an absolute address (the server may send a relative one).
  *
  * @param {string} link The link of the API, e.g. `?einladung=abc`.
@@ -40,9 +61,10 @@ function formatMoment(isoDate) {
  * @param {{showView: Function, setMessage: Function}} ctx Application helpers.
  * @param {string} token Token of the link (kept in memory only, never in the address).
  * @param {{onActivated: Function, onUsed: Function}} hooks Called after the password is set, or when the link was already used.
+ * @param {object} [flow] Endpoints and words of the link; the invitation link by default (see `FLOWS`).
  * @returns {Promise<void>}
  */
-export async function renderInvitationPage(ctx, token, hooks) {
+export async function renderInvitationPage(ctx, token, hooks, flow = FLOWS.invitation) {
     await ctx.showView('invitation');
 
     const form = document.getElementById('invitation-form');
@@ -55,9 +77,9 @@ export async function renderInvitationPage(ctx, token, hooks) {
 
     let status;
     try {
-        status = await api.checkInvitation(token);
+        status = await flow.check(token);
     } catch (error) {
-        problem('Der Einladungslink konnte nicht geprüft werden. Bitte versuche es später erneut.');
+        problem(`Der ${flow.noun} konnte nicht geprüft werden. Bitte versuche es später erneut.`);
         return;
     }
     if (status === 'used') {
@@ -65,11 +87,11 @@ export async function renderInvitationPage(ctx, token, hooks) {
         return;
     }
     if (status === 'expired') {
-        problem('Dieser Einladungslink ist abgelaufen. Bitte fordern Sie einen neuen Link an.');
+        problem(`Dieser ${flow.noun} ist abgelaufen. ${flow.expiredHint}`);
         return;
     }
     if (status !== 'valid') {
-        problem('Dieser Einladungslink ist ungültig.');
+        problem(`Dieser ${flow.noun} ist ungültig.`);
         return;
     }
 
@@ -93,12 +115,12 @@ export async function renderInvitationPage(ctx, token, hooks) {
             data.email = email;
         }
         try {
-            const result = await api.completeInvitation(data);
+            const result = await flow.complete(data);
             if (!passkeysSupported()) {
                 hooks.onActivated(result);
                 return;
             }
-            offerPasskey(ctx, form, result, hooks);
+            offerPasskey(ctx, form, result, hooks, data.password);
         } catch (error) {
             if (!(error instanceof ApiError)) {
                 ctx.setMessage('invitation-error', 'Speichern fehlgeschlagen');
@@ -133,8 +155,9 @@ export async function renderInvitationPage(ctx, token, hooks) {
  * @param {HTMLFormElement} form The password form, which is replaced by the offer.
  * @param {object} result The answer of the API (the logged-in account).
  * @param {{onActivated: Function}} hooks Called when the person leaves the page.
+ * @param {string} password The password the person just set; it confirms the new passkey.
  */
-function offerPasskey(ctx, form, result, hooks) {
+function offerPasskey(ctx, form, result, hooks, password) {
     form.hidden = true;
     const offer = document.getElementById('invitation-passkey');
     offer.hidden = false;
@@ -146,9 +169,9 @@ function offerPasskey(ctx, form, result, hooks) {
     document.getElementById('invitation-passkey-add').addEventListener('click', async () => {
         ctx.setMessage('invitation-passkey-error', null);
         try {
-            const { options } = await api.passkeyOptions();
+            const { options } = await api.passkeyOptions(password);
             const credential = await createPasskey(options);
-            await api.addPasskey(credential, document.getElementById('invitation-passkey-label').value.trim());
+            await api.addPasskey(credential, document.getElementById('invitation-passkey-label').value.trim(), password);
             ctx.showToast('Passkey hinzugefügt.');
             finish();
         } catch (error) {

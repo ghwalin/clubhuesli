@@ -37,6 +37,7 @@ Feature: Eigenes Profil im Browser
     Given a virtual passkey device is available
     And I am logged in as admin
     When I open my profile
+    And I fill in "profile-passkey-password" with "geheimes-pw-1234"
     And I fill in "profile-passkey-label" with "Test-Gerät"
     And I press "Passkey hinzufügen"
     Then I should eventually see "Passkey hinzugefügt"
@@ -49,7 +50,9 @@ Feature: Eigenes Profil im Browser
     Given a virtual passkey device is available
     And I am logged in as admin
     When I open my profile
+    And I fill in "profile-passkey-password" with "geheimes-pw-1234"
     And I press "Passkey hinzufügen"
     Then I should eventually see "Passkey hinzugefügt"
-    When I press "Entfernen"
+    When I fill in "profile-passkey-password" with "geheimes-pw-1234"
+    And I press "Entfernen"
     Then I should eventually see "Passkey entfernt"
