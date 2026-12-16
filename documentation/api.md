@@ -31,6 +31,11 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | POST    | `/api/helper/assignment-types` | Einsatzart erfassen (`label`, `startOffsetMinutes`, `durationHours`, `description`, `infoUrl`, `minimumAge`, `groupIds` = eine davon genügt, `status`) |
 | PUT     | `/api/helper/assignment-types/{id}` | Einsatzart ändern (wirkt nur auf künftig generierte Einsätze; deaktivieren mit `status`) |
 | DELETE  | `/api/helper/assignment-types/{id}` | Einsatzart löschen; `409`, solange eine Anlassart oder ein Einsatz sie verwendet |
+| GET     | `/api/helper/event-types`    | Anlassarten mit Einsätzen (`positions`: `assignmentTypeId`, `quantity`), `totalQuantity` und `inUse`; Filter `status`; **Helferkoordinatorin und Admin** |
+| POST    | `/api/helper/event-types`    | Anlassart erfassen (`label`, `status`, `positions`; mindestens ein Einsatz, jede Einsatzart einmal, nur aktive Einsatzarten, `quantity` ≥ 1) |
+| PUT     | `/api/helper/event-types/{id}` | Anlassart ändern; die Einsätze werden als Ganzes ersetzt, bestehende Anlässe bleiben unverändert |
+| POST    | `/api/helper/event-types/{id}/duplicate` | Kopie «… (Kopie)» mit allen Einsätzen speichern (bei Namensgleichheit «(Kopie 2)» usw.) |
+| DELETE  | `/api/helper/event-types/{id}` | Anlassart löschen; `409`, solange ein Anlass sie verwendet |
 | POST    | `/api/persons`               | Person erfassen                                 |
 | GET     | `/api/persons/{id}`          | Person inkl. Erziehungsberechtigte und Kinder   |
 | PUT     | `/api/persons/{id}`          | Person ändern                                   |

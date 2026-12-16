@@ -10,6 +10,7 @@ use Clubhuesli\Controller\AuthController;
 use Clubhuesli\Controller\EventController;
 use Clubhuesli\Controller\GroupController;
 use Clubhuesli\Controller\HelperAssignmentTypeController;
+use Clubhuesli\Controller\HelperEventTypeController;
 use Clubhuesli\Controller\InvitationController;
 use Clubhuesli\Controller\MembershipController;
 use Clubhuesli\Controller\ParticipationController;
@@ -19,6 +20,7 @@ use Clubhuesli\Controller\SeasonController;
 use Clubhuesli\Dao\AccountTokenDao;
 use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\HelperAssignmentTypeDao;
+use Clubhuesli\Dao\HelperEventTypeDao;
 use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\PasskeyDao;
 use Clubhuesli\Dao\PersonNotificationDao;
@@ -64,6 +66,7 @@ final class ApiKernel
      * @param ParticipationDao|null $participationDao Data access for registrations and absences.
      * @param PersonNotificationDao|null $personNotificationDao Data access for the mails to the office.
      * @param HelperAssignmentTypeDao|null $helperAssignmentTypeDao Data access for the assignment types of the helper assignments.
+     * @param HelperEventTypeDao|null $helperEventTypeDao Data access for the event types of the helper assignments.
      */
     public function __construct(
         ?PersonDao $personDao = null,
@@ -79,6 +82,7 @@ final class ApiKernel
         ?ParticipationDao $participationDao = null,
         ?PersonNotificationDao $personNotificationDao = null,
         ?HelperAssignmentTypeDao $helperAssignmentTypeDao = null,
+        ?HelperEventTypeDao $helperEventTypeDao = null,
     ) {
         $personDao     = $personDao ?? new PersonDao();
         $userDao       = $userDao ?? new UserDao();
@@ -110,9 +114,11 @@ final class ApiKernel
         $attendance    = new ParticipationController($participation, $eventDao, $groupDao, $personDao, $reader, $session);
         $memberships = new MembershipController($groupDao, $seasonDao, $membershipDao, $personDao, $reader, $session);
 
-        $assignmentTypes = new HelperAssignmentTypeController(
-            $helperAssignmentTypeDao ?? new HelperAssignmentTypeDao(),
-            $groupDao,
+        $helperAssignmentTypeDao = $helperAssignmentTypeDao ?? new HelperAssignmentTypeDao();
+        $assignmentTypes = new HelperAssignmentTypeController($helperAssignmentTypeDao, $groupDao, $session);
+        $eventTypes      = new HelperEventTypeController(
+            $helperEventTypeDao ?? new HelperEventTypeDao(),
+            $helperAssignmentTypeDao,
             $session
         );
 
@@ -202,6 +208,24 @@ final class ApiKernel
             'DELETE',
             '/helper/assignment-types/{id}',
             static fn (Request $r, array $p): Response => $assignmentTypes->destroy($r, $p)
+        );
+
+        $this->router->add('GET', '/helper/event-types', static fn (Request $r): Response => $eventTypes->index($r));
+        $this->router->add('POST', '/helper/event-types', static fn (Request $r): Response => $eventTypes->store($r));
+        $this->router->add(
+            'PUT',
+            '/helper/event-types/{id}',
+            static fn (Request $r, array $p): Response => $eventTypes->update($r, $p)
+        );
+        $this->router->add(
+            'POST',
+            '/helper/event-types/{id}/duplicate',
+            static fn (Request $r, array $p): Response => $eventTypes->duplicate($r, $p)
+        );
+        $this->router->add(
+            'DELETE',
+            '/helper/event-types/{id}',
+            static fn (Request $r, array $p): Response => $eventTypes->destroy($r, $p)
         );
 
         $this->router->add('GET', '/seasons', static fn (): Response => $seasons->index());

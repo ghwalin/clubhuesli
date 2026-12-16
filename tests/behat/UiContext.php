@@ -367,6 +367,17 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Stores an assignment type (Einsatzart) through the API.
+     *
+     * @param string $label Label of the assignment type.
+     */
+    #[Given('the assignment type :label exists')]
+    public function theAssignmentTypeExists(string $label): void
+    {
+        $this->api('POST', '/helper/assignment-types', ['label' => $label, 'startOffsetMinutes' => -60, 'durationHours' => 3.5]);
+    }
+
+    /**
      * Makes a group a child group through the API.
      *
      * @param string $child  Child group.

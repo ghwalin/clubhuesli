@@ -11,7 +11,7 @@ import { renderMyEvents } from './attendance.js';
 import { renderInvitationPage, renderInvitationPanel } from './invitation.js';
 import { renderProfile } from './profile.js';
 import { renderLicenses } from './licenses.js';
-import { renderAssignmentTypes } from './helpers.js';
+import { renderAssignmentTypes, renderEventTypes } from './helpers.js';
 import { passkeysSupported, usePasskey } from './webauthn.js';
 import {
     renderGroupDetail,
@@ -1070,6 +1070,10 @@ async function route() {
     }
     if (segments[0] === 'helper' && segments[1] === 'assignment-types' && isHelperManager()) {
         await renderAssignmentTypes(viewContext);
+        return;
+    }
+    if (segments[0] === 'helper' && segments[1] === 'event-types' && isHelperManager()) {
+        await renderEventTypes(viewContext);
         return;
     }
     // Without admin or Geschäftsstelle role only the profile and, for a coach, the form for new persons and the own teams are open.

@@ -643,6 +643,10 @@ textarea:focus {
     cursor: pointer;
 }
 
+a.tabs__tab {
+    text-decoration: none;
+}
+
 .tabs__tab[aria-selected="true"] {
     border-color: var(--color-border);
     background: var(--color-surface, #fff);

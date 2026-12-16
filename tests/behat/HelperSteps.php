@@ -9,8 +9,10 @@ use Behat\Step\Given;
 use Behat\Step\Then;
 use Behat\Step\When;
 use Clubhuesli\Dao\HelperAssignmentTypeDao;
+use Clubhuesli\Dao\HelperEventTypeDao;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Tests\Fake\InMemoryHelperAssignmentTypeDao;
+use Clubhuesli\Tests\Fake\InMemoryHelperEventTypeDao;
 use Clubhuesli\Uuid;
 use PDO;
 use RuntimeException;
@@ -24,6 +26,9 @@ trait HelperSteps
     /** @var HelperAssignmentTypeDao Assignment types (Einsatzarten) of the scenario. */
     private HelperAssignmentTypeDao $helperTypeDao;
 
+    /** @var HelperEventTypeDao Event types (Anlassarten) of the scenario. */
+    private HelperEventTypeDao $helperEventTypeDao;
+
     /** @var PDO|null Connection of the MySQL backend, null for the in-memory backend. */
     private ?PDO $helperPdo = null;
 
@@ -36,6 +41,9 @@ trait HelperSteps
     {
         $this->helperPdo     = $pdo;
         $this->helperTypeDao = $pdo !== null ? new HelperAssignmentTypeDao($pdo) : new InMemoryHelperAssignmentTypeDao();
+        $this->helperEventTypeDao = $pdo !== null
+            ? new HelperEventTypeDao($pdo)
+            : new InMemoryHelperEventTypeDao($this->helperTypeDao instanceof InMemoryHelperAssignmentTypeDao ? $this->helperTypeDao : null);
     }
 
     // ---------------------------------------------------------------------
@@ -273,6 +281,394 @@ trait HelperSteps
         if ($actual !== $expected) {
             throw new RuntimeException('Markierte Felder: erwartet «' . implode(', ', $expected) . '», erhalten «' . implode(', ', $actual) . '»');
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // Event types (Anlassarten)
+    // ---------------------------------------------------------------------
+
+    /**
+     * Creates an event type with positions through the API.
+     *
+     * @param string    $label Label of the event type.
+     * @param TableNode $table Positions with the columns Einsatzart and Anzahl.
+     */
+    #[When('/^ich die Anlassart "([^"]*)" mit diesen Einsätzen erfasse:$/')]
+    public function iCreateTheEventType(string $label, TableNode $table): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/helper/event-types', [
+            'label' => $label, 'positions' => $this->eventTypePositions($table),
+        ]));
+    }
+
+    /**
+     * Creates an event type and expects it to be stored.
+     *
+     * @param string    $label Label of the event type.
+     * @param TableNode $table Positions with the columns Einsatzart and Anzahl.
+     */
+    #[Given('/^die Anlassart "([^"]*)" ist erfasst mit diesen Einsätzen:$/')]
+    public function theEventTypeIsStored(string $label, TableNode $table): void
+    {
+        $this->iCreateTheEventType($label, $table);
+        $this->theRecordIsSaved();
+    }
+
+    /**
+     * Creates an event type without positions (the API must refuse it).
+     *
+     * @param string $label Label of the event type.
+     */
+    #[When('/^ich die Anlassart "([^"]*)" ohne Einsätze erfasse$/')]
+    public function iCreateTheEventTypeWithoutPositions(string $label): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/helper/event-types', ['label' => $label, 'positions' => []]));
+    }
+
+    /**
+     * Replaces all positions of a stored event type.
+     *
+     * @param string    $label Label of the event type.
+     * @param TableNode $table Positions with the columns Einsatzart and Anzahl.
+     */
+    #[When('/^ich die Einsätze der Anlassart "([^"]*)" ersetze durch:$/')]
+    public function iReplaceThePositions(string $label, TableNode $table): void
+    {
+        $this->updateEventType($label, ['positions' => $this->eventTypePositions($table)]);
+    }
+
+    /**
+     * Sets the quantity of one assignment type in a stored event type.
+     *
+     * @param string $assignment Label of the assignment type.
+     * @param string $label      Label of the event type.
+     * @param string $quantity   The new quantity.
+     */
+    #[When('/^ich in der Anlassart "([^"]*)" die Anzahl "([^"]*)" auf (-?\d+) setze$/')]
+    public function iSetTheQuantity(string $label, string $assignment, string $quantity): void
+    {
+        $positions = $this->currentPositions($label);
+        $id        = $this->assignmentTypeId($assignment);
+        foreach ($positions as $index => $position) {
+            if ($position['assignmentTypeId'] === $id) {
+                $positions[$index]['quantity'] = (int) $quantity;
+            }
+        }
+        $this->updateEventType($label, ['positions' => $positions]);
+    }
+
+    /**
+     * Removes an assignment type from a stored event type.
+     *
+     * @param string $label      Label of the event type.
+     * @param string $assignment Label of the assignment type.
+     */
+    #[When('/^ich in der Anlassart "([^"]*)" den Einsatz "([^"]*)" entferne$/')]
+    public function iRemoveThePosition(string $label, string $assignment): void
+    {
+        $id = $this->assignmentTypeId($assignment);
+        $this->updateEventType($label, ['positions' => array_values(array_filter(
+            $this->currentPositions($label),
+            static fn (array $position): bool => $position['assignmentTypeId'] !== $id
+        ))]);
+    }
+
+    /**
+     * Adds an assignment type to a stored event type.
+     *
+     * @param string $label      Label of the event type.
+     * @param string $assignment Label of the assignment type.
+     * @param int    $quantity   Quantity.
+     */
+    #[When('/^ich der Anlassart "([^"]*)" die Einsatzart "([^"]*)" mit Anzahl (-?\d+) zuordne$/')]
+    public function iAddAPosition(string $label, string $assignment, int $quantity): void
+    {
+        $positions   = $this->currentPositions($label);
+        $positions[] = ['assignmentTypeId' => $this->assignmentTypeId($assignment), 'quantity' => $quantity];
+        $this->updateEventType($label, ['positions' => $positions]);
+    }
+
+    /**
+     * Renames a stored event type.
+     *
+     * @param string $label    Label of the event type.
+     * @param string $newLabel New label.
+     */
+    #[When('/^ich die Anlassart "([^"]*)" umbenenne in "([^"]*)"$/')]
+    public function iRenameTheEventType(string $label, string $newLabel): void
+    {
+        $this->updateEventType($label, ['label' => $newLabel]);
+    }
+
+    /**
+     * Sets a stored event type to inactive or active.
+     *
+     * @param string $label Label of the event type.
+     * @param string $state «deaktiviere» or «aktiviere».
+     */
+    #[When('/^ich die Anlassart "([^"]*)" (deaktiviere|aktiviere)$/')]
+    public function iSwitchTheEventType(string $label, string $state): void
+    {
+        $this->updateEventType($label, ['status' => $state === 'deaktiviere' ? 'inaktiv' : 'aktiv']);
+    }
+
+    /**
+     * Deletes an event type.
+     *
+     * @param string $label Label of the event type.
+     */
+    #[When('/^ich die Anlassart "([^"]*)" lösche$/')]
+    public function iDeleteTheEventType(string $label): void
+    {
+        $this->response = $this->kernel->handle(Request::create('DELETE', '/helper/event-types/' . $this->eventTypeId($label)));
+    }
+
+    /**
+     * Duplicates an event type.
+     *
+     * @param string $label Label of the event type.
+     */
+    #[When('/^ich die Anlassart "([^"]*)" dupliziere$/')]
+    public function iDuplicateTheEventType(string $label): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/helper/event-types/' . $this->eventTypeId($label) . '/duplicate'));
+    }
+
+    /**
+     * Opens the list of the event types.
+     *
+     * @param string $only «nur aktiven » for the active ones only.
+     */
+    #[When('/^ich die (nur aktiven )?Anlassarten abrufe$/')]
+    public function iListTheEventTypes(string $only = ''): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'GET',
+            '/helper/event-types',
+            [],
+            $only === '' ? [] : ['status' => 'aktiv']
+        ));
+    }
+
+    /**
+     * Marks an event type as used by a captured event (the events come with a later story).
+     *
+     * @param string $label Label of the event type.
+     */
+    #[Given('/^die Anlassart "([^"]*)" wird in einem Anlass verwendet$/')]
+    public function theEventTypeIsInUse(string $label): void
+    {
+        $id = $this->eventTypeId($label);
+        if ($this->helperEventTypeDao instanceof InMemoryHelperEventTypeDao) {
+            $this->helperEventTypeDao->markInUse($id);
+
+            return;
+        }
+        $this->helperPdo?->prepare(
+            'INSERT INTO helper_event (id, label, event_type_id, event_date, start_time, end_time)'
+            . " VALUES (UNHEX(:id), 'Anlass', UNHEX(:type), '2027-01-30', '18:00', '22:00')"
+        )->execute(['id' => Uuid::toHex(Uuid::generate()), 'type' => Uuid::toHex($id)]);
+    }
+
+    /**
+     * Checks that a stored event type has a position.
+     *
+     * @param string $label      Label of the event type.
+     * @param string $assignment Label of the assignment type.
+     * @param int    $quantity   Expected quantity.
+     */
+    #[Then('/^enthält die Anlassart "([^"]*)" den Einsatz "([^"]*)" mit Anzahl (\d+)$/')]
+    public function theEventTypeContains(string $label, string $assignment, int $quantity): void
+    {
+        $id = $this->assignmentTypeId($assignment);
+        foreach ($this->currentPositions($label) as $position) {
+            if ($position['assignmentTypeId'] === $id) {
+                if ($position['quantity'] !== $quantity) {
+                    throw new RuntimeException("Anlassart «{$label}», «{$assignment}»: erwartet Anzahl {$quantity}, erhalten {$position['quantity']}");
+                }
+
+                return;
+            }
+        }
+        throw new RuntimeException("Die Anlassart «{$label}» enthält «{$assignment}» nicht");
+    }
+
+    /**
+     * Checks that a stored event type does not have a position.
+     *
+     * @param string $label      Label of the event type.
+     * @param string $assignment Label of the assignment type.
+     */
+    #[Then('/^enthält die Anlassart "([^"]*)" den Einsatz "([^"]*)" nicht$/')]
+    public function theEventTypeDoesNotContain(string $label, string $assignment): void
+    {
+        $id = $this->assignmentTypeId($assignment);
+        foreach ($this->currentPositions($label) as $position) {
+            if ($position['assignmentTypeId'] === $id) {
+                throw new RuntimeException("Die Anlassart «{$label}» enthält «{$assignment}»");
+            }
+        }
+    }
+
+    /**
+     * Checks the status of a stored event type.
+     *
+     * @param string $label  Label of the event type.
+     * @param string $status Expected status.
+     */
+    #[Then('/^hat die Anlassart "([^"]*)" den Status "([^"]*)"$/')]
+    public function theEventTypeHasStatus(string $label, string $status): void
+    {
+        $type = $this->helperEventTypeDao->findByLabel($label);
+        if ($type === null || $type->getStatus()->value !== $status) {
+            throw new RuntimeException("Anlassart «{$label}»: erwarteter Status «{$status}»");
+        }
+    }
+
+    /**
+     * Checks whether an event type exists.
+     *
+     * @param string $label Label of the event type.
+     * @param string $not   «nicht» when it must not exist.
+     */
+    #[Then('/^existiert die Anlassart "([^"]*)" (nicht)$/')]
+    #[Then('/^existiert die Anlassart "([^"]*)"()$/')]
+    public function theEventTypeExists(string $label, string $not = ''): void
+    {
+        $exists = $this->helperEventTypeDao->findByLabel($label) !== null;
+        if ($exists === ($not !== '')) {
+            throw new RuntimeException("Die Anlassart «{$label}» " . ($exists ? 'existiert' : 'existiert nicht'));
+        }
+    }
+
+    /**
+     * Checks the last list of event types: label, total number of assignments and status per row.
+     *
+     * @param TableNode $table Columns Bezeichnung, Einsätze, Status.
+     */
+    #[Then('/^zeigt die Liste der Anlassarten:$/')]
+    public function theEventTypeListShows(TableNode $table): void
+    {
+        $actual = $this->responseData()['eventTypes'] ?? [];
+        $rows   = $table->getHash();
+        if (count($actual) !== count($rows)) {
+            throw new RuntimeException(sprintf('Die Liste hat %d statt %d Anlassarten', count($actual), count($rows)));
+        }
+        foreach ($rows as $index => $row) {
+            $values = [
+                'Bezeichnung' => $actual[$index]['label'],
+                'Einsätze'    => (string) $actual[$index]['totalQuantity'],
+                'Status'      => $actual[$index]['status'],
+            ];
+            foreach ($row as $column => $expected) {
+                if ($values[$column] !== $expected) {
+                    throw new RuntimeException("Zeile " . ($index + 1) . ", {$column}: erwartet «{$expected}», erhalten «{$values[$column]}»");
+                }
+            }
+        }
+    }
+
+    /**
+     * Checks the label of the event type in the last response.
+     *
+     * @param string $label Expected label.
+     */
+    #[Then('/^heisst die neue Anlassart "([^"]*)"$/')]
+    public function theNewEventTypeIsCalled(string $label): void
+    {
+        $actual = $this->responseData()['eventType']['label'] ?? null;
+        if ($actual !== $label) {
+            throw new RuntimeException("Erwartet «{$label}», erhalten «{$actual}»");
+        }
+    }
+
+    /**
+     * Returns the id of a stored assignment type, whoever is logged in.
+     *
+     * @param string $label Label of the assignment type.
+     *
+     * @return string The id.
+     *
+     * @throws RuntimeException When the assignment type does not exist.
+     */
+    private function assignmentTypeId(string $label): string
+    {
+        $type = $this->helperTypeDao->findByLabel($label);
+        if ($type === null) {
+            throw new RuntimeException("Einsatzart «{$label}» ist nicht erfasst");
+        }
+
+        return (string) $type->getId();
+    }
+
+    /**
+     * Returns the id of a stored event type.
+     *
+     * @param string $label Label of the event type.
+     *
+     * @return string The id.
+     *
+     * @throws RuntimeException When the event type does not exist.
+     */
+    private function eventTypeId(string $label): string
+    {
+        $type = $this->helperEventTypeDao->findByLabel($label);
+        if ($type === null) {
+            throw new RuntimeException("Anlassart «{$label}» ist nicht erfasst");
+        }
+
+        return (string) $type->getId();
+    }
+
+    /**
+     * Returns the positions of a stored event type.
+     *
+     * @param string $label Label of the event type.
+     *
+     * @return array<int, array{assignmentTypeId: string, quantity: int}> The positions.
+     */
+    private function currentPositions(string $label): array
+    {
+        return $this->helperEventTypeDao->find($this->eventTypeId($label))?->getPositions() ?? [];
+    }
+
+    /**
+     * Changes attributes of a stored event type; the other attributes stay as they are.
+     *
+     * @param string               $label   Label of the event type.
+     * @param array<string, mixed> $changes The attributes to change (label, status, positions).
+     */
+    private function updateEventType(string $label, array $changes): void
+    {
+        $type = $this->helperEventTypeDao->find($this->eventTypeId($label));
+        $body = [
+            'label' => $type?->getLabel(), 'status' => $type?->getStatus()->value, 'positions' => $type?->getPositions(),
+        ];
+        $this->response = $this->kernel->handle(Request::create(
+            'PUT',
+            '/helper/event-types/' . $this->eventTypeId($label),
+            $changes + $body
+        ));
+    }
+
+    /**
+     * Turns a step table into the positions of the API.
+     *
+     * @param TableNode $table Columns Einsatzart and Anzahl; the label «?unbekannt» stands for a missing assignment type.
+     *
+     * @return array<int, array{assignmentTypeId: string, quantity: string}> The positions.
+     */
+    private function eventTypePositions(TableNode $table): array
+    {
+        $positions = [];
+        foreach ($table->getHash() as $row) {
+            $positions[] = [
+                'assignmentTypeId' => $row['Einsatzart'] === '?unbekannt' ? Uuid::generate() : $this->assignmentTypeId($row['Einsatzart']),
+                'quantity'         => $row['Anzahl'],
+            ];
+        }
+
+        return $positions;
     }
 
     /**

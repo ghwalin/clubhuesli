@@ -492,6 +492,57 @@ export const api = {
         await request(`helper/assignment-types/${id}`, { method: 'DELETE' });
     },
 
+    /**
+     * Lists the event types (Anlassarten) of the helper assignments.
+     *
+     * @param {boolean} onlyActive True for the active ones only.
+     * @returns {Promise<Array<object>>} The types with their positions.
+     */
+    async eventTypes(onlyActive = false) {
+        return (await request('helper/event-types', { query: onlyActive ? { status: 'aktiv' } : {} })).eventTypes;
+    },
+
+    /**
+     * Creates an event type.
+     *
+     * @param {object} type Label, status and positions.
+     * @returns {Promise<object>} The created type.
+     */
+    async createEventType(type) {
+        return (await request('helper/event-types', { method: 'POST', body: type })).eventType;
+    },
+
+    /**
+     * Updates an event type; the positions are replaced as a whole.
+     *
+     * @param {string} id Id of the type.
+     * @param {object} type Label, status and positions.
+     * @returns {Promise<object>} The updated type.
+     */
+    async updateEventType(id, type) {
+        return (await request(`helper/event-types/${id}`, { method: 'PUT', body: type })).eventType;
+    },
+
+    /**
+     * Stores a copy of an event type.
+     *
+     * @param {string} id Id of the original.
+     * @returns {Promise<object>} The copy.
+     */
+    async duplicateEventType(id) {
+        return (await request(`helper/event-types/${id}/duplicate`, { method: 'POST' })).eventType;
+    },
+
+    /**
+     * Deletes an event type that no event uses.
+     *
+     * @param {string} id Id of the type.
+     * @returns {Promise<void>}
+     */
+    async deleteEventType(id) {
+        await request(`helper/event-types/${id}`, { method: 'DELETE' });
+    },
+
     /* ------------------------------ groups ----------------------------- */
 
     /**
