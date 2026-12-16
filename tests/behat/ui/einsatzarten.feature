@@ -7,6 +7,7 @@ Feature: Einsatzarten
     Then the navigation offers "Helfereinsätze"
     And the navigation does not offer "Personen"
     When I follow "Helfereinsätze"
+    And I follow "Einsatzarten"
     Then I should eventually see "Einsatzarten"
     When I fill in "assignment-type-label" with "Kuchenbuffet"
     And I fill in "assignment-type-offset" with "-60"
@@ -20,6 +21,7 @@ Feature: Einsatzarten
     Given a helper coordinator account "helfer@example.org" with the password "geheimes-pw-1234" exists
     And I am logged in with "helfer@example.org" and "geheimes-pw-1234"
     When I follow "Helfereinsätze"
+    And I follow "Einsatzarten"
     And I press "Speichern"
     Then I should eventually see "Bitte Bezeichnung erfassen"
     And I should eventually see "Bitte die Dauer in Stunden erfassen"

@@ -36,6 +36,15 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | PUT     | `/api/helper/event-types/{id}` | Anlassart ändern; die Einsätze werden als Ganzes ersetzt, bestehende Anlässe bleiben unverändert |
 | POST    | `/api/helper/event-types/{id}/duplicate` | Kopie «… (Kopie)» mit allen Einsätzen speichern (bei Namensgleichheit «(Kopie 2)» usw.) |
 | DELETE  | `/api/helper/event-types/{id}` | Anlassart löschen; `409`, solange ein Anlass sie verwendet |
+| GET     | `/api/helper/events`         | Anlässe (Filter `from`, `status`) mit Zahl der Einsätze; **Helferkoordinatorin und Admin** |
+| POST    | `/api/helper/events`         | Anlass erfassen und Einsätze pro Schicht aus der Anlassart kopieren (`label`, `eventTypeId`, `date`, `startTime`, `endTime`, `shiftCount`, `shifts` mit `startTime`/`endTime`, `location`, `remark`); Antwort mit `warnings` (Vergangenheit, keine Saison) |
+| GET     | `/api/helper/events/{id}`    | Anlass mit Schichten und Einsätzen |
+| PUT     | `/api/helper/events/{id}`    | Anlass ändern (Anlassart bleibt); neue Schichtzahl fügt Schichten hinzu oder entfernt die letzten, mit angemeldeten Helfern nur mit `confirm: true` (sonst `409`); Datum und Zeiten verschieben die Einsätze mit |
+| DELETE  | `/api/helper/events/{id}`    | Anlass löschen; `409` mit angemeldeten Helfern |
+| POST    | `/api/helper/events/{id}/cancel`, `/reactivate` | Anlass absagen bzw. wieder aktivieren |
+| POST    | `/api/helper/events/{id}/assignments` | Einsatz hinzufügen (`assignmentTypeId`, `shiftNumber`) |
+| PUT     | `/api/helper/assignments/{id}` | Zeiten übersteuern (`startAt`, `endAt` als `JJJJ-MM-TT HH:MM`) oder `remark` |
+| DELETE  | `/api/helper/assignments/{id}` | Einsatz entfernen; mit angemeldetem Helfer nur mit `?confirm=1` |
 | POST    | `/api/persons`               | Person erfassen                                 |
 | GET     | `/api/persons/{id}`          | Person inkl. Erziehungsberechtigte und Kinder   |
 | PUT     | `/api/persons/{id}`          | Person ändern                                   |

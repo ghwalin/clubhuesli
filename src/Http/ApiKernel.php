@@ -10,6 +10,7 @@ use Clubhuesli\Controller\AuthController;
 use Clubhuesli\Controller\EventController;
 use Clubhuesli\Controller\GroupController;
 use Clubhuesli\Controller\HelperAssignmentTypeController;
+use Clubhuesli\Controller\HelperEventController;
 use Clubhuesli\Controller\HelperEventTypeController;
 use Clubhuesli\Controller\InvitationController;
 use Clubhuesli\Controller\MembershipController;
@@ -20,6 +21,7 @@ use Clubhuesli\Controller\SeasonController;
 use Clubhuesli\Dao\AccountTokenDao;
 use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\HelperAssignmentTypeDao;
+use Clubhuesli\Dao\HelperEventDao;
 use Clubhuesli\Dao\HelperEventTypeDao;
 use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\PasskeyDao;
@@ -67,6 +69,7 @@ final class ApiKernel
      * @param PersonNotificationDao|null $personNotificationDao Data access for the mails to the office.
      * @param HelperAssignmentTypeDao|null $helperAssignmentTypeDao Data access for the assignment types of the helper assignments.
      * @param HelperEventTypeDao|null $helperEventTypeDao Data access for the event types of the helper assignments.
+     * @param HelperEventDao|null $helperEventDao Data access for the helper events with shifts and assignments.
      */
     public function __construct(
         ?PersonDao $personDao = null,
@@ -83,6 +86,7 @@ final class ApiKernel
         ?PersonNotificationDao $personNotificationDao = null,
         ?HelperAssignmentTypeDao $helperAssignmentTypeDao = null,
         ?HelperEventTypeDao $helperEventTypeDao = null,
+        ?HelperEventDao $helperEventDao = null,
     ) {
         $personDao     = $personDao ?? new PersonDao();
         $userDao       = $userDao ?? new UserDao();
@@ -116,9 +120,13 @@ final class ApiKernel
 
         $helperAssignmentTypeDao = $helperAssignmentTypeDao ?? new HelperAssignmentTypeDao();
         $assignmentTypes = new HelperAssignmentTypeController($helperAssignmentTypeDao, $groupDao, $session);
-        $eventTypes      = new HelperEventTypeController(
-            $helperEventTypeDao ?? new HelperEventTypeDao(),
+        $helperEventTypeDao = $helperEventTypeDao ?? new HelperEventTypeDao();
+        $eventTypes      = new HelperEventTypeController($helperEventTypeDao, $helperAssignmentTypeDao, $session);
+        $helperEvents    = new HelperEventController(
+            $helperEventDao ?? new HelperEventDao(),
+            $helperEventTypeDao,
             $helperAssignmentTypeDao,
+            $seasonDao,
             $session
         );
 
@@ -227,6 +235,17 @@ final class ApiKernel
             '/helper/event-types/{id}',
             static fn (Request $r, array $p): Response => $eventTypes->destroy($r, $p)
         );
+
+        $this->router->add('GET', '/helper/events', static fn (Request $r): Response => $helperEvents->index($r));
+        $this->router->add('POST', '/helper/events', static fn (Request $r): Response => $helperEvents->store($r));
+        $this->router->add('GET', '/helper/events/{id}', static fn (Request $r, array $p): Response => $helperEvents->show($r, $p));
+        $this->router->add('PUT', '/helper/events/{id}', static fn (Request $r, array $p): Response => $helperEvents->update($r, $p));
+        $this->router->add('DELETE', '/helper/events/{id}', static fn (Request $r, array $p): Response => $helperEvents->destroy($r, $p));
+        $this->router->add('POST', '/helper/events/{id}/cancel', static fn (Request $r, array $p): Response => $helperEvents->cancel($r, $p));
+        $this->router->add('POST', '/helper/events/{id}/reactivate', static fn (Request $r, array $p): Response => $helperEvents->reactivate($r, $p));
+        $this->router->add('POST', '/helper/events/{id}/assignments', static fn (Request $r, array $p): Response => $helperEvents->addAssignment($r, $p));
+        $this->router->add('PUT', '/helper/assignments/{id}', static fn (Request $r, array $p): Response => $helperEvents->updateAssignment($r, $p));
+        $this->router->add('DELETE', '/helper/assignments/{id}', static fn (Request $r, array $p): Response => $helperEvents->removeAssignment($r, $p));
 
         $this->router->add('GET', '/seasons', static fn (): Response => $seasons->index());
         $this->router->add('POST', '/seasons', static fn (Request $r): Response => $seasons->store($r));

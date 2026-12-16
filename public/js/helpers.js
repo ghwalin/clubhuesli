@@ -427,3 +427,324 @@ export async function renderEventTypes(ctx) {
     resetForm();
     await refresh();
 }
+
+/**
+ * Splits the time range of an event evenly into shifts (proposal).
+ *
+ * @param {string} start Start `HH:MM`.
+ * @param {string} end End `HH:MM`.
+ * @param {number} count Number of shifts.
+ * @returns {Array<{startTime: string, endTime: string}>} The proposed shifts.
+ */
+export function proposeShifts(start, end, count) {
+    const toMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+    const format = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+    const from = toMinutes(start);
+    const length = toMinutes(end) - from;
+    if (!start || !end || length <= 0 || count < 1) {
+        return [];
+    }
+    return Array.from({ length: count }, (unused, index) => ({
+        startTime: format(from + Math.round((length * index) / count / 5) * 5),
+        endTime: format(index === count - 1 ? from + length : from + Math.round((length * (index + 1)) / count / 5) * 5),
+    }));
+}
+
+/**
+ * Renders the view of the helper events (Anlässe): list, form with shifts, and the assignments of the chosen event.
+ *
+ * @param {{showView: Function, setMessage: Function, showToast: Function, escapeHtml: Function}} ctx Application helpers.
+ * @returns {Promise<void>}
+ */
+export async function renderHelperEvents(ctx) {
+    await ctx.showView('helper-events');
+
+    const form = document.getElementById('helper-event-form');
+    const idField = document.getElementById('helper-event-id');
+    const cancel = document.getElementById('helper-event-cancel');
+    const onlyUpcoming = document.getElementById('helper-event-only-upcoming');
+    const typeSelect = document.getElementById('helper-event-type');
+    const countField = document.getElementById('helper-event-shift-count');
+    const shiftsBox = document.getElementById('helper-event-shifts-box');
+    const shiftsHost = document.getElementById('helper-event-shifts');
+    const detail = document.getElementById('helper-event-detail');
+    let eventTypes = [];
+    let assignmentTypes = [];
+    let events = [];
+    /** @type {Array<{startTime: string, endTime: string}>} */
+    let shifts = [];
+
+    const fail = (error, fallback) => ctx.setMessage('helper-event-error', error instanceof ApiError ? error.message : fallback);
+    const showFieldErrors = (error, fallback) => {
+        document.querySelectorAll('[data-error-for]').forEach((element) => {
+            element.textContent = '';
+        });
+        if (!(error instanceof ApiError)) {
+            ctx.setMessage('helper-event-error', fallback);
+            return;
+        }
+        let shown = false;
+        error.errors.forEach((item) => {
+            const element = document.querySelector(`[data-error-for="${item.field}"]`);
+            if (element) {
+                element.textContent = item.message;
+                shown = true;
+            }
+        });
+        ctx.setMessage('helper-event-error', shown ? null : error.message);
+    };
+    const showWarnings = (result, message) => {
+        ctx.showToast(result.warnings && result.warnings.length > 0 ? `${message} Hinweis: ${result.warnings.join(' / ')}` : message);
+    };
+
+    /** Draws the time fields of the shifts (only with more than one shift). */
+    const renderShifts = () => {
+        shiftsBox.hidden = shifts.length < 2;
+        shiftsHost.innerHTML = shifts.length < 2 ? '' : shifts.map((shift, index) => `<div class="field-row">
+                <span>Schicht ${index + 1}</span>
+                <input type="time" value="${shift.startTime}" data-shift-start="${index}" aria-label="Start Schicht ${index + 1}">
+                <input type="time" value="${shift.endTime}" data-shift-end="${index}" aria-label="Ende Schicht ${index + 1}">
+            </div>`).join('');
+        shiftsHost.querySelectorAll('[data-shift-start]').forEach((input) => input.addEventListener('input', () => {
+            shifts[Number(input.dataset.shiftStart)].startTime = input.value;
+        }));
+        shiftsHost.querySelectorAll('[data-shift-end]').forEach((input) => input.addEventListener('input', () => {
+            shifts[Number(input.dataset.shiftEnd)].endTime = input.value;
+        }));
+    };
+
+    /** Proposes evenly distributed shift times for the entered number of shifts. */
+    const propose = () => {
+        const count = Math.max(1, Math.min(20, Number(countField.value) || 1));
+        shifts = proposeShifts(
+            document.getElementById('helper-event-start').value,
+            document.getElementById('helper-event-end').value,
+            count
+        );
+        if (shifts.length === 0) {
+            shifts = Array.from({ length: count }, () => ({ startTime: '', endTime: '' }));
+        }
+        renderShifts();
+    };
+
+    /** Resets the form to «new event». */
+    const resetForm = () => {
+        form.reset();
+        idField.value = '';
+        shifts = [];
+        renderShifts();
+        typeSelect.disabled = false;
+        document.getElementById('helper-event-type-hint').hidden = false;
+        document.getElementById('helper-event-form-title').textContent = 'Neuer Anlass';
+        cancel.hidden = true;
+        detail.hidden = true;
+        document.querySelectorAll('[data-error-for]').forEach((element) => {
+            element.textContent = '';
+        });
+        const active = eventTypes.filter((type) => type.status === 'aktiv');
+        typeSelect.innerHTML = active.map((type) => `<option value="${type.id}">${ctx.escapeHtml(type.label)}</option>`).join('');
+    };
+
+    /**
+     * Draws the shifts and assignments of an event with the means to change them.
+     *
+     * @param {object} event The event with shifts.
+     */
+    const renderDetail = (event) => {
+        detail.hidden = false;
+        document.getElementById('helper-event-detail-title').textContent = `Einsätze von ${event.label}`;
+        const offered = assignmentTypes.filter((type) => type.status === 'aktiv');
+        const body = document.getElementById('helper-event-detail-body');
+        body.innerHTML = event.shifts.map((shift) => `<h3>Schicht ${shift.number}: ${shift.startTime}–${shift.endTime}</h3>
+            <table class="table"><tbody>${shift.assignments.map((assignment) => `<tr>
+                <td>${ctx.escapeHtml(assignment.label)}</td>
+                <td><input type="datetime-local" value="${assignment.startAt.replace(' ', 'T')}" data-start="${assignment.id}" aria-label="Start ${ctx.escapeHtml(assignment.label)}"></td>
+                <td><input type="datetime-local" value="${assignment.endAt.replace(' ', 'T')}" data-end="${assignment.id}" aria-label="Ende ${ctx.escapeHtml(assignment.label)}"></td>
+                <td>${assignment.helperId ? 'angemeldet' : 'offen'}</td>
+                <td class="table__actions">
+                    <button type="button" class="button button--small" data-save-times="${assignment.id}">Zeit speichern</button>
+                    <button type="button" class="button button--small button--danger" data-remove="${assignment.id}" data-helper="${assignment.helperId ? '1' : ''}">Entfernen</button>
+                </td></tr>`).join('') || '<tr><td class="hint">Keine Einsätze.</td></tr>'}</tbody></table>
+            <div class="field-row">
+                <select data-add-type="${shift.number}" aria-label="Einsatzart">${offered.map((type) => `<option value="${type.id}">${ctx.escapeHtml(type.label)}</option>`).join('')}</select>
+                <button type="button" class="button" data-add="${shift.number}">Einsatz hinzufügen</button>
+            </div>`).join('');
+
+        const apply = async (action, message) => {
+            try {
+                const updated = await action();
+                ctx.showToast(message);
+                renderDetail(updated);
+                await refresh();
+            } catch (error) {
+                fail(error, 'Aktion fehlgeschlagen');
+            }
+        };
+        body.querySelectorAll('[data-add]').forEach((button) => button.addEventListener('click', () => {
+            const select = body.querySelector(`[data-add-type="${button.dataset.add}"]`);
+            apply(() => api.addHelperAssignment(event.id, select.value, Number(button.dataset.add)), 'Einsatz hinzugefügt.');
+        }));
+        body.querySelectorAll('[data-save-times]').forEach((button) => button.addEventListener('click', () => {
+            const id = button.dataset.saveTimes;
+            apply(
+                () => api.updateHelperAssignment(id, body.querySelector(`[data-start="${id}"]`).value, body.querySelector(`[data-end="${id}"]`).value),
+                'Zeit gespeichert.'
+            );
+        }));
+        body.querySelectorAll('[data-remove]').forEach((button) => button.addEventListener('click', () => {
+            const withHelper = button.dataset.helper === '1';
+            if (withHelper && !window.confirm('Für diesen Einsatz ist ein Helfer angemeldet. Wirklich entfernen?')) {
+                return;
+            }
+            apply(() => api.removeHelperAssignment(button.dataset.remove, withHelper), 'Einsatz entfernt.');
+        }));
+    };
+
+    /**
+     * Fills the form with an event and shows its assignments.
+     *
+     * @param {string} id Id of the event.
+     */
+    const edit = async (id) => {
+        try {
+            const event = await api.helperEvent(id);
+            idField.value = event.id;
+            document.getElementById('helper-event-label').value = event.label;
+            typeSelect.innerHTML = eventTypes.map((type) => `<option value="${type.id}">${ctx.escapeHtml(type.label)}</option>`).join('');
+            typeSelect.value = event.eventTypeId;
+            typeSelect.disabled = true;
+            document.getElementById('helper-event-type-hint').hidden = true;
+            document.getElementById('helper-event-date').value = event.date;
+            document.getElementById('helper-event-start').value = event.startTime;
+            document.getElementById('helper-event-end').value = event.endTime;
+            countField.value = event.shiftCount;
+            document.getElementById('helper-event-location').value = event.location ?? '';
+            document.getElementById('helper-event-remark').value = event.remark ?? '';
+            shifts = event.shifts.map((shift) => ({ startTime: shift.startTime, endTime: shift.endTime }));
+            renderShifts();
+            document.getElementById('helper-event-form-title').textContent = `${event.label} bearbeiten`;
+            cancel.hidden = false;
+            renderDetail(event);
+            form.scrollIntoView({ behavior: 'smooth' });
+        } catch (error) {
+            fail(error, 'Der Anlass konnte nicht geladen werden');
+        }
+    };
+
+    /**
+     * Loads and draws the list.
+     *
+     * @returns {Promise<void>}
+     */
+    const refresh = async () => {
+        ctx.setMessage('helper-event-error', null);
+        const rows = document.getElementById('helper-event-rows');
+        try {
+            events = await api.helperEvents(onlyUpcoming.checked);
+            rows.innerHTML = events.length === 0
+                ? '<tr><td colspan="6" class="hint">Noch kein Anlass erfasst.</td></tr>'
+                : events.map((event) => `<tr data-id="${event.id}">
+                        <td>${event.date}<br><span class="hint">${event.startTime}–${event.endTime}</span></td>
+                        <td>${ctx.escapeHtml(event.label)}<br><span class="hint">${ctx.escapeHtml(event.eventTypeLabel ?? '')}</span></td>
+                        <td>${event.shiftCount}</td>
+                        <td>${event.openCount} offen von ${event.assignmentCount}</td>
+                        <td>${event.status === 'aktiv' ? 'aktiv' : '<span class="badge badge--minor">abgesagt</span>'}</td>
+                        <td class="table__actions">
+                            <button type="button" class="button button--small" data-edit="${event.id}">Bearbeiten</button>
+                            <button type="button" class="button button--small" data-toggle="${event.id}">${event.status === 'aktiv' ? 'Absagen' : 'Reaktivieren'}</button>
+                            <button type="button" class="button button--small button--danger" data-delete="${event.id}">Löschen</button>
+                        </td>
+                    </tr>`).join('');
+            const find = (id) => events.find((event) => event.id === id);
+            rows.querySelectorAll('[data-edit]').forEach((button) => button.addEventListener('click', () => edit(button.dataset.edit)));
+            rows.querySelectorAll('[data-toggle]').forEach((button) => button.addEventListener('click', async () => {
+                const event = find(button.dataset.toggle);
+                const cancelling = event.status === 'aktiv';
+                if (cancelling && !window.confirm(`Anlass «${event.label}» absagen? Die Einsätze werden gesperrt.`)) {
+                    return;
+                }
+                try {
+                    await api.setHelperEventCancelled(event.id, cancelling);
+                    ctx.showToast(cancelling ? 'Anlass abgesagt.' : 'Anlass reaktiviert.');
+                    await refresh();
+                } catch (error) {
+                    fail(error, 'Speichern fehlgeschlagen');
+                }
+            }));
+            rows.querySelectorAll('[data-delete]').forEach((button) => button.addEventListener('click', async () => {
+                const event = find(button.dataset.delete);
+                if (!window.confirm(`Anlass «${event.label}» mit allen Einsätzen löschen?`)) {
+                    return;
+                }
+                try {
+                    await api.deleteHelperEvent(event.id);
+                    ctx.showToast('Anlass gelöscht.');
+                    if (idField.value === event.id) {
+                        resetForm();
+                    }
+                    await refresh();
+                } catch (error) {
+                    fail(error, 'Löschen fehlgeschlagen');
+                }
+            }));
+        } catch (error) {
+            rows.innerHTML = '';
+            fail(error, 'Anlässe konnten nicht geladen werden');
+        }
+    };
+
+    countField.addEventListener('input', propose);
+    ['helper-event-start', 'helper-event-end'].forEach((id) => document.getElementById(id).addEventListener('change', () => {
+        if (!idField.value || shifts.length < 2) {
+            propose();
+        }
+    }));
+    cancel.addEventListener('click', resetForm);
+    onlyUpcoming.addEventListener('change', refresh);
+    form.addEventListener('submit', async (submitEvent) => {
+        submitEvent.preventDefault();
+        const body = {
+            label: document.getElementById('helper-event-label').value,
+            eventTypeId: typeSelect.value,
+            date: document.getElementById('helper-event-date').value,
+            startTime: document.getElementById('helper-event-start').value,
+            endTime: document.getElementById('helper-event-end').value,
+            location: document.getElementById('helper-event-location').value,
+            remark: document.getElementById('helper-event-remark').value,
+            shiftCount: Number(countField.value) || 1,
+        };
+        if (shifts.length > 1) {
+            body.shifts = shifts;
+        }
+        try {
+            let result;
+            if (idField.value) {
+                try {
+                    result = await api.updateHelperEvent(idField.value, body);
+                } catch (error) {
+                    if (error instanceof ApiError && error.status === 409 && error.message.startsWith('In dieser Schicht sind')
+                        && window.confirm(`${error.message}. Schichten trotzdem entfernen?`)) {
+                        result = await api.updateHelperEvent(idField.value, { ...body, confirm: true });
+                    } else {
+                        throw error;
+                    }
+                }
+            } else {
+                result = await api.createHelperEvent(body);
+            }
+            showWarnings(result, 'Anlass gespeichert.');
+            resetForm();
+            await refresh();
+        } catch (error) {
+            showFieldErrors(error, 'Speichern fehlgeschlagen');
+        }
+    });
+
+    try {
+        [eventTypes, assignmentTypes] = await Promise.all([api.eventTypes(), api.assignmentTypes()]);
+    } catch (error) {
+        fail(error, 'Die Vorlagen konnten nicht geladen werden');
+    }
+    resetForm();
+    await refresh();
+}

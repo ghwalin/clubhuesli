@@ -1519,7 +1519,8 @@ final class FeatureContext implements Context
             $this->participationDao,
             $this->notificationDao,
             $this->helperTypeDao,
-            $this->helperEventTypeDao
+            $this->helperEventTypeDao,
+            $this->helperEventDao
         );
     }
 

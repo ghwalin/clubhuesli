@@ -378,6 +378,23 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Stores an event type (Anlassart) with one position of an assignment type through the API.
+     *
+     * @param string $label      Label of the event type.
+     * @param int    $quantity   Quantity.
+     * @param string $assignment Label of the assignment type.
+     */
+    #[Given('the event type :label with :quantity of :assignment exists')]
+    public function theEventTypeExists(string $label, int $quantity, string $assignment): void
+    {
+        $types = $this->api('GET', '/helper/assignment-types')['assignmentTypes'];
+        $id    = array_values(array_filter($types, static fn (array $type): bool => $type['label'] === $assignment))[0]['id'];
+        $this->api('POST', '/helper/event-types', [
+            'label' => $label, 'positions' => [['assignmentTypeId' => $id, 'quantity' => $quantity]],
+        ]);
+    }
+
+    /**
      * Makes a group a child group through the API.
      *
      * @param string $child  Child group.

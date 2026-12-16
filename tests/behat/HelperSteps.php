@@ -9,9 +9,11 @@ use Behat\Step\Given;
 use Behat\Step\Then;
 use Behat\Step\When;
 use Clubhuesli\Dao\HelperAssignmentTypeDao;
+use Clubhuesli\Dao\HelperEventDao;
 use Clubhuesli\Dao\HelperEventTypeDao;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Tests\Fake\InMemoryHelperAssignmentTypeDao;
+use Clubhuesli\Tests\Fake\InMemoryHelperEventDao;
 use Clubhuesli\Tests\Fake\InMemoryHelperEventTypeDao;
 use Clubhuesli\Uuid;
 use PDO;
@@ -29,6 +31,9 @@ trait HelperSteps
     /** @var HelperEventTypeDao Event types (Anlassarten) of the scenario. */
     private HelperEventTypeDao $helperEventTypeDao;
 
+    /** @var HelperEventDao Helper events (Anlässe) of the scenario. */
+    private HelperEventDao $helperEventDao;
+
     /** @var PDO|null Connection of the MySQL backend, null for the in-memory backend. */
     private ?PDO $helperPdo = null;
 
@@ -41,9 +46,16 @@ trait HelperSteps
     {
         $this->helperPdo     = $pdo;
         $this->helperTypeDao = $pdo !== null ? new HelperAssignmentTypeDao($pdo) : new InMemoryHelperAssignmentTypeDao();
-        $this->helperEventTypeDao = $pdo !== null
-            ? new HelperEventTypeDao($pdo)
-            : new InMemoryHelperEventTypeDao($this->helperTypeDao instanceof InMemoryHelperAssignmentTypeDao ? $this->helperTypeDao : null);
+        if ($pdo !== null) {
+            $this->helperEventDao     = new HelperEventDao($pdo);
+            $this->helperEventTypeDao = new HelperEventTypeDao($pdo);
+        } else {
+            $this->helperEventDao     = new InMemoryHelperEventDao();
+            $this->helperEventTypeDao = new InMemoryHelperEventTypeDao(
+                $this->helperTypeDao instanceof InMemoryHelperAssignmentTypeDao ? $this->helperTypeDao : null,
+                $this->helperEventDao
+            );
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -669,6 +681,518 @@ trait HelperSteps
         }
 
         return $positions;
+    }
+
+    // ---------------------------------------------------------------------
+    // Events (Anlässe), shifts and assignments
+    // ---------------------------------------------------------------------
+
+    /**
+     * Creates an event through the API.
+     *
+     * @param TableNode $table Attributes (label, eventType = label of the event type, date, startTime, endTime, shiftCount,
+     *                         shifts = «09:00-12:00, 12:00-15:00», location, remark).
+     */
+    #[When('/^ich den Anlass erfasse:$/')]
+    public function iCreateTheHelperEvent(TableNode $table): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/helper/events', $this->helperEventPayload($table->getRowsHash())));
+    }
+
+    /**
+     * Creates an event and expects it to be stored.
+     *
+     * @param TableNode $table Attributes of the event.
+     */
+    #[Given('/^der Anlass ist erfasst:$/')]
+    public function theHelperEventIsStored(TableNode $table): void
+    {
+        $this->iCreateTheHelperEvent($table);
+        $this->theRecordIsSaved();
+    }
+
+    /**
+     * Changes attributes of a stored event; the other attributes stay as they are.
+     *
+     * @param string    $label Label of the event.
+     * @param TableNode $table The attributes to change.
+     */
+    #[When('/^ich den Anlass "([^"]*)" ändere:$/')]
+    public function iChangeTheHelperEvent(string $label, TableNode $table): void
+    {
+        $event = $this->helperEventByLabel($label);
+        $this->response = $this->kernel->handle(Request::create(
+            'PUT',
+            '/helper/events/' . $event->getId(),
+            $this->helperEventPayload($table->getRowsHash()) + [
+                'label' => $event->getLabel(), 'date' => $event->getDate(),
+                'startTime' => $event->getStartTime(), 'endTime' => $event->getEndTime(),
+            ]
+        ));
+    }
+
+    /**
+     * Sets the shifts of an event, which changes their number.
+     *
+     * @param string $label   Label of the event.
+     * @param string $shifts  Times «09:00-12:00, 12:00-15:00».
+     * @param string $confirm Non-empty when the loss of registrations is confirmed.
+     */
+    #[When('/^ich die Schichten des Anlasses "([^"]*)" setze auf "([^"]*)"( und bestätige)?$/')]
+    public function iSetTheShifts(string $label, string $shifts, string $confirm = ''): void
+    {
+        $event = $this->helperEventByLabel($label);
+        $this->response = $this->kernel->handle(Request::create('PUT', '/helper/events/' . $event->getId(), [
+            'label' => $event->getLabel(), 'date' => $event->getDate(),
+            'startTime' => $event->getStartTime(), 'endTime' => $event->getEndTime(),
+            'shifts' => $this->shiftList($shifts), 'confirm' => $confirm !== '',
+        ]));
+    }
+
+    /**
+     * Registers a helper in a shift of an event, as the registration of a later story will.
+     *
+     * @param string $name   Name of the helper.
+     * @param int    $number Number of the shift.
+     * @param string $label  Label of the event.
+     */
+    #[Given('/^"([^"]*)" ist in Schicht (\d+) des Anlasses "([^"]*)" für einen Einsatz angemeldet$/')]
+    public function aHelperIsRegistered(string $name, int $number, string $label): void
+    {
+        [$first, $last] = explode(' ', $name, 2) + [1 => 'Muster'];
+        $person = new \Clubhuesli\Model\NaturalPerson();
+        $person->setFirstName($first);
+        $person->setLastName($last);
+        $person->setEmail(mb_strtolower($first . '.' . $last) . '@example.org');
+        $personId = $this->personDao->save($person);
+        $event = $this->helperEventByLabel($label);
+        $this->helperRegister($event, $number, (string) $personId);
+    }
+
+    /**
+     * Opens an event with its shifts.
+     *
+     * @param string $label Label of the event.
+     */
+    #[When('/^ich den Anlass "([^"]*)" abrufe$/')]
+    public function iOpenTheHelperEvent(string $label): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/events/' . $this->helperEventByLabel($label)->getId()));
+    }
+
+    /**
+     * Lists the events.
+     */
+    #[When('/^ich die Anlässe abrufe$/')]
+    public function iListTheHelperEvents(): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/events'));
+    }
+
+    /**
+     * Adds an assignment of an assignment type to a shift.
+     *
+     * @param string $assignment Label of the assignment type.
+     * @param int    $number     Number of the shift.
+     * @param string $label      Label of the event.
+     */
+    #[When('/^ich dem Anlass "([^"]*)" in Schicht (\d+) einen Einsatz "([^"]*)" hinzufüge$/')]
+    public function iAddAnAssignment(string $label, int $number, string $assignment): void
+    {
+        $event = $this->helperEventByLabel($label);
+        $this->response = $this->kernel->handle(Request::create('POST', '/helper/events/' . $event->getId() . '/assignments', [
+            'assignmentTypeId' => $this->assignmentTypeId($assignment), 'shiftNumber' => $number,
+        ]));
+    }
+
+    /**
+     * Removes the first assignment with a label from an event.
+     *
+     * @param string $assignment Label of the assignment.
+     * @param string $label      Label of the event.
+     * @param string $confirm    Non-empty when the removal is confirmed.
+     */
+    #[When('/^ich im Anlass "([^"]*)" einen Einsatz "([^"]*)" entferne( und bestätige)?$/')]
+    public function iRemoveAnAssignment(string $label, string $assignment, string $confirm = ''): void
+    {
+        $found = $this->findAssignment($this->helperEventByLabel($label), $assignment);
+        $this->response = $this->kernel->handle(Request::create(
+            'DELETE',
+            '/helper/assignments/' . $found->getId(),
+            [],
+            $confirm === '' ? [] : ['confirm' => '1']
+        ));
+    }
+
+    /**
+     * Overrides the times of the first assignment with a label.
+     *
+     * @param string $assignment Label of the assignment.
+     * @param string $label      Label of the event.
+     * @param string $start      Start `YYYY-MM-DD HH:MM`.
+     * @param string $end        End `YYYY-MM-DD HH:MM`.
+     */
+    #[When('/^ich im Anlass "([^"]*)" beim Einsatz "([^"]*)" die Zeit auf "([^"]*)" bis "([^"]*)" setze$/')]
+    public function iOverrideTheTimes(string $label, string $assignment, string $start, string $end): void
+    {
+        $found = $this->findAssignment($this->helperEventByLabel($label), $assignment);
+        $this->response = $this->kernel->handle(Request::create('PUT', '/helper/assignments/' . $found->getId(), [
+            'startAt' => $start, 'endAt' => $end,
+        ]));
+    }
+
+    /**
+     * Cancels an event or takes the cancellation back.
+     *
+     * @param string $label  Label of the event.
+     * @param string $action «sage ab» or «reaktiviere».
+     */
+    #[When('/^ich den Anlass "([^"]*)" (absage|reaktiviere)$/')]
+    public function iCancelTheHelperEvent(string $label, string $action): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'POST',
+            '/helper/events/' . $this->helperEventByLabel($label)->getId() . '/' . ($action === 'absage' ? 'cancel' : 'reactivate')
+        ));
+    }
+
+    /**
+     * Deletes an event.
+     *
+     * @param string $label Label of the event.
+     */
+    #[When('/^ich den Anlass "([^"]*)" lösche$/')]
+    public function iDeleteTheHelperEvent(string $label): void
+    {
+        $this->response = $this->kernel->handle(Request::create('DELETE', '/helper/events/' . $this->helperEventByLabel($label)->getId()));
+    }
+
+    /**
+     * Changes a stored event type after events were captured with it.
+     *
+     * @param string $label    Label of the event type.
+     * @param string $assignment Label of the assignment type whose quantity changes.
+     * @param int    $quantity The new quantity.
+     */
+    #[When('/^ich nachträglich in der Anlassart "([^"]*)" die Anzahl "([^"]*)" auf (\d+) erhöhe$/')]
+    public function iRaiseTheQuantityLater(string $label, string $assignment, int $quantity): void
+    {
+        $this->iSetTheQuantity($label, $assignment, (string) $quantity);
+        $this->theRecordIsSaved();
+    }
+
+    /**
+     * Changes the duration of a stored assignment type.
+     *
+     * @param string $label Label of the assignment type.
+     * @param string $hours New duration in hours.
+     */
+    #[When('/^ich nachträglich die Dauer der Einsatzart "([^"]*)" auf "([^"]*)" Stunden ändere$/')]
+    public function iChangeTheDurationLater(string $label, string $hours): void
+    {
+        $this->iChangeTheAssignmentType($label, new TableNode([['durationHours', $hours]]));
+        $this->theRecordIsSaved();
+    }
+
+    /**
+     * Checks the number of assignments of an event.
+     *
+     * @param string $label Label of the event.
+     * @param int    $count Expected number.
+     */
+    #[Then('/^hat der Anlass "([^"]*)" (\d+) Einsätze$/')]
+    public function theHelperEventHasAssignments(string $label, int $count): void
+    {
+        $actual = count($this->allAssignments($this->helperEventByLabel($label)));
+        if ($actual !== $count) {
+            throw new RuntimeException("Anlass «{$label}»: erwartet {$count} Einsätze, erhalten {$actual}");
+        }
+    }
+
+    /**
+     * Checks the number of shifts of an event.
+     *
+     * @param string $label Label of the event.
+     * @param int    $count Expected number.
+     */
+    #[Then('/^hat der Anlass "([^"]*)" (\d+) Schichten?$/')]
+    public function theHelperEventHasShifts(string $label, int $count): void
+    {
+        $actual = count($this->helperEventByLabel($label)->getShifts());
+        if ($actual !== $count) {
+            throw new RuntimeException("Anlass «{$label}»: erwartet {$count} Schichten, erhalten {$actual}");
+        }
+    }
+
+    /**
+     * Checks the number of assignments of one shift.
+     *
+     * @param int    $number Number of the shift.
+     * @param string $label  Label of the event.
+     * @param int    $count  Expected number.
+     */
+    #[Then('/^hat Schicht (\d+) des Anlasses "([^"]*)" (\d+) Einsätze$/')]
+    public function theShiftHasAssignments(int $number, string $label, int $count): void
+    {
+        foreach ($this->helperEventByLabel($label)->getShifts() as $shift) {
+            if ($shift->getNumber() === $number) {
+                if (count($shift->getAssignments()) !== $count) {
+                    throw new RuntimeException("Schicht {$number}: erwartet {$count} Einsätze, erhalten " . count($shift->getAssignments()));
+                }
+
+                return;
+            }
+        }
+        throw new RuntimeException("Schicht {$number} existiert nicht");
+    }
+
+    /**
+     * Checks the times of a shift.
+     *
+     * @param int    $number Number of the shift.
+     * @param string $label  Label of the event.
+     * @param string $times  Expected times «09:00-12:00».
+     */
+    #[Then('/^hat Schicht (\d+) des Anlasses "([^"]*)" die Zeiten "([^"]*)"$/')]
+    public function theShiftHasTimes(int $number, string $label, string $times): void
+    {
+        foreach ($this->helperEventByLabel($label)->getShifts() as $shift) {
+            if ($shift->getNumber() === $number) {
+                $actual = $shift->getStartTime() . '-' . $shift->getEndTime();
+                if ($actual !== $times) {
+                    throw new RuntimeException("Schicht {$number}: erwartet {$times}, erhalten {$actual}");
+                }
+
+                return;
+            }
+        }
+        throw new RuntimeException("Schicht {$number} existiert nicht");
+    }
+
+    /**
+     * Checks the times of the first assignment with a label in an event.
+     *
+     * @param string $assignment Label of the assignment.
+     * @param string $label      Label of the event.
+     * @param string $times      Expected times «2027-03-14 17:00-2027-03-14 21:30».
+     */
+    #[Then('/^hat im Anlass "([^"]*)" der Einsatz "([^"]*)" die Zeit "([^"]*)" bis "([^"]*)"$/')]
+    public function theAssignmentHasTimes(string $label, string $assignment, string $start, string $end): void
+    {
+        $found = $this->findAssignment($this->helperEventByLabel($label), $assignment);
+        if ($found->getStartAt() !== $start || $found->getEndAt() !== $end) {
+            throw new RuntimeException("Einsatz «{$assignment}»: erwartet {$start} bis {$end}, erhalten {$found->getStartAt()} bis {$found->getEndAt()}");
+        }
+    }
+
+    /**
+     * Checks the status and the saison of an event.
+     *
+     * @param string $label     Label of the event.
+     * @param string $attribute «den Status» or «die Saison».
+     * @param string $expected  Expected value; for the season its name, empty for none.
+     */
+    #[Then('/^hat der Anlass "([^"]*)" (den Status|die Saison) "([^"]*)"$/')]
+    public function theHelperEventHas(string $label, string $attribute, string $expected): void
+    {
+        $event = $this->helperEventByLabel($label);
+        $actual = $attribute === 'den Status'
+            ? $event->getStatus()->value
+            : ($event->getSeasonId() === null ? '' : (string) $this->seasonDao->find($event->getSeasonId())?->getName());
+        if ($actual !== $expected) {
+            throw new RuntimeException("Anlass «{$label}», {$attribute}: erwartet «{$expected}», erhalten «{$actual}»");
+        }
+    }
+
+    /**
+     * Checks that the last response carries a warning.
+     *
+     * @param string $text Text of the warning (part of it).
+     */
+    #[Then('/^erhalte ich die Warnung "([^"]*)"$/')]
+    public function iGetTheWarning(string $text): void
+    {
+        foreach ($this->responseData()['warnings'] ?? [] as $warning) {
+            if (str_contains((string) $warning, $text)) {
+                return;
+            }
+        }
+        throw new RuntimeException("Keine Warnung mit «{$text}»: " . json_encode($this->responseData()['warnings'] ?? [], JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * Checks that the last response carries no warning.
+     */
+    #[Then('/^erhalte ich keine Warnung$/')]
+    public function iGetNoWarning(): void
+    {
+        if (($this->responseData()['warnings'] ?? []) !== []) {
+            throw new RuntimeException('Unerwartete Warnung: ' . json_encode($this->responseData()['warnings'], JSON_UNESCAPED_UNICODE));
+        }
+    }
+
+    /**
+     * Checks that an event exists or not.
+     *
+     * @param string $label Label of the event.
+     * @param string $not   «nicht» when it must not exist.
+     */
+    #[Then('/^existiert der Anlass "([^"]*)" (nicht)$/')]
+    public function theHelperEventExists(string $label, string $not = ''): void
+    {
+        $exists = $this->findHelperEvent($label) !== null;
+        if ($exists === ($not !== '')) {
+            throw new RuntimeException("Der Anlass «{$label}» " . ($exists ? 'existiert' : 'existiert nicht'));
+        }
+    }
+
+    /**
+     * Checks the list of events of the last response.
+     *
+     * @param string $labels Labels separated by commas, in order.
+     */
+    #[Then('/^zeigt die Liste die Anlässe "([^"]*)"$/')]
+    public function theListShowsTheHelperEvents(string $labels): void
+    {
+        $actual   = array_column($this->responseData()['events'] ?? [], 'label');
+        $expected = array_values(array_filter(array_map('trim', explode(',', $labels))));
+        if ($actual !== $expected) {
+            throw new RuntimeException('Liste: erwartet «' . implode(', ', $expected) . '», erhalten «' . implode(', ', $actual) . '»');
+        }
+    }
+
+    /**
+     * Finds an event by label.
+     *
+     * @param string $label Label of the event.
+     *
+     * @return \Clubhuesli\Model\HelperEvent|null The event.
+     */
+    private function findHelperEvent(string $label): ?\Clubhuesli\Model\HelperEvent
+    {
+        foreach ($this->helperEventDao->findAll() as $event) {
+            if ($event->getLabel() === $label) {
+                return $event;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns a stored event or fails.
+     *
+     * @param string $label Label of the event.
+     *
+     * @return \Clubhuesli\Model\HelperEvent The event.
+     */
+    private function helperEventByLabel(string $label): \Clubhuesli\Model\HelperEvent
+    {
+        return $this->findHelperEvent($label) ?? throw new RuntimeException("Anlass «{$label}» ist nicht erfasst");
+    }
+
+    /**
+     * Lists all assignments of an event.
+     *
+     * @param \Clubhuesli\Model\HelperEvent $event The event.
+     *
+     * @return array<int, \Clubhuesli\Model\HelperAssignment> The assignments of all shifts.
+     */
+    private function allAssignments(\Clubhuesli\Model\HelperEvent $event): array
+    {
+        $all = [];
+        foreach ($event->getShifts() as $shift) {
+            array_push($all, ...$shift->getAssignments());
+        }
+
+        return $all;
+    }
+
+    /**
+     * Finds the first assignment with a label.
+     *
+     * @param \Clubhuesli\Model\HelperEvent $event The event.
+     * @param string                        $label Label of the assignment.
+     *
+     * @return \Clubhuesli\Model\HelperAssignment The assignment.
+     */
+    private function findAssignment(\Clubhuesli\Model\HelperEvent $event, string $label): \Clubhuesli\Model\HelperAssignment
+    {
+        foreach ($this->allAssignments($event) as $assignment) {
+            if ($assignment->getLabel() === $label) {
+                return $assignment;
+            }
+        }
+        throw new RuntimeException("Der Anlass hat keinen Einsatz «{$label}»");
+    }
+
+    /**
+     * Registers a person in the first assignment of a shift (without the rules of the registration).
+     *
+     * @param \Clubhuesli\Model\HelperEvent $event    The event.
+     * @param int                           $number   Number of the shift.
+     * @param string                        $personId Id of the person.
+     */
+    private function helperRegister(\Clubhuesli\Model\HelperEvent $event, int $number, string $personId): void
+    {
+        $values = null;
+        foreach ($event->getShifts() as $shift) {
+            if ($shift->getNumber() === $number && $shift->getAssignments() !== []) {
+                $assignments = $shift->getAssignments();
+                $values      = $assignments[0]->toStorage();
+                $values['helperId'] = $personId;
+                $values['status']   = 'angemeldet';
+                $assignments[0]     = \Clubhuesli\Model\HelperAssignment::fromStorage($values);
+                $shift->setAssignments($assignments);
+            }
+        }
+        if ($values === null) {
+            throw new RuntimeException("Schicht {$number} hat keinen Einsatz");
+        }
+        $this->helperEventDao->save($event);
+    }
+
+    /**
+     * Turns «09:00-12:00, 12:00-15:00» into the shifts of the API.
+     *
+     * @param string $shifts The times.
+     *
+     * @return array<int, array{startTime: string, endTime: string}> The shifts.
+     */
+    private function shiftList(string $shifts): array
+    {
+        $list = [];
+        foreach (array_filter(array_map('trim', explode(',', $shifts))) as $times) {
+            $parts  = explode('-', $times) + [1 => ''];
+            $list[] = ['startTime' => $parts[0], 'endTime' => $parts[1]];
+        }
+
+        return $list;
+    }
+
+    /**
+     * Turns the rows of a step table into the payload of an event.
+     *
+     * @param array<string, string> $rows Table rows.
+     *
+     * @return array<string, mixed> The payload.
+     */
+    private function helperEventPayload(array $rows): array
+    {
+        $payload = [];
+        foreach ($rows as $key => $value) {
+            if ($key === 'eventType') {
+                $payload['eventTypeId'] = $this->eventTypeId($value);
+            } elseif ($key === 'shifts') {
+                $payload['shifts'] = $this->shiftList($value);
+            } elseif ($key === 'shiftCount') {
+                $payload['shiftCount'] = ctype_digit($value) ? (int) $value : $value;
+            } else {
+                $payload[$key] = $value;
+            }
+        }
+
+        return $payload;
     }
 
     /**

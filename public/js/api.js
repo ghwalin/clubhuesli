@@ -543,6 +543,107 @@ export const api = {
         await request(`helper/event-types/${id}`, { method: 'DELETE' });
     },
 
+    /**
+     * Lists the helper events (Anlässe).
+     *
+     * @param {boolean} onlyUpcoming True for events from today on.
+     * @returns {Promise<Array<object>>} The events with their counts.
+     */
+    async helperEvents(onlyUpcoming = false) {
+        const from = onlyUpcoming ? new Date().toISOString().slice(0, 10) : undefined;
+        return (await request('helper/events', { query: { from } })).events;
+    },
+
+    /**
+     * Returns a helper event with its shifts and assignments.
+     *
+     * @param {string} id Id of the event.
+     * @returns {Promise<object>} The event.
+     */
+    async helperEvent(id) {
+        return (await request(`helper/events/${id}`)).event;
+    },
+
+    /**
+     * Creates a helper event and generates its assignments.
+     *
+     * @param {object} event Attributes of the event.
+     * @returns {Promise<{event: object, warnings: Array<string>}>} The event and the warnings.
+     */
+    async createHelperEvent(event) {
+        return request('helper/events', { method: 'POST', body: event });
+    },
+
+    /**
+     * Updates a helper event.
+     *
+     * @param {string} id Id of the event.
+     * @param {object} event Attributes of the event.
+     * @returns {Promise<{event: object, warnings: Array<string>}>} The event and the warnings.
+     */
+    async updateHelperEvent(id, event) {
+        return request(`helper/events/${id}`, { method: 'PUT', body: event });
+    },
+
+    /**
+     * Deletes a helper event without registered helpers.
+     *
+     * @param {string} id Id of the event.
+     * @returns {Promise<void>}
+     */
+    async deleteHelperEvent(id) {
+        await request(`helper/events/${id}`, { method: 'DELETE' });
+    },
+
+    /**
+     * Cancels a helper event or takes the cancellation back.
+     *
+     * @param {string} id Id of the event.
+     * @param {boolean} cancel True to cancel, false to reactivate.
+     * @returns {Promise<object>} The event.
+     */
+    async setHelperEventCancelled(id, cancel) {
+        return (await request(`helper/events/${id}/${cancel ? 'cancel' : 'reactivate'}`, { method: 'POST' })).event;
+    },
+
+    /**
+     * Adds an assignment to a shift of an event.
+     *
+     * @param {string} eventId Id of the event.
+     * @param {string} assignmentTypeId Id of the assignment type.
+     * @param {number} shiftNumber Number of the shift.
+     * @returns {Promise<object>} The event.
+     */
+    async addHelperAssignment(eventId, assignmentTypeId, shiftNumber) {
+        return (await request(`helper/events/${eventId}/assignments`, {
+            method: 'POST',
+            body: { assignmentTypeId, shiftNumber },
+        })).event;
+    },
+
+    /**
+     * Overrides the times of an assignment.
+     *
+     * @param {string} id Id of the assignment.
+     * @param {string} startAt Start `YYYY-MM-DDTHH:MM`.
+     * @param {string} endAt End `YYYY-MM-DDTHH:MM`.
+     * @returns {Promise<object>} The event.
+     */
+    async updateHelperAssignment(id, startAt, endAt) {
+        return (await request(`helper/assignments/${id}`, { method: 'PUT', body: { startAt, endAt } })).event;
+    },
+
+    /**
+     * Removes an assignment.
+     *
+     * @param {string} id Id of the assignment.
+     * @param {boolean} confirm True when the loss of a registration is confirmed.
+     * @returns {Promise<object>} The event.
+     */
+    async removeHelperAssignment(id, confirm = false) {
+        return (await request(`helper/assignments/${id}`, { method: 'DELETE', query: { confirm: confirm ? '1' : undefined } })).event;
+    },
+
     /* ------------------------------ groups ----------------------------- */
 
     /**

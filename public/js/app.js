@@ -11,7 +11,7 @@ import { renderMyEvents } from './attendance.js';
 import { renderInvitationPage, renderInvitationPanel } from './invitation.js';
 import { renderProfile } from './profile.js';
 import { renderLicenses } from './licenses.js';
-import { renderAssignmentTypes, renderEventTypes } from './helpers.js';
+import { renderAssignmentTypes, renderEventTypes, renderHelperEvents } from './helpers.js';
 import { passkeysSupported, usePasskey } from './webauthn.js';
 import {
     renderGroupDetail,
@@ -84,7 +84,7 @@ function landingHash() {
     if (isCoach()) {
         return '#/groups';
     }
-    return isHelperManager() ? '#/helper/assignment-types' : '#/profile';
+    return isHelperManager() ? '#/helper/events' : '#/profile';
 }
 
 /** @type {Map<string, string>} Cache of the loaded view templates. */
@@ -1070,6 +1070,10 @@ async function route() {
     }
     if (segments[0] === 'helper' && segments[1] === 'assignment-types' && isHelperManager()) {
         await renderAssignmentTypes(viewContext);
+        return;
+    }
+    if (segments[0] === 'helper' && segments[1] === 'events' && isHelperManager()) {
+        await renderHelperEvents(viewContext);
         return;
     }
     if (segments[0] === 'helper' && segments[1] === 'event-types' && isHelperManager()) {

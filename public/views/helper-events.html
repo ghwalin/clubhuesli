@@ -1,0 +1,101 @@
+<section class="card">
+    <nav class="tabs" aria-label="Helfereinsätze">
+        <a class="tabs__tab" href="#/helper/events" aria-selected="true">Anlässe</a>
+        <a class="tabs__tab" href="#/helper/assignment-types">Einsatzarten</a>
+        <a class="tabs__tab" href="#/helper/event-types">Anlassarten</a>
+    </nav>
+    <header class="card__header">
+        <h1>Anlässe</h1>
+    </header>
+    <p class="hint">
+        Ein Anlass entsteht aus einer Anlassart: Die Einsätze werden pro Schicht kopiert. Spätere Änderungen an der
+        Anlassart oder den Einsatzarten wirken nicht auf bestehende Anlässe.
+    </p>
+    <p class="form-error" id="helper-event-error" hidden></p>
+
+    <label class="switch">
+        <input type="checkbox" id="helper-event-only-upcoming" checked> nur kommende anzeigen
+    </label>
+
+    <table class="table" id="helper-event-table">
+        <thead>
+            <tr>
+                <th>Datum</th>
+                <th>Anlass</th>
+                <th>Schichten</th>
+                <th>Einsätze</th>
+                <th>Status</th>
+                <th class="table__actions">Aktionen</th>
+            </tr>
+        </thead>
+        <tbody id="helper-event-rows"></tbody>
+    </table>
+</section>
+
+<section class="card">
+    <h2 id="helper-event-form-title">Neuer Anlass</h2>
+    <form id="helper-event-form" novalidate>
+        <input type="hidden" id="helper-event-id">
+        <div class="grid">
+            <div class="field">
+                <label for="helper-event-label">Bezeichnung <span class="required">*</span></label>
+                <input type="text" id="helper-event-label" name="label" maxlength="150" placeholder="Heimspiel NLB vs. Zürich">
+                <p class="field-error" data-error-for="label"></p>
+            </div>
+            <div class="field">
+                <label for="helper-event-type">Anlassart <span class="required">*</span></label>
+                <select id="helper-event-type" name="eventTypeId"></select>
+                <p class="hint" id="helper-event-type-hint">Nach dem Erfassen nicht mehr änderbar</p>
+                <p class="field-error" data-error-for="eventTypeId"></p>
+            </div>
+            <div class="field">
+                <label for="helper-event-date">Datum <span class="required">*</span></label>
+                <input type="date" id="helper-event-date" name="date">
+                <p class="field-error" data-error-for="date"></p>
+            </div>
+            <div class="field">
+                <label for="helper-event-start">Startzeit <span class="required">*</span></label>
+                <input type="time" id="helper-event-start" name="startTime">
+                <p class="field-error" data-error-for="startTime"></p>
+            </div>
+            <div class="field">
+                <label for="helper-event-end">Endzeit <span class="required">*</span></label>
+                <input type="time" id="helper-event-end" name="endTime">
+                <p class="field-error" data-error-for="endTime"></p>
+            </div>
+            <div class="field">
+                <label for="helper-event-shift-count">Anzahl Schichten</label>
+                <input type="number" id="helper-event-shift-count" name="shiftCount" min="1" max="20" step="1" value="1">
+                <p class="field-error" data-error-for="shiftCount"></p>
+            </div>
+            <div class="field">
+                <label for="helper-event-location">Ort</label>
+                <input type="text" id="helper-event-location" name="location" maxlength="150">
+                <p class="field-error" data-error-for="location"></p>
+            </div>
+        </div>
+        <fieldset class="field" id="helper-event-shifts-box" hidden>
+            <legend>Schichten</legend>
+            <p class="hint">Vorschlag gleichmässig verteilt; jede Schicht lässt sich anpassen, Überschneidungen sind erlaubt.</p>
+            <div id="helper-event-shifts"></div>
+            <p class="field-error" data-error-for="shifts"></p>
+        </fieldset>
+        <div class="field">
+            <label for="helper-event-remark">Bemerkung</label>
+            <textarea id="helper-event-remark" name="remark" rows="2"></textarea>
+        </div>
+        <div class="actions">
+            <button type="submit" class="button button--primary">Speichern</button>
+            <button type="button" class="button" id="helper-event-cancel" hidden>Abbrechen</button>
+        </div>
+    </form>
+</section>
+
+<section class="card" id="helper-event-detail" hidden>
+    <h2 id="helper-event-detail-title">Einsätze</h2>
+    <p class="hint">
+        Zeiten einzelner Einsätze lassen sich übersteuern. Hinzugefügte oder entfernte Einsätze ändern nur diesen Anlass,
+        nicht die Anlassart.
+    </p>
+    <div id="helper-event-detail-body"></div>
+</section>

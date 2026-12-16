@@ -23,9 +23,12 @@ final class InMemoryHelperEventTypeDao extends HelperEventTypeDao
 
     /**
      * @param InMemoryHelperAssignmentTypeDao|null $assignmentTypes Assignment types that the positions refer to.
+     * @param InMemoryHelperEventDao|null          $events          Events that use event types.
      */
-    public function __construct(private readonly ?InMemoryHelperAssignmentTypeDao $assignmentTypes = null)
-    {
+    public function __construct(
+        private readonly ?InMemoryHelperAssignmentTypeDao $assignmentTypes = null,
+        private readonly ?InMemoryHelperEventDao $events = null,
+    ) {
         parent::__construct();
     }
 
@@ -88,7 +91,7 @@ final class InMemoryHelperEventTypeDao extends HelperEventTypeDao
      */
     public function isInUse(string $id): bool
     {
-        return isset($this->used[strtolower($id)]);
+        return isset($this->used[strtolower($id)]) || ($this->events?->usesEventType($id) ?? false);
     }
 
     /**

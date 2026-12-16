@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 4):** In Arbeit, noch nichts umgesetzt; alle Fragen sind geklärt.
+> **Status (Sprint 4):** Zum grössten Teil umgesetzt und getestet (Backend `HelperEventController`, Oberfläche `#/helper/events`; Tests `tests/behat/features/anlaesse.feature`, `tests/behat/ui/anlaesse.feature`, `tests/unit/HelperEventTest.php`). **Noch offen:** die E-Mails bei Szenario 12, 12a, 14 und 17 (kommen mit dem Mailversand von [Helfereinsätze ausschreiben](Helfereinsaetze_ausschreiben.md)); Szenario 12a (Platzanzahl reduzieren; jeder Einsatz ist ein einzelner Platz, die Anzahl ändert sich über Hinzufügen/Entfernen); die Spiel-Verknüpfung (Szenario 17a, 17b); die Sperre der Anmeldung bei abgesagten Anlässen kommt mit [Für Einsatz anmelden](Fuer_Einsatz_anmelden.md). Zeiten werden als Ortszeit (Europe/Zurich) gespeichert, wie im Schema.
 
 ## 📖 User Story
 
@@ -26,55 +26,55 @@ assignees: []
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Anlass mit einer Schicht erfassen
+- [x] **Szenario 1:** Anlass mit einer Schicht erfassen
     - **Gegeben** ich bin als Helferkoordinatorin angemeldet und die Anlassart «Heimspiel NLB» enthält 1× Spielsekretär und 2× Kuchenbuffet
     - **Wenn** ich den Anlass «Heimspiel NLB – Chilis vs. Zürich» am 14.03.2027 von 18:00 bis 22:00 mit Anlassart «Heimspiel NLB» und 1 Schicht erfasse
     - **Dann** ist der Anlass gespeichert und es sind **3 Einsätze** generiert, deren Zeiten sich aus dem Startoffset und der Dauer der Einsatzarten relativ zu 18:00 ergeben
-- [ ] **Szenario 2:** Anlass mit mehreren Schichten
+- [x] **Szenario 2:** Anlass mit mehreren Schichten
     - **Gegeben** die Anlassart «Heimturnier» enthält 1× Spielsekretär und 2× Kuchenbuffet (3 Einsätze)
     - **Wenn** ich den Anlass «Jun-D-Turnier» am 25.04.2027 von 09:00 bis 18:00 mit **3 Schichten** erfasse
     - **Dann** sind **9 Einsätze** generiert, je 3 pro Schicht, und jeder Einsatz ist seiner Schicht zugeordnet
-- [ ] **Szenario 3:** Schichtzeiten sind Pflicht
+- [x] **Szenario 3:** Schichtzeiten sind Pflicht
     - **Gegeben** ich erfasse einen Anlass mit 3 Schichten
     - **Wenn** ich speichern will, ohne für jede Schicht eine Start- und eine Endzeit anzugeben
     - **Dann** wird nicht gespeichert und die fehlenden Zeiten werden markiert
-- [ ] **Szenario 4:** Schichtzeiten vorschlagen
+- [x] **Szenario 4:** Schichtzeiten vorschlagen
     - **Gegeben** ich erfasse einen Anlass von 09:00 bis 18:00 mit 3 Schichten
     - **Wenn** ich die Anzahl Schichten eingebe
     - **Dann** werden die Schichtzeiten als Vorschlag gleichmässig verteilt (09:00–12:00, 12:00–15:00, 15:00–18:00) und ich kann jede einzeln anpassen
-- [ ] **Szenario 5:** Eine Schicht übernimmt die Anlasszeiten
+- [x] **Szenario 5:** Eine Schicht übernimmt die Anlasszeiten
     - **Gegeben** ich erfasse einen Anlass von 18:00 bis 22:00 mit 1 Schicht
     - **Wenn** ich speichere
     - **Dann** hat die Schicht automatisch die Zeiten 18:00–22:00 und ich muss sie nicht separat erfassen
-- [ ] **Szenario 5a:** Schichten dürfen sich überschneiden
+- [x] **Szenario 5a:** Schichten dürfen sich überschneiden
     - **Gegeben** ich erfasse einen Anlass mit 3 Schichten
     - **Wenn** eine Schicht («Spielsekretär», 09:00–18:00) zeitlich über zwei kürzeren Schichten (09:00–12:00 und 12:00–15:00) liegt
     - **Dann** wird gespeichert; Überschneidungen sind erlaubt
-- [ ] **Szenario 6:** Schichtzeiten innerhalb des Anlasses
+- [x] **Szenario 6:** Schichtzeiten innerhalb des Anlasses
     - **Gegeben** der Anlass dauert von 09:00 bis 18:00
     - **Wenn** ich für eine Schicht 08:00–10:00 oder 17:00–19:00 erfasse
     - **Dann** wird mit der Meldung «Die Schicht muss innerhalb der Zeiten des Anlasses liegen» abgelehnt
-- [ ] **Szenario 7:** Ungültige Zeitangaben
+- [x] **Szenario 7:** Ungültige Zeitangaben
     - **Gegeben** ich erfasse einen Anlass oder eine Schicht
     - **Wenn** die Endzeit vor oder gleich der Startzeit liegt
     - **Dann** wird mit der Meldung «Die Endzeit muss nach der Startzeit liegen» abgelehnt
-- [ ] **Szenario 8:** Pflichtfelder fehlen
+- [x] **Szenario 8:** Pflichtfelder fehlen
     - **Gegeben** ich erfasse einen neuen Anlass
     - **Wenn** ich ohne Bezeichnung, Datum, Startzeit, Endzeit oder Anlassart speichere
     - **Dann** wird nicht gespeichert und die fehlenden Felder werden markiert
-- [ ] **Szenario 9:** Einsätze sind Kopien
+- [x] **Szenario 9:** Einsätze sind Kopien
     - **Gegeben** der Anlass «Heimspiel NLB» vom 14.03.2027 ist mit 3 Einsätzen erfasst
     - **Wenn** ich anschliessend in der Anlassart die Anzahl Kuchenbuffet auf 3 erhöhe oder die Dauer der Einsatzart ändere
     - **Dann** bleiben die 3 Einsätze dieses Anlasses unverändert
-- [ ] **Szenario 10:** Anzahl Schichten nachträglich erhöhen
+- [x] **Szenario 10:** Anzahl Schichten nachträglich erhöhen
     - **Gegeben** der Anlass «Jun-D-Turnier» hat 2 Schichten mit je 3 Einsätzen
     - **Wenn** ich die Anzahl Schichten auf 3 erhöhe und die Zeiten der neuen Schicht erfasse
     - **Dann** werden für die neue Schicht 3 zusätzliche Einsätze aus der **damals kopierten** Zusammenstellung generiert; die bestehenden Schichten und ihre Anmeldungen bleiben unverändert
-- [ ] **Szenario 11:** Anzahl Schichten reduzieren, Schicht ohne Anmeldungen
+- [x] **Szenario 11:** Anzahl Schichten reduzieren, Schicht ohne Anmeldungen
     - **Gegeben** die letzte Schicht eines Anlasses hat keine angemeldeten Helfer
     - **Wenn** ich die Anzahl Schichten reduziere
     - **Dann** werden die Schicht und ihre Einsätze entfernt
-- [ ] **Szenario 12:** Anzahl Schichten reduzieren, Schicht mit Anmeldungen
+- [x] **Szenario 12:** Anzahl Schichten reduzieren, Schicht mit Anmeldungen
     - **Gegeben** in der letzten Schicht sind bereits Helfer angemeldet
     - **Wenn** ich die Anzahl Schichten reduzieren will
     - **Dann** werde ich gewarnt («In dieser Schicht sind n Helfer angemeldet») und muss ausdrücklich bestätigen; die betroffenen Helfer (und die Personen mit Gutschrift) werden per Mail informiert und können sich auf andere offene Einsätze anmelden. Die Mail lässt sich im Dialog abwählen
@@ -82,19 +82,19 @@ assignees: []
     - **Gegeben** ein Einsatz «Kuchenbuffet» hat 3 Plätze und alle sind besetzt
     - **Wenn** ich die Anzahl auf 2 reduzieren will
     - **Dann** werde ich gewarnt («Dadurch verliert 1 Helfer seine Anmeldung») und wähle, wessen Anmeldung entfällt; ohne Auswahl entfällt die zuletzt angemeldete. Betroffene werden per Mail informiert. Werden nur freie Plätze entfernt, passiert nichts weiter
-- [ ] **Szenario 13:** Einzelnen Einsatz hinzufügen
+- [x] **Szenario 13:** Einzelnen Einsatz hinzufügen
     - **Gegeben** der Anlass «Heimspiel NLB» ist erfasst und ich brauche zusätzlich einen Garderobendienst
     - **Wenn** ich dem Anlass in Schicht 1 einen Einsatz der Einsatzart «Garderobendienst» hinzufüge
     - **Dann** ist der Einsatz Teil des Anlasses, ohne dass die Anlassart geändert wird
-- [ ] **Szenario 14:** Einzelnen Einsatz entfernen
+- [x] **Szenario 14:** Einzelnen Einsatz entfernen
     - **Gegeben** ein Einsatz eines Anlasses hat keinen angemeldeten Helfer
     - **Wenn** ich ihn entferne
     - **Dann** ist er nicht mehr Teil des Anlasses; ist ein Helfer angemeldet, muss ich das Entfernen ausdrücklich bestätigen und der Helfer wird informiert
-- [ ] **Szenario 15:** Zeiten eines Einsatzes übersteuern
+- [x] **Szenario 15:** Zeiten eines Einsatzes übersteuern
     - **Gegeben** der Einsatz «Spielsekretär» beginnt gemäss Startoffset um 17:30
     - **Wenn** ich für diesen einen Einsatz 17:00 als Startzeit erfasse
     - **Dann** gilt für diesen Einsatz 17:00; die Einsatzart und die übrigen Einsätze bleiben unverändert
-- [ ] **Szenario 16:** Anlass in der Vergangenheit
+- [x] **Szenario 16:** Anlass in der Vergangenheit
     - **Gegeben** ich erfasse einen Anlass
     - **Wenn** das Datum in der Vergangenheit liegt
     - **Dann** werde ich gewarnt, kann aber speichern (Nacherfassung); die Anmeldung für Schichten, die schon vorbei sind, erfolgt nur noch durch die Koordinatorin
@@ -110,15 +110,15 @@ assignees: []
     - **Gegeben** der Anlass ist mit einem Spiel verknüpft
     - **Wenn** das Spiel verschoben oder abgesagt wird
     - **Dann** erscheint beim Anlass ein Hinweis für die Koordinatorin; Zeiten und Einsätze werden **nicht** automatisch angepasst
-- [ ] **Szenario 17c:** Anlass ohne Spiel
+- [x] **Szenario 17c:** Anlass ohne Spiel
     - **Gegeben** ich plane ein Vereinsfest
     - **Wenn** ich den Anlass ohne verknüpftes Spiel erfasse
     - **Dann** wird er normal gespeichert
-- [ ] **Szenario 18:** Anlass löschen
+- [x] **Szenario 18:** Anlass löschen
     - **Gegeben** der Anlass «Testanlass» hat keine angemeldeten Helfer
     - **Wenn** ich ihn lösche
     - **Dann** werden der Anlass, seine Schichten und seine Einsätze entfernt; mit angemeldeten Helfern wird das Löschen abgelehnt und auf das Absagen verwiesen
-- [ ] **Szenario 19:** Keine Berechtigung
+- [x] **Szenario 19:** Keine Berechtigung
     - **Gegeben** ich bin als Benutzer ohne die Rolle Helferkoordinatorin oder Admin angemeldet (z. B. Coach, Geschäftsstelle, Spielerin)
     - **Wenn** ich einen Anlass erfassen oder ändern will
     - **Dann** wird die Funktion nicht angeboten bzw. die Anfrage mit «Keine Berechtigung» abgewiesen
@@ -178,7 +178,7 @@ assignees: []
 - Der Snapshot (Bezeichnung, Beschreibung, Zeiten, Mindestalter, Gruppen) wird beim Generieren in den Einsatz **kopiert**; die `assignmentTypeId` bleibt nur als Herkunftsnachweis erhalten.
 - Zeiten in UTC speichern und in `Europe/Zurich` anzeigen (gleiche Vorgabe wie in [Trainings_erstellen](../3_done/Trainings_erstellen.md)).
 - Ein negativer Startoffset kann einen Einsatz **vor** den Anlassbeginn legen (Aufbau); das ist zulässig und wird nicht gegen die Anlasszeiten geprüft.
-- API (Vorschlag): `POST /helper/events` (generiert Schichten und Einsätze), `PATCH /helper/events/{id}`, `POST /helper/events/{id}/assignments`, `DELETE /helper/assignments/{id}`, `POST /helper/events/{id}/cancel`.
+- API: `POST /helper/events` (generiert Schichten und Einsätze), `PUT /helper/events/{id}`, `POST /helper/events/{id}/assignments`, `DELETE /helper/assignments/{id}`, `POST /helper/events/{id}/cancel`.
 - Die Saison wird aus dem Datum abgeleitet; liegt das Datum in keiner Saison, wird der Anlass mit einer Warnung ohne Saison gespeichert (er zählt dann nicht an die Pflichteinsätze).
 
 ## 🚫 Nicht im Umfang (Out of Scope)
