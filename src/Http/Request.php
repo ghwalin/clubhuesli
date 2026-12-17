@@ -139,7 +139,8 @@ final class Request
             // (`/auth/microsoft/callback`).
             $pathInfo = preg_match('#^.*?/api(/.*)?$#', $path, $matches) === 1
                 ? ($matches[1] ?? '/')
-                : (preg_match('#(/auth/microsoft/(?:login|callback))$#', $path, $matches) === 1 ? $matches[1] : $path);
+                : (preg_match('#(/auth/microsoft/(?:login|callback))$#', $path, $matches) === 1 ? $matches[1]
+                    : (preg_match('#(/calendar/[^/]+\.ics)$#', $path, $matches) === 1 ? $matches[1] : $path));
             $pathInfo = preg_replace('#^/index\.php#', '', $pathInfo) ?? $pathInfo;
         }
 

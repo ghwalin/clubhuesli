@@ -118,9 +118,10 @@ async function renderHelperAssignments(ctx) {
  * Shows the own events.
  *
  * @param {Context} ctx Application helpers.
+ * @param {string|null} focusId Id of one event to show on top (the link in the calendar subscription), or null.
  * @returns {Promise<void>}
  */
-export async function renderMyEvents(ctx) {
+export async function renderMyEvents(ctx, focusId = null) {
     await ctx.showView('my-events');
     await renderHelperAssignments(ctx);
     if (!(await belongsToATeam())) {
@@ -353,6 +354,30 @@ export async function renderMyEvents(ctx) {
     }
 
     /**
+     * Shows the single event of the link («Dein Termin») with its buttons, or why it cannot be shown.
+     *
+     * @returns {Promise<void>}
+     */
+    async function renderFocus() {
+        if (focusId === null) {
+            return;
+        }
+        document.getElementById('focus-card').hidden = false;
+        ctx.setMessage('focus-error', null);
+        try {
+            const event = await api.myEvent(focusId);
+            renderList(document.getElementById('focus-event'), [event], '');
+        } catch (error) {
+            document.getElementById('focus-event').innerHTML = '';
+            ctx.setMessage('focus-error', error instanceof ApiError && error.status === 404
+                ? 'Dieser Termin existiert nicht (mehr).'
+                : (error instanceof ApiError && error.status === 403
+                    ? 'Dieser Termin ist nicht für dich bestimmt.'
+                    : 'Der Termin konnte nicht geladen werden'));
+        }
+    }
+
+    /**
      * Loads the events and renders the calendar, the day and the compact list.
      *
      * @returns {Promise<void>}
@@ -376,6 +401,7 @@ export async function renderMyEvents(ctx) {
         }
         renderCalendar();
         renderDayDetail();
+        await renderFocus();
         const next = (upcoming ?? events)
             .filter((event) => event.date >= today && event.status !== 'abgesagt')
             .slice(0, LIST_SIZE);

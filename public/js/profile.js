@@ -203,6 +203,60 @@ export async function renderProfile(ctx, hooks) {
         return;
     }
 
+    // The calendar subscription: create, renew and revoke the secret link.
+    const showCalendarState = (feed) => {
+        document.getElementById('profile-calendar-state').textContent = feed.exists
+            ? `Du hast einen Kalender-Link (erzeugt am ${new Date(feed.createdAt.replace(' ', 'T') + 'Z').toLocaleDateString('de-CH')}).`
+            : 'Du hast noch keinen Kalender-Link.';
+        document.getElementById('profile-calendar-create').textContent = feed.exists ? 'Neuen Link erzeugen' : 'Link erzeugen';
+        document.getElementById('profile-calendar-revoke').hidden = !feed.exists;
+    };
+    try {
+        showCalendarState(await api.calendarFeed());
+    } catch (error) {
+        ctx.setMessage('profile-calendar-error', error instanceof ApiError ? error.message : 'Der Kalender-Link konnte nicht geladen werden');
+    }
+    document.getElementById('profile-calendar-create').addEventListener('click', async () => {
+        ctx.setMessage('profile-calendar-error', null);
+        const renew = !document.getElementById('profile-calendar-revoke').hidden;
+        if (renew && !window.confirm('Der bisherige Link funktioniert danach nicht mehr. Neuen Link erzeugen?')) {
+            return;
+        }
+        try {
+            const feed = await api.createCalendarFeed();
+            document.getElementById('profile-calendar-url').value = feed.webcalUrl;
+            document.getElementById('profile-calendar-open').href = feed.webcalUrl;
+            document.getElementById('profile-calendar-link').hidden = false;
+            showCalendarState(feed);
+        } catch (error) {
+            ctx.setMessage('profile-calendar-error', error instanceof ApiError ? error.message : 'Der Link konnte nicht erzeugt werden');
+        }
+    });
+    document.getElementById('profile-calendar-revoke').addEventListener('click', async () => {
+        ctx.setMessage('profile-calendar-error', null);
+        if (!window.confirm('Der Link funktioniert danach nicht mehr. Dein Kalender zeigt dann keine Termine mehr an. Link widerrufen?')) {
+            return;
+        }
+        try {
+            await api.revokeCalendarFeed();
+            document.getElementById('profile-calendar-link').hidden = true;
+            document.getElementById('profile-calendar-url').value = '';
+            showCalendarState({ exists: false, createdAt: null });
+        } catch (error) {
+            ctx.setMessage('profile-calendar-error', error instanceof ApiError ? error.message : 'Der Link konnte nicht widerrufen werden');
+        }
+    });
+    document.getElementById('profile-calendar-copy').addEventListener('click', async () => {
+        const field = document.getElementById('profile-calendar-url');
+        field.select();
+        try {
+            await navigator.clipboard.writeText(field.value);
+            ctx.showToast('Link kopiert.');
+        } catch (error) {
+            document.execCommand('copy');
+        }
+    });
+
     // The group memberships of the current season, read-only.
     try {
         const { memberships, derived } = await api.myMemberships();

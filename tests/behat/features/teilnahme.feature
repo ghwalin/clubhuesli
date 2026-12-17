@@ -313,3 +313,17 @@ Funktionalität: An- und Abmeldung für Trainings und Matches
     Wenn ich mich vom in 14 Tagen bis in 5 Tagen mit dem Grund "ferien" abmelde
     Dann wird nicht gespeichert
     Und wird das Feld "to" markiert
+
+  # === Link aus dem Kalender-Abo: einzelner Termin ==========================
+
+  Szenario: Die Spielerin öffnet einen einzelnen Termin ihres Teams
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich den Termin "Techniktraining" einzeln öffne
+    Dann zeigt der einzelne Termin "Techniktraining" mit meinem Status "offen"
+
+  Szenario: Ein Termin eines fremden Teams ist nicht zugänglich
+    Angenommen im Team "U18" gibt es ein Training "Fremdes Training" in 8 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich den Termin "Fremdes Training" einzeln öffne
+    Dann erhalte ich keinen Zugriff (403 Forbidden)

@@ -64,24 +64,61 @@ final class ParticipationController
         $events = [];
         $names = [];
         foreach ($this->service->eventsOf($personId, $from, $to) as $event) {
-            $groupId = (string) $event->getTeamId();
-            $names[$groupId] ??= $this->groupDao->find($groupId)?->getName();
-            $answer = $this->service->answerOf($event, $personId);
-            $counts = $this->service->counts($event);
-            $events[] = $event->toArray() + [
-                'teamName'        => $names[$groupId],
-                'myStatus'        => $answer?->status ?? Participation::OPEN,
-                'myAnswer'        => $answer?->toArray(),
-                'registeredCount' => $counts['registered'],
-                'cancelledCount'  => $counts['cancelled'],
-                'openCount'       => $counts['open'],
-                'canRespond'      => $this->service->isOpen($event),
-                'canRegister'     => $this->service->isOpen($event) && !$this->service->isDeadlinePassed($event),
-            ];
+            $events[] = $this->describe($event, $personId, $names);
         }
         usort($events, static fn (array $a, array $b): int => [$a['date'], $a['startTime']] <=> [$b['date'], $b['startTime']]);
 
         return Response::ok(['events' => $events]);
+    }
+
+    /**
+     * Returns one event with the own answer: `GET /api/me/termine/{id}`. Used by the link in the calendar subscription.
+     *
+     * @param Request               $request    The request.
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response The event, in the same form as in the list `GET /api/me/termine`.
+     *
+     * @throws HttpException When the event does not exist or the person is not addressed by it.
+     */
+    public function event(Request $request, array $parameters): Response
+    {
+        $personId = $this->personId();
+        $event    = $this->loadEvent((string) $parameters['id']);
+        if (!$this->service->isAddressedTo($event, $personId)) {
+            throw HttpException::forbidden();
+        }
+        $names = [];
+
+        return Response::ok(['event' => $this->describe($event, $personId, $names)]);
+    }
+
+    /**
+     * Describes an event with the own answer, the counts and the flags for the buttons.
+     *
+     * @param TeamEvent             $event    The event.
+     * @param string                $personId Id of the person.
+     * @param array<string, string> $names    Cache of the group names by group id (filled by this method).
+     *
+     * @return array<string, mixed> The event as in the list.
+     */
+    private function describe(TeamEvent $event, string $personId, array &$names): array
+    {
+        $groupId = (string) $event->getTeamId();
+        $names[$groupId] ??= $this->groupDao->find($groupId)?->getName();
+        $answer = $this->service->answerOf($event, $personId);
+        $counts = $this->service->counts($event);
+
+        return $event->toArray() + [
+            'teamName'        => $names[$groupId],
+            'myStatus'        => $answer?->status ?? Participation::OPEN,
+            'myAnswer'        => $answer?->toArray(),
+            'registeredCount' => $counts['registered'],
+            'cancelledCount'  => $counts['cancelled'],
+            'openCount'       => $counts['open'],
+            'canRespond'      => $this->service->isOpen($event),
+            'canRegister'     => $this->service->isOpen($event) && !$this->service->isDeadlinePassed($event),
+        ];
     }
 
     /**

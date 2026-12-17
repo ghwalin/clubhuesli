@@ -28,6 +28,8 @@
             aria-controls="profile-panel-groups">Gruppen und Teams</button>
     <button type="button" role="tab" class="tabs__tab" id="profile-tab-credentials" data-profile-tab="credentials"
             aria-controls="profile-panel-credentials">Zugangsdaten</button>
+    <button type="button" role="tab" class="tabs__tab" id="profile-tab-calendar" data-profile-tab="calendar"
+            aria-controls="profile-panel-calendar">Kalender</button>
 </div>
 
 <div id="profile-panel-personal" data-profile-panel="personal" role="tabpanel" aria-labelledby="profile-tab-personal">
@@ -220,4 +222,44 @@
         </form>
     </fieldset>
 </div>
+</div>
+
+<div id="profile-panel-calendar" data-profile-panel="calendar" role="tabpanel" aria-labelledby="profile-tab-calendar" hidden>
+    <fieldset>
+        <legend>Kalender abonnieren</legend>
+        <p class="hint">
+            Mit deinem persönlichen Link siehst du deine Trainings, Matches und Helfereinsätze in deinem eigenen Kalender
+            (Outlook, Google, Apple …). Bei Trainings und Matches steht dein Status im Titel, z. B. «Training U15 (offen)»,
+            und in der Beschreibung ein Link, über den du dich in der App an- oder abmelden kannst.
+        </p>
+        <p class="form-error" id="profile-calendar-error" hidden></p>
+        <p id="profile-calendar-state" class="hint"></p>
+        <div id="profile-calendar-link" hidden>
+            <div class="field">
+                <label for="profile-calendar-url">Dein Kalender-Link (geheim, nicht weitergeben)</label>
+                <input type="text" id="profile-calendar-url" readonly>
+                <p class="hint">Der Link wird nur jetzt angezeigt. Geht er verloren, erzeugst du einen neuen; der alte Link funktioniert dann nicht mehr.</p>
+            </div>
+            <div class="actions">
+                <button type="button" class="button" id="profile-calendar-copy">Link kopieren</button>
+                <a class="button" id="profile-calendar-open" href="#">Im Kalenderprogramm öffnen</a>
+            </div>
+        </div>
+        <div class="actions">
+            <button type="button" class="button button--primary" id="profile-calendar-create">Link erzeugen</button>
+            <button type="button" class="button button--danger" id="profile-calendar-revoke" hidden>Link widerrufen</button>
+        </div>
+        <details>
+            <summary>Anleitung</summary>
+            <ul>
+                <li><strong>Outlook:</strong> Kalender hinzufügen → Aus dem Internet abonnieren → Link einfügen.</li>
+                <li><strong>Google Kalender:</strong> Weitere Kalender → Per URL → Link einfügen (ohne <code>webcal://</code>: durch <code>https://</code> ersetzen).</li>
+                <li><strong>Apple Kalender:</strong> Ablage → Neues Kalenderabonnement → Link einfügen.</li>
+            </ul>
+            <p class="hint">
+                Der Kalender holt Änderungen selbst ab (Google: mehrere Stunden bis ca. 1 Tag, Outlook: einige Stunden).
+                Der Status im Titel stimmt deshalb nur, solange der Kalender den Link neu abgerufen hat; massgebend ist die App.
+            </p>
+        </details>
+    </fieldset>
 </div>

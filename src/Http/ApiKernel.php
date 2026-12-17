@@ -7,6 +7,7 @@ namespace Clubhuesli\Http;
 use Clubhuesli\Config;
 use Clubhuesli\Controller\AccountController;
 use Clubhuesli\Controller\AuthController;
+use Clubhuesli\Controller\CalendarFeedController;
 use Clubhuesli\Controller\EventController;
 use Clubhuesli\Controller\GroupController;
 use Clubhuesli\Controller\HelperAssignmentTypeController;
@@ -25,6 +26,9 @@ use Clubhuesli\Controller\RecoveryController;
 use Clubhuesli\Controller\RegistrationController;
 use Clubhuesli\Controller\SeasonController;
 use Clubhuesli\Dao\AccountTokenDao;
+use Clubhuesli\Dao\CalendarFeedDao;
+use Clubhuesli\Service\CalendarFeedService;
+use Clubhuesli\Service\IcsBuilder;
 use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\HelperAssignmentTypeDao;
 use Clubhuesli\Dao\HelperEventDao;
@@ -88,6 +92,7 @@ final class ApiKernel
      * @param HelperAssignmentTypeDao|null $helperAssignmentTypeDao Data access for the assignment types of the helper assignments.
      * @param HelperEventTypeDao|null $helperEventTypeDao Data access for the event types of the helper assignments.
      * @param HelperEventDao|null $helperEventDao Data access for the helper events with shifts and assignments.
+     * @param CalendarFeedDao|null $calendarFeedDao Data access for the links of the calendar subscriptions.
      */
     public function __construct(
         ?PersonDao $personDao = null,
@@ -110,6 +115,7 @@ final class ApiKernel
         ?MailQueueDao $mailQueueDao = null,
         ?RecoveryRequestDao $recoveryRequestDao = null,
         ?RegistrationDao $registrationDao = null,
+        ?CalendarFeedDao $calendarFeedDao = null,
     ) {
         $personDao     = $personDao ?? new PersonDao();
         $userDao       = $userDao ?? new UserDao();
@@ -230,7 +236,18 @@ final class ApiKernel
             $groupDao
         );
 
+        $calendarFeed = new CalendarFeedController(
+            $calendarFeedDao ?? new CalendarFeedDao(),
+            new CalendarFeedService($participation, $groupDao, $helperEventDao, new IcsBuilder(), $personDao),
+            $session
+        );
+
         $this->router = new Router();
+
+        $this->router->add('GET', '/calendar/{file}', static fn (Request $r, array $p): Response => $calendarFeed->feed($r, $p));
+        $this->router->add('GET', '/me/calendar', static fn (): Response => $calendarFeed->show());
+        $this->router->add('POST', '/me/calendar', static fn (): Response => $calendarFeed->create());
+        $this->router->add('DELETE', '/me/calendar', static fn (): Response => $calendarFeed->destroy());
 
         $this->router->add('POST', '/auth/login', static fn (Request $r): Response => $auth->login($r));
         $this->router->add('POST', '/auth/passkey/options', static fn (): Response => $auth->passkeyOptions());
@@ -406,6 +423,7 @@ final class ApiKernel
         );
 
         $this->router->add('GET', '/me/termine', static fn (Request $r): Response => $attendance->calendar($r));
+        $this->router->add('GET', '/me/termine/{id}', static fn (Request $r, array $p): Response => $attendance->event($r, $p));
         $this->router->add('POST', '/me/abwesenheiten', static fn (Request $r): Response => $attendance->absence($r));
         $this->router->add('PUT', '/termine/{id}/teilnahme', static fn (Request $r, array $p): Response => $attendance->respond($r, $p));
         $this->router->add('GET', '/termine/{id}/teilnahmen', static fn (Request $r, array $p): Response => $attendance->answers($r, $p));

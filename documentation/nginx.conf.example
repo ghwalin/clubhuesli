@@ -37,6 +37,14 @@ server {
         fastcgi_param SCRIPT_NAME     /public/api/index.php;
     }
 
+    # Calendar subscription (ICS feed with the secret link of a person).
+    location ~ ^/public/calendar/[^/]+\.ics$ {
+        include fastcgi_params;
+        fastcgi_pass unix:/run/php/php-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $document_root/public/api/index.php;
+        fastcgi_param SCRIPT_NAME     /public/api/index.php;
+    }
+
     # Static files, everything else goes to the single-page application.
     # Static files change with every release: let the browser revalidate.
     location /public/ {

@@ -131,6 +131,19 @@ CREATE TABLE IF NOT EXISTS passkey
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------------
+-- Calendar subscription: secret link of a person (ICS feed). Only the hash of the token is stored;
+-- revoking or renewing the link replaces or deletes the row, so the old link answers with 404.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS calendar_feed
+(
+    person_id  BINARY(16) PRIMARY KEY,
+    token_hash CHAR(64)   NOT NULL COMMENT 'SHA-256 of the token',
+    created_at TIMESTAMP  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_calendar_feed_token (token_hash),
+    CONSTRAINT fk_calendar_feed_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
 -- NaturalPerson (1:0..1 with person)
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS natural_person

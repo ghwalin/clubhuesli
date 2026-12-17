@@ -111,6 +111,16 @@ function landingHash() {
     return (state.user?.roles ?? []).length === 0 ? '#/termine' : '#/profile';
 }
 
+/**
+ * Returns the page to open after the login: the event of a calendar link (`#/termine/{id}`) the person came
+ * with, otherwise the landing page.
+ *
+ * @returns {string} The hash.
+ */
+function loginTarget() {
+    return /^#\/termine\/[^/]+$/.test(window.location.hash) ? window.location.hash : landingHash();
+}
+
 /** @type {Map<string, string>} Cache of the loaded view templates. */
 const viewCache = new Map();
 
@@ -326,7 +336,7 @@ async function renderLogin() {
             state.user = await api.passkeyLogin(await usePasskey(options));
             await ensureMeta();
             renderTopbar();
-            navigate(landingHash());
+            navigate(loginTarget());
             await route();
         } catch (error) {
             setMessage('login-error', error instanceof ApiError
@@ -368,7 +378,7 @@ async function renderLogin() {
             dialog.close();
             await ensureMeta();
             renderTopbar();
-            navigate(landingHash());
+            navigate(loginTarget());
             await route();
         } catch (error) {
             dialogError(error instanceof ApiError ? error.message : 'Anmeldung fehlgeschlagen');
@@ -1138,7 +1148,7 @@ async function route() {
         return;
     }
     if (segments[0] === 'termine') {
-        await renderMyEvents(viewContext);
+        await renderMyEvents(viewContext, segments[1] ?? null);
         return;
     }
     if (segments[0] === 'helper' && segments[1] === 'assignment-types' && isHelperManager()) {

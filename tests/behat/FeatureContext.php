@@ -54,6 +54,7 @@ use RuntimeException;
  */
 final class FeatureContext implements Context
 {
+    use CalendarSteps;
     use HelperSteps;
     use RegistrationSteps;
     use RecoverySteps;
@@ -79,6 +80,9 @@ final class FeatureContext implements Context
 
     /** @var \Clubhuesli\Tests\Fake\RecordingMailTransport Mails that were "sent" in the scenario. */
     private \Clubhuesli\Tests\Fake\RecordingMailTransport $mails;
+
+    /** @var \Clubhuesli\Dao\CalendarFeedDao Calendar links of the scenario. */
+    private \Clubhuesli\Dao\CalendarFeedDao $calendarFeedDao;
 
     /** @var PasskeyDao Passkeys of the scenario. */
     private PasskeyDao $passkeyDao;
@@ -239,6 +243,7 @@ final class FeatureContext implements Context
             Database::setConnection($pdo);
             $this->personDao        = new PersonDao($pdo);
             $this->passkeyDao       = new PasskeyDao($pdo);
+            $this->calendarFeedDao  = new \Clubhuesli\Dao\CalendarFeedDao($pdo);
             $this->notificationDao  = new \Clubhuesli\Dao\PersonNotificationDao($pdo);
             $this->tokenDao         = new MysqlAccountTokenDao($pdo);
             $this->registrationDao  = new \Clubhuesli\Dao\RegistrationDao($pdo);
@@ -252,6 +257,7 @@ final class FeatureContext implements Context
         } else {
             $this->personDao        = new InMemoryPersonDao();
             $this->passkeyDao       = new InMemoryPasskeyDao();
+            $this->calendarFeedDao  = new \Clubhuesli\Tests\Fake\InMemoryCalendarFeedDao();
             $this->notificationDao  = new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao();
             $this->tokenDao         = new InMemoryAccountTokenDao();
             $this->registrationDao  = new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao();
@@ -1644,7 +1650,8 @@ final class FeatureContext implements Context
             $this->helperCalloutDao,
             $this->mailQueueDao,
             $this->recoveryRequestDao,
-            $this->registrationDao
+            $this->registrationDao,
+            $this->calendarFeedDao
         );
     }
 
@@ -4118,6 +4125,38 @@ final class FeatureContext implements Context
     public function iOpenMyEvents(): void
     {
         $this->response = $this->kernel->handle(Request::create('GET', '/me/termine'));
+    }
+
+    /**
+     * Opens one event of the own calendar (the link in the calendar subscription).
+     *
+     * @param string $title Title of the event.
+     */
+    #[When('/^ich den Termin "([^"]*)" einzeln öffne$/')]
+    public function iOpenOneEvent(string $title): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/me/termine/' . $this->eventIdOf($title)));
+    }
+
+    /**
+     * Checks the title and the own status of the single event of the last response.
+     *
+     * @param string $title    Expected title.
+     * @param string $myStatus Expected own status.
+     */
+    #[Then('/^zeigt der einzelne Termin "([^"]*)" mit meinem Status "([^"]*)"$/')]
+    public function theSingleEventShows(string $title, string $myStatus): void
+    {
+        $event = $this->responseData()['event'] ?? [];
+        if (($event['title'] ?? null) !== $title || ($event['myStatus'] ?? null) !== $myStatus) {
+            throw new RuntimeException(sprintf(
+                'Einzelner Termin: erwartet «%s» (%s), erhalten «%s» (%s)',
+                $title,
+                $myStatus,
+                (string) ($event['title'] ?? ''),
+                (string) ($event['myStatus'] ?? '')
+            ));
+        }
     }
 
     /**

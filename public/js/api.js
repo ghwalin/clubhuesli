@@ -1132,6 +1132,43 @@ export const api = {
     },
 
     /**
+     * Tells whether the logged-in person has a calendar link.
+     *
+     * @returns {Promise<{exists: boolean, createdAt: string|null}>} The state; the link itself is never readable again.
+     */
+    calendarFeed() {
+        return request('me/calendar');
+    },
+
+    /**
+     * Creates a new calendar link (the old one stops working).
+     *
+     * @returns {Promise<{url: string, webcalUrl: string, createdAt: string}>} The link, shown only now.
+     */
+    createCalendarFeed() {
+        return request('me/calendar', { method: 'POST' });
+    },
+
+    /**
+     * Revokes the calendar link.
+     *
+     * @returns {Promise<void>}
+     */
+    revokeCalendarFeed() {
+        return request('me/calendar', { method: 'DELETE' });
+    },
+
+    /**
+     * Reads one event with the own answer (for the link in the calendar subscription).
+     *
+     * @param {string} id Id of the event.
+     * @returns {Promise<object>} The event.
+     */
+    async myEvent(id) {
+        return (await request(`me/termine/${id}`)).event;
+    },
+
+    /**
      * Registers or cancels the logged-in player for an event.
      *
      * @param {string} id Id of the event.

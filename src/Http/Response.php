@@ -17,7 +17,34 @@ final class Response
         private readonly int $status,
         private readonly mixed $data = null,
         private readonly ?string $location = null,
+        private readonly ?string $contentType = null,
+        private readonly array $headers = [],
     ) {
+    }
+
+    /**
+     * Creates a response with a text body that is no JSON (e.g. a calendar file).
+     *
+     * @param string                $body        The body.
+     * @param string                $contentType Value of the `Content-Type` header.
+     * @param array<string, string> $headers     More headers by name.
+     * @param int                   $status      HTTP status code; 304 sends no body.
+     *
+     * @return self The response.
+     */
+    public static function text(string $body, string $contentType, array $headers = [], int $status = 200): self
+    {
+        return new self($status, $body, null, $contentType, $headers);
+    }
+
+    /**
+     * Returns the headers that were set with {@see self::text()}.
+     *
+     * @return array<string, string> The headers by name, with the content type.
+     */
+    public function getHeaders(): array
+    {
+        return $this->contentType === null ? [] : ['Content-Type' => $this->contentType] + $this->headers;
     }
 
     /**
@@ -126,7 +153,15 @@ final class Response
 
             return;
         }
-        if ($this->getStatus() === 204 || $this->getData() === null) {
+        foreach ($this->getHeaders() as $name => $value) {
+            header($name . ': ' . $value);
+        }
+        if ($this->getStatus() === 204 || $this->getStatus() === 304 || $this->getData() === null) {
+            return;
+        }
+        if ($this->contentType !== null) {
+            echo (string) $this->getData();
+
             return;
         }
         header('Content-Type: application/json; charset=utf-8');

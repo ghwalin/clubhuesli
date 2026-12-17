@@ -49,6 +49,7 @@ DROP TABLE IF EXISTS legal_person;
 DROP TABLE IF EXISTS person_notification;
 DROP TABLE IF EXISTS team_member;
 DROP TABLE IF EXISTS natural_person;
+DROP TABLE IF EXISTS calendar_feed;
 DROP TABLE IF EXISTS passkey;
 DROP TABLE IF EXISTS registration;
 DROP TABLE IF EXISTS recovery_request;
@@ -168,6 +169,19 @@ CREATE TABLE passkey
     UNIQUE KEY uq_passkey_credential (credential_id),
     INDEX idx_passkey_person (person_id),
     CONSTRAINT fk_passkey_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- Calendar subscription: secret link of a person (ICS feed). Only the hash of the token is stored;
+-- revoking or renewing the link replaces or deletes the row, so the old link answers with 404.
+-- ---------------------------------------------------------------------------
+CREATE TABLE calendar_feed
+(
+    person_id  BINARY(16) PRIMARY KEY,
+    token_hash CHAR(64)   NOT NULL COMMENT 'SHA-256 of the token',
+    created_at TIMESTAMP  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_calendar_feed_token (token_hash),
+    CONSTRAINT fk_calendar_feed_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------------
