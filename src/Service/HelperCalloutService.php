@@ -316,7 +316,7 @@ final class HelperCalloutService
             }
         }
         $lines[] = '';
-        $lines[] = 'Anmeldung im Clubadmin unter «Einsätze».';
+        $lines[] = 'Anmeldung im Clubhüsli unter «Helfereinsätze».';
 
         return ['subject' => "Helfer gesucht: {$event->getLabel()} am {$event->getDate()}" . ($group === 'coach' ? ' (Aufruf an Coaches)' : ''), 'body' => implode("\n", $lines)];
     }

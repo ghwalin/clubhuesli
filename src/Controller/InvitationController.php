@@ -134,8 +134,8 @@ final class InvitationController
             ->setTimezone(new \DateTimeZone('Europe/Zurich'))->format('d.m.Y H:i');
         $this->queue?->enqueue([[
             'to'      => $to,
-            'subject' => 'Einladung zum Clubadmin',
-            'body'    => "Hallo {$person->getFirstName()}\n\nDu wurdest zum Clubadmin eingeladen. Mit diesem Link legst du dein Passwort fest:\n\n"
+            'subject' => 'Einladung zum Clubhüsli',
+            'body'    => "Hallo {$person->getFirstName()}\n\nDu wurdest zum Clubhüsli eingeladen. Mit diesem Link legst du dein Passwort fest:\n\n"
                 . self::link($token) . "\n\nDer Link ist einmal verwendbar und gültig bis {$validUntil} Uhr.\n",
         ]]);
         $this->log('Einladung per E-Mail gesendet', $user, (string) $person->getId());

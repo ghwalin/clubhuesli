@@ -9,7 +9,7 @@ Feature: Für einen Einsatz anmelden
     And I am logged in with "peter@example.org" and "geheimes-pw-1234"
 
   Scenario: Ein Benutzer ohne Rolle meldet sich für einen Einsatz an
-    When I follow "Einsätze"
+    When I follow "nav-my-signup"
     Then I should eventually see "Anlässe und Einsätze"
     And I should eventually see "Heimspiel Chilis"
     And I should eventually see "0 von 1 abgedeckt"

@@ -19,9 +19,9 @@ Feature: Konto per Einladung im Browser
     And I fill in "invitation-repeat" with "geheimes-pw-4321"
     And I press "Passwort speichern und anmelden"
     Then I should eventually see "Passkey einrichten"
-    When I press "Später im Profil"
-    Then I should eventually see "Meine Personalien"
-    And I should see "Basiszugang"
+    When I press "Später einrichten"
+    Then I should eventually see "Meine Termine"
+    And I should not see "(Basiszugang)"
     When I log out
     And I am logged in with "nina@neu.example.org" and "geheimes-pw-4321"
     Then I should see "Abmelden"
@@ -43,8 +43,8 @@ Feature: Konto per Einladung im Browser
     When I fill in "invitation-repeat" with "geheimes-pw-4321"
     And I press "Passwort speichern und anmelden"
     Then I should eventually see "Passkey einrichten"
-    When I press "Später im Profil"
-    Then I should eventually see "Meine Personalien"
+    When I press "Später einrichten"
+    Then I should eventually see "Meine Termine"
 
   Scenario: Szenario 5 – Ein verwendeter Link führt zur Anmeldung
     Given I am logged in as admin
@@ -60,8 +60,8 @@ Feature: Konto per Einladung im Browser
     And I fill in "invitation-repeat" with "geheimes-pw-4321"
     And I press "Passwort speichern und anmelden"
     Then I should eventually see "Passkey einrichten"
-    When I press "Später im Profil"
-    And I should eventually see "Meine Personalien"
+    When I press "Später einrichten"
+    And I should eventually see "Meine Termine"
     And I open the remembered invitation link
     Then I should eventually see "bereits verwendet"
     And I should see "Anmelden"
@@ -123,8 +123,8 @@ Feature: Konto per Einladung im Browser
     And I fill in "invitation-repeat" with "geheimes-pw-4321"
     And I press "Passwort speichern und anmelden"
     Then I should eventually see "Passkey einrichten"
-    When I press "Später im Profil"
-    Then I should eventually see "Meine Personalien"
+    When I press "Später einrichten"
+    Then I should eventually see "Meine Termine"
 
   Scenario: Szenario 14 – Einladung per E-Mail senden, der Link bleibt sichtbar
     Given I am logged in as admin

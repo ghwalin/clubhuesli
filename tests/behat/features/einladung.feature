@@ -476,11 +476,11 @@ Funktionalität: Konto per Einladung aktivieren
       | firstName  | Anna           |
       | lastName   | Muster         |
       | email      | anna@muster.ch |
-    Dann liegt keine Mail mit dem Betreff «Einladung zum Clubadmin» in der Warteschlange
+    Dann liegt keine Mail mit dem Betreff «Einladung zum Clubhüsli» in der Warteschlange
     Wenn ich die Einladung von "Anna Muster" per E-Mail sende
     Dann wird gespeichert
-    Und liegen 1 Mail an "anna@muster.ch" mit dem Betreff «Einladung zum Clubadmin» und dem Text «?einladung=» in der Warteschlange
-    Und liegen 1 Mail an "anna@muster.ch" mit dem Betreff «Einladung zum Clubadmin» und dem Text «gültig bis» in der Warteschlange
+    Und liegen 1 Mail an "anna@muster.ch" mit dem Betreff «Einladung zum Clubhüsli» und dem Text «?einladung=» in der Warteschlange
+    Und liegen 1 Mail an "anna@muster.ch" mit dem Betreff «Einladung zum Clubhüsli» und dem Text «gültig bis» in der Warteschlange
     Und ist der Einladungslink von "Anna Muster" gültig
     Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheimes-pw-1234" anlege
     Dann bin ich als "Anna Muster" angemeldet
@@ -498,7 +498,7 @@ Funktionalität: Konto per Einladung aktivieren
     Und "Lia Muster" hat keine E-Mail-Adresse
     Wenn ich die Einladung von "Lia Muster" per E-Mail sende
     Dann wird gespeichert
-    Und liegen 1 Mail an "peter.muster@example.org" mit dem Betreff «Einladung zum Clubadmin» und dem Text «?einladung=» in der Warteschlange
+    Und liegen 1 Mail an "peter.muster@example.org" mit dem Betreff «Einladung zum Clubhüsli» und dem Text «?einladung=» in der Warteschlange
 
   Szenario: Szenario 14 – Ohne E-Mail-Adresse lässt sich nichts senden
     Angenommen ich "Lia Muster" mit folgenden Daten erfasse und den Einladungslink merke:
@@ -510,7 +510,7 @@ Funktionalität: Konto per Einladung aktivieren
     Und "Lia Muster" hat keine E-Mail-Adresse
     Wenn ich die Einladung von "Lia Muster" per E-Mail sende
     Dann wird nicht gespeichert und ich sehe die Meldung "Für diese Person ist keine E-Mail-Adresse erfasst"
-    Und liegt keine Mail mit dem Betreff «Einladung zum Clubadmin» in der Warteschlange
+    Und liegt keine Mail mit dem Betreff «Einladung zum Clubhüsli» in der Warteschlange
 
   Szenario: Szenario 14 – Ein ersetzter Link wird nicht verschickt
     Angenommen ich "Anna Muster" mit folgenden Daten erfasse und den Einladungslink merke:

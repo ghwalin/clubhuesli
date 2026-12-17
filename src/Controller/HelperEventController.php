@@ -535,7 +535,7 @@ final class HelperEventController
             "Schicht entfällt: {$event->getLabel()} am {$event->getDate()}",
             static fn (HelperShift $shift, HelperAssignment $assignment, bool $credit): string => "Beim Anlass {$event->getLabel()} am {$event->getDate()} entfällt die Schicht {$shift->getNumber()} ({$shift->getStartTime()}–{$shift->getEndTime()}). "
                 . ($credit ? "Der Einsatz «{$assignment->getLabel()}», für den du die Gutschrift erhältst, entfällt." : "Dein Einsatz «{$assignment->getLabel()}» entfällt.")
-                . " Du kannst dich im Clubadmin unter «Einsätze» für einen anderen offenen Einsatz anmelden.\n"
+                . " Du kannst dich im Clubhüsli unter «Helfereinsätze» für einen anderen offenen Einsatz anmelden.\n"
         );
     }
 

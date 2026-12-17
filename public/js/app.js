@@ -93,7 +93,8 @@ function canCapture() {
 
 /**
  * Returns the page a person lands on after the login: the person list for admin and
- * Geschäftsstelle, «Meine Teams» for a coach, the profile for everybody else.
+ * Geschäftsstelle, «Meine Teams» for a coach, the helper events for the helper coordination,
+ * «Meine Termine» for a person without a role, the profile for everybody else.
  *
  * @returns {string} The hash.
  */
@@ -104,7 +105,10 @@ function landingHash() {
     if (isCoach()) {
         return '#/groups';
     }
-    return isHelperManager() ? '#/helper/events' : '#/profile';
+    if (isHelperManager()) {
+        return '#/helper/events';
+    }
+    return (state.user?.roles ?? []).length === 0 ? '#/termine' : '#/profile';
 }
 
 /** @type {Map<string, string>} Cache of the loaded view templates. */
@@ -230,7 +234,16 @@ function renderTopbar() {
     const loggedIn = state.user !== null;
     const manager = loggedIn && isManager();
     // Without a role the person has the basic access: the own profile only.
-    nav.hidden = !loggedIn || !(manager || canCapture() || isHelperManager());
+    // A person without a role has no management links: the own pages are the menu, the account area holds the e-mail and the logout.
+    const basic = loggedIn && (state.user.roles ?? []).length === 0;
+    nav.hidden = !loggedIn || !(manager || canCapture() || isHelperManager() || basic);
+    ['nav-my-events', 'nav-my-signup', 'nav-my-profile'].forEach((id) => {
+        document.getElementById(id).hidden = !basic;
+    });
+    ['events-link', 'helper-signup-link', 'profile-link'].forEach((id) => {
+        document.getElementById(id).hidden = basic;
+    });
+    document.getElementById('brand-link').setAttribute('href', loggedIn ? landingHash() : '#/login');
     document.getElementById('nav-helper').hidden = !(loggedIn && isHelperManager());
     document.getElementById('nav-seasons').hidden = !manager;
     document.getElementById('nav-licenses').hidden = !manager;
@@ -244,8 +257,27 @@ function renderTopbar() {
     document.getElementById('nav-capture').hidden = !(loggedIn && !manager && canCapture());
     user.hidden = !loggedIn;
     if (loggedIn) {
-        label.textContent = `${state.user.email} (${state.user.roleLabel || 'Basiszugang'})`;
+        label.textContent = basic ? state.user.email : `${state.user.email} (${state.user.roleLabel || 'Basiszugang'})`;
     }
+    markActiveNav();
+}
+
+/**
+ * Marks the entry of the menu that belongs to the current page (`aria-current="page"`): the visible link
+ * with the longest address that the current hash starts with.
+ */
+function markActiveNav() {
+    const hash = window.location.hash;
+    let best = null;
+    document.querySelectorAll('#topbar-nav a').forEach((link) => {
+        link.removeAttribute('aria-current');
+        const target = link.getAttribute('href');
+        const matches = !link.hidden && (hash === target || hash.startsWith(`${target}/`));
+        if (matches && (best === null || target.length > best.getAttribute('href').length)) {
+            best = link;
+        }
+    });
+    best?.setAttribute('aria-current', 'page');
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1211,6 +1243,7 @@ async function start() {
     });
 
     window.addEventListener('hashchange', () => {
+        markActiveNav();
         void route();
     });
 

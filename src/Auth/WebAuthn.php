@@ -30,7 +30,7 @@ final class WebAuthn
     public function __construct(
         private readonly string $rpId,
         private readonly string $origin,
-        private readonly string $rpName = 'Clubadmin',
+        private readonly string $rpName = 'Clubhüsli',
     ) {
     }
 
@@ -52,7 +52,7 @@ final class WebAuthn
         return new self(
             (string) ($config['rp_id'] ?? '') !== '' ? (string) $config['rp_id'] : $rpId,
             (string) ($config['origin'] ?? '') !== '' ? (string) $config['origin'] : $origin,
-            (string) ($config['rp_name'] ?? '') !== '' ? (string) $config['rp_name'] : 'Clubadmin',
+            (string) ($config['rp_name'] ?? '') !== '' ? (string) $config['rp_name'] : 'Clubhüsli',
         );
     }
 

@@ -1,50 +1,50 @@
-<section class="card" id="helper-events-card">
-    <header class="card__header">
-        <h1>Meine Termine</h1>
-    </header>
-    <p class="form-error" id="my-helper-error" hidden></p>
+<h1 class="page-title">Meine Termine</h1>
 
-    <h2>Meine Helfereinsätze</h2>
-    <p class="hint" id="my-helper-empty" hidden>Du bist für keinen Einsatz angemeldet.</p>
-    <table class="table" id="my-helper-table" hidden>
-        <thead>
-            <tr><th>Wann</th><th>Einsatz</th><th>Anlass</th><th>Gutschrift</th></tr>
-        </thead>
-        <tbody id="my-helper-rows"></tbody>
-    </table>
+<div class="events-grid">
+    <fieldset id="team-events-card">
+        <legend>Kalender</legend>
+        <p class="form-error" id="my-events-error" hidden></p>
 
-    <h2>Offene Einsätze</h2>
-    <p class="hint" id="open-helper-empty" hidden>Zurzeit sind keine Einsätze offen.</p>
-    <ul id="open-helper-list"></ul>
-    <p><a class="button" href="#/einsaetze" id="to-helper-signup">Zu den Einsätzen und zur Anmeldung</a></p>
-</section>
+        <div class="cal-nav">
+            <button type="button" class="button button--small" id="cal-prev" aria-label="4 Wochen zurück">&larr; 4 Wochen</button>
+            <span class="cal-nav__range" id="cal-range"></span>
+            <button type="button" class="button button--small" id="cal-today">Heute</button>
+            <button type="button" class="button button--small" id="cal-next" aria-label="4 Wochen vor">4 Wochen &rarr;</button>
+        </div>
+        <div class="cal" id="my-calendar" aria-label="Kalender der nächsten 4 Wochen"></div>
+        <ul class="cal-legend">
+            <li><span class="cal-legend__swatch cal__day--open"></span> offen</li>
+            <li><span class="cal-legend__swatch cal__day--registered"></span> angemeldet</li>
+            <li><span class="cal-legend__swatch cal__day--cancelled"></span> abgemeldet</li>
+            <li><span class="cal-legend__swatch cal__day--none"></span> kein Training oder Match</li>
+        </ul>
+        <div id="day-detail"></div>
 
-<section class="card" id="team-events-card">
-    <h2 class="visually-hidden">Trainings und Matches</h2>
-    <p class="form-error" id="my-events-error" hidden></p>
+        <h3>Die nächsten Termine</h3>
+        <div id="my-events"></div>
+    </fieldset>
 
-    <h2>Kalender</h2>
-    <div class="cal-nav">
-        <button type="button" class="button button--small" id="cal-prev" aria-label="4 Wochen zurück">&larr; 4 Wochen</button>
-        <span class="cal-nav__range" id="cal-range"></span>
-        <button type="button" class="button button--small" id="cal-today">Heute</button>
-        <button type="button" class="button button--small" id="cal-next" aria-label="4 Wochen vor">4 Wochen &rarr;</button>
-    </div>
-    <div class="cal" id="my-calendar" aria-label="Kalender der nächsten 4 Wochen"></div>
-    <ul class="cal-legend">
-        <li><span class="cal-legend__swatch cal__day--open"></span> offen</li>
-        <li><span class="cal-legend__swatch cal__day--registered"></span> angemeldet</li>
-        <li><span class="cal-legend__swatch cal__day--cancelled"></span> abgemeldet</li>
-        <li><span class="cal-legend__swatch cal__day--none"></span> kein Training oder Match</li>
-    </ul>
-    <div id="day-detail"></div>
+    <fieldset id="helper-events-card">
+        <legend>Meine Helfereinsätze</legend>
+        <p class="form-error" id="my-helper-error" hidden></p>
 
-    <h2>Die nächsten Termine</h2>
-    <div id="my-events"></div>
-</section>
+        <p class="hint" id="my-helper-empty" hidden>Du bist für keinen Einsatz angemeldet.</p>
+        <table class="table" id="my-helper-table" hidden>
+            <thead>
+                <tr><th>Wann</th><th>Einsatz</th><th>Anlass</th><th>Gutschrift</th></tr>
+            </thead>
+            <tbody id="my-helper-rows"></tbody>
+        </table>
 
-<section class="card" id="absence-card">
-    <h2>Für einen Zeitraum abmelden</h2>
+        <h3>Offene Einsätze</h3>
+        <p class="hint" id="open-helper-empty" hidden>Zurzeit sind keine Einsätze offen.</p>
+        <ul id="open-helper-list"></ul>
+        <p><a class="button" href="#/einsaetze" id="to-helper-signup">Zu den Einsätzen und zur Anmeldung</a></p>
+    </fieldset>
+</div>
+
+<fieldset id="absence-card">
+    <legend>Für einen Zeitraum abmelden</legend>
     <p class="hint">Zum Beispiel in den Ferien: Du wirst für alle Trainings und Matches in diesem Zeitraum abgemeldet, auch für später erfasste.</p>
     <form id="absence-form" novalidate>
         <div class="grid">
@@ -74,4 +74,4 @@
             <button type="submit" class="button button--primary">Abmelden</button>
         </div>
     </form>
-</section>
+</fieldset>

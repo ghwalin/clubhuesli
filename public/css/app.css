@@ -38,18 +38,26 @@ a {
 
 .topbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space);
+    gap: 0.5rem var(--space);
     padding: 0.75rem 1.5rem;
     background: var(--color-primary);
     color: #fff;
 }
 
 .topbar__brand {
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: #fff;
-    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem;
+    border-radius: var(--radius);
+    background: #fff; /* the green icon needs a light ground on the dark bar */
+    line-height: 0;
+}
+
+.topbar__brand img {
+    width: 2rem;
+    height: 2rem;
 }
 
 .topbar__nav {
@@ -66,6 +74,28 @@ a {
 
 .topbar__nav a:hover {
     background: var(--color-primary-dark);
+}
+
+.topbar__nav a[aria-current="page"] {
+    background: var(--color-primary-dark);
+    font-weight: 600;
+}
+
+.topbar__nav {
+    flex-wrap: wrap;
+}
+
+#current-user {
+    max-width: 18rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+    #current-user {
+        display: none;
+    }
 }
 
 .topbar__user {
@@ -244,6 +274,24 @@ legend {
     padding: 0 0.4rem;
     font-weight: 600;
     color: var(--color-muted);
+}
+
+.page-title {
+    margin: 0 0 var(--space);
+}
+
+/* «Meine Termine»: calendar and helper assignments side by side on large screens. */
+.events-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 var(--space);
+    align-items: start;
+}
+
+@media (min-width: 70rem) {
+    .events-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 .fieldset-grid {

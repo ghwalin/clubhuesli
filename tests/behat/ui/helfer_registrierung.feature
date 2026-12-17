@@ -24,9 +24,9 @@ Feature: Helfer selbst registrieren
     And I fill in "invitation-repeat" with "geheimes-pw-4321"
     And I press "Passwort speichern und anmelden"
     Then I should eventually see "Passkey einrichten"
-    When I press "Später im Profil"
+    When I press "Später einrichten"
     Then I should eventually see "Abmelden"
-    And I should eventually see "Heidi Helfer"
+    And I should eventually see "Meine Termine"
     And the navigation does not offer "Personen"
     And the navigation does not offer "Gruppen"
 
@@ -63,7 +63,7 @@ Feature: Helfer selbst registrieren
   Scenario: Einen Einsatz übernehmen und in Meine Termine sehen
     Given a self-registered helper "Heidi Helfer" with the e-mail address "heidi@helfer.ch" and the password "geheimes-pw-4321" exists
     And I am logged in with "heidi@helfer.ch" and "geheimes-pw-4321"
-    When I follow "Einsätze"
+    When I follow "nav-my-signup"
     Then I should eventually see "Heimspiel Chilis"
     When I press "Anmelden"
     Then I should eventually see "Anmelden: Kuchenbuffet"

@@ -4,18 +4,22 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Clubhüsli</title>
+    <link rel="icon" type="image/svg+xml" href="img/clubhuesli.svg">
     <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
     <header class="topbar">
-        <a class="topbar__brand" href="#/persons">Clubadmin</a>
-        <nav class="topbar__nav" id="topbar-nav" hidden>
+        <a class="topbar__brand" href="#/persons" id="brand-link" title="Clubhüsli"><img src="img/clubhuesli.svg" alt="Clubhüsli" width="32" height="32"></a>
+        <nav class="topbar__nav" id="topbar-nav" aria-label="Hauptmenü" hidden>
             <a href="#/persons" id="nav-persons">Personen</a>
             <a href="#/groups" id="nav-groups">Gruppen</a>
             <a href="#/seasons" id="nav-seasons">Saisons</a>
             <a href="#/licenses" id="nav-licenses" hidden>Lizenzen</a>
             <a href="#/helper/events" id="nav-helper" hidden>Helfereinsätze</a>
             <a href="#/persons/new" id="nav-capture" hidden>Person erfassen</a>
+            <a href="#/termine" id="nav-my-events" hidden>Meine Termine</a>
+            <a href="#/einsaetze" id="nav-my-signup" hidden>Helfereinsätze</a>
+            <a href="#/profile" id="nav-my-profile" hidden>Mein Profil</a>
         </nav>
         <div class="topbar__user" id="topbar-user" hidden>
             <span id="current-user"></span>

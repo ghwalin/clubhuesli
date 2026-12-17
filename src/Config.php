@@ -49,7 +49,7 @@ final class Config
                 'webauthn' => [
                     'rp_id'   => '',
                     'origin'  => '',
-                    'rp_name' => 'Clubadmin',
+                    'rp_name' => 'Clubhüsli',
                 ],
                 'debug'     => false,
                 'mail_from' => 'club@example.org',
