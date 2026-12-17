@@ -9,6 +9,7 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | POST    | `/api/auth/login`            | Anmelden (`email`, `password`, bei gemeinsamer Adresse `firstName`, `lastName`) |
 | POST    | `/api/auth/logout`           | Abmelden                                        |
 | GET     | `/api/auth/me`               | Angemeldetes Konto                              |
+| GET     | `/api/auth/log`              | Protokoll der Anmeldungen und Rollenänderungen (nur Admin; Filter `person`, `result`, `kind`, `limit`); 90 Tage aufbewahrt |
 | GET     | `/api/meta`                  | Personenarten für die Formulare |
 | POST    | `/api/auth/passkey/options`  | Anmeldung mit Passkey starten (Challenge) |
 | POST    | `/api/auth/passkey/verify`   | Anmeldung mit Passkey abschliessen (`credential`) |

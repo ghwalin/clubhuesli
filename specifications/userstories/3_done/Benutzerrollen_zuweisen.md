@@ -6,6 +6,8 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
+> **Status (17.12.2026):** Abgeschlossen (alle Szenarien umgesetzt oder entfallen).
+>
 > **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 5–8 und 11–15 mit den Rollen Admin und Geschäftsstelle (`tests/behat/features/rollen.feature`, `tests/behat/ui/rollen.feature`, `tests/unit/AccountApiTest.php`). Neu in Sprint 2 und umgesetzt: die Rolle **Coach** (Szenarien 3 und 3a) und der Basiszugang ohne Rolle (Szenario 5, angepasst), getestet in `tests/behat/features/rollen.feature` und `tests/unit/AccountApiTest.php`. Neu in Sprint 4: die Rolle **Helferkoordinatorin** lässt sich zuweisen (Szenario 4a, umgesetzt und getestet in `tests/behat/features/rollen.feature` und `tests/unit/UserTest.php`); die Sicht auf Name, E-Mail, Telefon und Alter aller Mitglieder ist umgesetzt (Tab «Mitglieder», `tests/behat/features/rollen.feature`, `tests/behat/ui/helfer_mitglieder.feature`). Szenario 4 entfällt (Spielerin und Eltern/Helfer sind keine Rollen), Szenario 9 (Rollen anzeigen und filtern) ist umgesetzt; Szenario 10 (Verlauf der Rollenänderungen) ist zurückgestellt.
 
 ## 📖 User Story
@@ -92,10 +94,11 @@ Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erf
     - **Wenn** ich eine Person öffne oder die Personenliste nach Rolle filtere,
     - **Dann** sehe ich die aktuellen Rollen (und bei Coach/Helfer die zugehörigen Teams bzw. Spielerinnen). *(Umgesetzt: Tab «Rollen» der Person und Spalte «Rollen» mit Filter in der Personenliste, nur für Admins; `GET /persons?rolle=`.)*
 
-- [ ] **Szenario 10:** Änderungen nachvollziehen *(zurückgestellt, vorerst nicht geplant)*
+- [x] **Szenario 10:** Änderungen nachvollziehen *(Entscheid 17.12.2026: zusammengelegt mit dem Protokoll in [Benutzer_authentifizieren](../2_doing/Benutzer_authentifizieren.md), Szenario 14; umgesetzt, `tests/behat/features/protokoll.feature`; angezeigt wird das Protokoll gesamthaft unter «Protokoll», nicht pro Person)*
     - **Gegeben** eine Rolle wurde zugewiesen oder entzogen,
     - **Wenn** ich den Verlauf der Person öffne,
-    - **Dann** sehe ich, wer wann welche Änderung vorgenommen hat.
+    - **Dann** sehe ich, wer wann welche Änderung vorgenommen hat,
+    - **Und** die Rollenänderungen stehen im selben Protokoll wie die Anmeldungen (Tabelle `audit_log`), nur für Admin sichtbar und 90 Tage aufbewahrt.
 
 - [x] **Szenario 11:** Konto sperren und freigeben
     - **Gegeben** eine Person hat ein Konto,
@@ -141,14 +144,14 @@ Die Rolle `coach` braucht **kein** zusätzliches Feld: Die Teams ergeben sich au
 - **Konto ohne Rolle:** `HAS_ACCOUNT` in `src/Dao/UserDao.php` prüft heute, ob eine Zeile in `person_role` besteht. Neu hat ein Konto, wer `password_hash` oder `external_id` gesetzt hat — unabhängig von den Rollen. Das Entziehen der letzten Rolle darf diese Spalten nicht mehr leeren.
 - **Rolle «Spielerin»:** Nach Möglichkeit aus der Teamzugehörigkeit ableiten (siehe [Story] Mitglied_einem_Team_zuordnen), statt doppelt zu pflegen.
 - **Rolle «Helferkoordinatorin»:** Eine clubweite Funktionsrolle ohne Team- oder Personenbezug. Admin und Geschäftsstelle haben dieselben Rechte; die Prüfung lautet deshalb «Admin **oder** Geschäftsstelle **oder** Helferkoordinatorin». Die Rolle ist unabhängig von der Gruppe «Funktionärin» (Gruppen steuern keine Berechtigungen).
-- **Einladung statt gesetztem Passwort:** Neu erfasste Personen erhalten einen Einladungslink (48 Stunden gültig) und legen ihr Passwort selbst an. Ob ein Passwort ohne Rolle schon zur Anmeldung genügt, ist offen (siehe `../../sprints/sprint2.md`, «Offene Punkte»).
+- **Einladung statt gesetztem Passwort:** Neu erfasste Personen erhalten einen Einladungslink (48 Stunden gültig) und legen ihr Passwort selbst an. Ein Passwort ohne Rolle genügt zur Anmeldung (Basiszugang, Szenario 12 in Benutzer_authentifizieren): `HAS_ACCOUNT` in `UserDao` prüft `password_hash` oder `external_id` unabhängig von den Rollen (geprüft 17.12.2026).
 - **Eskalationsschutz:** Nur Admins sehen und ändern Rollen. Der letzte aktive Admin kann nicht entfernt, herabgestuft oder gesperrt werden.
 - **Eltern/Kinder:** «Für ein Kind handeln» ist keine Rolle, sondern eine Prüfung auf Basis der Erziehungsberechtigung (siehe [Story] Benutzer_authentifizieren).
 - **API (Stand Sprint 2):**
   - `GET /persons/{id}/account`: Konto und Rollen der Person sowie die verfügbaren Rollen (nur Admin)
   - `PUT /persons/{id}/account`: Body `roles` (Liste aus `admin`, `office`, `coach`; **leer = keine Rolle, das Konto bleibt** mit Basiszugang), `active`, `password` (leer = unverändert), `unlinkMicrosoft` (nur Admin); später zusätzlich `player`, `helper`, `helper_coordinator`
   - `GET /persons?rolle=` (nur Admin; Szenario 9)
-- **Audit:** Jede Änderung protokollieren (wer, wann, was, vorher/nachher) – zurückgestellt (Szenario 10).
+- **Audit:** Rollenzuweisung und -entzug in `audit_log` protokollieren (wer, wann, welche Person, welche Rolle), gemeinsam mit dem Anmeldeprotokoll aus Benutzer_authentifizieren (Szenario 14). Aufbewahrung 90 Tage.
 
 ## ❓ Offene Fragen
 
@@ -156,7 +159,7 @@ Die Rolle `coach` braucht **kein** zusätzliches Feld: Die Teams ergeben sich au
 - [x] Kann eine Person mehrere Rollen haben? → Ja (Tabelle `person_role`).
 - [x] Sollen Coach-Rollen automatisch mit Saisonende ablaufen? → **Nein, die Rolle bleibt.** Die Teamrechte ergeben sich aus der Coach-Zuordnung in der aktuellen Saison; ohne sie hat die Person keine Teamrechte (wie umgesetzt).
 - [x] Soll die Rolle «Spielerin» automatisch aus der Teamzugehörigkeit abgeleitet werden? → **Ja, abgeleitet, es gibt keine Rolle `player` in `person_role`.** Wer in der aktuellen Saison einem Team als Spieler/in zugeordnet ist, hat die Spielerrechte (wie bei «Meine Termine»). Die Rolle «Spielerin» wird also nirgends zugewiesen; im Rollenüberblick und im Tab «Rollen» erscheint sie nicht.
-- [x] Wie wird die Beziehung Eltern ↔ Kind bei mehreren Kindern oder getrennten Eltern abgebildet? → **Später, in der eigenen Eltern-Story** (Beziehung Eltern ↔ Kind, siehe auch [Story] Benutzer_authentifizieren). Szenario 4 bleibt bis dahin offen.
+- [x] Wie wird die Beziehung Eltern ↔ Kind bei mehreren Kindern oder getrennten Eltern abgebildet? → **In der eigenen Story [Eltern_und_Kinder_verknüpfen](../1_open/Eltern_und_Kinder_verknüpfen.md).** Szenario 4 ist entfallen (Eltern sind keine Rolle).
 - [x] Braucht es einen Co-Coach oder Assistenz-Coach mit eingeschränkten Rechten? → **Nein.** Es gibt nur die Rolle Coach; mehrere Coaches pro Team haben dieselben Rechte.
 - [x] Darf die Helferkoordinatorin auch Personendaten (z. B. Telefonnummern aller Spielerinnen) sehen, oder nur die Kontaktangaben der angemeldeten Helfer? → **Ja, die Kontaktangaben aller Mitglieder** (Name, E-Mail, Telefon) **und zusätzlich das Alter**, weil es für einige Helfereinsätze relevant ist. Alle weiteren Personalien (Adresse, Geburtsdatum, Personennummer, AHV- und J+S-Nummer, Notiz, Einwilligung Foto) bleiben ihr verborgen. Das Alter wird berechnet und angezeigt, das Geburtsdatum nicht.
 - [x] Wird die zugewiesene Person über die neue Rolle benachrichtigt? → **Nein, vorerst nicht.** Die Rolle gilt ab der nächsten Anfrage. Eine Mitteilung kann mit den Benachrichtigungen (späterer Sprint) folgen.

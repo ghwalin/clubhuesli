@@ -10,7 +10,7 @@ assignees: []
 >
 > **Status (Sprint 2):** Umgesetzt: alle Szenarien 1 bis 12 (API und Frontend), getestet in `tests/behat/features/einladung.feature`, `tests/unit/InvitationServiceTest.php` und `tests/unit/InvitationApiTest.php`. Browser-Szenarien: `tests/behat/ui/einladung.feature`. **Offen:** Rate-Limiting pro IP auf das Einlösen. Datenbank: `database/migrate_invitation.sql` (Tabelle `account_token`, Rolle `coach`). Die Szenarien 1 und 2 von [Story] Passkey_und_Passwort_verwalten (Einladung) werden hier umgesetzt und verfeinert; «Zugang vergessen» (Szenario 8) und Benachrichtigungen (Szenario 9) bleiben dort und sind weiterhin zurückgestellt.
 >
-> **Abhängigkeit:** Szenario 7 (Trainer erfasst Personen) braucht die Rolle **Coach**. Sie ist dafür in Sprint 2 vorgesehen (siehe [Story] [Benutzerrollen_zuweisen](../2_doing/Benutzerrollen_zuweisen.md), Szenarien 3 und 3a) und gehört damit in denselben Sprint.
+> **Abhängigkeit:** Szenario 7 (Trainer erfasst Personen) braucht die Rolle **Coach**. Sie ist dafür in Sprint 2 vorgesehen (siehe [Story] [Benutzerrollen_zuweisen](../3_done/Benutzerrollen_zuweisen.md), Szenarien 3 und 3a) und gehört damit in denselben Sprint.
 
 ## 📖 User Story
 
@@ -40,7 +40,7 @@ Regeln dieser Story:
 - Verwandte Stories:
   - [Story] [Natürliche_Personen_verwalten](../3_done/Natürliche_Personen_verwalten.md) (die Einladung entsteht beim Erfassen)
   - [Story] [Benutzer_authentifizieren](../2_doing/Benutzer_authentifizieren.md) (Anmeldung nach der Aktivierung)
-  - [Story] [Benutzerrollen_zuweisen](../2_doing/Benutzerrollen_zuweisen.md) (Rollen, Konto sperren, Passwort durch Admin)
+  - [Story] [Benutzerrollen_zuweisen](../3_done/Benutzerrollen_zuweisen.md) (Rollen, Konto sperren, Passwort durch Admin)
   - [Story] [Eigenes_Profil_bearbeiten](../3_done/Eigenes_Profil_bearbeiten.md) (Passwort später ändern, Passkey anlegen)
   - [Story] [Passkey_und_Passwort_verwalten](../3_done/Passkey_und_Passwort_verwalten.md) (Zugang vergessen, Benachrichtigungen)
 

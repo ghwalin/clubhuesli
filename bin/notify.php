@@ -33,4 +33,21 @@ $notifier  = new OfficeNotifier(
 
 $result = $notifier->run();
 fwrite(STDOUT, sprintf("Gesendet: %d, wartet auf den nächsten Versuch: %d\n", $result['sent'], $result['failed']));
+
+// Self-registered helpers: warning 30 days before the end of the retention time, then anonymization.
+$retention = (new \Clubhuesli\Service\HelperRetentionService(
+    new \Clubhuesli\Dao\RegistrationDao(),
+    $personDao,
+    new UserDao(),
+    new \Clubhuesli\Dao\PasskeyDao(),
+    new MembershipDao(),
+    new \Clubhuesli\Dao\HelperEventDao(),
+    new \Clubhuesli\Dao\MailQueueDao(),
+    (int) \Clubhuesli\Config::get('registration.retention_months', \Clubhuesli\Service\HelperRetentionService::DEFAULT_MONTHS)
+))->run();
+fwrite(STDOUT, sprintf("Helfer gewarnt: %d, anonymisiert: %d\n", $retention['warned'], $retention['anonymized']));
+
+// The audit log keeps its entries for 90 days.
+$deleted = (new \Clubhuesli\Dao\AuditLogDao())->deleteOlderThan();
+fwrite(STDOUT, sprintf("Protokolleinträge gelöscht: %d\n", $deleted));
 exit($result['failed'] > 0 ? 1 : 0);

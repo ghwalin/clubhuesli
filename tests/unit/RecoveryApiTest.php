@@ -44,7 +44,9 @@ final class RecoveryApiTest extends TestCase
             new Session($this->userDao),
             accountTokenDao: $this->tokens,
             mailQueueDao: $this->mails,
-            recoveryRequestDao: $this->requests
+            recoveryRequestDao: $this->requests,
+            auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(),
+            registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao()
         );
     }
 

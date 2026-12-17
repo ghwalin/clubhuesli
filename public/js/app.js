@@ -12,6 +12,7 @@ import { FLOWS, renderInvitationPage, renderInvitationPanel } from './invitation
 import { renderRegistration } from './register.js';
 import { renderRecoveryRequest, renderRecoveryReset } from './recovery.js';
 import { renderProfile } from './profile.js';
+import { renderAuditLog } from './audit.js';
 import { renderLicenses } from './licenses.js';
 import { renderAssignmentTypes, renderEventTypes, renderHelperCallout, renderHelperEvents, renderHelperMembers, renderHelperPrint, renderHelperQuotas, renderHelperSignup, renderHelperStatistics } from './helpers.js';
 import { passkeysSupported, usePasskey } from './webauthn.js';
@@ -257,6 +258,7 @@ function renderTopbar() {
     document.getElementById('nav-helper').hidden = !(loggedIn && isHelperManager());
     document.getElementById('nav-seasons').hidden = !manager;
     document.getElementById('nav-licenses').hidden = !manager;
+    document.getElementById('nav-audit').hidden = !(loggedIn && isAdmin());
     // A coach sees the persons of the own teams.
     document.getElementById('nav-persons').hidden = !(manager || (loggedIn && isCoach()));
     document.getElementById('nav-persons').textContent = manager ? 'Personen' : 'Meine Personen';
@@ -1192,6 +1194,10 @@ async function route() {
     }
     if (segments[0] === 'seasons') {
         await renderSeasons(viewContext);
+        return;
+    }
+    if (segments[0] === 'audit' && isAdmin()) {
+        await renderAuditLog(viewContext);
         return;
     }
     if (segments[0] === 'licenses') {

@@ -77,5 +77,5 @@ dem Formular nur den nächsten Schritt (eine unbekannte Adresse wird wie eine ei
 damit nichts über vorhandene Adressen verraten wird); geprüft wird alles in `POST /api/auth/login`.
 E-Mail-Adresse und Name dürfen bei zwei Konten nicht gleichzeitig übereinstimmen. Microsoft ordnet
 über die `oid`, vor dem ersten Login über die E-Mail-Adresse, aber nur wenn genau ein Konto sie hat.
-Implementiert sind admin und office (`src/Model/Role.php`); Passkey und JWT folgen später
+Implementiert sind admin und office (`src/Model/Role.php`); Passkey ist umgesetzt. Heute gilt eine PHP-Session als Übergang; künftig wird auf Sessions verzichtet und JWT eingesetzt (zustandslose, RESTful-Webapplikation, Entscheid 17.12.2026)
 (siehe `entra-id-oauth.md`).

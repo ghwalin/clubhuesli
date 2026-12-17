@@ -24,7 +24,7 @@ class RegistrationDao
 
     /** Columns of a registration. */
     private const SELECT = 'SELECT HEX(id) AS id, token_hash, first_name, last_name, email, phone, valid_until, created_at,'
-        . ' used_at, HEX(person_id) AS person_id FROM registration';
+        . ' used_at, HEX(person_id) AS person_id, consent_at, consent_version, last_activity_at, warned_at, anonymized_at FROM registration';
 
     /** @var PDO|null The connection used by this DAO; resolved on first use. */
     private ?PDO $connection;
@@ -50,7 +50,7 @@ class RegistrationDao
     /**
      * Stores a registration that waits for its confirmation.
      *
-     * @param array{firstName: string, lastName: string, email: string, phone: string} $data       The data of the person.
+     * @param array{firstName: string, lastName: string, email: string, phone: string, consentVersion?: string} $data The data of the person and the version of the consent text.
      * @param string                                                                   $tokenHash  SHA-256 of the token (hex).
      * @param DateTimeImmutable                                                        $validUntil Expiry of the link.
      *
@@ -60,8 +60,9 @@ class RegistrationDao
     {
         $id = Uuid::generate();
         $this->connection()->prepare(
-            'INSERT INTO registration (id, token_hash, first_name, last_name, email, phone, valid_until, created_at)'
-            . ' VALUES (UNHEX(:id), :hash, :firstName, :lastName, :email, :phone, :validUntil, :createdAt)'
+            'INSERT INTO registration (id, token_hash, first_name, last_name, email, phone, valid_until, created_at,'
+            . ' consent_at, consent_version) VALUES (UNHEX(:id), :hash, :firstName, :lastName, :email, :phone, :validUntil,'
+            . ' :createdAt, :consentAt, :consentVersion)'
         )->execute([
             'id'         => Uuid::toHex($id),
             'hash'       => $tokenHash,
@@ -71,6 +72,8 @@ class RegistrationDao
             'phone'      => $data['phone'],
             'validUntil' => $validUntil->setTimezone(new DateTimeZone('UTC'))->format(self::FORMAT),
             'createdAt'  => gmdate(self::FORMAT),
+            'consentAt'  => isset($data['consentVersion']) ? gmdate(self::FORMAT) : null,
+            'consentVersion' => $data['consentVersion'] ?? null,
         ]);
 
         return $id;
@@ -159,6 +162,55 @@ class RegistrationDao
     }
 
     /**
+     * Lists the self-registered persons whose data has not been anonymized yet.
+     *
+     * @return array<int, array<string, mixed>> The registrations that created a person.
+     */
+    public function findSelfRegistered(): array
+    {
+        $statement = $this->connection()->query(self::SELECT . ' WHERE person_id IS NOT NULL AND anonymized_at IS NULL');
+
+        return array_map($this->hydrate(...), $statement === false ? [] : $statement->fetchAll());
+    }
+
+    /**
+     * Remembers a sign-in of a self-registered person (resets the retention time and an open warning).
+     *
+     * @param string $personId Id of the person.
+     */
+    public function touchActivity(string $personId): void
+    {
+        $this->connection()->prepare(
+            'UPDATE registration SET last_activity_at = :now, warned_at = NULL WHERE person_id = UNHEX(:person) AND anonymized_at IS NULL'
+        )->execute(['now' => gmdate(self::FORMAT), 'person' => Uuid::toHex($personId)]);
+    }
+
+    /**
+     * Sets or clears the mark that the warning mail was sent.
+     *
+     * @param string $id     Id of the registration.
+     * @param bool   $warned True when the warning was sent now, false to clear the mark.
+     */
+    public function markWarned(string $id, bool $warned): void
+    {
+        $this->connection()->prepare('UPDATE registration SET warned_at = :at WHERE id = UNHEX(:id)')
+            ->execute(['at' => $warned ? gmdate(self::FORMAT) : null, 'id' => Uuid::toHex($id)]);
+    }
+
+    /**
+     * Deletes the personal data of a registration (name, address, phone); the row stays as proof of the consent.
+     *
+     * @param string $id Id of the registration.
+     */
+    public function anonymize(string $id): void
+    {
+        $this->connection()->prepare(
+            "UPDATE registration SET first_name = 'Gelöscht', last_name = 'Helfer', phone = '',"
+            . " email = CONCAT('anonym-', LOWER(HEX(id)), '@invalid.example'), anonymized_at = :now WHERE id = UNHEX(:id)"
+        )->execute(['now' => gmdate(self::FORMAT), 'id' => Uuid::toHex($id)]);
+    }
+
+    /**
      * Deletes the registrations that are no longer needed: expired and never confirmed ones, and used ones without
      * a person. Registrations that created a person stay, they mark it as self-registered.
      *
@@ -191,6 +243,11 @@ class RegistrationDao
             'validUntil' => new DateTimeImmutable((string) $row['valid_until'], $utc),
             'createdAt'  => new DateTimeImmutable((string) $row['created_at'], $utc),
             'usedAt'     => $row['used_at'] === null ? null : new DateTimeImmutable((string) $row['used_at'], $utc),
+            'consentAt'      => $row['consent_at'] === null ? null : new DateTimeImmutable((string) $row['consent_at'], $utc),
+            'consentVersion' => $row['consent_version'] === null ? null : (string) $row['consent_version'],
+            'lastActivityAt' => $row['last_activity_at'] === null ? null : new DateTimeImmutable((string) $row['last_activity_at'], $utc),
+            'warnedAt'       => $row['warned_at'] === null ? null : new DateTimeImmutable((string) $row['warned_at'], $utc),
+            'anonymizedAt'   => $row['anonymized_at'] === null ? null : new DateTimeImmutable((string) $row['anonymized_at'], $utc),
             'personId'   => $row['person_id'] === null ? null : Uuid::fromBinary((string) hex2bin((string) $row['person_id'])),
         ];
     }

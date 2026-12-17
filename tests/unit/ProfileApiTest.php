@@ -446,7 +446,9 @@ final class ProfileApiTest extends TestCase
             $this->passkeyDao,
             $this->webAuthn,
             personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(),
-            mailQueueDao: $this->mails
+            mailQueueDao: $this->mails,
+            auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(),
+            registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao()
         );
     }
 

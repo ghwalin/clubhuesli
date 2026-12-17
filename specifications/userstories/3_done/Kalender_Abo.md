@@ -2,9 +2,12 @@
 name: Kalender-Abo
 about: Trainings, Matches und Helfereinsätze als ICS-Abo im persönlichen Kalender anzeigen
 title: "[Story] Kalender_Abo"
-labels: ["user-story", "needs-refinement"]
+labels: ["user-story"]
 assignees: []
 ---
+
+> **Status (17.12.2026):** Umgesetzt und getestet (`tests/behat/features/kalender_abo.feature`, `kalender_abo_helfer.feature`, `tests/unit/IcsBuilderTest.php`): Feed `GET /calendar/{token}.ics`, Profil-Tab «Kalender», Route `#/termine/{id}`, Eltern-Feed.
+
 ## 📖 User Story
 
 **Als** Spieler/in, Coach oder Helfer/in
@@ -34,53 +37,53 @@ Dies ist Etappe 1 der Kalenderanbindung. Sie ist klein, sofort nützlich und bra
 
 ## ✅ Akzeptanzkriterien
 
-- [ ] **Szenario 1:** Abo-Link erzeugen und abrufen
+- [x] **Szenario 1:** Abo-Link erzeugen und abrufen
     - **Gegeben** ich bin angemeldet,
     - **Wenn** ich in meinem Profil «Kalender abonnieren» öffne und den Link erzeuge,
     - **Dann** sehe ich meinen persönlichen, geheimen Abo-Link (`webcal://`) mit Anleitung für Outlook, Google und Apple,
     - **Und** der Link wird nur direkt nach dem Erzeugen angezeigt (gespeichert wird nur sein Hash); geht er verloren, erzeuge ich einen neuen.
 
-- [ ] **Szenario 2:** Termine erscheinen im Kalender
+- [x] **Szenario 2:** Termine erscheinen im Kalender
     - **Gegeben** ich habe den Abo-Link in meinem Kalender eingetragen,
     - **Wenn** ein Training oder Match meiner Teams erfasst, geändert oder abgesagt wird,
     - **Dann** erscheint die Änderung beim nächsten Abruf des Kalenders,
     - **Und** der Termin enthält Titel, Datum, Zeit (korrekt mit Zeitzone `Europe/Zurich`), Ort und Treffpunkt.
 
-- [ ] **Szenario 3:** Teilnahmestatus im Titel
+- [x] **Szenario 3:** Teilnahmestatus im Titel
     - **Gegeben** ich habe mich zu einem Training oder Match an- oder abgemeldet (oder noch nicht geantwortet),
     - **Wenn** der Kalender den Feed abruft,
     - **Dann** zeigt der Titel meinen Status, z. B. «Training U15 (zugesagt)», «Training U15 (abgemeldet)» oder «Training U15 (offen)»,
     - **Und** Abmeldegründe sind nie im Feed enthalten.
 
-- [ ] **Szenario 4:** Link zur App im Termin
+- [x] **Szenario 4:** Link zur App im Termin
     - **Gegeben** ich sehe ein Training oder Match in meinem Kalender,
     - **Wenn** ich die Terminbeschreibung öffne,
     - **Dann** enthält sie einen Link, der in der App direkt zu diesem Termin führt,
     - **Und** ich kann mich dort an- oder abmelden (nach Anmeldung in der App; der Link enthält keinen Zugriffsschlüssel).
 
-- [ ] **Szenario 5:** Eigene Helfereinsätze
+- [x] **Szenario 5:** Eigene Helfereinsätze
     - **Gegeben** ich habe einen Helfereinsatz übernommen,
     - **Wenn** der Kalender den Feed abruft,
     - **Dann** erscheint der Einsatz mit Datum, Zeit, Ort und Einsatzart, ohne Statusangabe im Titel,
     - **Und** Einsätze, für die ich nicht zugesagt habe, und Einsätze anderer Personen erscheinen nie.
 
-- [ ] **Szenario 6:** Link widerrufen
+- [x] **Szenario 6:** Link widerrufen
     - **Gegeben** ich habe einen Abo-Link,
     - **Wenn** ich ihn widerrufe oder neu erzeuge,
     - **Dann** liefert der alte Link keine Daten mehr (HTTP 404),
     - **Und** der neue Link ist sofort gültig.
 
-- [ ] **Szenario 7:** Nur eigene Termine
+- [x] **Szenario 7:** Nur eigene Termine
     - **Gegeben** ich bin Mitglied bestimmter Teams und Gruppen,
     - **Wenn** der Feed abgerufen wird,
     - **Dann** enthält er nur Termine meiner Teams und Gruppen und nie Termine anderer.
 
-- [ ] **Szenario 8:** Abgesagte Termine
+- [x] **Szenario 8:** Abgesagte Termine
     - **Gegeben** ein Termin wurde abgesagt,
     - **Wenn** der Kalender den Feed abruft,
     - **Dann** ist der Termin als abgesagt markiert (`STATUS:CANCELLED`) und nicht mehr als normaler Termin sichtbar.
 
-- [ ] **Szenario 9:** Termine der Kinder im Feed der Eltern
+- [x] **Szenario 9:** Termine der Kinder im Feed der Eltern
     - **Gegeben** ich bin als erziehungsberechtigt mit einem Kind verknüpft,
     - **Wenn** der Kalender den Feed abruft,
     - **Dann** enthält er zusätzlich die Trainings, Matches und zugesagten Helfereinsätze des Kindes, mit dem Namen des Kindes und seinem Status im Titel, z. B. «Training U12 – Lia (zugesagt)»,

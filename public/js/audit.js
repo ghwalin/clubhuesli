@@ -1,0 +1,63 @@
+/**
+ * «Protokoll»: the admin reads the sign-ins and the role changes of the last 90 days.
+ */
+
+import { api, ApiError } from './api.js';
+
+/** Labels of the sign-in methods. */
+const METHODS = { password: 'Passwort', passkey: 'Passkey', microsoft: 'Microsoft' };
+/** Labels of the results of a sign-in. */
+const RESULTS = { ok: 'erfolgreich', wrong: 'falsch', locked: 'gesperrt', rejected: 'abgelehnt' };
+/** Labels of the roles. */
+const ROLES = { admin: 'Admin', office: 'Geschäftsstelle', coach: 'Coach', helper_coordinator: 'Helferkoordinatorin' };
+
+/**
+ * Renders the audit log.
+ *
+ * @param {{showView: Function, setMessage: Function, escapeHtml: Function}} ctx Application helpers.
+ * @returns {Promise<void>}
+ */
+export async function renderAuditLog(ctx) {
+    await ctx.showView('audit-log');
+
+    /**
+     * Formats a UTC moment of the database as local date and time.
+     *
+     * @param {string} moment `YYYY-MM-DD HH:MM:SS` in UTC.
+     * @returns {string} E.g. `17.12.2026 16:25`.
+     */
+    const when = (moment) => new Date(`${moment.replace(' ', 'T')}Z`).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' });
+
+    const load = async () => {
+        ctx.setMessage('audit-error', null);
+        try {
+            const entries = await api.auditLog({
+                kind: document.getElementById('audit-kind').value,
+                result: document.getElementById('audit-result').value,
+            });
+            document.getElementById('audit-table').hidden = entries.length === 0;
+            document.getElementById('audit-empty').hidden = entries.length > 0;
+            document.getElementById('audit-rows').innerHTML = entries.map((entry) => {
+                const person = entry.personName ?? entry.email ?? 'unbekannt';
+                const isLogin = entry.kind === 'login';
+                const kind = isLogin ? 'Anmeldung' : (entry.kind === 'role_assigned' ? 'Rolle zugewiesen' : 'Rolle entzogen');
+                const details = isLogin
+                    ? `${METHODS[entry.method] ?? entry.method}: ${RESULTS[entry.result] ?? entry.result}`
+                    : `${ROLES[entry.detail] ?? entry.detail}${entry.actorName ? ` (durch ${entry.actorName})` : ''}`;
+                return `<tr>
+                    <td data-label="Zeitpunkt">${ctx.escapeHtml(when(entry.loggedAt))}</td>
+                    <td data-label="Art">${ctx.escapeHtml(kind)}</td>
+                    <td data-label="Person">${ctx.escapeHtml(person)}</td>
+                    <td data-label="Details">${ctx.escapeHtml(details)}</td>
+                    <td data-label="IP-Adresse">${ctx.escapeHtml(entry.ip ?? '–')}</td>
+                </tr>`;
+            }).join('');
+        } catch (error) {
+            ctx.setMessage('audit-error', error instanceof ApiError ? error.message : 'Das Protokoll konnte nicht geladen werden');
+        }
+    };
+
+    document.getElementById('audit-kind').addEventListener('change', () => void load());
+    document.getElementById('audit-result').addEventListener('change', () => void load());
+    await load();
+}

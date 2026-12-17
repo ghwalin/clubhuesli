@@ -54,10 +54,12 @@ use RuntimeException;
  */
 final class FeatureContext implements Context
 {
+    use AuditSteps;
     use CalendarSteps;
     use HelperSteps;
     use RegistrationSteps;
     use RecoverySteps;
+    use RetentionSteps;
 
     /** @var PersonDao Data access for persons. */
     private PersonDao $personDao;
@@ -80,6 +82,12 @@ final class FeatureContext implements Context
 
     /** @var \Clubhuesli\Tests\Fake\RecordingMailTransport Mails that were "sent" in the scenario. */
     private \Clubhuesli\Tests\Fake\RecordingMailTransport $mails;
+
+    /** @var string Id of the person whose retention a scenario checks. */
+    private string $retentionPersonId = '';
+
+    /** @var \Clubhuesli\Dao\AuditLogDao Audit log of the scenario. */
+    private \Clubhuesli\Dao\AuditLogDao $auditLogDao;
 
     /** @var \Clubhuesli\Dao\CalendarFeedDao Calendar links of the scenario. */
     private \Clubhuesli\Dao\CalendarFeedDao $calendarFeedDao;
@@ -244,6 +252,7 @@ final class FeatureContext implements Context
             $this->personDao        = new PersonDao($pdo);
             $this->passkeyDao       = new PasskeyDao($pdo);
             $this->calendarFeedDao  = new \Clubhuesli\Dao\CalendarFeedDao($pdo);
+            $this->auditLogDao      = new \Clubhuesli\Dao\AuditLogDao($pdo);
             $this->notificationDao  = new \Clubhuesli\Dao\PersonNotificationDao($pdo);
             $this->tokenDao         = new MysqlAccountTokenDao($pdo);
             $this->registrationDao  = new \Clubhuesli\Dao\RegistrationDao($pdo);
@@ -258,6 +267,7 @@ final class FeatureContext implements Context
             $this->personDao        = new InMemoryPersonDao();
             $this->passkeyDao       = new InMemoryPasskeyDao();
             $this->calendarFeedDao  = new \Clubhuesli\Tests\Fake\InMemoryCalendarFeedDao();
+            $this->auditLogDao      = new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao();
             $this->notificationDao  = new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao();
             $this->tokenDao         = new InMemoryAccountTokenDao();
             $this->registrationDao  = new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao();
@@ -1651,7 +1661,8 @@ final class FeatureContext implements Context
             $this->mailQueueDao,
             $this->recoveryRequestDao,
             $this->registrationDao,
-            $this->calendarFeedDao
+            $this->calendarFeedDao,
+            $this->auditLogDao
         );
     }
 

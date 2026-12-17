@@ -323,7 +323,8 @@ final class RegistrationApiTest extends TestCase
             personNotificationDao: $this->notifications,
             mailQueueDao: $this->mails,
             recoveryRequestDao: $this->requests,
-            registrationDao: $this->registrations
+            registrationDao: $this->registrations,
+            auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao()
         );
     }
 

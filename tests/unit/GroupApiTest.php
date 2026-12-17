@@ -53,7 +53,9 @@ final class GroupApiTest extends TestCase
             new InMemoryGroupDao(),
             new InMemoryMembershipDao(),
             accountTokenDao: new InMemoryAccountTokenDao(),
-            personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao()
+            personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(),
+            auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(),
+            registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao()
         );
 
         $this->previousSeason = $this->createSeason('Vorjahr', '-465 days', '-101 days');
@@ -791,7 +793,7 @@ final class GroupApiTest extends TestCase
     public function testGroupsNeedLogin(): void
     {
         $userDao = new InMemoryUserDao();
-        $kernel  = new ApiKernel(new InMemoryPersonDao(), $userDao, new Session($userDao), personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao());
+        $kernel  = new ApiKernel(new InMemoryPersonDao(), $userDao, new Session($userDao), personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(), auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao());
 
         self::assertSame(401, $kernel->handle(Request::create('GET', '/groups'))->getStatus());
         self::assertSame(401, $kernel->handle(Request::create('POST', '/memberships', []))->getStatus());

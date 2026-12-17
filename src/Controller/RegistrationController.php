@@ -243,6 +243,8 @@ final class RegistrationController
             'lastName'  => (string) $person->getLastName(),
             'email'     => (string) $person->getEmail(),
             'phone'     => (string) $person->getPhone(),
+            // Version of the consent text, stored with the registration as proof (scenario 13).
+            'consentVersion' => (string) Config::get('registration.consent_version', RegistrationService::CONSENT_VERSION),
         ];
     }
 

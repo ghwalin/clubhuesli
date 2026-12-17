@@ -7,7 +7,9 @@ namespace Clubhuesli\Controller;
 use Clubhuesli\Auth\MicrosoftOAuth;
 use Clubhuesli\Auth\WebAuthn;
 use Clubhuesli\Config;
+use Clubhuesli\Dao\AuditLogDao;
 use Clubhuesli\Dao\PasskeyDao;
+use Clubhuesli\Dao\RegistrationDao;
 use Clubhuesli\Dao\UserDao;
 use Clubhuesli\Http\HttpException;
 use Clubhuesli\Http\Request;
@@ -34,7 +36,36 @@ final class AuthController
         private readonly ?MicrosoftOAuth $microsoft = null,
         private readonly ?PasskeyDao $passkeyDao = null,
         private readonly ?WebAuthn $webAuthn = null,
+        private readonly ?AuditLogDao $auditLog = null,
+        private readonly ?RegistrationDao $registrations = null,
     ) {
+    }
+
+    /**
+     * Writes a sign-in into the audit log (never a password or a token).
+     *
+     * @param string      $method   `password`, `passkey` or `microsoft`.
+     * @param string      $result   `ok`, `wrong`, `locked` or `rejected`.
+     * @param User|null   $user     The account, when known.
+     * @param string|null $email    Entered address when no account matched.
+     */
+    private function audit(string $method, string $result, ?User $user, ?string $email = null): void
+    {
+        if ($result === 'ok' && $user !== null) {
+            // A successful sign-in also keeps a self-registered helper from being anonymized after 24 months.
+            try {
+                ($this->registrations ?? new RegistrationDao())->touchActivity((string) $user->getPersonId());
+            } catch (\Throwable $exception) {
+                error_log('Aktivität nicht vermerkt: ' . $exception->getMessage());
+            }
+        }
+        ($this->auditLog ?? new AuditLogDao())->logLogin(
+            $method,
+            $result,
+            $user === null ? null : (string) $user->getPersonId(),
+            $user === null ? $email : null,
+            ($_SERVER['REMOTE_ADDR'] ?? null) === null ? null : (string) $_SERVER['REMOTE_ADDR']
+        );
     }
 
     /** Key under which the challenge of a passkey sign-in is kept in the session. */
@@ -94,9 +125,13 @@ final class AuthController
 
         $user = $this->findMicrosoftAccount($identity);
         if ($user === null) {
+            $this->audit(Session::METHOD_MICROSOFT, 'wrong', null, is_string($identity['email'] ?? null) ? $identity['email'] : null);
+
             return $this->backToLogin('microsoft_unknown');
         }
         if (!$user->isActive()) {
+            $this->audit(Session::METHOD_MICROSOFT, 'locked', $user);
+
             return $this->backToLogin('microsoft_inactive');
         }
         if ($identity['oid'] !== null && $user->getExternalId() === null) {
@@ -105,6 +140,7 @@ final class AuthController
         }
 
         $this->session->login($user, Session::METHOD_MICROSOFT);
+        $this->audit(Session::METHOD_MICROSOFT, 'ok', $user);
 
         return Response::redirect($this->appUrl());
     }
@@ -142,25 +178,31 @@ final class AuthController
         // accounts leaks.
         if ($user === null) {
             password_verify($password, self::DUMMY_HASH);
+            $this->audit(Session::METHOD_PASSWORD, 'wrong', null, $email);
             throw HttpException::unauthorized('E-Mail-Adresse oder Passwort ist falsch');
         }
         $now = time();
         if ($user->isLocked($now)) {
+            $this->audit(Session::METHOD_PASSWORD, 'locked', $user);
             throw $this->lockedException($user, $now);
         }
         if (!$user->verifyPassword($password)) {
             $user->registerFailedLogin($now);
             $this->userDao->save($user);
             if ($user->isLocked($now)) {
+                $this->audit(Session::METHOD_PASSWORD, 'locked', $user);
                 throw $this->lockedException($user, $now);
             }
+            $this->audit(Session::METHOD_PASSWORD, 'wrong', $user);
             throw HttpException::unauthorized('E-Mail-Adresse oder Passwort ist falsch');
         }
         if (!$user->isActive()) {
+            $this->audit(Session::METHOD_PASSWORD, 'locked', $user);
             throw HttpException::forbidden('Dieses Konto ist deaktiviert');
         }
         $hasPasskey = ($this->passkeyDao ?? new PasskeyDao())->findByPerson((string) $user->getId()) !== [];
         if (!$user->mayLogInWithPassword($hasPasskey, $now)) {
+            $this->audit(Session::METHOD_PASSWORD, 'rejected', $user);
             throw HttpException::forbidden(
                 'Für deine Rolle ist die Anmeldung mit Passkey oder Chilis-Konto nötig. Mit dem Passwort kannst du dich nicht anmelden.'
             );
@@ -169,6 +211,7 @@ final class AuthController
         $this->userDao->save($user);
 
         $this->session->login($user);
+        $this->audit(Session::METHOD_PASSWORD, 'ok', $user);
 
         return Response::ok(['user' => $user->toArray()]);
     }
@@ -254,10 +297,12 @@ final class AuthController
             throw $failure;
         }
         if (!$user->isActive()) {
+            $this->audit(Session::METHOD_PASSKEY, 'locked', $user);
             throw HttpException::forbidden('Dieses Konto ist deaktiviert');
         }
         ($this->passkeyDao ?? new PasskeyDao())->markUsed((string) $passkey['id'], $signCount);
         $this->session->login($user, Session::METHOD_PASSKEY);
+        $this->audit(Session::METHOD_PASSKEY, 'ok', $user);
 
         return Response::ok(['user' => $user->toArray()]);
     }

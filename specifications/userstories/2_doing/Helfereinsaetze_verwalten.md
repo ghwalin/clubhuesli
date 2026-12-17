@@ -73,7 +73,7 @@ assignees: []
 
 | Abhängigkeit | Woher | Bemerkung |
 |---|---|---|
-| Rolle **Helferkoordinatorin** | neu | In `../../Clubadmin.md` (Berechtigungen) und in [Benutzerrollen_zuweisen](../2_doing/Benutzerrollen_zuweisen.md) (Szenario 4a, Enum `helper_coordinator`) beschrieben, noch nicht umgesetzt |
+| Rolle **Helferkoordinatorin** | neu | In `../../Clubadmin.md` (Berechtigungen) und in [Benutzerrollen_zuweisen](../3_done/Benutzerrollen_zuweisen.md) (Szenario 4a, Enum `helper_coordinator`) beschrieben, noch nicht umgesetzt |
 | **Spielerin** (aus der Teammitgliedschaft der Saison) | [Mitglied_einem_Team_zuordnen](../3_done/Mitglied_einem_Team_zuordnen.md) | Keine Rolle; umgesetzt. Eltern und Freunde brauchen keine Rolle, nur ein Konto (Basiszugang inkl. Helfereinsätze) |
 | Spiele und Trainings pro Team | [Trainings_erstellen](../3_done/Trainings_erstellen.md), [Matches_aus_Verbandsspielplan_importieren](../1_open/Matches_aus_Verbandsspielplan_importieren.md) | Grundlage der Konfliktprüfung in «Helfereinsätze ausschreiben» |
 | E-Mail-Versand | offen | Laut `../../sprints/sprint1.md` ist bisher nur die **Empfängerliste** umgesetzt, der Versand folgt mit einer eigenen Story |

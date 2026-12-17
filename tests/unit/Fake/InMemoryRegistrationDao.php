@@ -35,6 +35,11 @@ final class InMemoryRegistrationDao extends RegistrationDao
             'createdAt'  => new DateTimeImmutable('now', new DateTimeZone('UTC')),
             'usedAt'     => null,
             'personId'   => null,
+            'consentAt'      => isset($data['consentVersion']) ? new DateTimeImmutable('now', new DateTimeZone('UTC')) : null,
+            'consentVersion' => $data['consentVersion'] ?? null,
+            'lastActivityAt' => null,
+            'warnedAt'       => null,
+            'anonymizedAt'   => null,
         ];
         $this->registrations[$id]['email'] = mb_strtolower($data['email']);
 
@@ -126,6 +131,60 @@ final class InMemoryRegistrationDao extends RegistrationDao
      *
      * @return int The number of open registrations.
      */
+    public function findSelfRegistered(): array
+    {
+        return array_values(array_filter(
+            $this->registrations,
+            static fn (array $registration): bool => $registration['personId'] !== null && $registration['anonymizedAt'] === null
+        ));
+    }
+
+    public function touchActivity(string $personId): void
+    {
+        foreach ($this->registrations as $id => $registration) {
+            if ($registration['personId'] === $personId && $registration['anonymizedAt'] === null) {
+                $this->registrations[$id]['lastActivityAt'] = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+                $this->registrations[$id]['warnedAt'] = null;
+            }
+        }
+    }
+
+    public function markWarned(string $id, bool $warned): void
+    {
+        if (isset($this->registrations[$id])) {
+            $this->registrations[$id]['warnedAt'] = $warned ? new DateTimeImmutable('now', new DateTimeZone('UTC')) : null;
+        }
+    }
+
+    public function anonymize(string $id): void
+    {
+        if (isset($this->registrations[$id])) {
+            $this->registrations[$id]['firstName'] = 'Gelöscht';
+            $this->registrations[$id]['lastName'] = 'Helfer';
+            $this->registrations[$id]['phone'] = '';
+            $this->registrations[$id]['email'] = 'anonym-' . $id . '@invalid.example';
+            $this->registrations[$id]['anonymizedAt'] = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        }
+    }
+
+    /**
+     * Moves the dates of a registration back in time (for tests of the retention).
+     *
+     * @param string $personId Id of the person.
+     * @param int    $days     Days to move back (sign-in, confirmation and warning).
+     */
+    public function ageActivity(string $personId, int $days): void
+    {
+        $shift = static fn (?DateTimeImmutable $at): ?DateTimeImmutable => $at?->sub(new DateInterval('P' . $days . 'D'));
+        foreach ($this->registrations as $id => $registration) {
+            if ($registration['personId'] === $personId) {
+                $this->registrations[$id]['usedAt'] = $shift($registration['usedAt']);
+                $this->registrations[$id]['lastActivityAt'] = $shift($registration['lastActivityAt']);
+                $this->registrations[$id]['warnedAt'] = $shift($registration['warnedAt']);
+            }
+        }
+    }
+
     public function countOpen(): int
     {
         return count(array_filter($this->registrations, static fn (array $registration): bool => $registration['usedAt'] === null));

@@ -85,13 +85,13 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
     - **Und** eine erfolgreiche Anmeldung setzt Zähler und Sperrstufe zurück,
     - **Und** Anmeldung mit Passkey oder Microsoft bleibt von der Sperre unberührt.
 
-- [ ] **Szenario 7:** Sitzung erneuern *(zurückgestellt; heute gilt eine PHP-Session)*
+- [ ] **Szenario 7:** Sitzung erneuern *(zurückgestellt bis zur Umstellung auf JWT; heute gilt eine PHP-Session)*
     - **Gegeben** ich bin angemeldet und mein Access-Token ist abgelaufen,
     - **Wenn** die Applikation eine Anfrage stellt und mein Refresh-Token noch gültig ist,
     - **Dann** ruft sie `POST /auth/refresh` auf; das Refresh-Token liegt dabei in einem `HttpOnly`-Cookie (nie im LocalStorage) und wird mit einem CSRF-Schutz geprüft,
     - **Und** es wird ein neuer Access-Token (nur im Speicher der Anwendung) und ein neues Refresh-Token (Rotation, wieder als Cookie) ausgestellt, ohne dass ich mich erneut anmelden muss.
 
-- [ ] **Szenario 8:** Sitzung abgelaufen *(zurückgestellt; heute gilt eine PHP-Session)*
+- [ ] **Szenario 8:** Sitzung abgelaufen *(zurückgestellt bis zur Umstellung auf JWT; heute gilt eine PHP-Session)*
     - **Gegeben** mein Refresh-Token ist abgelaufen oder ungültig,
     - **Wenn** ich eine Funktion nutze,
     - **Dann** werde ich zur Anmeldeseite geleitet und nach der Anmeldung zur ursprünglichen Seite zurückgeführt,
@@ -130,6 +130,15 @@ Für Eltern, die für ihre Kinder handeln (z. B. Training zu- oder absagen), und
     - **Dann** darf ich mich bis zu einer Frist (Vorschlag: 14 Tage ab Rollenzuweisung) mit dem Passwort anmelden und werde aufgefordert, einen Passkey einzurichten oder Microsoft zu verknüpfen,
     - **Und** verliert ein Admin seinen Passkey, kann ein anderer Admin den Zugang zurücksetzen (neuer Einladungslink, siehe [Story] Konto_per_Einladung_aktivieren); der Vorgang wird protokolliert.
 
+- [x] **Szenario 14:** Anmeldungen und Rollenänderungen protokollieren *(Entscheid 17.12.2026; umgesetzt und getestet: `tests/behat/features/protokoll.feature`, Ansicht `#/audit` für Admin)*
+    - **Gegeben** sich jemand anmeldet, scheitert oder wird gesperrt,
+    - **Wenn** der Vorgang abgeschlossen ist,
+    - **Dann** wird ein Eintrag mit Zeitpunkt, Ergebnis (`ok`, `falsch`, `gesperrt`, `abgelehnt`), Anmeldeart (Passwort, Passkey, Microsoft) und IP-Adresse geschrieben, wenn möglich mit der Person,
+    - **Und** das Zuweisen und Entziehen einer Rolle erscheint im selben Protokoll (wer, wann, welche Person, welche Rolle; siehe [Benutzerrollen_zuweisen](Benutzerrollen_zuweisen.md), Szenario 10),
+    - **Und** Passwörter und Tokens werden nie gespeichert,
+    - **Und** nur die Rolle Admin sieht das Protokoll in der Applikation (nicht die Geschäftsstelle),
+    - **Und** Einträge, die älter als 90 Tage sind, werden gelöscht.
+
 ## 🗂️ Datenanforderungen / Attribute
 
 Es gibt keine eigene Tabelle `account`. Das Konto besteht aus Spalten der Tabelle `person` (nur natürliche Personen) und der Tabelle `person_role` (siehe [Story] Benutzerrollen_zuweisen). Ein Konto hat, wer ein Passwort oder eine Microsoft-Verknüpfung hat; **eine Rolle ist nicht nötig** (ohne Rolle gilt der Basiszugang, Szenario 12).
@@ -146,6 +155,21 @@ Es gibt keine eigene Tabelle `account`. Das Konto besteht aus Spalten der Tabell
 
 Regel: Zwei Konten dürfen nicht dieselbe E-Mail-Adresse **und** denselben Namen haben (die Anmeldung könnte sie nicht unterscheiden). Wird die Kombination vergeben, lehnt das System die Rollenzuweisung ab; die Geschäftsstelle macht die Namen unterscheidbar (z. B. «Peter Muster jun.»).
 
+**Protokoll (Tabelle `audit_log`, neu)**: Anmeldungen und Rollenänderungen
+
+| Attribut | Typ | Pflicht | Beschreibung |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | ja | Fortlaufend |
+| `logged_at` | DATETIME | ja | Zeitpunkt (UTC) |
+| `person_id` | BINARY(16) | nein | Die Person, wenn das Konto bekannt ist; sonst leer |
+| `email` | VARCHAR(150) | nein | Eingegebene Adresse bei unbekanntem Konto (Fehlversuch) |
+| `kind` | Enum (`login`, `role_assigned`, `role_removed`) | ja | Art des Eintrags |
+| `actor_id` | BINARY(16) | nein | Bei Rollenänderungen: wer sie vorgenommen hat |
+| `method` | Enum (`password`, `passkey`, `microsoft`) | nein | Anmeldeart (nur `login`) |
+| `result` | Enum (`ok`, `wrong`, `locked`, `rejected`) | nein | Nur `login`: Erfolg, falsches Passwort, gesperrt (Fehlversuche oder Konto inaktiv), abgelehnt (z. B. Rolle verlangt Passkey) |
+| `detail` | VARCHAR(100) | nein | Bei Rollenänderungen: die Rolle |
+| `ip` | VARCHAR(45) | nein | IP-Adresse |
+
 **Passkey (Tabelle `passkey`)**, umgesetzt: `id`, `person_id`, `credential_id` (eindeutig), `public_key` (PEM), `sign_count`, `label`, `created_at`, `last_used_at` (siehe [Story] Eigenes_Profil_bearbeiten). Zusätzlich `person.credentials_changed_at`: Zeitpunkt der letzten Änderung der Zugangsdaten; ältere Sitzungen enden.
 
 **Umgesetzt (Sprint 3):** `failedAttempts`, `lockedUntil`, `lockoutLevel` (Anzahl bisheriger Sperren, bestimmt die nächste Wartezeit: 5 Minuten · 2^Stufe, höchstens 24 Stunden) und `privilegedSince` (seit wann die Person Admin oder Geschäftsstelle ist; Frist für das Passwort). **Noch nicht umgesetzt:** `lastLoginAt` und Refresh-Token (`refresh_token` mit Familie und Ablauf, Szenarien 7, 8).
@@ -157,7 +181,7 @@ Regel: Zwei Konten dürfen nicht dieselbe E-Mail-Adresse **und** denselben Namen
 - **Passkey:** WebAuthn (FIDO2). Die Challenge wird serverseitig erzeugt (einmalig, 5 Minuten), Challenge, Origin, RP-ID, Anwesenheit und Signatur werden geprüft und der Zähler (`signCount`) muss wachsen (sofern er verwendet wird). Die Person wird durch den Passkey erkannt (discoverable credential), `userHandle` und Passkey müssen zur selben Person gehören. Konfiguration `webauthn.rp_id`/`origin` oder abgeleitet vom Host der Anfrage; WebAuthn braucht HTTPS (oder `localhost`).
 - **Rollenabhängige Anmeldeart:** `POST /auth/login` (Passwort) lehnt Konten mit Rolle `admin` oder `office` ab, sobald die Frist abgelaufen ist oder ein Passkey bzw. eine Microsoft-Verknüpfung besteht (Szenarien 13, 13a).
 - **Passwort:** Hashing mit bcrypt (`PASSWORD_DEFAULT`), Mindestlänge 12 Zeichen, Abgleich mit einer Liste häufiger Passwörter. Fehlermeldungen ohne Hinweis auf die Existenz des Kontos.
-- **Sitzung (Stand Sprint 2):** PHP-Session mit Cookie (`HttpOnly`, `SameSite=Lax`). Die Rollen werden bei jedem Request aus der Datenbank gelesen. JWT-Access-Token (2 Minuten, nur im Speicher der Anwendung) mit Refresh-Token (30 Tage, rotierend) sind für Szenarien 7 und 8 vorgesehen. Das Refresh-Token liegt in einem `HttpOnly`-Cookie (`Secure`, `SameSite`, Pfad `/auth/refresh`), nie im LocalStorage; `POST /auth/refresh` und `/auth/logout` brauchen einen CSRF-Schutz. Es gelten Content-Security-Policy, kein Inline-Script und das Widerrufen der Token-Familie bei Wiederverwendung.
+- **Sitzung (Entscheid 17.12.2026):** Künftig wird **auf serverseitige Sessions verzichtet**. Die Applikation wird eine echte RESTful-Webapplikation (zustandslos) mit **JWT**: Access-Token (2 Minuten, nur im Speicher der Anwendung) und Refresh-Token (30 Tage, rotierend). Die Szenarien 7 und 8 werden mit dieser Umstellung umgesetzt, nicht vorher. Bis dahin gilt als Übergang die PHP-Session mit Cookie (`HttpOnly`, `SameSite=Lax`); die Rollen werden bei jedem Request aus der Datenbank gelesen. Das Refresh-Token liegt in einem `HttpOnly`-Cookie (`Secure`, `SameSite`, Pfad `/auth/refresh`), nie im LocalStorage; `POST /auth/refresh` und `/auth/logout` brauchen einen CSRF-Schutz. Es gelten Content-Security-Policy, kein Inline-Script und das Widerrufen der Token-Familie bei Wiederverwendung.
 - **API:**
   - `GET /auth/microsoft/login`, `GET /auth/microsoft/callback`
   - `POST /auth/identify`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`
@@ -166,7 +190,7 @@ Regel: Zwei Konten dürfen nicht dieselbe E-Mail-Adresse **und** denselben Namen
   - später: `POST /auth/refresh` (Cookie, CSRF-Schutz)
 - **Berechtigung:** Rollenprüfung im Backend bei jedem Request, nicht nur im UI (Person hat mindestens eine passende Rolle).
 - **Transport:** Ausschliesslich HTTPS (ausser `localhost`). Sperre nach Fehlversuchen pro Konto folgt mit Szenario 6, zusätzlich Rate-Limiting pro IP.
-- **Protokollierung:** Anmeldungen, Fehlversuche und Sperren loggen, ohne Passwörter oder Tokens (noch offen).
+- **Protokollierung (Szenario 14):** Anmeldungen, Fehlversuche und Sperren in `audit_log` schreiben, ohne Passwörter oder Tokens. Aufbewahrung 90 Tage: `bin/notify.php` (Cron) löscht ältere Einträge. Lesen: `GET /auth/log` nur für Admin (nicht Geschäftsstelle), mit Filter nach Person, Art und Ergebnis; in der Applikation unter «Protokoll» (`#/audit`). Schreibfehler stoppen die Anmeldung nie (nur Eintrag im Server-Log).
 
 ## ❓ Offene Fragen
 

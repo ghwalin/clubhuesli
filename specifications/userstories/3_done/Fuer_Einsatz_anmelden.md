@@ -161,7 +161,7 @@ assignees: []
 - Das Zurückziehen prüft serverseitig `schichtbeginn - 10 Tage`; die Gutschrift-Änderung nach dem Anlass wird protokolliert.
 - Setter-Validierung: `substituteName` ist Pflicht, sobald `ageConfirmed` gesetzt wird; `ageConfirmed` darf nur gesetzt sein, wenn das Mindestalter tatsächlich nicht erfüllt ist.
 - API: `GET /helper/available`, `GET /helper/my-assignments`, `GET /helper/assignments/{id}/signup-check`, `POST /helper/assignments/{id}/signup` (Body: `creditedPersonId`, `substituteName`, `substitutePhone`, `ageConfirmed`, `remark`), `DELETE /helper/assignments/{id}/signup`.
-- Rollen: Es braucht nur die **Rolle Helferkoordinatorin** (`helper_coordinator`, [Benutzerrollen_zuweisen](../2_doing/Benutzerrollen_zuweisen.md), Szenario 4a; noch nicht umgesetzt). Spielerin ist die Teammitgliedschaft, Eltern und Freunde sind normale Benutzer. Der **Basiszugang** (Konto ohne Rolle) umfasst neu auch Helfereinsätze anzeigen und anmelden.
+- Rollen: Es braucht nur die **Rolle Helferkoordinatorin** (`helper_coordinator`, [Benutzerrollen_zuweisen](../3_done/Benutzerrollen_zuweisen.md), Szenario 4a; noch nicht umgesetzt). Spielerin ist die Teammitgliedschaft, Eltern und Freunde sind normale Benutzer. Der **Basiszugang** (Konto ohne Rolle) umfasst neu auch Helfereinsätze anzeigen und anmelden.
 
 ## 🔗 Abhängigkeiten
 

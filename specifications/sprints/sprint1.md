@@ -49,4 +49,4 @@ Alle Stories sind umgesetzt und mit Behat getestet; die Dateien liegen in `users
 * Gruppenzuordnung_loeschen: Szenario 7 (dito)
 * Teammitglieder_anzeigen: Szenario 5 (Coach sieht nur eigene Teams)
 
-Diese vier Szenarien brauchen die Benutzerrollen Coach und Spielerin (Sprint 2, [Benutzerrollen_zuweisen](../userstories/2_doing/Benutzerrollen_zuweisen.md)); die Behat-Szenarien sind mit `@nicht-umgesetzt` markiert und werden nicht ausgeführt. Der E-Mail-Versand (Austritt aus Team und Gruppe, jeweils Szenario 6 bzw. 8) ist als Empfängerliste umgesetzt; der Versand folgt mit einer eigenen Story.
+Diese vier Szenarien brauchen die Benutzerrollen Coach und Spielerin (Sprint 2, [Benutzerrollen_zuweisen](../userstories/3_done/Benutzerrollen_zuweisen.md)); die Behat-Szenarien sind mit `@nicht-umgesetzt` markiert und werden nicht ausgeführt. Der E-Mail-Versand (Austritt aus Team und Gruppe, jeweils Szenario 6 bzw. 8) ist als Empfängerliste umgesetzt; der Versand folgt mit einer eigenen Story.

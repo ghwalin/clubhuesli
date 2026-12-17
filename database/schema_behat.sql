@@ -49,6 +49,7 @@ DROP TABLE IF EXISTS legal_person;
 DROP TABLE IF EXISTS person_notification;
 DROP TABLE IF EXISTS team_member;
 DROP TABLE IF EXISTS natural_person;
+DROP TABLE IF EXISTS audit_log;
 DROP TABLE IF EXISTS calendar_feed;
 DROP TABLE IF EXISTS passkey;
 DROP TABLE IF EXISTS registration;
@@ -147,6 +148,11 @@ CREATE TABLE registration
     created_at  DATETIME     NOT NULL COMMENT 'UTC',
     used_at     DATETIME NULL COMMENT 'UTC; set when the e-mail address was confirmed',
     person_id   BINARY(16) NULL COMMENT 'the person that was created; marks it as self-registered',
+    consent_at       DATETIME NULL COMMENT 'UTC; when the person agreed to the processing of the data',
+    consent_version  VARCHAR(20) NULL COMMENT 'version of the consent text',
+    last_activity_at DATETIME NULL COMMENT 'UTC; last sign-in of the self-registered person (retention)',
+    warned_at        DATETIME NULL COMMENT 'UTC; warning mail «Konto läuft ab» sent',
+    anonymized_at    DATETIME NULL COMMENT 'UTC; personal data deleted after the retention time',
     UNIQUE KEY uq_registration_hash (token_hash),
     INDEX idx_registration_email (email),
     INDEX idx_registration_person (person_id),
@@ -182,6 +188,28 @@ CREATE TABLE calendar_feed
     created_at TIMESTAMP  NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_calendar_feed_token (token_hash),
     CONSTRAINT fk_calendar_feed_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- Audit log: sign-ins (ok, wrong password, locked, rejected) and role changes. Never stores passwords or tokens.
+-- Entries older than 90 days are deleted by bin/notify.php. Only admins read it (GET /api/auth/log).
+-- ---------------------------------------------------------------------------
+CREATE TABLE audit_log
+(
+    id        BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    logged_at DATETIME     NOT NULL COMMENT 'UTC',
+    kind      ENUM ('login','role_assigned','role_removed') NOT NULL,
+    person_id BINARY(16) NULL COMMENT 'the person (login: when the account is known; role change: who got or lost the role)',
+    email     VARCHAR(150) NULL COMMENT 'entered address of a login that matched no account',
+    actor_id  BINARY(16) NULL COMMENT 'role change: who made it',
+    method    ENUM ('password','passkey','microsoft') NULL,
+    result    ENUM ('ok','wrong','locked','rejected') NULL,
+    detail    VARCHAR(100) NULL COMMENT 'role change: the role',
+    ip        VARCHAR(45)  NULL,
+    INDEX idx_audit_log_time (logged_at),
+    INDEX idx_audit_log_person (person_id, logged_at),
+    CONSTRAINT fk_audit_log_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE SET NULL,
+    CONSTRAINT fk_audit_log_actor FOREIGN KEY (actor_id) REFERENCES person (id) ON DELETE SET NULL
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------------

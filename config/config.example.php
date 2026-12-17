@@ -28,7 +28,7 @@ return [
     // Einladungslink: Gültigkeit in Stunden (Standard 48) und Adresse der Anwendung für den vollständigen Link
     // 'invitation' => ['ttl_hours' => 48],
     // Selbstregistrierung von Helfern: Gültigkeit des Bestätigungslinks in Stunden (Standard 48)
-    // 'registration' => ['ttl_hours' => 48],
+    // 'registration' => ['ttl_hours' => 48, 'consent_version' => '1', 'retention_months' => 24],
     // «Zugang vergessen»: Gültigkeit des Links in Minuten (Standard 30)
     // 'recovery' => ['ttl_minutes' => 30],
     // 'app' => ['url' => 'https://clubadmin.example.org'],

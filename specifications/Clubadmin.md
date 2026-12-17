@@ -22,9 +22,9 @@ Bezeichner und Kommentare in English
 ## Authentifikation
 * Personen mit Chilis-Konto: OAuth2.0 mit Microsoft Identity Platform (Azure AD B2C)
 * Andere Personen: Passkey (primär), E-Mail/Telefon und Passwort (backup)
-* JWT
+* JWT statt serverseitiger Session: zustandslose, RESTful-Webapplikation (Entscheid 17.12.2026; heute noch PHP-Session als Übergang)
 * Token 2 Minuten gültig, Refresh-Token
-* Refresh-Token im LocalStorage gespeichert, 30 Tage
+* Refresh-Token 30 Tage, als HttpOnly-Cookie (nicht im LocalStorage)
 
 # Berechtigungen / Benutzerrollen
 

@@ -1132,6 +1132,17 @@ export const api = {
     },
 
     /**
+     * Reads the audit log (sign-ins and role changes); admins only.
+     *
+     * @param {{kind?: string, result?: string, person?: string}} [filter] Optional filters.
+     * @returns {Promise<Array<object>>} The newest entries.
+     */
+    async auditLog(filter = {}) {
+        const query = Object.fromEntries(Object.entries(filter).filter(([, value]) => value));
+        return (await request('auth/log', { query })).entries;
+    },
+
+    /**
      * Tells whether the logged-in person has a calendar link.
      *
      * @returns {Promise<{exists: boolean, createdAt: string|null}>} The state; the link itself is never readable again.

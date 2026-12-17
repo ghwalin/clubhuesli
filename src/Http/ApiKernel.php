@@ -6,6 +6,7 @@ namespace Clubhuesli\Http;
 
 use Clubhuesli\Config;
 use Clubhuesli\Controller\AccountController;
+use Clubhuesli\Controller\AuditLogController;
 use Clubhuesli\Controller\AuthController;
 use Clubhuesli\Controller\CalendarFeedController;
 use Clubhuesli\Controller\EventController;
@@ -26,6 +27,7 @@ use Clubhuesli\Controller\RecoveryController;
 use Clubhuesli\Controller\RegistrationController;
 use Clubhuesli\Controller\SeasonController;
 use Clubhuesli\Dao\AccountTokenDao;
+use Clubhuesli\Dao\AuditLogDao;
 use Clubhuesli\Dao\CalendarFeedDao;
 use Clubhuesli\Service\CalendarFeedService;
 use Clubhuesli\Service\IcsBuilder;
@@ -93,6 +95,7 @@ final class ApiKernel
      * @param HelperEventTypeDao|null $helperEventTypeDao Data access for the event types of the helper assignments.
      * @param HelperEventDao|null $helperEventDao Data access for the helper events with shifts and assignments.
      * @param CalendarFeedDao|null $calendarFeedDao Data access for the links of the calendar subscriptions.
+     * @param AuditLogDao|null $auditLogDao Data access for the audit log (sign-ins and role changes).
      */
     public function __construct(
         ?PersonDao $personDao = null,
@@ -116,7 +119,9 @@ final class ApiKernel
         ?RecoveryRequestDao $recoveryRequestDao = null,
         ?RegistrationDao $registrationDao = null,
         ?CalendarFeedDao $calendarFeedDao = null,
+        ?AuditLogDao $auditLogDao = null,
     ) {
+        $auditLogDao = $auditLogDao ?? new AuditLogDao();
         $personDao     = $personDao ?? new PersonDao();
         $userDao       = $userDao ?? new UserDao();
         $session       = $session ?? new Session($userDao);
@@ -128,11 +133,11 @@ final class ApiKernel
         $passkeyDao  = $passkeyDao ?? new PasskeyDao();
         $webAuthn    = $webAuthn ?? WebAuthn::fromEnvironment($_SERVER, (array) Config::get('webauthn', []));
 
-        $auth        = new AuthController($userDao, $session, null, $passkeyDao, $webAuthn);
+        $registrationDao = $registrationDao ?? new RegistrationDao();
+        $auth        = new AuthController($userDao, $session, null, $passkeyDao, $webAuthn, $auditLogDao, $registrationDao);
         $mailQueueDao = $mailQueueDao ?? new MailQueueDao();
         $notifier    = new CredentialNotifier($mailQueueDao, $personDao);
         $profile     = new ProfileController($userDao, $passkeyDao, $session, $webAuthn, $personDao, $reader, $notifier);
-        $registrationDao = $registrationDao ?? new RegistrationDao();
         $recoveryRequestDao = $recoveryRequestDao ?? new RecoveryRequestDao();
         $personNotificationDao = $personNotificationDao ?? new PersonNotificationDao();
         $registration = new RegistrationController(
@@ -164,7 +169,7 @@ final class ApiKernel
             $notifier
         );
         $persons     = new PersonController($personDao, $session, $invitations, $reader, $membershipDao, $groupDao, $personNotificationDao, $registrationDao, $userDao);
-        $accounts    = new AccountController($personDao, $userDao, $session, $reader);
+        $accounts    = new AccountController($personDao, $userDao, $session, $reader, $auditLogDao);
         $seasons     = new SeasonController($seasonDao, $membershipDao, $session);
         $groups      = new GroupController($groupDao, $seasonDao, $membershipDao, $reader, $session);
         $eventDao      = $eventDao ?? new TeamEventDao();
@@ -270,6 +275,7 @@ final class ApiKernel
         $this->router->add('DELETE', '/me/passkeys/{id}', static fn (Request $r, array $p): Response => $profile->removePasskey($r, $p));
         $this->router->add('POST', '/auth/identify', static fn (Request $r): Response => $auth->identify($r));
         $this->router->add('POST', '/auth/logout', static fn (): Response => $auth->logout());
+        $this->router->add('GET', '/auth/log', static fn (Request $r): Response => (new AuditLogController($auditLogDao, $personDao, $session))->index($r));
         $this->router->add('GET', '/auth/me', static fn (): Response => $auth->me());
         $this->router->add('GET', '/auth/microsoft/login', static fn (): Response => $auth->microsoftLogin());
         $this->router->add('GET', '/auth/microsoft/callback', static fn (Request $r): Response => $auth->microsoftCallback($r));

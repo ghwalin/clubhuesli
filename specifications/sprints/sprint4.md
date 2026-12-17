@@ -24,7 +24,7 @@
 * **Einsatzarten** vor **Anlassarten** vor **Anlass erfassen** vor **Für Einsatz anmelden**: Jede Story baut auf der vorherigen auf.
 * **Einsätze pro Anlass anzeigen** und **Pflichteinsätze festlegen** brauchen angemeldete Einsätze (Anmeldung) und den Status der Einsätze.
 * **Helfereinsätze ausschreiben** braucht die Pflichteinsatz-Berechnung (Modus 1) und die Konfliktprüfung gegen Spiele und Trainings aus [Sprint 3](sprint3.md).
-* Die Rolle **Helferkoordinatorin** aus [Benutzerrollen_zuweisen](../userstories/2_doing/Benutzerrollen_zuweisen.md) ist noch nicht umgesetzt und Voraussetzung. Spielerin ist keine Rolle (Teammitgliedschaft), Eltern und Freunde sind normale Benutzer; der Basiszugang wird um die Helfereinsätze erweitert.
+* Die Rolle **Helferkoordinatorin** aus [Benutzerrollen_zuweisen](../userstories/3_done/Benutzerrollen_zuweisen.md) ist noch nicht umgesetzt und Voraussetzung. Spielerin ist keine Rolle (Teammitgliedschaft), Eltern und Freunde sind normale Benutzer; der Basiszugang wird um die Helfereinsätze erweitert.
 
 ## Datenmodell
 Siehe sprint4_Modell.md *(wird im Sprint erstellt; Änderungen gegenüber [Sprint 3](sprint3_Modell.md))*. Die nötigen Änderungen an `models/helpers.md` stehen im Epic.

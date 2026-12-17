@@ -103,6 +103,20 @@ Heute entstehen Konten nur, wenn jemand mit dem Recht «Personen erfassen» (Adm
     - **Wenn** die Geschäftsstelle ihn einer Gruppe oder einem Team zuordnet
     - **Dann** ist er weiterhin dieselbe Person mit demselben Konto und denselben Einsätzen, und er hat die Rechte, die seine neue Zuordnung mit sich bringt
 
+- [x] **Szenario 13:** Zustimmung nachweisen *(Entscheid 17.12.2026; umgesetzt und getestet: `tests/behat/features/helfer_datenschutz.feature`; Version über `registration.consent_version`)*
+    - **Gegeben** ich registriere mich als Helfer,
+    - **Wenn** ich die Zustimmung zur Datenverarbeitung setze und die Registrierung bestätige,
+    - **Dann** werden Zeitpunkt und Version des Zustimmungstextes bei meinem Konto gespeichert,
+    - **Und** der Text der Checkbox verweist auf die Datenschutzerklärung des Clubs (Text und Link liefert der Club).
+
+- [x] **Szenario 14:** Inaktive Helfer werden anonymisiert *(Entscheid 17.12.2026; umgesetzt und getestet: `HelperRetentionService`, Cron `bin/notify.php`, `tests/behat/features/helfer_datenschutz.feature`)*
+    - **Gegeben** ich bin als Helfer selbst registriert, in keiner Gruppe Mitglied, und habe seit 24 Monaten weder einen Einsatz übernommen oder geleistet noch mich angemeldet,
+    - **Wenn** die Frist näher rückt,
+    - **Dann** erhalte ich 30 Tage vorher eine E-Mail: «Dein Konto läuft ab, melde dich an, wenn du bleiben möchtest»; eine Anmeldung verlängert die Frist,
+    - **Und** nach Ablauf werden meine persönlichen Daten (Name, E-Mail-Adresse, Mobilnummer, Zugangsdaten) gelöscht bzw. anonymisiert; geleistete Einsätze bleiben ohne Namen für die Statistik,
+    - **Und** Personen, die Mitglied einer Gruppe sind oder offene Einsätze haben, sind nie betroffen,
+    - **Und** wer die Löschung früher will, wendet sich an die Geschäftsstelle (Funktion «Person löschen»).
+
 ## 🗂️ Datenanforderungen / Attribute
 
 Verwendet die natürliche Person (Tabelle `person`) und die Kontoangaben aus [Benutzer authentifizieren](../2_doing/Benutzer_authentifizieren.md). Zusätzlich braucht es eine Tabelle für die noch unbestätigten Registrierungen oder, einfacher, einen `account_token` mit dem Zweck `registrierung`, der die Angaben bis zur Bestätigung trägt.
@@ -114,6 +128,7 @@ Verwendet die natürliche Person (Tabelle `person`) und die Kontoangaben aus [Be
 | Mobilnummer | Text | ✅ | gleiche Prüfung wie `phone` bei den Personen (national oder international) | 079 123 45 67 |
 | E-Mail-Adresse | E-Mail | ✅ | gültiges Format; Kombination aus Adresse und Name ist eindeutig | anna@example.ch |
 | Zustimmung Datenverarbeitung | Boolean | ✅ | muss gesetzt sein | ja |
+| Zustimmung am / Version | Datum/Zeit, Text | automatisch | UTC; Version des Zustimmungstextes, z. B. `2027-01` (Szenario 13) | 2026-12-16 10:15, 2027-01 |
 | Registrierungsart | Enum | automatisch | `selbst` bei Selbstregistrierung, sonst `erfasst` | selbst |
 | Registriert am | Datum/Zeit | automatisch | UTC | 2026-12-16 10:15 |
 
@@ -132,6 +147,8 @@ Die Registrierung erfasst **weder Geburtsdatum noch Adresse**. Ohne Geburtsdatum
   - `POST /auth/registration/check` und `POST /auth/registration/complete` (Link prüfen, Passwort setzen, anmelden)
   - Frontend: Ansicht `#/registrieren`, Link auf der Anmeldeseite
 
+- **Aufbewahrung (Szenario 14):** `bin/notify.php` (Cron) sucht selbst registrierte Personen ohne Gruppenmitgliedschaft, deren letzte Anmeldung und letzter Einsatz länger als 24 Monate zurückliegen. 30 Tage vorher geht die Warnmail über die Mail-Warteschlange; die Anonymisierung ersetzt die Personendaten und entfernt Konto, Passkeys und Tokens. Die Dauer ist konfigurierbar (`registration.retention_months`, Standard 24).
+
 ## ❓ Offene Fragen
 
 - [x] **Profil:** Selbst registrierte Helfer **dürfen ihr Profil bearbeiten**, wie jeder andere Benutzer (Szenario 6).
@@ -142,7 +159,7 @@ Die Registrierung erfasst **weder Geburtsdatum noch Adresse**. Ohne Geburtsdatum
 - [x] **Einsätze mit Gruppenvoraussetzung** (z. B. «Spielsekretärin»): Der harte Block bleibt wie bei jedem Benutzer; die Einsätze werden mit Hinweis angezeigt, nicht ausgeblendet (Szenario 7).
 - [x] **Gutschrift:** Die Auswahl der Spielerin funktioniert wie bei jedem anderen Benutzer (alle Spielerinnen der aktuellen Saison, siehe [Für Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md)); es gibt keine Sonderregel für selbst registrierte Helfer.
 - [x] **Kontakt:** Die Mobilnummer sieht nur die Helferkoordinatorin (und der Admin), wie die Kontaktangaben der Helfer heute. Sie dient der Koordinatorin, um Helfer bei Änderungen zu erreichen; es gibt keinen SMS-Versand.
-- [ ] **Datenschutz:** Text der Zustimmung und Aufbewahrung bzw. Löschung der Daten von Helfern werden **separat behandelt** und sind nicht Teil dieser Story. Bis dahin ist die Zustimmung im Formular ein Pflichtfeld mit Platzhaltertext.
+- [x] **Datenschutz:** Text der Zustimmung und Aufbewahrung der Daten von Helfern? → **Text liefert der Club**, bis dahin bleibt der Platzhalter. Zustimmung wird mit Zeitpunkt und Version gespeichert (Szenario 13). **Aufbewahrung 24 Monate** ohne Einsatz und Anmeldung, danach Anonymisierung nach Warnung 30 Tage vorher (Szenario 14). Das Löschen auf Wunsch läuft über die Geschäftsstelle.
 
 ## 🚫 Nicht im Umfang (Out of Scope)
 
@@ -164,7 +181,7 @@ Die Registrierung erfasst **weder Geburtsdatum noch Adresse**. Ohne Geburtsdatum
 
 - [ ] Story ist verständlich und vom Team besprochen
 - [ ] Akzeptanzkriterien sind definiert und testbar
-- [ ] Offene Fragen sind geklärt (offen nur: Datenschutz, wird separat behandelt)
+- [ ] Offene Fragen sind geklärt (offen nur: der Wortlaut der Datenschutzerklärung, liefert der Club)
 - [ ] Story ist geschätzt
 - [ ] Story passt in einen Sprint
 

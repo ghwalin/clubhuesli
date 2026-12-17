@@ -49,7 +49,9 @@ final class AccountApiTest extends TestCase
             new InMemoryGroupDao(),
             new InMemoryMembershipDao(),
             accountTokenDao: new InMemoryAccountTokenDao(),
-            personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao()
+            personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(),
+            auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(),
+            registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao()
         );
 
         $created        = $this->kernel->handle(Request::create('POST', '/persons', [
@@ -177,7 +179,7 @@ final class AccountApiTest extends TestCase
 
         $session = new Session($this->userDao);
         $session->login($this->userDao->find($this->personId));
-        $kernel = new ApiKernel($this->personDao, $this->userDao, $session, personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao());
+        $kernel = new ApiKernel($this->personDao, $this->userDao, $session, personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(), auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao());
         $personId = $this->personId;
         $put      = static fn (array $body): Response => $kernel->handle(Request::create('PUT', '/persons/' . $personId . '/account', $body));
 
@@ -194,7 +196,7 @@ final class AccountApiTest extends TestCase
         $office  = new InMemoryUserDao('office@example.org', 'geheimes-pw-1234', Role::OFFICE);
         $session = new Session($office);
         $session->login($office->getUser());
-        $kernel = new ApiKernel(new InMemoryPersonDao(), $office, $session, personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao());
+        $kernel = new ApiKernel(new InMemoryPersonDao(), $office, $session, personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(), auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao());
 
         self::assertSame(403, $kernel->handle(Request::create('GET', '/persons/' . $this->personId . '/account'))->getStatus());
         self::assertSame(403, $kernel->handle(Request::create('PUT', '/persons/' . $this->personId . '/account', ['roles' => ['admin']]))->getStatus());
@@ -203,7 +205,7 @@ final class AccountApiTest extends TestCase
     public function testNobodyLoggedInIsRefused(): void
     {
         $users  = new InMemoryUserDao();
-        $kernel = new ApiKernel(new InMemoryPersonDao(), $users, new Session($users), personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao());
+        $kernel = new ApiKernel(new InMemoryPersonDao(), $users, new Session($users), personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(), auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao());
 
         self::assertSame(401, $kernel->handle(Request::create('GET', '/persons/' . $this->personId . '/account'))->getStatus());
     }

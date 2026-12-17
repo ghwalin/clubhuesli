@@ -7,7 +7,7 @@
   * Anmeldung mit Microsoft (OAuth 2.0 / Entra ID)
   * Anmeldung mit E-Mail-Adresse, bei gemeinsamer Adresse mit Name, und Passwort (mehrstufig)
   * **Neu:** Auch eine unbekannte E-Mail-Adresse führt zur Frage nach dem Namen, und ein Konto ohne Rolle kann sich anmelden (Basiszugang)
-* [Benutzerrollen_zuweisen](../userstories/2_doing/Benutzerrollen_zuweisen.md)
+* [Benutzerrollen_zuweisen](../userstories/3_done/Benutzerrollen_zuweisen.md)
   * Rollen Admin und Geschäftsstelle; eine Person kann mehrere Rollen haben; nur Admins sehen und ändern Rollen
   * **Neu:** Das Entziehen der letzten Rolle löscht das Konto nicht mehr (Basiszugang bleibt)
   * **Neu: Rolle Coach** (Trainer) — Voraussetzung dafür, dass Trainer Personen erfassen und einladen können

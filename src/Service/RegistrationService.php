@@ -20,6 +20,9 @@ final class RegistrationService
     /** Default validity of the link in hours. */
     public const DEFAULT_TTL_HOURS = 48;
 
+    /** Version of the consent text; raise it (config `registration.consent_version`) when the text changes. */
+    public const CONSENT_VERSION = '1';
+
     /** Days after which expired registrations are deleted. */
     private const KEEP_DAYS = 30;
 

@@ -1,0 +1,46 @@
+<section class="card">
+    <header class="card__header">
+        <h1>Protokoll</h1>
+    </header>
+    <p class="hint">
+        Anmeldungen (erfolgreich, falsches Passwort, gesperrt, abgelehnt) und Rollenänderungen der letzten 90 Tage.
+        Nur Admins sehen dieses Protokoll. Passwörter und Tokens werden nie gespeichert.
+    </p>
+    <p class="form-error" id="audit-error" hidden></p>
+
+    <div class="grid">
+        <div class="field">
+            <label for="audit-kind">Art</label>
+            <select id="audit-kind">
+                <option value="">Alle</option>
+                <option value="login">Anmeldung</option>
+                <option value="role_assigned">Rolle zugewiesen</option>
+                <option value="role_removed">Rolle entzogen</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="audit-result">Ergebnis (Anmeldungen)</label>
+            <select id="audit-result">
+                <option value="">Alle</option>
+                <option value="ok">Erfolgreich</option>
+                <option value="wrong">Falsch</option>
+                <option value="locked">Gesperrt</option>
+                <option value="rejected">Abgelehnt</option>
+            </select>
+        </div>
+    </div>
+
+    <table class="table" id="audit-table">
+        <thead>
+            <tr>
+                <th>Zeitpunkt</th>
+                <th>Art</th>
+                <th>Person</th>
+                <th>Details</th>
+                <th>IP-Adresse</th>
+            </tr>
+        </thead>
+        <tbody id="audit-rows"></tbody>
+    </table>
+    <p class="hint" id="audit-empty" hidden>Keine Einträge.</p>
+</section>

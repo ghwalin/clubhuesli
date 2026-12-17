@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Controller;
 
+use Clubhuesli\Dao\AuditLogDao;
 use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\UserDao;
 use Clubhuesli\Http\HttpException;
@@ -37,6 +38,7 @@ final class AccountController
         private readonly UserDao $userDao,
         private readonly Session $session,
         private readonly MembershipReader $reader,
+        private readonly ?AuditLogDao $auditLog = null,
     ) {
     }
 
@@ -77,9 +79,10 @@ final class AccountController
      */
     public function update(Request $request, array $parameters): Response
     {
-        $this->session->requireRole([Role::ADMIN]);
+        $actor = $this->session->requireRole([Role::ADMIN]);
         [$person, $user] = $this->load((string) $parameters['id']);
         $body            = $request->getBody();
+        $rolesBefore     = array_map(static fn (Role $role): string => $role->value, $user->getRoles());
 
         $wasActiveAdmin = $user->hasRole(Role::ADMIN) && $user->isActive();
         $activeAdmins   = $this->userDao->countActiveAdmins();
@@ -120,6 +123,16 @@ final class AccountController
         }
 
         $this->userDao->save($user);
+
+        // Role changes go to the audit log (who, when, which person, which role).
+        $rolesAfter = array_map(static fn (Role $role): string => $role->value, $user->getRoles());
+        $audit      = $this->auditLog ?? new AuditLogDao();
+        foreach (array_diff($rolesAfter, $rolesBefore) as $role) {
+            $audit->logRoleChange(true, (string) $person->getId(), $actor->getPersonId(), $role);
+        }
+        foreach (array_diff($rolesBefore, $rolesAfter) as $role) {
+            $audit->logRoleChange(false, (string) $person->getId(), $actor->getPersonId(), $role);
+        }
 
         return Response::ok($this->serialise($user));
     }
