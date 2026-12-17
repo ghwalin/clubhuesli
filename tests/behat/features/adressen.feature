@@ -11,8 +11,7 @@ Funktionalität: Adressen verwalten
       | personType  | NATURAL         |
       | firstName   | Peter           |
       | lastName    | Muster          |
-      | street      | Dorfstrasse     |
-      | houseNumber | 12a             |
+      | address     | Dorfstrasse 12a |
       | zip         | 8000            |
       | city        | Zürich          |
       | email       | peter@muster.ch |
@@ -44,12 +43,11 @@ Funktionalität: Adressen verwalten
       | contactFirstName | Anna           |
       | contactLastName  | Muster         |
       | email            | info@jensen.ch |
-      | street           | Dorfstrasse    |
-      | houseNumber      | 12             |
+      | address          | Dorfstrasse 12 |
       | zip              | 8000           |
       | city             | Zürich         |
     Dann wird die Person gespeichert
-    Und ist das Feld "street" auf "Dorfstrasse" gesetzt
+    Und ist das Feld "address" auf "Dorfstrasse 12" gesetzt
     Und ist das Feld "contactName" auf "Anna Muster" gesetzt
 
   Szenario: Szenario 4 – Ungültige E-Mail-Adresse
@@ -82,7 +80,7 @@ Funktionalität: Adressen verwalten
       | lastName   | Muster          |
       | email      | peter@muster.ch |
       | country    | CH              |
-      | street     | Dorfstrasse     |
+      | address    | Dorfstrasse 12  |
       | zip        | 800             |
       | city       | Zürich          |
     Dann wird nicht gespeichert und ich sehe die Meldung "Bitte gültige PLZ eingeben"
@@ -94,7 +92,7 @@ Funktionalität: Adressen verwalten
       | lastName   | Muster          |
       | email      | peter@muster.ch |
     Dann wird die Person gespeichert
-    Und ist das Feld "street" auf "" gesetzt
+    Und ist das Feld "address" auf "" gesetzt
 
   Szenario: Szenario 8 – Unvollständige Postadresse
     Wenn ich die Person mit folgenden Daten erfasse:
@@ -102,5 +100,5 @@ Funktionalität: Adressen verwalten
       | firstName  | Peter           |
       | lastName   | Muster          |
       | email      | peter@muster.ch |
-      | street     | Dorfstrasse     |
-    Dann wird nicht gespeichert und ich sehe die Meldung "Bitte Adresse vollständig erfassen (Strasse, PLZ, Ort)"
+      | address    | Dorfstrasse 12  |
+    Dann wird nicht gespeichert und ich sehe die Meldung "Bitte Adresse vollständig erfassen (Adresse, PLZ, Ort)"

@@ -76,8 +76,8 @@ final class ProfileController
      * Changes the own personal data: `PUT /api/me/profile`.
      *
      * Body: `currentPassword` (or a login with passkey or Microsoft that is at most five minutes old, for
-     * persons without a password) and any of `firstName`, `lastName`, `contactEmail`, `phone`, `street`,
-     * `houseNumber`, `addressAddition`, `zip`, `city` and `country`; keys that are missing stay as they are.
+     * persons without a password) and any of `firstName`, `lastName`, `birthDate` (`YYYY-MM-DD`), `contactEmail`, `phone`, `address`,
+     * `zip`, `city` and `country`; keys that are missing stay as they are.
      * Birth date, person number, AHV and J+S number, photo consent and note are not part of it. The e-mail
      * address of the login has its own endpoint. The record is the one the office maintains.
      *
@@ -103,15 +103,23 @@ final class ProfileController
         $set    = [
             'firstName'       => $person->setFirstName(...),
             'lastName'        => $person->setLastName(...),
+            'birthDate'       => $person->setBirthDate(...),
             'contactEmail'    => $person->setContactEmail(...),
             'phone'           => $person->setPhone(...),
-            'street'          => $person->setStreet(...),
-            'houseNumber'     => $person->setHouseNumber(...),
-            'addressAddition' => $person->setAddressAddition(...),
+            'address'         => $person->setAddress(...),
             'zip'             => $person->setZip(...),
             'city'            => $person->setCity(...),
             'country'         => $person->setCountry(...),
         ];
+        $blank = [];
+        foreach (['firstName' => 'Vorname', 'lastName' => 'Nachname', 'birthDate' => 'Geburtsdatum', 'phone' => 'Telefonnummer'] as $key => $label) {
+            if (array_key_exists($key, $body) && trim(is_string($body[$key]) ? $body[$key] : '') === '') {
+                $blank[] = ['field' => $key, 'message' => 'Bitte ' . $label . ' erfassen'];
+            }
+        }
+        if ($blank !== []) {
+            throw ValidationException::fromErrors($blank);
+        }
         foreach ($set as $key => $setter) {
             if (!array_key_exists($key, $body)) {
                 continue;
@@ -120,6 +128,22 @@ final class ProfileController
                 throw new ValidationException($key, 'Ungültiger Wert');
             }
             $setter($body[$key]);
+        }
+
+        $required = [
+            'firstName' => ['Bitte Vorname erfassen', $person->getFirstName()],
+            'lastName'  => ['Bitte Nachname erfassen', $person->getLastName()],
+            'birthDate' => ['Bitte Geburtsdatum erfassen', $person->getBirthDate()],
+            'phone'     => ['Bitte Telefonnummer erfassen', $person->getPhone()],
+        ];
+        $errors   = [];
+        foreach ($required as $key => [$message, $value]) {
+            if ($value === null || $value === '') {
+                $errors[] = ['field' => $key, 'message' => $message];
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::fromErrors($errors);
         }
 
         $person->assertValid();
@@ -132,8 +156,8 @@ final class ProfileController
 
         $after   = $person->toArray() + ['firstName' => $person->getFirstName(), 'lastName' => $person->getLastName()];
         $labels  = [
-            'firstName' => 'Vorname', 'lastName' => 'Nachname', 'contactEmail' => 'Kontakt-E-Mail', 'phone' => 'Telefon',
-            'street' => 'Adresse', 'houseNumber' => 'Adresse', 'addressAddition' => 'Adresse', 'zip' => 'Adresse', 'city' => 'Adresse', 'country' => 'Adresse',
+            'firstName' => 'Vorname', 'lastName' => 'Nachname', 'birthDate' => 'Geburtsdatum', 'contactEmail' => 'Kontakt-E-Mail', 'phone' => 'Telefon',
+            'address' => 'Adresse', 'zip' => 'Adresse', 'city' => 'Adresse', 'country' => 'Adresse',
         ];
         $changed = [];
         foreach ($labels as $key => $label) {
@@ -486,7 +510,7 @@ final class ProfileController
 
         return array_intersect_key(
             $data,
-            array_flip(['contactEmail', 'phone', 'street', 'houseNumber', 'addressAddition', 'zip', 'city', 'country'])
+            array_flip(['birthDate', 'contactEmail', 'phone', 'address', 'zip', 'city', 'country'])
         );
     }
 
@@ -496,13 +520,13 @@ final class ProfileController
      *
      * @param AbstractPerson $person The person.
      *
-     * @return array<string, mixed> Birth date, person number, J+S number and photo consent (where they exist).
+     * @return array<string, mixed> Person number, J+S number and photo consent (where they exist).
      */
     private function details(AbstractPerson $person): array
     {
         return array_intersect_key(
             $person->toArray(),
-            array_flip(['birthDate', 'personNumber', 'jsNumber', 'photoConsent'])
+            array_flip(['personNumber', 'jsNumber', 'photoConsent'])
         );
     }
 }

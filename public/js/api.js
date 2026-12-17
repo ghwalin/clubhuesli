@@ -96,26 +96,15 @@ async function request(path, options = {}) {
 
 export const api = {
     /**
-     * Asks which login step follows the e-mail address.
-     *
-     * @param {string} email E-mail address entered in step 1.
-     * @returns {Promise<'name'|'password'>} `name` when several accounts share the address, otherwise `password`.
-     */
-    async identify(email) {
-        const payload = await request('auth/identify', { method: 'POST', body: { email } });
-        return payload.next;
-    },
-
-    /**
-     * Logs in with e-mail address, name (only for a shared address) and password.
+     * Logs in with e-mail address, name and password.
      *
      * @param {string} email Login e-mail address.
      * @param {string} password Password.
-     * @param {string} [firstName] First name, for an address shared by several accounts.
-     * @param {string} [lastName] Last name, for an address shared by several accounts.
+     * @param {string} firstName First name.
+     * @param {string} lastName Last name.
      * @returns {Promise<object>} The logged-in account.
      */
-    async login(email, password, firstName = '', lastName = '') {
+    async login(email, password, firstName, lastName) {
         const payload = await request('auth/login', { method: 'POST', body: { email, password, firstName, lastName } });
         return payload.user;
     },

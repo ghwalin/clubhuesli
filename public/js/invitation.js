@@ -208,8 +208,8 @@ export async function renderInvitationPanel(ctx, host, person, created, canReadS
                 <p>Gib diesen Link an ${ctx.escapeHtml(person.displayName)} weiter. Damit legt die Person ihr Passwort selbst an.
                    Der Link ist <strong>einmalig</strong> verwendbar und wird nur jetzt angezeigt.</p>
                 <div class="field">
-                    <label for="invitation-link-field">Einladungslink</label>
-                    <input type="text" id="invitation-link-field" class="invitation-link" readonly>
+                    <span class="field-label" id="invitation-link-label">Einladungslink</span>
+                    <p class="static-value invitation-link" id="invitation-link-field" aria-labelledby="invitation-link-label"></p>
                 </div>
                 <p class="hint" id="invitation-valid-until"></p>
                 <div class="actions">
@@ -225,7 +225,7 @@ export async function renderInvitationPanel(ctx, host, person, created, canReadS
 
     const showLink = (invitation) => {
         document.getElementById('invitation-panel-link').hidden = false;
-        document.getElementById('invitation-link-field').value = absoluteLink(invitation.link);
+        document.getElementById('invitation-link-field').textContent = absoluteLink(invitation.link);
         document.getElementById('invitation-valid-until').textContent = `Gültig bis ${formatMoment(invitation.validUntil)}.`;
         document.getElementById('invitation-status').textContent = '';
     };
@@ -246,9 +246,9 @@ export async function renderInvitationPanel(ctx, host, person, created, canReadS
 
     document.getElementById('invitation-copy').addEventListener('click', async () => {
         const field = document.getElementById('invitation-link-field');
-        field.select();
+        window.getSelection()?.selectAllChildren(field);
         try {
-            await navigator.clipboard.writeText(field.value);
+            await navigator.clipboard.writeText(field.textContent);
             ctx.showToast('Link kopiert.');
         } catch (error) {
             ctx.showToast('Bitte den markierten Link von Hand kopieren.');
@@ -258,7 +258,7 @@ export async function renderInvitationPanel(ctx, host, person, created, canReadS
     document.getElementById('invitation-send').addEventListener('click', async () => {
         ctx.setMessage('invitation-panel-error', null);
         try {
-            const result = await api.sendInvitationEmail(person.id, document.getElementById('invitation-link-field').value);
+            const result = await api.sendInvitationEmail(person.id, document.getElementById('invitation-link-field').textContent);
             ctx.showToast(`Einladung an ${result.to} vorgemerkt. Der Link bleibt hier sichtbar.`);
         } catch (error) {
             ctx.setMessage('invitation-panel-error', error instanceof ApiError ? error.message : 'Die Einladung konnte nicht gesendet werden');

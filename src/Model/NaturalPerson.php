@@ -132,7 +132,11 @@ class NaturalPerson extends AbstractPerson
     public function setBirthDate(DateTimeImmutable|string|null $birthDate): void
     {
         if (is_string($birthDate)) {
-            $normalised = Validator::optionalDate($birthDate, 'birthDate');
+            try {
+                $normalised = Validator::optionalDate($birthDate, 'birthDate');
+            } catch (ValidationException) {
+                throw new ValidationException('birthDate', 'Bitte gültiges Geburtsdatum eingeben (TT.MM.JJJJ)');
+            }
             $birthDate  = $normalised === null ? null : new DateTimeImmutable($normalised);
         }
         if ($birthDate !== null) {

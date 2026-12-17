@@ -24,8 +24,8 @@ class PersonDao
 {
     /** Columns of a person including every specialisation. */
     private const SELECT_COLUMNS = '
-        p.id, p.person_type, p.person_number, p.email, p.contact_email, p.phone, p.street, p.house_number,
-        p.address_addition, p.zip, p.city, p.country, p.note,
+        p.id, p.person_type, p.person_number, p.email, p.contact_email, p.phone, p.address,
+        p.zip, p.city, p.country, p.note,
         n.first_name, n.last_name, n.birth_date,
         t.person_id AS team_member_id, t.ahv_number, t.js_number, t.photo_consent,
         t.lizenz, t.lizenz_erfasst_von, t.lizenz_erfasst_am, t.lizenz_beantragt_am, t.lizenz_bearbeitet_von,
@@ -324,10 +324,10 @@ class PersonDao
     private function insertPerson(AbstractPerson $person, string $id): void
     {
         $statement = $this->connection()->prepare(
-            'INSERT INTO person (id, person_type, person_number, email, contact_email, phone, street, house_number,'
-            . ' address_addition, zip, city, country, note)'
-            . ' VALUES (UNHEX(:id), :personType, :personNumber, :email, :contactEmail, :phone, :street, :houseNumber,'
-            . ' :addressAddition, :zip, :city, :country, :note)'
+            'INSERT INTO person (id, person_type, person_number, email, contact_email, phone, address,'
+            . ' zip, city, country, note)'
+            . ' VALUES (UNHEX(:id), :personType, :personNumber, :email, :contactEmail, :phone, :address,'
+            . ' :zip, :city, :country, :note)'
         );
         $statement->execute([
             'id'              => Uuid::toHex($id),
@@ -336,9 +336,7 @@ class PersonDao
             'email'           => $person->getEmail(),
             'contactEmail'    => $person->getContactEmail(),
             'phone'           => $person->getPhone(),
-            'street'          => $person->getStreet(),
-            'houseNumber'     => $person->getHouseNumber(),
-            'addressAddition' => $person->getAddressAddition(),
+            'address'         => $person->getAddress(),
             'zip'             => $person->getZip(),
             'city'            => $person->getCity(),
             'country'         => $person->getCountry(),
@@ -363,7 +361,7 @@ class PersonDao
 
         $statement = $this->connection()->prepare(
             'UPDATE person SET person_number = :personNumber, email = :email, contact_email = :contactEmail, phone = :phone,'
-            . ' street = :street, house_number = :houseNumber, address_addition = :addressAddition,'
+            . ' address = :address,'
             . ' zip = :zip, city = :city, country = :country, note = :note WHERE id = UNHEX(:id)'
         );
         $statement->execute([
@@ -371,9 +369,7 @@ class PersonDao
             'email'           => $person->getEmail(),
             'contactEmail'    => $person->getContactEmail(),
             'phone'           => $person->getPhone(),
-            'street'          => $person->getStreet(),
-            'houseNumber'     => $person->getHouseNumber(),
-            'addressAddition' => $person->getAddressAddition(),
+            'address'         => $person->getAddress(),
             'zip'             => $person->getZip(),
             'city'            => $person->getCity(),
             'country'         => $person->getCountry(),
@@ -544,9 +540,7 @@ class PersonDao
         $person->setEmail(self::asString($row['email'] ?? null));
         $person->setContactEmail(self::asString($row['contact_email'] ?? null));
         $person->setPhone(self::asString($row['phone'] ?? null));
-        $person->setStreet(self::asString($row['street'] ?? null));
-        $person->setHouseNumber(self::asString($row['house_number'] ?? null));
-        $person->setAddressAddition(self::asString($row['address_addition'] ?? null));
+        $person->setAddress(self::asString($row['address'] ?? null));
         $person->setZip(self::asString($row['zip'] ?? null));
         $person->setCity(self::asString($row['city'] ?? null));
         $person->setNote(self::asString($row['note'] ?? null));

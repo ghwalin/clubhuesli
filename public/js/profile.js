@@ -49,13 +49,39 @@ export async function renderProfile(ctx, hooks) {
         ctx.setMessage(messageId, shownAtField ? null : error.message);
     };
 
+    /**
+     * Formats an ISO date (YYYY-MM-DD) as DD.MM.YYYY.
+     *
+     * @param {string|null|undefined} iso The ISO date.
+     *
+     * @returns {string} The formatted date, or an empty string.
+     */
+    const formatDate = (iso) => {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? '');
+        return match ? `${match[3]}.${match[2]}.${match[1]}` : '';
+    };
+
+    /**
+     * Converts DD.MM.YYYY to an ISO date; an empty input stays empty.
+     *
+     * @param {string} text The input.
+     *
+     * @returns {string|null} The ISO date, '' for an empty input or null when the format is wrong.
+     */
+    const parseDate = (text) => {
+        if (text === '') {
+            return '';
+        }
+        const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text);
+        return match ? `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}` : null;
+    };
+
     /** Fields of the personal data: form field id → key in the profile. */
     const personalFields = {
         'profile-first-name': 'firstName',
         'profile-last-name': 'lastName',
-        'profile-street': 'street',
-        'profile-house-number': 'houseNumber',
-        'profile-address-addition': 'addressAddition',
+        'profile-birth-date': 'birthDate',
+        'profile-address': 'address',
         'profile-zip': 'zip',
         'profile-city': 'city',
         'profile-country': 'country',
@@ -72,7 +98,7 @@ export async function renderProfile(ctx, hooks) {
         document.getElementById('profile-personal-card').hidden = profile.personal === null || profile.personal === undefined;
         Object.entries(personalFields).forEach(([id, key]) => {
             const source = key === 'firstName' || key === 'lastName' ? profile : (profile.personal ?? {});
-            document.getElementById(id).value = source[key] ?? '';
+            document.getElementById(id).value = key === 'birthDate' ? formatDate(source[key]) : (source[key] ?? '');
         });
         document.getElementById('profile-personal-password').value = '';
         document.getElementById('profile-personal-password-field').hidden = !profile.hasPassword;
@@ -82,14 +108,13 @@ export async function renderProfile(ctx, hooks) {
 
     /** Labels of the read-only details: key in the profile → label. */
     const detailLabels = {
-        birthDate: 'Geburtsdatum',
         personNumber: 'Personennummer',
         jsNumber: 'J+S-Nummer',
         photoConsent: 'Foto-Einwilligung',
     };
 
     /**
-     * Shows birth date, person number, J+S number and photo consent (read-only). AHV number and note are never sent.
+     * Shows person number, J+S number and photo consent (read-only). AHV number and note are never sent.
      *
      * @param {object|null|undefined} details The details of the profile.
      */
@@ -115,8 +140,10 @@ export async function renderProfile(ctx, hooks) {
         document.getElementById('profile-roles').textContent = profile.roleLabels.join(', ') || 'keine (Basiszugang)';
         fillPersonal(profile);
         document.getElementById('profile-email').value = profile.email ?? '';
+        document.getElementById('profile-email-display').textContent = profile.email ?? '';
         document.getElementById('profile-microsoft').hidden = !profile.microsoftLinked;
         document.getElementById('profile-credentials').hidden = profile.microsoftLinked;
+        document.getElementById('profile-tab-credentials').hidden = profile.microsoftLinked;
         const required = document.getElementById('profile-passkey-required');
         required.hidden = !profile.passkeyRequiredUntil;
         required.textContent = profile.passkeyRequiredUntil
@@ -151,8 +178,26 @@ export async function renderProfile(ctx, hooks) {
         }));
     };
 
+    /**
+     * Shows one tab of the profile and hides the panels of the others.
+     *
+     * @param {string} name Name of the tab: personal, groups or credentials.
+     */
+    const selectTab = (name) => {
+        document.querySelectorAll('#profile-tabs [data-profile-tab]').forEach((tab) => {
+            tab.setAttribute('aria-selected', String(tab.dataset.profileTab === name));
+        });
+        document.querySelectorAll('[data-profile-panel]').forEach((panel) => {
+            panel.hidden = panel.dataset.profilePanel !== name;
+        });
+    };
+    document.querySelectorAll('#profile-tabs [data-profile-tab]').forEach((tab) => {
+        tab.addEventListener('click', () => selectTab(tab.dataset.profileTab));
+    });
+
     try {
         fill((await api.profile()).profile);
+        selectTab(document.getElementById('profile-personal-card').hidden ? 'groups' : 'personal');
     } catch (error) {
         ctx.setMessage('profile-error', error instanceof ApiError ? error.message : 'Profil konnte nicht geladen werden');
         return;
@@ -181,6 +226,12 @@ export async function renderProfile(ctx, hooks) {
         Object.entries(personalFields).forEach(([id, key]) => {
             data[key] = document.getElementById(id).value.trim();
         });
+        const isoBirthDate = parseDate(data.birthDate);
+        if (isoBirthDate === null) {
+            personalForm.querySelector('[data-error-for="birthDate"]').textContent = 'Bitte Datum im Format TT.MM.JJJJ eingeben';
+            return;
+        }
+        data.birthDate = isoBirthDate;
         data.currentPassword = document.getElementById('profile-personal-password').value;
         try {
             const { profile } = await api.updatePersonalData(data);

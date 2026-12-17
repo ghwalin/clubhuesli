@@ -2705,7 +2705,7 @@ trait HelperSteps
         $this->personDao->save(\Clubhuesli\Model\NaturalPerson::fromArray([
             'firstName' => $first, 'lastName' => $last, 'email' => mb_strtolower($first . '.' . $last) . '@example.org',
             'birthDate' => (new \DateTimeImmutable('today'))->modify("-{$years} years -30 days")->format('Y-m-d'),
-            'phone'     => '079 123 45 67', 'street' => 'Bahnhofstrasse', 'houseNumber' => '1', 'zip' => '8000', 'city' => 'Zürich',
+            'phone'     => '079 123 45 67', 'address' => 'Bahnhofstrasse 1', 'zip' => '8000', 'city' => 'Zürich',
             'note'      => 'Geheime Notiz',
         ]));
     }

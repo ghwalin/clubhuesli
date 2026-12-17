@@ -3154,6 +3154,29 @@ final class FeatureContext implements Context
     #[Given('/^ich bin als "(?P<name>[^"]*)"(?: mit der E-Mail-Adresse "(?P<email>[^"]*)")? ohne Rolle angemeldet$/')]
     public function iAmLoggedInWithoutARole(string $name, ?string $email = null): void
     {
+        $this->loginWithoutARole($name, $email, true);
+    }
+
+    /**
+     * Logs in a person without a role whose profile lacks the mandatory data (birth date and phone number).
+     *
+     * @param string $name Display name of the person; a new person gets neither birth date nor phone number.
+     */
+    #[Given('/^ich bin als "(?P<name>[^"]*)" ohne Rolle und mit unvollständigem Profil angemeldet$/')]
+    public function iAmLoggedInWithoutARoleAndWithAnIncompleteProfile(string $name): void
+    {
+        $this->loginWithoutARole($name, null, false);
+    }
+
+    /**
+     * Logs in a person without a role; a new person is created when the name is unknown.
+     *
+     * @param string      $name     Display name of the person.
+     * @param string|null $email    E-mail address of a new person (default: derived from the name).
+     * @param bool        $complete True to complete the mandatory profile data (birth date, phone number) that is missing.
+     */
+    private function loginWithoutARole(string $name, ?string $email, bool $complete): void
+    {
         try {
             $person = $this->personDao->find($this->idOf($name));
         } catch (RuntimeException) {
@@ -3165,6 +3188,16 @@ final class FeatureContext implements Context
                     ? $email
                     : mb_strtolower($parts[0] . '.' . ($parts[1] ?? 'muster')) . '@example.org',
             ]);
+            $this->personDao->save($person);
+        }
+        if ($complete && $person instanceof \Clubhuesli\Model\NaturalPerson
+            && ($person->getBirthDate() === null || $person->getPhone() === null)) {
+            if ($person->getBirthDate() === null) {
+                $person->setBirthDate('1990-01-01');
+            }
+            if ($person->getPhone() === null) {
+                $person->setPhone('079 123 45 67');
+            }
             $this->personDao->save($person);
         }
 
@@ -3222,6 +3255,7 @@ final class FeatureContext implements Context
             'firstName' => $parts[0],
             'lastName'  => $parts[1] ?? 'Muster',
             'email'     => mb_strtolower($parts[0] . '.' . ($parts[1] ?? 'muster')) . '@example.org',
+            'birthDate' => '1990-01-01',
         ]);
         $this->personDao->save($person);
 
@@ -3331,7 +3365,7 @@ final class FeatureContext implements Context
     /**
      * Changes own personal data.
      *
-     * @param TableNode $table Fields to change (firstName, lastName, phone, street, ...).
+     * @param TableNode $table Fields to change (firstName, lastName, phone, address, ...).
      */
     #[When('/^ich meine Personalien wie folgt ändere:$/')]
     public function iChangeMyPersonalData(TableNode $table): void

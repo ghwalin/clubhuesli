@@ -108,16 +108,12 @@ while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
     $street = $value($row, 'Straße');
     $zip    = $value($row, 'PLZ');
     $city   = $value($row, 'Ort');
-    $house  = null;
-    if ($street !== null && $zip !== null && $city !== null) {
-        if (preg_match('/^(.*?)\s+(\d+\s*[a-zA-Z]?(?:\s*[-\/]\s*\d+\s*[a-zA-Z]?)?)$/u', $street, $m) === 1) {
-            $street = trim($m[1]);
-            $house  = preg_replace('/\s+/', '', $m[2]);
+    if ($street === null || $zip === null || $city === null) {
+        if ($street !== null || $zip !== null || $city !== null) {
+            $notes[]    = 'Adresse: ' . implode(', ', array_filter([$street, trim(($zip ?? '') . ' ' . ($city ?? ''))]));
+            $warnings[] = 'Adresse unvollständig: in die Notiz übernommen';
         }
-    } elseif ($street !== null || $zip !== null || $city !== null) {
-        $notes[]    = 'Adresse: ' . implode(', ', array_filter([$street, trim(($zip ?? '') . ' ' . ($city ?? ''))]));
-        $warnings[] = 'Adresse unvollständig: in die Notiz übernommen';
-        $street     = $zip = $city = null;
+        $street = $zip = $city = null;
     }
 
     $email  = $value($row, 'E-Mail');
@@ -140,8 +136,7 @@ while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
             'teamMember'  => false,
             'email'       => $email,
             'phone'       => null,
-            'street'      => $street,
-            'houseNumber' => $house,
+            'address'     => $street,
             'zip'         => $zip,
             'city'        => $city,
             'country'     => 'CH',

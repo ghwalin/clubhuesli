@@ -115,25 +115,14 @@
                     <p class="field-error" data-error-for="phone"></p>
                 </div>
                 <p class="hint">
-                    Die Postadresse ist optional. Wird sie erfasst, müssen Strasse, PLZ und Ort
+                    Die Postadresse ist optional. Wird sie erfasst, müssen Adresse, PLZ und Ort
                     vollständig sein.
                 </p>
-                <div class="field-row">
-                    <div class="field field--grow">
-                        <label for="street">Strasse</label>
-                        <input type="text" id="street" name="street" maxlength="150">
-                        <p class="field-error" data-error-for="street"></p>
-                    </div>
-                    <div class="field field--narrow">
-                        <label for="houseNumber">Nr.</label>
-                        <input type="text" id="houseNumber" name="houseNumber" maxlength="20">
-                        <p class="field-error" data-error-for="houseNumber"></p>
-                    </div>
-                </div>
                 <div class="field">
-                    <label for="addressAddition">Adresszusatz</label>
-                    <input type="text" id="addressAddition" name="addressAddition" maxlength="100">
-                    <p class="field-error" data-error-for="addressAddition"></p>
+                    <label for="address">Adresse</label>
+                    <textarea id="address" name="address" rows="3" maxlength="250"
+                              placeholder="Strasse und Nummer, ggf. Zusatz (c/o, Postfach)"></textarea>
+                    <p class="field-error" data-error-for="address"></p>
                 </div>
                 <div class="field-row">
                     <div class="field field--narrow">

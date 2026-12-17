@@ -5,7 +5,7 @@
     <p class="form-error" id="login-error" hidden></p>
 
     <fieldset class="login-option" id="login-option-chilis">
-        <legend>Chilis-Konto</legend>
+        <legend class="visually-hidden">Chilis-Konto</legend>
         <div class="login-row">
             <div class="actions">
                 <a class="button button--primary" id="login-microsoft" href="auth/microsoft/login">@chilis-Konto</a>
@@ -18,7 +18,7 @@
     </fieldset>
 
     <fieldset class="login-option" id="login-option-passkey">
-        <legend>Passkey</legend>
+        <legend class="visually-hidden">Passkey</legend>
         <div class="login-row">
             <div class="actions">
                 <button type="button" class="button button--primary" id="login-passkey">Passkey</button>
@@ -55,47 +55,50 @@
     </fieldset>
 
     <fieldset class="login-option" id="login-option-email">
-        <legend>E-Mail</legend>
+        <legend class="visually-hidden">E-Mail</legend>
         <div class="login-row">
             <div class="actions" id="login-email-start">
                 <button type="button" class="button button--primary" id="login-email-open">E-Mail</button>
             </div>
             <p class="hint">Für alle anderen: Anmeldung mit deiner registrierten E-Mail-Adresse</p>
         </div>
+    </fieldset>
 
-        <form id="login-form" novalidate hidden>
-            <div class="field" id="login-step-email">
-                <label for="login-email" class="visually-hidden">E-Mail</label>
+    <dialog class="dialog" id="login-dialog" aria-labelledby="login-dialog-title">
+        <form id="login-form" method="dialog" novalidate>
+            <h2 id="login-dialog-title">Anmelden mit E-Mail</h2>
+            <p class="form-error" id="login-dialog-error" hidden></p>
+            <div class="field">
+                <label for="login-email">E-Mail</label>
                 <input type="email" id="login-email" name="email" autocomplete="username" required>
             </div>
-
-            <div id="login-step-name" hidden>
-                <p class="hint">Diese E-Mail-Adresse wird von mehreren Personen verwendet. Bitte gib deinen Namen ein.</p>
-                <div class="field">
-                    <label for="login-first-name">Vorname</label>
-                    <input type="text" id="login-first-name" name="firstName" autocomplete="given-name">
-                </div>
-                <div class="field">
-                    <label for="login-last-name">Nachname</label>
-                    <input type="text" id="login-last-name" name="lastName" autocomplete="family-name">
-                </div>
+            <div class="field">
+                <label for="login-first-name">Vorname</label>
+                <input type="text" id="login-first-name" name="firstName" autocomplete="given-name" required>
             </div>
-
-            <div class="field" id="login-step-password" hidden>
+            <div class="field">
+                <label for="login-last-name">Nachname</label>
+                <input type="text" id="login-last-name" name="lastName" autocomplete="family-name" required>
+            </div>
+            <div class="field">
                 <label for="login-password">Passwort</label>
-                <input type="password" id="login-password" name="password" autocomplete="current-password">
+                <input type="password" id="login-password" name="password" autocomplete="current-password" required>
             </div>
-
             <div class="actions">
-                <button type="submit" class="button button--primary" id="login-submit">Weiter</button>
-                <button type="button" class="button" id="login-back">Zurück</button>
+                <button type="submit" class="button button--primary" id="login-submit">Anmelden</button>
+                <button type="button" class="button" id="login-back">Abbrechen</button>
             </div>
             <p class="hint"><a href="#/zugang-vergessen" id="login-forgot">Zugang vergessen?</a></p>
         </form>
-    </fieldset>
+    </dialog>
 
-    <p class="hint">
-        Du hilfst bei Einsätzen, bist aber kein Vereinsmitglied?
-        <a href="#/registrieren" id="login-register">Als Helfer registrieren</a>
-    </p>
+    <fieldset class="login-option" id="login-option-register">
+        <legend class="visually-hidden">Registrieren</legend>
+        <div class="login-row">
+            <div class="actions">
+                <a class="button button--primary" id="login-register" href="#/registrieren">Registrieren</a>
+            </div>
+            <p class="hint">Du hilfst bei Einsätzen, bist aber kein Vereinsmitglied? Registriere dich als Helfer.</p>
+        </div>
+    </fieldset>
 </section>

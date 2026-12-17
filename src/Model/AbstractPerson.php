@@ -34,14 +34,8 @@ abstract class AbstractPerson
     /** @var string|null Phone number. */
     private ?string $phone = null;
 
-    /** @var string|null Street of the postal address. */
-    private ?string $street = null;
-
-    /** @var string|null House number. */
-    private ?string $houseNumber = null;
-
-    /** @var string|null Address addition such as a P.O. box or c/o line. */
-    private ?string $addressAddition = null;
+    /** @var string|null Postal address without postal code and city: one or more lines (street, number, c/o, ...). */
+    private ?string $address = null;
 
     /** @var string|null Postal code. */
     private ?string $zip = null;
@@ -202,75 +196,33 @@ abstract class AbstractPerson
     }
 
     /**
-     * Returns the street.
+     * Returns the address (street, number, additions), one line per line break.
      *
-     * @return string|null The street, or null when none is known.
+     * @return string|null The address, or null when none is known.
      */
-    public function getStreet(): ?string
+    public function getAddress(): ?string
     {
-        return $this->street;
+        return $this->address;
     }
 
     /**
-     * Sets the street.
+     * Sets the address. Line breaks are normalized to "\n", every line is trimmed and empty lines are dropped.
      *
-     * @param string|null $street The street.
+     * @param string|null $address The address, possibly with several lines.
      *
-     * @throws ValidationException When the street is too short or too long.
+     * @throws ValidationException When the address is too short, too long or has more than 4 lines.
      */
-    public function setStreet(?string $street): void
+    public function setAddress(?string $address): void
     {
-        $this->street = Validator::optionalText($street, 'street', 2, 150, 'Bitte gültige Strasse eingeben (2 – 150 Zeichen)');
-    }
-
-    /**
-     * Returns the house number.
-     *
-     * @return string|null The house number, or null when none is known.
-     */
-    public function getHouseNumber(): ?string
-    {
-        return $this->houseNumber;
-    }
-
-    /**
-     * Sets the house number.
-     *
-     * @param string|null $houseNumber The house number.
-     *
-     * @throws ValidationException When the house number is too long.
-     */
-    public function setHouseNumber(?string $houseNumber): void
-    {
-        $this->houseNumber = Validator::optionalText($houseNumber, 'houseNumber', 1, 20, 'Hausnummer: maximal 20 Zeichen');
-    }
-
-    /**
-     * Returns the address addition.
-     *
-     * @return string|null The addition, or null when none is known.
-     */
-    public function getAddressAddition(): ?string
-    {
-        return $this->addressAddition;
-    }
-
-    /**
-     * Sets the address addition (P.O. box, c/o line).
-     *
-     * @param string|null $addressAddition The addition.
-     *
-     * @throws ValidationException When the addition is too long.
-     */
-    public function setAddressAddition(?string $addressAddition): void
-    {
-        $this->addressAddition = Validator::optionalText(
-            $addressAddition,
-            'addressAddition',
-            1,
-            100,
-            'Adresszusatz: maximal 100 Zeichen'
-        );
+        if ($address !== null) {
+            $lines   = array_filter(array_map('trim', preg_split('/\R/u', $address) ?: []), static fn (string $line): bool => $line !== '');
+            $address = implode("\n", $lines);
+        }
+        $address = Validator::optionalText($address, 'address', 2, 250, 'Bitte gültige Adresse eingeben (2 – 250 Zeichen)');
+        if ($address !== null && substr_count($address, "\n") > 3) {
+            throw new ValidationException('address', 'Die Adresse darf höchstens 4 Zeilen haben');
+        }
+        $this->address = $address;
     }
 
     /**
@@ -367,21 +319,19 @@ abstract class AbstractPerson
      */
     public function hasAddress(): bool
     {
-        return $this->getStreet() !== null
-            || $this->getHouseNumber() !== null
-            || $this->getAddressAddition() !== null
+        return $this->getAddress() !== null
             || $this->getZip() !== null
             || $this->getCity() !== null;
     }
 
     /**
-     * Tells whether the postal address is complete (street, postal code, city).
+     * Tells whether the postal address is complete (address, postal code, city).
      *
      * @return bool True when the person can be reached by mail.
      */
     public function hasCompleteAddress(): bool
     {
-        return $this->getStreet() !== null && $this->getZip() !== null && $this->getCity() !== null;
+        return $this->getAddress() !== null && $this->getZip() !== null && $this->getCity() !== null;
     }
 
     /**
@@ -399,9 +349,7 @@ abstract class AbstractPerson
         $this->setEmail(self::readString($data, 'email'));
         $this->setContactEmail(self::readString($data, 'contactEmail'));
         $this->setPhone(self::readString($data, 'phone'));
-        $this->setStreet(self::readString($data, 'street'));
-        $this->setHouseNumber(self::readString($data, 'houseNumber'));
-        $this->setAddressAddition(self::readString($data, 'addressAddition'));
+        $this->setAddress(self::readString($data, 'address'));
         $this->setZip(self::readString($data, 'zip'));
         $this->setCity(self::readString($data, 'city'));
         $this->setNote(self::readString($data, 'note'));
@@ -418,8 +366,8 @@ abstract class AbstractPerson
 
         if ($this->hasAddress() && !$this->hasCompleteAddress()) {
             $errors[] = [
-                'field'   => 'street',
-                'message' => 'Bitte Adresse vollständig erfassen (Strasse, PLZ, Ort)',
+                'field'   => 'address',
+                'message' => 'Bitte Adresse vollständig erfassen (Adresse, PLZ, Ort)',
             ];
         }
         if ($this->isEmailRequired() && $this->getEmail() === null) {
@@ -458,9 +406,7 @@ abstract class AbstractPerson
             'email'           => $this->getEmail(),
             'contactEmail'    => $this->getContactEmail(),
             'phone'           => $this->getPhone(),
-            'street'          => $this->getStreet(),
-            'houseNumber'     => $this->getHouseNumber(),
-            'addressAddition' => $this->getAddressAddition(),
+            'address'         => $this->getAddress(),
             'zip'             => $this->getZip(),
             'city'            => $this->getCity(),
             'country'         => $this->getCountry(),

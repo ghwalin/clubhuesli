@@ -38,14 +38,14 @@ final class PersonController
     /** Keys a coach may send and read; everything else is hidden from a coach. */
     private const COACH_FIELDS = [
         'id', 'personType', 'personTypeLabel', 'displayName', 'firstName', 'lastName', 'birthDate', 'isMinor',
-        'teamMember', 'email', 'contactEmail', 'phone', 'street', 'houseNumber', 'addressAddition', 'zip', 'city',
+        'teamMember', 'email', 'contactEmail', 'phone', 'address', 'zip', 'city',
         'country',
     ];
 
     /** Keys of a payload that a coach may set. */
     private const COACH_INPUT = [
-        'lizenz', 'personType', 'teamMember', 'firstName', 'lastName', 'birthDate', 'email', 'contactEmail', 'phone', 'street',
-        'houseNumber', 'addressAddition', 'zip', 'city', 'country',
+        'lizenz', 'personType', 'teamMember', 'firstName', 'lastName', 'birthDate', 'email', 'contactEmail', 'phone', 'address',
+        'zip', 'city', 'country',
     ];
 
     /**

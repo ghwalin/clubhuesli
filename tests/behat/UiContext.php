@@ -161,7 +161,10 @@ final class UiContext extends MinkContext
     public function iOpenMyProfile(): void
     {
         $this->visit('/#/profile');
-        $this->iShouldEventuallySee('Passkeys');
+        // The profile is filled after the request; the credentials are on a tab that is not shown at first.
+        if (!$this->getSession()->wait(5000, "document.querySelector('#profile-name') !== null && document.querySelector('#profile-name').textContent !== ''")) {
+            throw new RuntimeException('The profile did not load');
+        }
     }
 
     /**
@@ -201,7 +204,7 @@ final class UiContext extends MinkContext
     }
 
     /**
-     * Logs in through the login form (e-mail address, name from the database, password).
+     * Logs in through the login dialog (e-mail address, name from the database, password).
      *
      * @param string $email    E-mail address.
      * @param string $password Password.
@@ -211,20 +214,17 @@ final class UiContext extends MinkContext
     {
         $this->iAmOnTheLoginPage();
         $this->pressButton('E-Mail');
-        $this->fillField('E-Mail', $email);
-        $this->pressButton('Weiter');
+        $this->iShouldEventuallySee('Anmelden mit E-Mail');
         // The login always asks for the name; it is read from the database here.
         $statement = Database::connection()->prepare(
             'SELECT n.first_name, n.last_name FROM person p JOIN natural_person n ON n.person_id = p.id WHERE p.email = :email'
         );
         $statement->execute(['email' => $email]);
         $name = $statement->fetch();
-        $this->iShouldEventuallySee('Vorname');
+        $this->fillField('login-email', $email);
         $this->fillField('login-first-name', (string) $name['first_name']);
         $this->fillField('login-last-name', (string) $name['last_name']);
-        $this->pressButton('Weiter');
-        $this->iShouldEventuallySee('Passwort');
-        $this->fillField('Passwort', $password);
+        $this->fillField('login-password', $password);
         $this->pressButton('Anmelden');
         $this->iShouldEventuallySee('Abmelden');
     }
@@ -804,11 +804,11 @@ final class UiContext extends MinkContext
     #[When('I remember the invitation link')]
     public function iRememberTheInvitationLink(): void
     {
-        $js = "(document.querySelector('#invitation-link-field') || {value: ''}).value !== ''";
+        $js = "(document.querySelector('#invitation-link-field') || {textContent: ''}).textContent !== ''";
         if (!$this->getSession()->wait(5000, $js)) {
             throw new RuntimeException('Es wird kein Einladungslink angezeigt');
         }
-        $this->invitationLink = (string) $this->getSession()->evaluateScript("document.querySelector('#invitation-link-field').value");
+        $this->invitationLink = (string) $this->getSession()->evaluateScript("document.querySelector('#invitation-link-field').textContent");
         if (!str_contains($this->invitationLink, '?einladung=')) {
             throw new RuntimeException('Unerwarteter Einladungslink: ' . $this->invitationLink);
         }

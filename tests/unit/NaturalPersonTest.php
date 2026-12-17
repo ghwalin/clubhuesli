@@ -90,8 +90,7 @@ final class NaturalPersonTest extends TestCase
     public function testCompleteAddressIsAccepted(): void
     {
         $person = $this->person([
-            'street' => 'Dorfstrasse',
-            'houseNumber' => '12a',
+            'address' => 'Dorfstrasse 12a',
             'zip' => '8000',
             'city' => 'Zürich',
         ]);
@@ -119,10 +118,10 @@ final class NaturalPersonTest extends TestCase
      */
     public function testIncompleteAddressIsRejected(): void
     {
-        $errors = $this->person(['street' => 'Dorfstrasse'])->validate();
+        $errors = $this->person(['address' => 'Dorfstrasse 12a'])->validate();
 
         self::assertSame(
-            [['field' => 'street', 'message' => 'Bitte Adresse vollständig erfassen (Strasse, PLZ, Ort)']],
+            [['field' => 'address', 'message' => 'Bitte Adresse vollständig erfassen (Adresse, PLZ, Ort)']],
             $errors
         );
     }
@@ -136,7 +135,7 @@ final class NaturalPersonTest extends TestCase
         $this->expectException(ValidationException::class);
         $this->expectExceptionMessage('Bitte gültige PLZ eingeben');
 
-        $this->person(['street' => 'Dorfstrasse', 'zip' => '800', 'city' => 'Zürich']);
+        $this->person(['address' => 'Dorfstrasse 12a', 'zip' => '800', 'city' => 'Zürich']);
     }
 
     /**

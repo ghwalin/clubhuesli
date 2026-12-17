@@ -69,7 +69,7 @@ export async function renderPersonRoles(ctx, person) {
         try {
             const result = await api.resetPersonAccess(person.id);
             const link = result.invitation.link;
-            document.getElementById('account-reset-link').value = /^https?:/.test(link) ? link : new URL(link, document.baseURI).href;
+            document.getElementById('account-reset-link').textContent = /^https?:/.test(link) ? link : new URL(link, document.baseURI).href;
             document.getElementById('account-reset-result').hidden = false;
             fill(await api.personAccount(person.id));
             ctx.showToast('Zugang zurückgesetzt. Den Link persönlich weitergeben.');

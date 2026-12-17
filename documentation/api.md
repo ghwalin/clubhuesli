@@ -13,7 +13,7 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | POST    | `/api/auth/passkey/options`  | Anmeldung mit Passkey starten (Challenge) |
 | POST    | `/api/auth/passkey/verify`   | Anmeldung mit Passkey abschliessen (`credential`) |
 | GET     | `/api/me/profile`            | Eigenes Profil (Name, E-Mail, Personalien, Rollen, Passkeys) |
-| PUT     | `/api/me/profile`            | Eigene Personalien ändern (`firstName`, `lastName`, `phone`, `street`, `houseNumber`, `addressAddition`, `zip`, `city`, `country`); jede angemeldete Person, auch ohne Rolle |
+| PUT     | `/api/me/profile`            | Eigene Personalien ändern (`firstName`, `lastName`, `phone`, `address`, `zip`, `city`, `country`); jede angemeldete Person, auch ohne Rolle |
 | GET     | `/api/me/memberships`        | Eigene Gruppen- und Teamzuordnungen der aktuellen Saison (nur lesend) |
 | PUT     | `/api/me/email`              | Eigene E-Mail-Adresse ändern (`email`, `currentPassword`) |
 | PUT     | `/api/me/password`           | Eigenes Passwort ändern (`currentPassword`, `newPassword`, `newPasswordRepeat`); beendet die anderen Sitzungen |

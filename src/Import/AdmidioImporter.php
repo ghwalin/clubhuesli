@@ -46,11 +46,10 @@ final class AdmidioImporter
         'jsNumber'    => ['jsNumber'],
         'email'       => ['email'],
         'photoConsent' => ['photoConsent'],
-        'houseNumber' => ['street', 'houseNumber', 'zip', 'city'],
-        'street'      => ['street', 'houseNumber', 'zip', 'city'],
-        'zip'         => ['street', 'houseNumber', 'zip', 'city'],
-        'city'        => ['street', 'houseNumber', 'zip', 'city'],
-        'country'     => ['street', 'houseNumber', 'zip', 'city', 'country'],
+        'address'     => ['address', 'zip', 'city'],
+        'zip'         => ['address', 'zip', 'city'],
+        'city'        => ['address', 'zip', 'city'],
+        'country'     => ['address', 'zip', 'city', 'country'],
     ];
 
     /**

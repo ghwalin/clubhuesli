@@ -14,8 +14,8 @@ SET @guardian = UNHEX(CONCAT(
     LPAD(HEX(CAST(UNIX_TIMESTAMP(NOW(3)) * 1000 AS UNSIGNED)), 12, '0'), '7',
     LPAD(HEX(FLOOR(RAND() * 4096)), 3, '0'), ELT(1 + FLOOR(RAND() * 4), '8', '9', 'a', 'b'),
     LPAD(HEX(FLOOR(RAND() * 1152921504606846976)), 15, '0')));
-INSERT INTO person (id, person_type, email, phone, street, house_number, zip, city, country)
-VALUES (@guardian, 'NATURAL', 'familie.muster@example.ch', '+41 79 876 54 32', 'Dorfstrasse', '12a', '8000', 'Zürich', 'CH');
+INSERT INTO person (id, person_type, email, phone, address, zip, city, country)
+VALUES (@guardian, 'NATURAL', 'familie.muster@example.ch', '+41 79 876 54 32', 'Dorfstrasse 12a', '8000', 'Zürich', 'CH');
 INSERT INTO natural_person (person_id, first_name, last_name, birth_date)
 VALUES (@guardian, 'Peter', 'Muster', '1982-03-14');
 
@@ -24,8 +24,8 @@ SET @player = UNHEX(CONCAT(
     LPAD(HEX(CAST(UNIX_TIMESTAMP(NOW(3)) * 1000 AS UNSIGNED)), 12, '0'), '7',
     LPAD(HEX(FLOOR(RAND() * 4096)), 3, '0'), ELT(1 + FLOOR(RAND() * 4), '8', '9', 'a', 'b'),
     LPAD(HEX(FLOOR(RAND() * 1152921504606846976)), 15, '0')));
-INSERT INTO person (id, person_type, street, house_number, zip, city, country, note)
-VALUES (@player, 'NATURAL', 'Dorfstrasse', '12a', '8000', 'Zürich', 'CH', 'Allergie: Nüsse');
+INSERT INTO person (id, person_type, address, zip, city, country, note)
+VALUES (@player, 'NATURAL', 'Dorfstrasse 12a', '8000', 'Zürich', 'CH', 'Allergie: Nüsse');
 INSERT INTO natural_person (person_id, first_name, last_name, birth_date)
 VALUES (@player, 'Anna', 'Muster', DATE_FORMAT(CURDATE() - INTERVAL 14 YEAR, '%Y-%m-%d'));
 INSERT INTO team_member (person_id, ahv_number, js_number, photo_consent)
@@ -37,8 +37,8 @@ SET @coach = UNHEX(CONCAT(
     LPAD(HEX(CAST(UNIX_TIMESTAMP(NOW(3)) * 1000 AS UNSIGNED)), 12, '0'), '7',
     LPAD(HEX(FLOOR(RAND() * 4096)), 3, '0'), ELT(1 + FLOOR(RAND() * 4), '8', '9', 'a', 'b'),
     LPAD(HEX(FLOOR(RAND() * 1152921504606846976)), 15, '0')));
-INSERT INTO person (id, person_type, email, phone, street, house_number, zip, city, country)
-VALUES (@coach, 'NATURAL', 'lea.meier@example.ch', '+41 79 111 22 33', 'Seestrasse', '7', '8800', 'Thalwil', 'CH');
+INSERT INTO person (id, person_type, email, phone, address, zip, city, country)
+VALUES (@coach, 'NATURAL', 'lea.meier@example.ch', '+41 79 111 22 33', 'Seestrasse 7', '8800', 'Thalwil', 'CH');
 INSERT INTO natural_person (person_id, first_name, last_name, birth_date)
 VALUES (@coach, 'Lea', 'Meier', DATE_FORMAT(CURDATE() - INTERVAL 27 YEAR, '%Y-%m-%d'));
 INSERT INTO team_member (person_id, ahv_number, js_number, photo_consent)
@@ -59,8 +59,8 @@ SET @sponsor = UNHEX(CONCAT(
     LPAD(HEX(CAST(UNIX_TIMESTAMP(NOW(3)) * 1000 AS UNSIGNED)), 12, '0'), '7',
     LPAD(HEX(FLOOR(RAND() * 4096)), 3, '0'), ELT(1 + FLOOR(RAND() * 4), '8', '9', 'a', 'b'),
     LPAD(HEX(FLOOR(RAND() * 1152921504606846976)), 15, '0')));
-INSERT INTO person (id, person_type, email, phone, street, house_number, zip, city, country)
-VALUES (@sponsor, 'LEGAL', 'info@jensen.example', '+41 44 123 45 67', 'Industriestrasse', '4', '8902', 'Urdorf', 'CH');
+INSERT INTO person (id, person_type, email, phone, address, zip, city, country)
+VALUES (@sponsor, 'LEGAL', 'info@jensen.example', '+41 44 123 45 67', 'Industriestrasse 4', '8902', 'Urdorf', 'CH');
 INSERT INTO legal_person (person_id, name, contact_first_name, contact_last_name, support)
 VALUES (@sponsor, 'Jensen AG', 'Beat', 'Keller', 'Trikotsponsoring 2026–2028');
 

@@ -461,7 +461,8 @@ Funktionalität: Konto per Einladung aktivieren
     Und ich über den Einladungslink von "Anna Muster" das Passwort "geheimes-pw-1234" anlege
     Dann hat das Konto keine Rolle
     Wenn ich meine Personalien wie folgt ändere:
-      | phone | 079 123 45 67 |
+      | birthDate | 1990-01-31    |
+      | phone     | 079 123 45 67 |
     Dann wird gespeichert
     Und zeigt das Profil bei den Personalien das Feld "phone" als "079 123 45 67"
     Wenn ich versuche, die Personenliste abzurufen

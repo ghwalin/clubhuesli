@@ -303,82 +303,43 @@ async function renderLogin() {
         }
     });
 
+    // «E-Mail» opens a dialog with e-mail address, first name, last name and password: one step.
     const form = document.getElementById('login-form');
-    const show = (id, visible) => { document.getElementById(id).hidden = !visible; };
-    /** Step of the login: 1 e-mail address, 2 name (shared address only), 3 password. */
-    let step = 'email';
-    /** Whether step 2 is needed for the e-mail address entered. */
-    let needsName = false;
+    const dialog = document.getElementById('login-dialog');
+    /** Shows the error of the dialog; the error of the page stays for the other ways to log in. */
+    const dialogError = (message) => setMessage('login-dialog-error', message);
 
-    /**
-     * Shows the fields of a step.
-     *
-     * @param {'email'|'name'|'password'} next The step to show.
-     */
-    const goTo = (next) => {
-        step = next;
-        setMessage('login-error', null);
-        document.getElementById('login-email').readOnly = next !== 'email';
-        show('login-step-name', next === 'name');
-        show('login-step-password', next === 'password');
-        document.getElementById('login-submit').textContent = next === 'password' ? 'Anmelden' : 'Weiter';
-        const focus = { email: 'login-email', name: 'login-first-name', password: 'login-password' }[next];
-        document.getElementById(focus).focus();
-    };
-
-    // The e-mail form only shows once «E-Mail» has been chosen as the way to log in.
-    const openEmail = (open) => {
-        show('login-form', open);
-        show('login-email-start', !open);
-        setMessage('login-error', null);
-        if (open) {
-            goTo('email');
-        }
-    };
-    document.getElementById('login-email-open').addEventListener('click', () => openEmail(true));
-
-    document.getElementById('login-back').addEventListener('click', () => {
-        if (step === 'email') {
-            openEmail(false);
-            return;
-        }
-        goTo(step === 'password' && needsName ? 'name' : 'email');
+    document.getElementById('login-email-open').addEventListener('click', () => {
+        form.reset();
+        dialogError(null);
+        dialog.showModal();
+        document.getElementById('login-email').focus();
     });
+    document.getElementById('login-back').addEventListener('click', () => dialog.close());
+    document.getElementById('login-forgot').addEventListener('click', () => dialog.close());
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
-        setMessage('login-error', null);
+        dialogError(null);
 
         const email = document.getElementById('login-email').value.trim();
         const firstName = document.getElementById('login-first-name').value.trim();
         const lastName = document.getElementById('login-last-name').value.trim();
         const password = document.getElementById('login-password').value;
+        if (email === '' || firstName === '' || lastName === '' || password === '') {
+            dialogError('Bitte E-Mail-Adresse, Vorname, Nachname und Passwort eingeben');
+            return;
+        }
 
         try {
-            if (step === 'email') {
-                if (email === '') {
-                    setMessage('login-error', 'Bitte E-Mail-Adresse eingeben');
-                    return;
-                }
-                needsName = (await api.identify(email)) === 'name';
-                goTo(needsName ? 'name' : 'password');
-                return;
-            }
-            if (step === 'name') {
-                if (firstName === '' || lastName === '') {
-                    setMessage('login-error', 'Bitte Vor- und Nachname eingeben');
-                    return;
-                }
-                goTo('password');
-                return;
-            }
-            state.user = await api.login(email, password, needsName ? firstName : '', needsName ? lastName : '');
+            state.user = await api.login(email, password, firstName, lastName);
+            dialog.close();
             await ensureMeta();
             renderTopbar();
             navigate(landingHash());
             await route();
         } catch (error) {
-            setMessage('login-error', error instanceof ApiError ? error.message : 'Anmeldung fehlgeschlagen');
+            dialogError(error instanceof ApiError ? error.message : 'Anmeldung fehlgeschlagen');
         }
     });
 }
@@ -863,9 +824,7 @@ function fillForm(person) {
         personNumber: person.personNumber ?? '',
         email: person.email ?? '',
         phone: person.phone ?? '',
-        street: person.street ?? '',
-        houseNumber: person.houseNumber ?? '',
-        addressAddition: person.addressAddition ?? '',
+        address: person.address ?? '',
         zip: person.zip ?? '',
         city: person.city ?? '',
         country: person.country ?? 'CH',
@@ -910,9 +869,7 @@ function collectForm(personType) {
         personNumber: value('personNumber'),
         email: value('email'),
         phone: value('phone'),
-        street: value('street'),
-        houseNumber: value('houseNumber'),
-        addressAddition: value('addressAddition'),
+        address: value('address'),
         zip: value('zip'),
         city: value('city'),
         country: value('country') || 'CH',

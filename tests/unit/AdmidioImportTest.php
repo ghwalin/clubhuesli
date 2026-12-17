@@ -114,8 +114,7 @@ final class AdmidioImportTest extends TestCase
         self::assertSame('PLAYER', $current[0]['role']);
         self::assertSame(7, $current[0]['shirtNumber']);
         self::assertNull($this->inSeason($player['memberships'], '2025/26')[0]['shirtNumber']);
-        self::assertSame('Dorfstrasse', $player['payload']['street']);
-        self::assertSame('12a', $player['payload']['houseNumber']);
+        self::assertSame('Dorfstrasse 12a', $player['payload']['address']);
         self::assertSame('CH', $player['payload']['country']);
 
         $coach   = $persons[11];

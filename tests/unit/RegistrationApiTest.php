@@ -255,7 +255,7 @@ final class RegistrationApiTest extends TestCase
         $this->register();
         $this->complete($this->token(), 'geheimes-passwort-1');
 
-        $response = $this->call('PUT', '/me/profile', ['currentPassword' => 'geheimes-passwort-1', 'phone' => '078 999 88 77']);
+        $response = $this->call('PUT', '/me/profile', ['currentPassword' => 'geheimes-passwort-1', 'phone' => '078 999 88 77', 'birthDate' => '1990-01-31']);
 
         self::assertSame(200, $response->getStatus());
         self::assertSame('078 999 88 77', $this->personDao->findAll()[0]->getPhone());

@@ -53,7 +53,7 @@ Funktionalität: Juristische Personen verwalten
       | contactFirstName | Anna           |
       | contactLastName  | Muster         |
       | email            | info@jensen.ch |
-      | street           | Dorfstrasse    |
+      | address          | Dorfstrasse 12 |
       | zip              | 8000           |
       | city             | Zürich         |
     Dann wird die Person gespeichert

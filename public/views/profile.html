@@ -21,24 +21,47 @@
     <p class="hint" id="profile-email-readonly" hidden></p>
 </section>
 
-<section class="card" id="profile-personal-card" hidden>
-    <header class="card__header">
-        <h2>Meine Personalien</h2>
-    </header>
+<div class="tabs" role="tablist" id="profile-tabs">
+    <button type="button" role="tab" class="tabs__tab" id="profile-tab-personal" data-profile-tab="personal"
+            aria-controls="profile-panel-personal">Personalien</button>
+    <button type="button" role="tab" class="tabs__tab" id="profile-tab-groups" data-profile-tab="groups"
+            aria-controls="profile-panel-groups">Gruppen und Teams</button>
+    <button type="button" role="tab" class="tabs__tab" id="profile-tab-credentials" data-profile-tab="credentials"
+            aria-controls="profile-panel-credentials">Zugangsdaten</button>
+</div>
+
+<div id="profile-panel-personal" data-profile-panel="personal" role="tabpanel" aria-labelledby="profile-tab-personal">
+<div id="profile-personal-card" hidden>
     <form id="profile-personal-form" novalidate>
         <p class="form-error" id="profile-personal-error" hidden></p>
         <div class="fieldset-grid">
             <fieldset>
-                <legend>Name</legend>
+                <legend>Meine Personalien</legend>
                 <div class="field">
-                    <label for="profile-first-name">Vorname</label>
-                    <input type="text" id="profile-first-name" name="firstName" maxlength="50" autocomplete="given-name">
+                    <label for="profile-first-name">Vorname *</label>
+                    <input type="text" id="profile-first-name" name="firstName" aria-required="true" maxlength="50" autocomplete="given-name">
                     <p class="field-error" data-error-for="firstName"></p>
                 </div>
                 <div class="field">
-                    <label for="profile-last-name">Nachname</label>
-                    <input type="text" id="profile-last-name" name="lastName" maxlength="50" autocomplete="family-name">
+                    <label for="profile-last-name">Nachname *</label>
+                    <input type="text" id="profile-last-name" name="lastName" aria-required="true" maxlength="50" autocomplete="family-name">
                     <p class="field-error" data-error-for="lastName"></p>
+                </div>
+                <div class="field">
+                    <label for="profile-birth-date">Geburtsdatum *</label>
+                    <input type="text" id="profile-birth-date" name="birthDate" inputmode="numeric" maxlength="10"
+                           placeholder="TT.MM.JJJJ" autocomplete="bday" aria-required="true">
+                    <p class="hint">Das Geburtsdatum benötigen wir für Lizenzen und Helfereinsätze.</p>
+                    <p class="field-error" data-error-for="birthDate"></p>
+                </div>
+                <div class="field">
+                    <label for="profile-phone">Telefon *</label>
+                    <input type="tel" id="profile-phone" name="phone" maxlength="40" autocomplete="tel" aria-required="true">
+                    <p class="field-error" data-error-for="phone"></p>
+                </div>
+                <div class="field">
+                    <span class="field-label" id="profile-email-label">E-Mail-Adresse</span>
+                    <p class="static-value" id="profile-email-display" aria-labelledby="profile-email-label"></p>
                 </div>
                 <p class="hint">
                     Wenn du dieselbe E-Mail-Adresse wie eine andere Person hast (z. B. in der Familie), meldest du dich
@@ -46,41 +69,29 @@
                 </p>
             </fieldset>
             <fieldset>
-                <legend>Adresse und Telefon</legend>
+                <legend>Adresse</legend>
                 <div class="field">
-                    <label for="profile-street">Strasse</label>
-                    <input type="text" id="profile-street" name="street" maxlength="150" autocomplete="address-line1">
-                    <p class="field-error" data-error-for="street"></p>
+                    <label for="profile-address">Adresse</label>
+                    <textarea id="profile-address" name="address" rows="3" maxlength="250" autocomplete="street-address"
+                              placeholder="Strasse und Nummer, ggf. Zusatz (c/o, Postfach)"></textarea>
+                    <p class="field-error" data-error-for="address"></p>
                 </div>
-                <div class="field">
-                    <label for="profile-house-number">Hausnummer</label>
-                    <input type="text" id="profile-house-number" name="houseNumber" maxlength="20">
-                    <p class="field-error" data-error-for="houseNumber"></p>
-                </div>
-                <div class="field">
-                    <label for="profile-address-addition">Adresszusatz</label>
-                    <input type="text" id="profile-address-addition" name="addressAddition" maxlength="100">
-                    <p class="field-error" data-error-for="addressAddition"></p>
-                </div>
-                <div class="field">
-                    <label for="profile-zip">PLZ</label>
-                    <input type="text" id="profile-zip" name="zip" maxlength="10" autocomplete="postal-code">
-                    <p class="field-error" data-error-for="zip"></p>
-                </div>
-                <div class="field">
-                    <label for="profile-city">Ort</label>
-                    <input type="text" id="profile-city" name="city" maxlength="100" autocomplete="address-level2">
-                    <p class="field-error" data-error-for="city"></p>
+                <div class="field-row">
+                    <div class="field field--narrow">
+                        <label for="profile-zip">PLZ</label>
+                        <input type="text" id="profile-zip" name="zip" maxlength="10" autocomplete="postal-code">
+                        <p class="field-error" data-error-for="zip"></p>
+                    </div>
+                    <div class="field field--grow">
+                        <label for="profile-city">Ort</label>
+                        <input type="text" id="profile-city" name="city" maxlength="100" autocomplete="address-level2">
+                        <p class="field-error" data-error-for="city"></p>
+                    </div>
                 </div>
                 <div class="field">
                     <label for="profile-country">Land (Kürzel, z. B. CH)</label>
                     <input type="text" id="profile-country" name="country" maxlength="2" autocomplete="country">
                     <p class="field-error" data-error-for="country"></p>
-                </div>
-                <div class="field">
-                    <label for="profile-phone">Telefon</label>
-                    <input type="tel" id="profile-phone" name="phone" maxlength="40" autocomplete="tel">
-                    <p class="field-error" data-error-for="phone"></p>
                 </div>
                 <div class="field">
                     <label for="profile-contact-email">Kontakt-E-Mail für Gruppen-Mails (optional)</label>
@@ -104,23 +115,25 @@
             <button type="submit" class="button button--primary">Personalien speichern</button>
         </div>
     </form>
-</section>
+</div>
 
-<section class="card" id="profile-groups-card">
-    <header class="card__header">
-        <h2>Meine Gruppen und Teams</h2>
-    </header>
+</div>
+
+<div id="profile-panel-groups" data-profile-panel="groups" role="tabpanel" aria-labelledby="profile-tab-groups" hidden>
+<fieldset id="profile-groups-card">
+    <legend>Meine Gruppen und Teams</legend>
     <p class="form-error" id="profile-groups-error" hidden></p>
     <ul class="list" id="profile-groups"></ul>
     <p class="hint" id="profile-groups-empty" hidden>Du bist in der aktuellen Saison keiner Gruppe zugeordnet.</p>
     <p class="hint">Diese Zuordnungen siehst du nur; für Änderungen wende dich an die Geschäftsstelle.</p>
-</section>
+</fieldset>
 
+</div>
+
+<div id="profile-panel-credentials" data-profile-panel="credentials" role="tabpanel" aria-labelledby="profile-tab-credentials" hidden>
 <div id="profile-credentials">
-    <section class="card">
-        <header class="card__header">
-            <h2>E-Mail-Adresse</h2>
-        </header>
+    <fieldset>
+        <legend>E-Mail-Adresse</legend>
         <form id="profile-email-form" novalidate>
             <p class="form-error" id="profile-email-error" hidden></p>
             <div class="field">
@@ -138,12 +151,10 @@
                 <button type="submit" class="button button--primary">E-Mail-Adresse speichern</button>
             </div>
         </form>
-    </section>
+    </fieldset>
 
-    <section class="card">
-        <header class="card__header">
-            <h2>Passwort</h2>
-        </header>
+    <fieldset>
+        <legend>Passwort</legend>
         <form id="profile-password-form" novalidate>
             <p class="form-error" id="profile-password-error" hidden></p>
             <p class="hint" id="profile-password-state"></p>
@@ -168,12 +179,10 @@
                 <button type="submit" class="button button--primary">Passwort ändern</button>
             </div>
         </form>
-    </section>
+    </fieldset>
 
-    <section class="card">
-        <header class="card__header">
-            <h2>Passkeys</h2>
-        </header>
+    <fieldset>
+        <legend>Passkeys</legend>
         <p class="hint">
             Mit einem Passkey meldest du dich ohne Passwort an: Du bestätigst nur auf deinem Gerät
             (Fingerabdruck, Gesichtserkennung, PIN oder Sicherheitsschlüssel).
@@ -213,5 +222,6 @@
                 <button type="submit" class="button button--primary" id="profile-passkey-add">Passkey hinzufügen</button>
             </div>
         </form>
-    </section>
+    </fieldset>
+</div>
 </div>

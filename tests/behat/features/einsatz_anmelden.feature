@@ -178,7 +178,7 @@ Funktionalität: Für einen Einsatz anmelden
       | substituteConfirmed | ja                |
 
   Szenario: Szenario 11 – Kein Geburtsdatum gilt als zu jung
-    Angenommen ich bin als "Otto Ohne" ohne Rolle angemeldet
+    Angenommen ich bin als "Otto Ohne" ohne Rolle und mit unvollständigem Profil angemeldet
     Wenn ich die Voraussetzungen für den Einsatz "Kassier" im Anlass "Heimspiel Chilis" prüfe
     Dann zeigt die Prüfung:
       | age.birthDateMissing | ja |

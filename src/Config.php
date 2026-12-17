@@ -69,6 +69,8 @@ final class Config
             // CLUBHUESLI_ENV=behat the `db_behat` section replaces `db`.
             if (getenv('CLUBHUESLI_ENV') === 'behat' && is_array($values['db_behat'] ?? null)) {
                 $values['db'] = $values['db_behat'];
+                // The browser tests follow the links of the mails relative to the test server.
+                unset($values['app']['url']);
             }
 
             self::$values = $values;

@@ -575,7 +575,7 @@ final class AdmidioMapper
      * @param array<int, string>    $warnings Collects warnings.
      * @param array<int, string>    $notes    Collects note lines.
      *
-     * @return array<string, string|null> `street`, `houseNumber`, `zip`, `city`, `country`.
+     * @return array<string, string|null> `address`, `zip`, `city`, `country`.
      */
     private function address(array $data, array &$warnings, array &$notes): array
     {
@@ -584,7 +584,7 @@ final class AdmidioMapper
         $city    = $data['CITY'] ?? null;
         $code    = $data['COUNTRY'] ?? 'CHE';
         $country = self::COUNTRIES[strtoupper($code)] ?? (strlen($code) === 2 ? strtoupper($code) : null);
-        $empty   = ['street' => null, 'houseNumber' => null, 'zip' => null, 'city' => null, 'country' => 'CH'];
+        $empty   = ['address' => null, 'zip' => null, 'city' => null, 'country' => 'CH'];
 
         if ($street === null && $zip === null && $city === null) {
             return $empty;
@@ -595,13 +595,8 @@ final class AdmidioMapper
 
             return $empty;
         }
-        $houseNumber = null;
-        if (preg_match('/^(.*?)\s+(\d+\s*[a-zA-Z]?(?:\s*[-\/]\s*\d+\s*[a-zA-Z]?)?)$/u', $street, $matches) === 1) {
-            $street      = trim($matches[1]);
-            $houseNumber = preg_replace('/\s+/', '', $matches[2]);
-        }
 
-        return ['street' => $street, 'houseNumber' => $houseNumber, 'zip' => $zip, 'city' => $city, 'country' => $country];
+        return ['address' => $street, 'zip' => $zip, 'city' => $city, 'country' => $country];
     }
 
     /**
@@ -668,8 +663,7 @@ final class AdmidioMapper
                 'lastName'   => $matches[2],
                 'email'      => $parentEmail,
                 'phone'      => $parentPhone,
-                'street'     => $payload['street'],
-                'houseNumber' => $payload['houseNumber'],
+                'address'    => $payload['address'],
                 'zip'        => $payload['zip'],
                 'city'       => $payload['city'],
                 'country'    => $payload['country'],

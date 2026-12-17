@@ -323,8 +323,7 @@ final class PersonApiTest extends TestCase
             'contactFirstName' => 'Anna',
             'contactLastName'  => 'Muster',
             'email'            => 'info@jensen.ch',
-            'street'           => 'Dorfstrasse',
-            'houseNumber'      => '12',
+            'address'          => 'Dorfstrasse 12',
             'zip'              => '8000',
             'city'             => 'Zürich',
             'support'          => 'Trikotsponsoring 2026–2028',
@@ -360,11 +359,11 @@ final class PersonApiTest extends TestCase
      */
     public function testIncompleteAddressIsRefused(): void
     {
-        $response = $this->post('/persons', $this->teamMemberPayload(['street' => 'Dorfstrasse']));
+        $response = $this->post('/persons', $this->teamMemberPayload(['address' => 'Dorfstrasse 12']));
 
         self::assertSame(422, $response->getStatus());
         self::assertSame(
-            'Bitte Adresse vollständig erfassen (Strasse, PLZ, Ort)',
+            'Bitte Adresse vollständig erfassen (Adresse, PLZ, Ort)',
             $response->getData()['error']
         );
     }

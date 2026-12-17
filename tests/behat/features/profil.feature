@@ -53,7 +53,7 @@ Funktionalität: Eigenes Profil bearbeiten
     Dann wird nicht gespeichert und ich sehe die Meldung "Das aktuelle Passwort ist falsch"
 
   Szenario: Szenario 6 – Personalien brauchen die Bestätigung mit dem Passwort
-    Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
+    Angenommen ich bin als "Anna Muster" ohne Rolle und mit unvollständigem Profil angemeldet
     Wenn ich meine Personalien ohne Bestätigung wie folgt ändere:
       | phone | 079 123 45 67 |
     Dann wird nicht gespeichert und ich sehe die Meldung "Das aktuelle Passwort ist falsch"
@@ -62,7 +62,8 @@ Funktionalität: Eigenes Profil bearbeiten
     Dann wird nicht gespeichert und ich sehe die Meldung "Das aktuelle Passwort ist falsch"
     Und hat der Personen-Datensatz von "Anna Muster" bei "phone" den Wert ""
     Wenn ich meine Personalien mit dem Passwort "geheimes-pw-1234" wie folgt ändere:
-      | phone | 079 123 45 67 |
+      | birthDate | 1990-01-31    |
+      | phone     | 079 123 45 67 |
     Dann wird gespeichert
     Und hat der Personen-Datensatz von "Anna Muster" bei "phone" den Wert "079 123 45 67"
 
@@ -198,14 +199,13 @@ Funktionalität: Eigenes Profil bearbeiten
     Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
     Wenn ich meine Personalien wie folgt ändere:
       | phone       | 079 123 45 67 |
-      | street      | Bahnhofstrasse |
-      | houseNumber | 12            |
+      | address     | Bahnhofstrasse 12 |
       | zip         | 3011          |
       | city        | Bern          |
     Dann wird gespeichert
     Und zeigt das Profil bei den Personalien das Feld "phone" als "079 123 45 67"
     Und zeigt das Profil bei den Personalien das Feld "city" als "Bern"
-    Und hat der Personen-Datensatz von "Anna Muster" bei "street" den Wert "Bahnhofstrasse"
+    Und hat der Personen-Datensatz von "Anna Muster" bei "address" den Wert "Bahnhofstrasse 12"
     Und hat der Personen-Datensatz von "Anna Muster" bei "zip" den Wert "3011"
 
   Szenario: Szenario 17 – Vor- und Nachname ändern
@@ -221,25 +221,68 @@ Funktionalität: Eigenes Profil bearbeiten
   Szenario: Szenario 17 – Dieselbe Validierung wie im Personenformular
     Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
     Wenn ich meine Personalien wie folgt ändere:
-      | street | Bahnhofstrasse |
+      | address | Bahnhofstrasse 12 |
     Dann wird nicht gespeichert
-    Und wird das Feld "street" markiert
+    Und wird das Feld "address" markiert
     Wenn ich meine Personalien wie folgt ändere:
       | firstName | A |
     Dann wird nicht gespeichert
     Und wird das Feld "firstName" markiert
 
-  Szenario: Szenario 17 – Nicht änderbar sind Personennummer, Geburtsdatum und Notiz
+  Szenario: Szenario 17 – Nicht änderbar sind Personennummer und Notiz
     Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
     Wenn ich meine Personalien wie folgt ändere:
       | phone        | 079 123 45 67  |
       | personNumber | 4711           |
-      | birthDate    | 1990-01-01     |
       | note         | Ich bestimme   |
     Dann wird gespeichert
     Und hat der Personen-Datensatz von "Anna Muster" bei "personNumber" den Wert ""
-    Und hat der Personen-Datensatz von "Anna Muster" bei "birthDate" den Wert ""
     Und hat der Personen-Datensatz von "Anna Muster" bei "note" den Wert ""
+
+  Szenario: Szenario 17 – Die Telefonnummer ist ein Pflichtfeld
+    Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
+    Wenn ich meine Personalien wie folgt ändere:
+      | phone | |
+    Dann wird nicht gespeichert und ich sehe die Meldung "Bitte Telefonnummer erfassen"
+    Und wird das Feld "phone" markiert
+
+  Szenario: Szenario 17 – Vorname, Nachname und Geburtsdatum sind Pflichtfelder
+    Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
+    Wenn ich meine Personalien wie folgt ändere:
+      | firstName | |
+      | lastName  | |
+      | birthDate | |
+    Dann wird nicht gespeichert
+    Und wird das Feld "firstName" markiert
+    Und wird das Feld "lastName" markiert
+    Und wird das Feld "birthDate" markiert
+
+  Szenario: Szenario 17 – Fehlende Pflichtangaben müssen auch bei einem direkten API-Zugriff ergänzt werden
+    Angenommen ich bin als "Anna Muster" ohne Rolle und mit unvollständigem Profil angemeldet
+    Wenn ich meine Personalien wie folgt ändere:
+      | city | Bern |
+    Dann wird nicht gespeichert
+    Und wird das Feld "birthDate" markiert
+    Und wird das Feld "phone" markiert
+    Wenn ich meine Personalien wie folgt ändere:
+      | birthDate | 1990-01-31    |
+      | phone     | 079 123 45 67 |
+    Dann wird gespeichert
+
+  Szenario: Szenario 17 – Das Geburtsdatum kann selbst geändert werden
+    Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
+    Wenn ich meine Personalien wie folgt ändere:
+      | birthDate | 1990-01-31 |
+    Dann wird gespeichert
+    Und zeigt das Profil bei den Personalien das Feld "birthDate" als "1990-01-31"
+    Und hat der Personen-Datensatz von "Anna Muster" bei "birthDate" den Wert "1990-01-31"
+
+  Szenario: Szenario 17 – Ein ungültiges Geburtsdatum wird am Feld gemeldet
+    Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
+    Wenn ich meine Personalien wie folgt ändere:
+      | birthDate | 31.02.1990 |
+    Dann wird nicht gespeichert
+    Und wird das Feld "birthDate" markiert
 
   Szenario: Szenario 17 – Ohne Anmeldung können keine Personalien geändert werden
     Angenommen ich bin nicht angemeldet
@@ -380,7 +423,7 @@ Funktionalität: Eigenes Profil bearbeiten
 
   Szenario: Szenario 23 – Erziehungsberechtigte erfahren von Änderungen einer Minderjährigen
     Angenommen die minderjährige Person "Lia Muster" hat die erziehungsberechtigten Personen "Peter Muster und Petra Muster"
-    Und ich bin als "Lia Muster" ohne Rolle angemeldet
+    Und ich bin als "Lia Muster" ohne Rolle und mit unvollständigem Profil angemeldet
     Wenn ich meine Personalien mit dem Passwort "geheimes-pw-1234" wie folgt ändere:
       | phone | 079 123 45 67 |
     Dann wird gespeichert

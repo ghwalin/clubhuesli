@@ -8,7 +8,7 @@ Feature: Helfer selbst registrieren
 
   Scenario: Registrieren, Adresse bestätigen und Passwort festlegen
     Given I am on the login page
-    When I follow "Als Helfer registrieren"
+    When I follow "Registrieren"
     Then I should eventually see "Als Helfer registrieren"
     When I fill in "register-first-name" with "Heidi"
     And I fill in "register-last-name" with "Helfer"
@@ -32,7 +32,7 @@ Feature: Helfer selbst registrieren
 
   Scenario: Pflichtangaben fehlen
     Given I am on the login page
-    When I follow "Als Helfer registrieren"
+    When I follow "Registrieren"
     And I press "Registrieren"
     Then I should eventually see "Bitte Vornamen erfassen"
     And I should eventually see "Bitte der Datenverarbeitung zustimmen"
@@ -40,7 +40,7 @@ Feature: Helfer selbst registrieren
   Scenario: Eine bekannte Adresse verrät nichts
     Given a self-registered helper "Heidi Helfer" with the e-mail address "heidi@helfer.ch" and the password "geheimes-pw-4321" exists
     And I am on the login page
-    When I follow "Als Helfer registrieren"
+    When I follow "Registrieren"
     And I fill in "register-first-name" with "Heidi"
     And I fill in "register-last-name" with "Helfer"
     And I fill in "register-phone" with "079 123 45 67"

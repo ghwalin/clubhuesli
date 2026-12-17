@@ -14,3 +14,4 @@ config/config.local.php
 /database/migrate_invitation.sql
 /var/mails/
 /bin/smtp_sink.py
+/database/migrate_address.sql

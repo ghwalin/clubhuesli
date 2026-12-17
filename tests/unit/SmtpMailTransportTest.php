@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Tests;
 
+use Clubhuesli\Config;
 use Clubhuesli\Mail\MailTransportFactory;
 use Clubhuesli\Mail\PhpMailTransport;
 use Clubhuesli\Mail\SmtpMailTransport;
@@ -99,6 +100,11 @@ final class SmtpMailTransportTest extends TestCase
 
     public function testFactoryFallsBackToTheMailSystem(): void
     {
-        $this->assertInstanceOf(PhpMailTransport::class, MailTransportFactory::create());
+        Config::set(['smtp' => []]);
+        try {
+            $this->assertInstanceOf(PhpMailTransport::class, MailTransportFactory::create());
+        } finally {
+            Config::set(null);
+        }
     }
 }

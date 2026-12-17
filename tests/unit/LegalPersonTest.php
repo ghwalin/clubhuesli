@@ -94,8 +94,7 @@ final class LegalPersonTest extends TestCase
     public function testAddressIsStoredAndEmailIsMandatory(): void
     {
         $person = $this->legalPerson([
-            'street'      => 'Dorfstrasse',
-            'houseNumber' => '12',
+            'address'     => 'Dorfstrasse 12',
             'zip'         => '8000',
             'city'        => 'Zürich',
         ]);
