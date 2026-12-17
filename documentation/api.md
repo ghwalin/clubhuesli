@@ -6,9 +6,11 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | Methode | Pfad                         | Beschreibung                                    |
 |---------|------------------------------|-------------------------------------------------|
 | POST    | `/api/auth/identify`         | Nächster Anmeldeschritt (`email`) → `name` oder `password` |
-| POST    | `/api/auth/login`            | Anmelden (`email`, `password`, bei gemeinsamer Adresse `firstName`, `lastName`) |
+| POST    | `/api/auth/login`            | Anmelden (`email`, `password`, bei gemeinsamer Adresse `firstName`, `lastName`); die Antwort enthält zusätzlich `accessToken` (JWT, HS256) und `expiresIn` (600 Sekunden), sofern `jwt.secret` gesetzt ist |
 | POST    | `/api/auth/logout`           | Abmelden                                        |
 | GET     | `/api/auth/me`               | Angemeldetes Konto                              |
+| POST    | `/api/auth/refresh`          | Access-Token erneuern: das Refresh-Token kommt aus dem `HttpOnly`-Cookie `refresh_token` (Pfad `/api/auth`) und wird rotiert; Antwort wie beim Login (`user`, `accessToken`, `expiresIn`); `401` bei fehlendem, abgelaufenem, widerrufenem oder wiederverwendetem Token; Header `X-Requested-With` Pflicht (`403` sonst); ohne Anmeldung |
+| POST    | `/api/auth/logout/all`       | Auf allen Geräten abmelden: widerruft alle Refresh-Token des Kontos; Header `X-Requested-With` Pflicht |
 | GET     | `/api/auth/log`              | Protokoll der Anmeldungen und Rollenänderungen (nur Admin; Filter `person`, `result`, `kind`, `limit`); 90 Tage aufbewahrt |
 | GET     | `/api/meta`                  | Personenarten für die Formulare |
 | POST    | `/api/auth/passkey/options`  | Anmeldung mit Passkey starten (Challenge) |

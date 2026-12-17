@@ -61,6 +61,18 @@ class AuditLogDao
     }
 
     /**
+     * Writes a security event of the tokens.
+     *
+     * @param string      $kind     `token_reuse` (an exchanged refresh token came back) or `logout_all` (sign-out on all devices).
+     * @param string|null $personId Id of the person.
+     * @param string|null $ip       IP address.
+     */
+    public function logTokenEvent(string $kind, ?string $personId, ?string $ip = null): void
+    {
+        $this->addSafely(['kind' => $kind, 'personId' => $personId, 'ip' => $ip]);
+    }
+
+    /**
      * Writes the assignment or the removal of a role.
      *
      * @param bool        $assigned True when the role was assigned, false when it was removed.

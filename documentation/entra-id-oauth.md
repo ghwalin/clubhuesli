@@ -1,12 +1,12 @@
 # Einrichtung: Anmeldung mit Microsoft Entra ID (OAuth 2.0 / OpenID Connect)
 
 Diese Anleitung beschreibt, wie die Schaltfläche «Mit Chilis-Konto anmelden» (Microsoft) eingerichtet wird.
-Anforderungen: siehe `../specifications/userstories/2_doing/Benutzer_authentifizieren.md`.
+Anforderungen: siehe `../specifications/userstories/3_done/Benutzer_authentifizieren.md`.
 
 ## Ablauf
 
 1. Die Person klickt auf der Anmeldeseite auf **«Mit Chilis-Konto anmelden»** → `GET /auth/microsoft/login`.
-2. Das Backend erzeugt `state`, `nonce` und einen PKCE-`code_verifier` (in der Session gespeichert) und leitet zu Entra ID weiter.
+2. Das Backend erzeugt `state`, `nonce` und einen PKCE-`code_verifier` (in einem signierten, kurzlebigen `HttpOnly`-Cookie gespeichert, ohne Session) und leitet zu Entra ID weiter.
 3. Die Person authentifiziert sich bei Microsoft.
 4. Microsoft leitet zurück auf `GET /auth/microsoft/callback?code=…&state=…`.
 5. Das Backend prüft `state`, tauscht den `code` (mit `code_verifier` und Client Secret) gegen ein ID-Token, validiert Signatur, `iss`, `aud`, `exp` und `nonce`.

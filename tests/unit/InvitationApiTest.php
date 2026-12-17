@@ -62,7 +62,9 @@ final class InvitationApiTest extends TestCase
             accountTokenDao: $this->tokens,
             personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(),
             registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao(),
-            auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao()
+            auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(),
+            authChallengeDao: new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao(),
+            refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao()
         );
     }
 
@@ -103,7 +105,7 @@ final class InvitationApiTest extends TestCase
 
     public function testTheLinkUsesTheConfiguredApplicationAddress(): void
     {
-        \Clubhuesli\Config::set(['app' => ['url' => 'https://club.example.org/']]);
+        \Clubhuesli\Config::set(['app' => ['url' => 'https://club.example.org/'], 'jwt' => ['secret' => str_repeat('s', 40)]]);
         try {
             $response = $this->capture($this->kernel(Role::ADMIN));
         } finally {

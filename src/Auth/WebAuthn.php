@@ -193,6 +193,25 @@ final class WebAuthn
     }
 
     /**
+     * Returns the challenge the device signed (from `clientDataJSON`), used to find the issued challenge.
+     *
+     * @param array<string, mixed> $credential The `PublicKeyCredential` as JSON.
+     *
+     * @return string|null The challenge (base64url), or null when the answer has none.
+     */
+    public static function challengeOf(array $credential): ?string
+    {
+        $response = $credential['response'] ?? null;
+        if (!is_array($response) || !is_string($response['clientDataJSON'] ?? null)) {
+            return null;
+        }
+        $json = MicrosoftOAuth::base64UrlDecode($response['clientDataJSON']);
+        $data = $json === null ? null : json_decode($json, true);
+
+        return is_array($data) && is_string($data['challenge'] ?? null) ? $data['challenge'] : null;
+    }
+
+    /**
      * Returns the credential id of an answer (base64url decoded), used to look the passkey up.
      *
      * @param array<string, mixed> $credential The `PublicKeyCredential` as JSON.

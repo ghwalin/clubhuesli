@@ -4,6 +4,15 @@
 
 import { api, ApiError } from './api.js';
 
+/** Labels of the kinds of entries. */
+const KINDS = {
+    login: 'Anmeldung',
+    role_assigned: 'Rolle zugewiesen',
+    role_removed: 'Rolle entzogen',
+    token_reuse: 'Token wiederverwendet',
+    logout_all: 'Überall abgemeldet',
+};
+
 /** Labels of the sign-in methods. */
 const METHODS = { password: 'Passwort', passkey: 'Passkey', microsoft: 'Microsoft' };
 /** Labels of the results of a sign-in. */
@@ -40,10 +49,14 @@ export async function renderAuditLog(ctx) {
             document.getElementById('audit-rows').innerHTML = entries.map((entry) => {
                 const person = entry.personName ?? entry.email ?? 'unbekannt';
                 const isLogin = entry.kind === 'login';
-                const kind = isLogin ? 'Anmeldung' : (entry.kind === 'role_assigned' ? 'Rolle zugewiesen' : 'Rolle entzogen');
-                const details = isLogin
-                    ? `${METHODS[entry.method] ?? entry.method}: ${RESULTS[entry.result] ?? entry.result}`
-                    : `${ROLES[entry.detail] ?? entry.detail}${entry.actorName ? ` (durch ${entry.actorName})` : ''}`;
+                const kind = KINDS[entry.kind] ?? entry.kind;
+                const isRole = entry.kind === 'role_assigned' || entry.kind === 'role_removed';
+                let details = '';
+                if (isLogin) {
+                    details = `${METHODS[entry.method] ?? entry.method}: ${RESULTS[entry.result] ?? entry.result}`;
+                } else if (isRole) {
+                    details = `${ROLES[entry.detail] ?? entry.detail}${entry.actorName ? ` (durch ${entry.actorName})` : ''}`;
+                }
                 return `<tr>
                     <td data-label="Zeitpunkt">${ctx.escapeHtml(when(entry.loggedAt))}</td>
                     <td data-label="Art">${ctx.escapeHtml(kind)}</td>

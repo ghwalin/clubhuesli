@@ -119,7 +119,7 @@ Heute entstehen Konten nur, wenn jemand mit dem Recht «Personen erfassen» (Adm
 
 ## 🗂️ Datenanforderungen / Attribute
 
-Verwendet die natürliche Person (Tabelle `person`) und die Kontoangaben aus [Benutzer authentifizieren](../2_doing/Benutzer_authentifizieren.md). Zusätzlich braucht es eine Tabelle für die noch unbestätigten Registrierungen oder, einfacher, einen `account_token` mit dem Zweck `registrierung`, der die Angaben bis zur Bestätigung trägt.
+Verwendet die natürliche Person (Tabelle `person`) und die Kontoangaben aus [Benutzer authentifizieren](../3_done/Benutzer_authentifizieren.md). Zusätzlich braucht es eine Tabelle für die noch unbestätigten Registrierungen oder, einfacher, einen `account_token` mit dem Zweck `registrierung`, der die Angaben bis zur Bestätigung trägt.
 
 | Attribut | Typ | Pflicht | Validierung / Regeln | Beispiel |
 |---|---|---|---|---|

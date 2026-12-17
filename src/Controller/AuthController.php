@@ -8,10 +8,14 @@ use Clubhuesli\Auth\MicrosoftOAuth;
 use Clubhuesli\Auth\WebAuthn;
 use Clubhuesli\Config;
 use Clubhuesli\Dao\AuditLogDao;
+use Clubhuesli\Dao\AuthChallengeDao;
 use Clubhuesli\Dao\PasskeyDao;
 use Clubhuesli\Dao\RegistrationDao;
 use Clubhuesli\Dao\UserDao;
 use Clubhuesli\Http\HttpException;
+use Clubhuesli\Http\Jwt;
+use Clubhuesli\Http\RefreshCookie;
+use Clubhuesli\Service\RefreshTokenService;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Response;
 use Clubhuesli\Http\Session;
@@ -38,6 +42,9 @@ final class AuthController
         private readonly ?WebAuthn $webAuthn = null,
         private readonly ?AuditLogDao $auditLog = null,
         private readonly ?RegistrationDao $registrations = null,
+        private readonly ?AuthChallengeDao $challenges = null,
+        private readonly ?Jwt $jwt = null,
+        private readonly ?RefreshTokenService $refreshTokens = null,
     ) {
     }
 
@@ -68,14 +75,14 @@ final class AuthController
         );
     }
 
-    /** Key under which the challenge of a passkey sign-in is kept in the session. */
-    private const PASSKEY_KEY = 'webauthn_login';
-
     /** Hash that is checked when no account matches, so that the response time does not reveal it. */
     private const DUMMY_HASH = '$2y$10$TkDgPCgtTo4PIrqCA6PIGewjdj53GvqBrdea3sCBmWMJBFzNkdxJq';
 
-    /** Key under which the values of a Microsoft sign-in attempt are kept in the session. */
-    private const ATTEMPT_KEY = 'oauth_microsoft';
+    /** Name of the signed cookie that carries the values of a Microsoft sign-in attempt. */
+    private const ATTEMPT_COOKIE = 'ms_attempt';
+
+    /** Seconds a Microsoft sign-in attempt is valid. */
+    private const ATTEMPT_SECONDS = 600;
 
     /**
      * Sends the browser to the Microsoft sign-in page: `GET /auth/microsoft/login`.
@@ -88,10 +95,16 @@ final class AuthController
         if (!$oauth->isConfigured()) {
             return $this->backToLogin('microsoft_not_configured');
         }
+        $jwt = $this->jwt ?? Jwt::fromConfig();
+        if ($jwt === null) {
+            return $this->backToLogin('microsoft_not_configured');
+        }
+        // No session: the values travel in a signed, short-lived cookie that only this browser sends back.
         $attempt = MicrosoftOAuth::newAttempt();
-        $this->session->put(self::ATTEMPT_KEY, $attempt);
+        $cookie  = $jwt->encode($attempt + ['purpose' => 'microsoft', 'exp' => time() + self::ATTEMPT_SECONDS]);
 
-        return Response::redirect($oauth->authorizeUrl($attempt));
+        return Response::redirect($oauth->authorizeUrl($attempt))
+            ->withCookie(self::ATTEMPT_COOKIE, $cookie, time() + self::ATTEMPT_SECONDS, $this->cookiePath());
     }
 
     /**
@@ -106,7 +119,21 @@ final class AuthController
      */
     public function microsoftCallback(Request $request): Response
     {
-        $attempt = $this->session->pull(self::ATTEMPT_KEY);
+        // The cookie is used once: whatever happens, the answer deletes it.
+        return $this->microsoftCompleted($request)->withCookie(self::ATTEMPT_COOKIE, '', 1, $this->cookiePath());
+    }
+
+    /**
+     * Checks the answer of Microsoft against the attempt in the cookie and logs the account in.
+     *
+     * @param Request $request Request with `code` and `state` (or `error`).
+     *
+     * @return Response A redirect to the application.
+     */
+    private function microsoftCompleted(Request $request): Response
+    {
+        $claims  = ($this->jwt ?? Jwt::fromConfig())?->decode((string) $request->getCookie(self::ATTEMPT_COOKIE));
+        $attempt = is_array($claims) && ($claims['purpose'] ?? null) === 'microsoft' ? $claims : null;
         $state   = $request->getQueryParam('state', '');
         $code    = $request->getQueryParam('code', '');
         if ($request->getQueryParam('error') !== null) {
@@ -249,8 +276,12 @@ final class AuthController
      */
     public function passkeyOptions(): Response
     {
-        $challenge = WebAuthn::newChallenge();
-        $this->session->put(self::PASSKEY_KEY, ['challenge' => $challenge, 'until' => time() + 300]);
+        $ip     = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : null;
+        $store  = $this->challenges ?? new AuthChallengeDao();
+        if ($store->countOpen($ip) >= AuthChallengeDao::MAX_OPEN_PER_IP) {
+            throw HttpException::tooManyRequests('Zu viele Anmeldeversuche, bitte später erneut versuchen');
+        }
+        $challenge = $store->issue(AuthChallengeDao::PURPOSE_LOGIN, null, $ip);
 
         return Response::ok(['options' => $this->relyingParty()->requestOptions($challenge)]);
     }
@@ -266,10 +297,11 @@ final class AuthController
      */
     public function passkeyLogin(Request $request): Response
     {
-        $pending    = $this->session->pull(self::PASSKEY_KEY);
         $credential = $request->getBody()['credential'] ?? null;
         $failure    = HttpException::unauthorized('Die Anmeldung mit dem Passkey ist fehlgeschlagen');
-        if (!is_array($pending) || ($pending['until'] ?? 0) < time() || !is_array($credential)) {
+        // The challenge is valid once: it is deleted here, whether the answer turns out right or wrong.
+        $challenge = is_array($credential) ? WebAuthn::challengeOf($credential) : null;
+        if ($challenge === null || !($this->challenges ?? new AuthChallengeDao())->consume($challenge, AuthChallengeDao::PURPOSE_LOGIN)) {
             throw $failure;
         }
 
@@ -284,7 +316,7 @@ final class AuthController
             }
             $signCount = $this->relyingParty()->verifyAssertion(
                 $credential,
-                (string) $pending['challenge'],
+                $challenge,
                 (string) $passkey['publicKey'],
                 (int) $passkey['signCount']
             );
@@ -340,13 +372,122 @@ final class AuthController
     /**
      * Logs the current account out: `POST /api/auth/logout`.
      *
+     * Revokes the refresh token of this device and deletes its cookie.
+     *
+     * @param Request $request The request (header `X-Requested-With` as protection against forged requests).
+     *
      * @return Response An empty response.
+     *
+     * @throws HttpException When the request looks forged.
      */
-    public function logout(): Response
+    public function logout(Request $request): Response
     {
+        $this->assertSameOrigin($request);
+        $token = $request->getCookie(RefreshCookie::NAME);
+        if ($token !== null && $token !== '') {
+            $this->refreshTokens?->revoke($token);
+        }
         $this->session->logout();
 
-        return Response::noContent();
+        return RefreshCookie::clear(Response::noContent());
+    }
+
+    /**
+     * Logs the account out on all devices: `POST /api/auth/logout/all`.
+     *
+     * @param Request $request The request (header `X-Requested-With`).
+     *
+     * @return Response An empty response.
+     *
+     * @throws HttpException When nobody is logged in or the request looks forged.
+     */
+    public function logoutAll(Request $request): Response
+    {
+        $this->assertSameOrigin($request);
+        $user = $this->session->requireUser();
+        $this->refreshTokens?->revokeAllOf((string) $user->getId());
+        ($this->auditLog ?? new AuditLogDao())->logTokenEvent('logout_all', (string) $user->getPersonId(), $this->ip());
+        $this->session->logout();
+
+        return RefreshCookie::clear(Response::noContent());
+    }
+
+    /**
+     * Renews the access token: `POST /api/auth/refresh`.
+     *
+     * The refresh token comes from the `HttpOnly` cookie and is exchanged for a new one (rotation). The answer is the
+     * same as after a sign-in: the account, a new access token and the new cookie.
+     *
+     * @param Request $request The request (header `X-Requested-With` as protection against forged requests).
+     *
+     * @return Response The account and the access token; `401` when the refresh token is missing, expired, revoked or reused.
+     *
+     * @throws HttpException When the request looks forged.
+     */
+    public function refresh(Request $request): Response
+    {
+        $this->assertSameOrigin($request);
+        $failure = static fn (): Response => RefreshCookie::clear(Response::error(401, 'Bitte anmelden'));
+        $token   = $request->getCookie(RefreshCookie::NAME);
+        if ($this->refreshTokens === null || $token === null || $token === '') {
+            return $failure();
+        }
+
+        $result = $this->refreshTokens->rotate($token);
+        if ($result['status'] === 'reused') {
+            ($this->auditLog ?? new AuditLogDao())->logTokenEvent('token_reuse', $result['personId'], $this->ip());
+        }
+        if ($result['status'] !== 'ok') {
+            return $failure();
+        }
+
+        $user = $this->userDao->find($result['personId']);
+        // A deactivated account or changed credentials end the sign-in, whatever the refresh token says.
+        $changed = $user?->getCredentialsChangedAt();
+        if ($user === null || !$user->isActive() || ($changed !== null && $changed > $result['authMs'])) {
+            $this->refreshTokens->revokeFamily($result['familyId']);
+
+            return $failure();
+        }
+        $access = $this->session->accessTokenFor($user, $result['method'], $result['loginAt'], $result['authMs']);
+
+        return RefreshCookie::set(Response::ok(array_filter([
+            'user'        => $user->toArray(),
+            'accessToken' => $access,
+            'expiresIn'   => $access === null ? null : Session::ACCESS_TOKEN_SECONDS,
+        ], static fn (mixed $value): bool => $value !== null)), $result['token']);
+    }
+
+    /**
+     * Protects the cookie-based endpoints against forged requests: the custom header `X-Requested-With` must be there
+     * (a foreign site cannot send it without permission) and an `Origin` header must name this host.
+     *
+     * @param Request $request The request.
+     *
+     * @throws HttpException When the request looks forged.
+     */
+    private function assertSameOrigin(Request $request): void
+    {
+        if (($request->getHeader('X-Requested-With') ?? '') === '') {
+            throw HttpException::forbidden('Ungültige Anfrage');
+        }
+        $origin = $request->getHeader('Origin');
+        if ($origin === null) {
+            return;
+        }
+        $parts = parse_url($origin);
+        $named = is_array($parts) && isset($parts['host']) ? $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '') : null;
+        if ($named === null || $named !== $request->getHeader('Host')) {
+            throw HttpException::forbidden('Ungültige Anfrage');
+        }
+    }
+
+    /**
+     * @return string|null The IP address of the request.
+     */
+    private function ip(): ?string
+    {
+        return isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : null;
     }
 
     /**
@@ -426,5 +567,16 @@ final class AuthController
         $base     = preg_replace('#auth/microsoft/callback/?$#', '', $redirect);
 
         return $base === null || $base === '' ? '/' : $base;
+    }
+
+    /**
+     * Returns the path of the cookie of the Microsoft attempt: below `auth.cookie_path` (the path of the application,
+     * `/` by default), so that the application also works in a sub-directory.
+     *
+     * @return string The path.
+     */
+    private function cookiePath(): string
+    {
+        return rtrim((string) Config::get('auth.cookie_path', '/'), '/') . '/auth/microsoft';
     }
 }

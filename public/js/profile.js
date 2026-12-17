@@ -232,6 +232,18 @@ export async function renderProfile(ctx, hooks) {
             ctx.setMessage('profile-calendar-error', error instanceof ApiError ? error.message : 'Der Link konnte nicht erzeugt werden');
         }
     });
+    document.getElementById('profile-logout-all').addEventListener('click', async () => {
+        ctx.setMessage('profile-logout-all-error', null);
+        if (!window.confirm('Du wirst auf allen Geräten abgemeldet, auch auf diesem. Fortfahren?')) {
+            return;
+        }
+        try {
+            await api.logoutAll();
+            hooks.onSignedOutEverywhere?.();
+        } catch (error) {
+            ctx.setMessage('profile-logout-all-error', error instanceof ApiError ? error.message : 'Das Abmelden ist fehlgeschlagen');
+        }
+    });
     document.getElementById('profile-calendar-revoke').addEventListener('click', async () => {
         ctx.setMessage('profile-calendar-error', null);
         if (!window.confirm('Der Link funktioniert danach nicht mehr. Dein Kalender zeigt dann keine Termine mehr an. Link widerrufen?')) {

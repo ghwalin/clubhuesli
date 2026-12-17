@@ -3,7 +3,7 @@
 08.12.2026 - 20.12.2026
 
 ## User Stories
-* [Benutzer_authentifizieren](../userstories/2_doing/Benutzer_authentifizieren.md)
+* [Benutzer_authentifizieren](../userstories/3_done/Benutzer_authentifizieren.md)
   * Anmeldung mit Microsoft (OAuth 2.0 / Entra ID)
   * Anmeldung mit E-Mail-Adresse, bei gemeinsamer Adresse mit Name, und Passwort (mehrstufig)
   * **Neu:** Auch eine unbekannte E-Mail-Adresse führt zur Frage nach dem Namen, und ein Konto ohne Rolle kann sich anmelden (Basiszugang)

@@ -33,7 +33,6 @@ final class RecoveryApiTest extends TestCase
 
     protected function setUp(): void
     {
-        $_SESSION       = [];
         $this->userDao  = new InMemoryUserDao('anna@muster.ch', 'geheimes-pw-1234', Role::OFFICE, 'Anna', 'Muster');
         $this->tokens   = new InMemoryAccountTokenDao();
         $this->mails    = new InMemoryMailQueueDao();
@@ -46,7 +45,9 @@ final class RecoveryApiTest extends TestCase
             mailQueueDao: $this->mails,
             recoveryRequestDao: $this->requests,
             auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(),
-            registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao()
+            registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao(),
+            authChallengeDao: new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao(),
+            refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao()
         );
     }
 

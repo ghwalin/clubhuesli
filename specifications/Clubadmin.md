@@ -22,7 +22,7 @@ Bezeichner und Kommentare in English
 ## Authentifikation
 * Personen mit Chilis-Konto: OAuth2.0 mit Microsoft Identity Platform (Azure AD B2C)
 * Andere Personen: Passkey (primär), E-Mail/Telefon und Passwort (backup)
-* JWT statt serverseitiger Session: zustandslose, RESTful-Webapplikation (Entscheid 17.12.2026; heute noch PHP-Session als Übergang)
+* JWT statt serverseitiger Session: zustandslose, RESTful-Webapplikation (Entscheid 17.12.2026; umgesetzt, Story [Zustandslose_Authentifizierung_JWT](userstories/3_done/Zustandslose_Authentifizierung_JWT.md))
 * Token 2 Minuten gültig, Refresh-Token
 * Refresh-Token 30 Tage, als HttpOnly-Cookie (nicht im LocalStorage)
 

@@ -14,6 +14,9 @@ return [
         'user' => 'clubhuesli',
         'pass' => '',
     ],
+    // Pfad der Anwendung für die Cookies (Standard '/'); bei Betrieb in einem Unterverzeichnis dessen Pfad, z. B. '/clubhuesli/public'.
+    // Das Refresh-Cookie gilt dann nur unter <Pfad>/api/auth.
+    // 'auth' => ['cookie_path' => '/'],
     'jwt' => ['secret' => '<mind. 32 Zeichen, z. B. php -r "echo bin2hex(random_bytes(32));">'],
     'oauth' => [
         'microsoft' => [

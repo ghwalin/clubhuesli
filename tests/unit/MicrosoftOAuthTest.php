@@ -7,6 +7,7 @@ namespace Clubhuesli\Tests;
 use Clubhuesli\Auth\MicrosoftOAuth;
 use Clubhuesli\Config;
 use Clubhuesli\Controller\AuthController;
+use Clubhuesli\Http\Jwt;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Session;
 use Clubhuesli\Tests\Fake\InMemoryUserDao;
@@ -27,13 +28,18 @@ final class MicrosoftOAuthTest extends TestCase
         'redirect_uri'  => 'http://localhost/clubhuesli/public/auth/microsoft/callback',
     ];
 
+    private const SECRET = 'abcdefghijklmnopqrstuvwxyz0123456789';
+
     private OpenSSLAsymmetricKey $key;
+
+    /** @var string|null Value of the cookie of the attempt that the next callback sends. */
+    private ?string $cookie = null;
 
     protected function setUp(): void
     {
         $this->key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
         Config::set(['oauth' => ['microsoft' => self::CONFIG]]);
-        $_SESSION = [];
+        $this->cookie = null;
     }
 
     protected function tearDown(): void
@@ -110,7 +116,7 @@ final class MicrosoftOAuthTest extends TestCase
     {
         [$controller, $session, $attempt] = $this->controller('admin@example.org');
 
-        $response = $controller->microsoftCallback(Request::create('GET', '/auth/microsoft/callback', [], [
+        $response = $controller->microsoftCallback($this->callbackRequest([
             'code' => 'c', 'state' => $attempt['state'],
         ]));
 
@@ -122,7 +128,7 @@ final class MicrosoftOAuthTest extends TestCase
     {
         [$controller, $session, $attempt] = $this->controller('fremd@example.org');
 
-        $response = $controller->microsoftCallback(Request::create('GET', '/auth/microsoft/callback', [], [
+        $response = $controller->microsoftCallback($this->callbackRequest([
             'code' => 'c', 'state' => $attempt['state'],
         ]));
 
@@ -135,7 +141,7 @@ final class MicrosoftOAuthTest extends TestCase
         $userDao = new InMemoryUserDao();
         [$controller, , $attempt] = $this->controller('admin@example.org', 'oid-1', $userDao);
 
-        $controller->microsoftCallback(Request::create('GET', '/auth/microsoft/callback', [], [
+        $controller->microsoftCallback($this->callbackRequest([
             'code' => 'c', 'state' => $attempt['state'],
         ]));
 
@@ -148,7 +154,7 @@ final class MicrosoftOAuthTest extends TestCase
         $userDao->getUser()->setExternalId('oid-1');
         [$controller, $session, $attempt] = $this->controller('neu@example.org', 'oid-1', $userDao);
 
-        $controller->microsoftCallback(Request::create('GET', '/auth/microsoft/callback', [], [
+        $controller->microsoftCallback($this->callbackRequest([
             'code' => 'c', 'state' => $attempt['state'],
         ]));
 
@@ -161,7 +167,7 @@ final class MicrosoftOAuthTest extends TestCase
         $userDao->getUser()->setExternalId('oid-1');
         [$controller, $session, $attempt] = $this->controller('admin@example.org', 'oid-2', $userDao);
 
-        $response = $controller->microsoftCallback(Request::create('GET', '/auth/microsoft/callback', [], [
+        $response = $controller->microsoftCallback($this->callbackRequest([
             'code' => 'c', 'state' => $attempt['state'],
         ]));
 
@@ -175,7 +181,7 @@ final class MicrosoftOAuthTest extends TestCase
         $userDao->add('familie@muster.ch', 'geheimes-pw-1234', \Clubhuesli\Model\Role::OFFICE, 'Lea', 'Muster');
         [$controller, $session, $attempt] = $this->controller('familie@muster.ch', 'oid-9', $userDao);
 
-        $response = $controller->microsoftCallback(Request::create('GET', '/auth/microsoft/callback', [], [
+        $response = $controller->microsoftCallback($this->callbackRequest([
             'code' => 'c', 'state' => $attempt['state'],
         ]));
 
@@ -187,7 +193,7 @@ final class MicrosoftOAuthTest extends TestCase
     {
         [$controller, $session] = $this->controller('admin@example.org');
 
-        $response = $controller->microsoftCallback(Request::create('GET', '/auth/microsoft/callback', [], [
+        $response = $controller->microsoftCallback($this->callbackRequest([
             'code' => 'c', 'state' => 'manipuliert',
         ]));
 
@@ -198,12 +204,63 @@ final class MicrosoftOAuthTest extends TestCase
     public function testLoginRedirectsToMicrosoftAndRemembersTheAttempt(): void
     {
         $userDao    = new InMemoryUserDao();
-        $controller = new AuthController($userDao, new Session($userDao));
+        $controller = new AuthController($userDao, new Session($userDao), jwt: new Jwt(self::SECRET), auditLog: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), registrations: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao());
 
         $response = $controller->microsoftLogin();
 
         self::assertStringStartsWith('https://login.microsoftonline.com/tenant-1/', (string) $response->getLocation());
-        self::assertArrayHasKey('oauth_microsoft', $_SESSION);
+        $cookie = $response->getCookies()['ms_attempt'];
+        $claims = (new Jwt(self::SECRET))->decode($cookie['value']);
+        parse_str((string) parse_url((string) $response->getLocation(), PHP_URL_QUERY), $query);
+
+        self::assertSame($query['state'], $claims['state']);
+        self::assertSame($query['nonce'], $claims['nonce']);
+        self::assertGreaterThan(time(), $cookie['expires']);
+        self::assertSame('/auth/microsoft', $cookie['path']);
+    }
+
+    public function testTheCallbackDeletesTheCookie(): void
+    {
+        [$controller, , $attempt] = $this->controller('admin@example.org');
+
+        $cookie = $controller->microsoftCallback($this->callbackRequest(['code' => 'c', 'state' => $attempt['state']]))->getCookies()['ms_attempt'];
+
+        self::assertSame('', $cookie['value']);
+    }
+
+    public function testTheCallbackWithoutOrWithAForgedCookieFails(): void
+    {
+        [$controller, $session, $attempt] = $this->controller('admin@example.org');
+        $query = ['code' => 'c', 'state' => $attempt['state']];
+
+        foreach ([null, 'kein-token', (new Jwt(strrev(self::SECRET)))->encode($attempt + ['purpose' => 'microsoft', 'exp' => time() + 60])] as $cookie) {
+            $this->cookie = $cookie;
+            $response     = $controller->microsoftCallback($this->callbackRequest($query));
+
+            self::assertStringContainsString('login_error=microsoft_failed', (string) $response->getLocation());
+        }
+        self::assertNull($session->getCurrentUser());
+    }
+
+    public function testAnExpiredAttemptFails(): void
+    {
+        [$controller, $session, $attempt] = $this->controller('admin@example.org');
+        $this->cookie = (new Jwt(self::SECRET))->encode($attempt + ['purpose' => 'microsoft', 'exp' => time() - 1]);
+
+        $response = $controller->microsoftCallback($this->callbackRequest(['code' => 'c', 'state' => $attempt['state']]));
+
+        self::assertStringContainsString('login_error=microsoft_failed', (string) $response->getLocation());
+        self::assertNull($session->getCurrentUser());
+    }
+
+    /**
+     * Builds the callback request with the cookie of the attempt.
+     *
+     * @param array<string, string> $query Query of Microsoft's redirect.
+     */
+    private function callbackRequest(array $query): Request
+    {
+        return Request::create('GET', '/auth/microsoft/callback', [], $query, null, $this->cookie === null ? [] : ['ms_attempt' => $this->cookie]);
     }
 
     /**
@@ -220,10 +277,10 @@ final class MicrosoftOAuthTest extends TestCase
         $userDao = $userDao ?? new InMemoryUserDao();
         $session = new Session($userDao);
         $attempt = MicrosoftOAuth::newAttempt();
-        $session->put('oauth_microsoft', $attempt);
+        $this->cookie = (new Jwt(self::SECRET))->encode($attempt + ['purpose' => 'microsoft', 'exp' => time() + 600]);
         $client = $this->client($this->token(['nonce' => $attempt['nonce'], 'email' => $email, 'oid' => $oid]));
 
-        return [new AuthController($userDao, $session, $client), $session, $attempt];
+        return [new AuthController($userDao, $session, $client, jwt: new Jwt(self::SECRET), auditLog: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), registrations: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao()), $session, $attempt];
     }
 
     /**

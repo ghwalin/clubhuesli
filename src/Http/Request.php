@@ -20,6 +20,9 @@ final class Request
         private readonly string $path,
         private readonly array $query,
         private readonly array $body,
+        private readonly ?string $authorization = null,
+        private readonly array $cookies = [],
+        private readonly array $headers = [],
     ) {
     }
 
@@ -45,7 +48,16 @@ final class Request
             $body = $decoded;
         }
 
-        return new self($method, $path, $_GET, $body);
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
+        if ($authorization === null && function_exists('getallheaders')) {
+            foreach (getallheaders() as $name => $value) {
+                if (strtolower((string) $name) === 'authorization') {
+                    $authorization = $value;
+                }
+            }
+        }
+
+        return new self($method, $path, $_GET, $body, is_string($authorization) ? $authorization : null, $_COOKIE, self::serverHeaders());
     }
 
     /**
@@ -55,12 +67,72 @@ final class Request
      * @param string               $path   Path below the API root.
      * @param array<string, mixed> $body   Request body.
      * @param array<string, mixed> $query  Query parameters.
+     * @param string|null          $authorization Value of the `Authorization` header.
+     * @param array<string, string> $cookies Cookies of the request.
+     * @param array<string, string> $headers Other headers of the request by name.
      *
      * @return self The request.
      */
-    public static function create(string $method, string $path, array $body = [], array $query = []): self
+    public static function create(string $method, string $path, array $body = [], array $query = [], ?string $authorization = null, array $cookies = [], array $headers = []): self
     {
-        return new self(strtoupper($method), '/' . trim($path, '/'), $query, $body);
+        return new self(strtoupper($method), '/' . trim($path, '/'), $query, $body, $authorization, $cookies, array_change_key_case($headers));
+    }
+
+    /**
+     * Returns a header of the request (not `Authorization`, see {@see self::getBearerToken()}).
+     *
+     * @param string $name Name of the header, any case.
+     *
+     * @return string|null The value, or null when the header is missing.
+     */
+    public function getHeader(string $name): ?string
+    {
+        $value = $this->headers[strtolower($name)] ?? null;
+
+        return is_string($value) ? $value : null;
+    }
+
+    /**
+     * Collects the headers of the superglobals (`HTTP_*`) by lower-case name.
+     *
+     * @return array<string, string> The headers.
+     */
+    private static function serverHeaders(): array
+    {
+        $headers = [];
+        foreach ($_SERVER as $key => $value) {
+            if (is_string($value) && str_starts_with((string) $key, 'HTTP_')) {
+                $headers[strtolower(str_replace('_', '-', substr((string) $key, 5)))] = $value;
+            }
+        }
+
+        return $headers;
+    }
+
+    /**
+     * Returns a cookie of the request.
+     *
+     * @param string $name Name of the cookie.
+     *
+     * @return string|null The value, or null when the cookie is missing.
+     */
+    public function getCookie(string $name): ?string
+    {
+        return is_string($this->cookies[$name] ?? null) ? $this->cookies[$name] : null;
+    }
+
+    /**
+     * Returns the access token of the header `Authorization: Bearer <token>`.
+     *
+     * @return string|null The token, or null when the header is missing or not a bearer one.
+     */
+    public function getBearerToken(): ?string
+    {
+        if ($this->authorization !== null && preg_match('/^Bearer\s+(\S+)$/i', trim($this->authorization), $match) === 1) {
+            return $match[1];
+        }
+
+        return null;
     }
 
     /**

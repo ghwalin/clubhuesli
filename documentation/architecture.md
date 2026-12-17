@@ -17,7 +17,7 @@ src/                 Backend (PSR-4: Clubhuesli\)
   Controller/        PersonController, SeasonController, GroupController,
                      MembershipController, AuthController
   Dao/               Database, PersonDao, UserDao, SeasonDao, GroupDao, MembershipDao
-  Http/              ApiKernel, Router, Request, Response, Session, HttpException
+  Http/              ApiKernel, Router, Request, Response, Session (Identität des Requests aus dem Token), Jwt, RefreshCookie, HttpException
   Model/             AbstractPerson, NaturalPerson, TeamMember, LegalPerson, User,
                      Season, Group, GroupHierarchy, Membership, Enums
   Import/            SqlDumpReader, AdmidioMapper, AdmidioImporter (Import aus Admidio)
@@ -77,5 +77,5 @@ dem Formular nur den nächsten Schritt (eine unbekannte Adresse wird wie eine ei
 damit nichts über vorhandene Adressen verraten wird); geprüft wird alles in `POST /api/auth/login`.
 E-Mail-Adresse und Name dürfen bei zwei Konten nicht gleichzeitig übereinstimmen. Microsoft ordnet
 über die `oid`, vor dem ersten Login über die E-Mail-Adresse, aber nur wenn genau ein Konto sie hat.
-Implementiert sind admin und office (`src/Model/Role.php`); Passkey ist umgesetzt. Heute gilt eine PHP-Session als Übergang; künftig wird auf Sessions verzichtet und JWT eingesetzt (zustandslose, RESTful-Webapplikation, Entscheid 17.12.2026)
+Implementiert sind admin und office (`src/Model/Role.php`); Passkey ist umgesetzt. Die Applikation ist zustandslos (keine PHP-Session): Access-Token (JWT, HS256, 10 Minuten, nur im Speicher des Browsers, Header `Authorization: Bearer`) und rotierendes Refresh-Token (10 Tage gleitend, `HttpOnly`-Cookie, Tabelle `refresh_token`); Passkey-Challenges liegen in `auth_challenge`, der Microsoft-Versuch in einem signierten Cookie. Siehe `specifications/userstories/3_done/Zustandslose_Authentifizierung_JWT.md`.
 (siehe `entra-id-oauth.md`).

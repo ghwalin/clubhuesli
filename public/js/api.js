@@ -37,14 +37,111 @@ export class ApiError extends Error {
 }
 
 /**
+ * The access token (JWT, 10 minutes). It lives only in this variable, never in LocalStorage or a cookie; the long-lived
+ * refresh token is an `HttpOnly` cookie that the script cannot read.
+ *
+ * @type {{value: string|null, expiresAt: number}}
+ */
+const token = { value: null, expiresAt: 0 };
+
+/** Seconds before the expiry in which the token is renewed in advance. */
+const RENEW_AHEAD_MS = 30000;
+
+/** @type {Promise<boolean>|null} The renewal in progress, shared by all requests of this tab. */
+let renewal = null;
+
+/** @type {(() => void)|null} Called when the sign-in ended and could not be renewed. */
+let onSignedOutHandler = null;
+
+/** Tells the other tabs that the account was signed out. */
+const channel = 'BroadcastChannel' in window ? new BroadcastChannel('clubadmin-auth') : null;
+
+/**
+ * Forgets the access token.
+ */
+function dropToken() {
+    token.value = null;
+    token.expiresAt = 0;
+}
+
+/**
+ * Takes over the access token of an answer (login, refresh, change of the password …).
+ *
+ * @param {any} payload The parsed answer.
+ */
+function takeToken(payload) {
+    if (payload !== null && typeof payload === 'object' && typeof payload.accessToken === 'string') {
+        token.value = payload.accessToken;
+        token.expiresAt = Date.now() + (Number(payload.expiresIn) || 600) * 1000;
+    }
+}
+
+/**
+ * Exchanges the refresh cookie for a new access token. Parallel calls share one request; across tabs a lock
+ * makes them take turns, so that the second one already finds the rotated cookie.
+ *
+ * @returns {Promise<boolean>} True when a new access token is available.
+ */
+function renew() {
+    renewal ??= (async () => {
+        const run = async () => {
+            try {
+                const response = await fetch(new URL('auth/refresh', API_BASE), {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'clubadmin' },
+                    credentials: 'same-origin',
+                });
+                if (!response.ok) {
+                    return false;
+                }
+                takeToken(await response.json());
+                return token.value !== null;
+            } catch (cause) {
+                return false;
+            }
+        };
+        return navigator.locks ? navigator.locks.request('clubadmin-refresh', run) : run();
+    })().finally(() => {
+        renewal = null;
+    });
+    return renewal;
+}
+
+/**
+ * Handles the end of the sign-in: forgets the token and tells the application.
+ *
+ * @param {boolean} broadcast Whether the other tabs are told as well.
+ */
+function signedOut(broadcast) {
+    dropToken();
+    if (broadcast) {
+        channel?.postMessage('signed-out');
+    }
+    onSignedOutHandler?.();
+}
+
+channel?.addEventListener('message', (event) => {
+    if (event.data === 'signed-out') {
+        signedOut(false);
+    }
+});
+
+/**
  * Sends a request to the API.
+ *
+ * With an access token the header `Authorization: Bearer` is set. When the answer is `401`, the token is renewed once
+ * and the request repeated; if that fails too, the sign-in is over.
  *
  * @param {string} path Path below the API root, e.g. `persons/5`.
  * @param {{method?: string, body?: unknown, query?: Record<string, string>}} options Request options.
+ * @param {boolean} retried Whether this is the repetition after a renewal.
  * @returns {Promise<any>} The parsed payload; null for an empty answer.
  * @throws {ApiError} When the backend answers with an error status.
  */
-async function request(path, options = {}) {
+async function request(path, options = {}, retried = false) {
+    if (!retried && token.value !== null && Date.now() > token.expiresAt - RENEW_AHEAD_MS) {
+        await renew();
+    }
     const url = new URL(path, API_BASE);
     Object.entries(options.query ?? {}).forEach(([key, value]) => {
         if (value !== undefined && value !== null && value !== '') {
@@ -54,9 +151,13 @@ async function request(path, options = {}) {
 
     const init = {
         method: options.method ?? 'GET',
-        headers: { Accept: 'application/json' },
+        // The custom header protects the cookie-based endpoints (`auth/refresh`, `auth/logout`) against forged requests.
+        headers: { Accept: 'application/json', 'X-Requested-With': 'clubadmin' },
         credentials: 'same-origin',
     };
+    if (token.value !== null) {
+        init.headers.Authorization = `Bearer ${token.value}`;
+    }
     if (options.body !== undefined) {
         init.headers['Content-Type'] = 'application/json';
         init.body = JSON.stringify(options.body);
@@ -83,6 +184,16 @@ async function request(path, options = {}) {
         }
     }
 
+    if (response.status === 401 && !retried && !path.startsWith('auth/') && token.value !== null) {
+        // The access token ran out (or was revoked): one renewal, then the request again.
+        if (await renew()) {
+            return request(path, options, true);
+        }
+        signedOut(true);
+    }
+    if (response.ok) {
+        takeToken(payload);
+    }
     if (!response.ok) {
         throw new ApiError(
             response.status,
@@ -95,6 +206,15 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+    /**
+     * Registers what happens when the sign-in ends (refresh token expired, revoked or signed out in another tab).
+     *
+     * @param {() => void} handler Called without arguments.
+     */
+    onSignedOut(handler) {
+        onSignedOutHandler = handler;
+    },
+
     /**
      * Logs in with e-mail address, name and password.
      *
@@ -200,23 +320,48 @@ export const api = {
      * @returns {Promise<void>}
      */
     async logout() {
-        await request('auth/logout', { method: 'POST' });
+        try {
+            await request('auth/logout', { method: 'POST' });
+        } finally {
+            dropToken();
+            channel?.postMessage('signed-out');
+        }
     },
 
     /**
-     * Returns the logged-in account, or null when nobody is logged in.
+     * Logs the account out on all devices.
      *
-     * @returns {Promise<object|null>} The account or null.
+     * @returns {Promise<void>}
      */
-    async me() {
+    async logoutAll() {
         try {
-            const payload = await request('auth/me');
-            return payload.user;
-        } catch (error) {
-            if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-                return null;
+            await request('auth/logout/all', { method: 'POST' });
+        } finally {
+            dropToken();
+            channel?.postMessage('signed-out');
+        }
+    },
+
+    /**
+     * Restores the sign-in when the page is loaded: the refresh cookie gives a new access token.
+     *
+     * @returns {Promise<object|null>} The account, or null when nobody is signed in.
+     */
+    async restore() {
+        try {
+            const response = await fetch(new URL('auth/refresh', API_BASE), {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'clubadmin' },
+                credentials: 'same-origin',
+            });
+            if (response.ok) {
+                const payload = await response.json();
+                takeToken(payload);
+                return payload.user;
             }
-            throw error;
+            return null;
+        } catch (cause) {
+            throw new ApiError(0, 'Server nicht erreichbar');
         }
     },
 

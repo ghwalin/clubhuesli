@@ -6,6 +6,7 @@ namespace Clubhuesli\Controller;
 
 use Clubhuesli\Auth\MicrosoftOAuth;
 use Clubhuesli\Auth\WebAuthn;
+use Clubhuesli\Dao\AuthChallengeDao;
 use Clubhuesli\Dao\PasskeyDao;
 use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\UserDao;
@@ -34,12 +35,6 @@ use RuntimeException;
  */
 final class ProfileController
 {
-    /** Key under which the challenge of a passkey registration is kept in the session. */
-    private const CHALLENGE_KEY = 'webauthn_register';
-
-    /** Seconds a challenge stays valid. */
-    private const CHALLENGE_LIFETIME = 300;
-
     /**
      * @param UserDao    $userDao    Data access for accounts.
      * @param PasskeyDao $passkeyDao Data access for passkeys.
@@ -48,6 +43,7 @@ final class ProfileController
      * @param PersonDao  $personDao  Data access for persons (the personal data is the record the office maintains).
      * @param MembershipReader $reader Read service for the memberships of the person.
      * @param CredentialNotifier|null $notifier Tells the person by mail about changes of its ways to log in.
+     * @param AuthChallengeDao|null   $challenges Challenges of the passkey registration (single use).
      */
     public function __construct(
         private readonly UserDao $userDao,
@@ -57,6 +53,7 @@ final class ProfileController
         private readonly PersonDao $personDao,
         private readonly MembershipReader $reader,
         private readonly ?CredentialNotifier $notifier = null,
+        private readonly ?AuthChallengeDao $challenges = null,
     ) {
     }
 
@@ -273,8 +270,11 @@ final class ProfileController
     {
         $user      = $this->requireOwnCredentials();
         $this->assertConfirmed($user, $request->getBody()['currentPassword'] ?? null);
-        $challenge = WebAuthn::newChallenge();
-        $this->session->put(self::CHALLENGE_KEY, ['challenge' => $challenge, 'until' => time() + self::CHALLENGE_LIFETIME]);
+        $challenge = ($this->challenges ?? new AuthChallengeDao())->issue(
+            AuthChallengeDao::PURPOSE_REGISTER,
+            (string) $user->getId(),
+            isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : null
+        );
 
         $excluded = array_map(
             static fn (array $passkey): string => MicrosoftOAuth::base64Url((string) $passkey['credentialId']),
@@ -305,10 +305,11 @@ final class ProfileController
     {
         $user      = $this->requireOwnCredentials();
         $this->assertConfirmed($user, $request->getBody()['currentPassword'] ?? null);
-        $pending   = $this->session->pull(self::CHALLENGE_KEY);
         $body      = $request->getBody();
         $credential = is_array($body['credential'] ?? null) ? $body['credential'] : [];
-        if (!is_array($pending) || ($pending['until'] ?? 0) < time()) {
+        // The challenge is valid once, for this account only; it is deleted here, whatever the answer is.
+        $challenge = WebAuthn::challengeOf($credential);
+        if ($challenge === null || !($this->challenges ?? new AuthChallengeDao())->consume($challenge, AuthChallengeDao::PURPOSE_REGISTER, (string) $user->getId())) {
             throw new ValidationException('credential', 'Die Anfrage ist abgelaufen, bitte erneut versuchen');
         }
 
@@ -318,7 +319,7 @@ final class ProfileController
         }
 
         try {
-            $verified = $this->webAuthn->verifyRegistration($credential, (string) $pending['challenge']);
+            $verified = $this->webAuthn->verifyRegistration($credential, $challenge);
         } catch (RuntimeException) {
             throw new ValidationException('credential', 'Der Passkey konnte nicht geprüft werden');
         }

@@ -73,6 +73,12 @@ final class ApiKernel
     /** @var Router The router with every route of the API. */
     private Router $router;
 
+    /** @var Session Identity of the current request. */
+    private Session $session;
+
+    /** @var \Clubhuesli\Service\RefreshTokenService Refresh tokens of the stateless authentication. */
+    private \Clubhuesli\Service\RefreshTokenService $refreshTokens;
+
     /**
      * Builds the kernel and its routes.
      *
@@ -86,6 +92,8 @@ final class ApiKernel
      * @param GroupDao|null  $groupDao  Data access for groups.
      * @param MembershipDao|null $membershipDao Data access for group memberships.
      * @param PasskeyDao|null $passkeyDao Data access for passkeys.
+     * @param \Clubhuesli\Dao\AuthChallengeDao|null $authChallengeDao Challenges of the passkeys.
+     * @param \Clubhuesli\Dao\RefreshTokenDao|null $refreshTokenDao Refresh tokens.
      * @param WebAuthn|null $webAuthn WebAuthn relying party (derived from the request when null).
      * @param AccountTokenDao|null $accountTokenDao Data access for invitation tokens.
      * @param TeamEventDao|null $eventDao Data access for trainings and matches.
@@ -120,11 +128,15 @@ final class ApiKernel
         ?RegistrationDao $registrationDao = null,
         ?CalendarFeedDao $calendarFeedDao = null,
         ?AuditLogDao $auditLogDao = null,
+        ?\Clubhuesli\Dao\AuthChallengeDao $authChallengeDao = null,
+        ?\Clubhuesli\Dao\RefreshTokenDao $refreshTokenDao = null,
     ) {
         $auditLogDao = $auditLogDao ?? new AuditLogDao();
         $personDao     = $personDao ?? new PersonDao();
         $userDao       = $userDao ?? new UserDao();
         $session       = $session ?? new Session($userDao);
+        $this->session = $session;
+        $this->refreshTokens = new \Clubhuesli\Service\RefreshTokenService($refreshTokenDao ?? new \Clubhuesli\Dao\RefreshTokenDao());
         $seasonDao     = $seasonDao ?? new SeasonDao();
         $groupDao      = $groupDao ?? new GroupDao();
         $membershipDao = $membershipDao ?? new MembershipDao();
@@ -134,10 +146,10 @@ final class ApiKernel
         $webAuthn    = $webAuthn ?? WebAuthn::fromEnvironment($_SERVER, (array) Config::get('webauthn', []));
 
         $registrationDao = $registrationDao ?? new RegistrationDao();
-        $auth        = new AuthController($userDao, $session, null, $passkeyDao, $webAuthn, $auditLogDao, $registrationDao);
+        $auth        = new AuthController($userDao, $session, null, $passkeyDao, $webAuthn, $auditLogDao, $registrationDao, $authChallengeDao, null, $this->refreshTokens);
         $mailQueueDao = $mailQueueDao ?? new MailQueueDao();
         $notifier    = new CredentialNotifier($mailQueueDao, $personDao);
-        $profile     = new ProfileController($userDao, $passkeyDao, $session, $webAuthn, $personDao, $reader, $notifier);
+        $profile     = new ProfileController($userDao, $passkeyDao, $session, $webAuthn, $personDao, $reader, $notifier, $authChallengeDao);
         $recoveryRequestDao = $recoveryRequestDao ?? new RecoveryRequestDao();
         $personNotificationDao = $personNotificationDao ?? new PersonNotificationDao();
         $registration = new RegistrationController(
@@ -274,7 +286,9 @@ final class ApiKernel
         $this->router->add('POST', '/me/passkeys', static fn (Request $r): Response => $profile->addPasskey($r));
         $this->router->add('DELETE', '/me/passkeys/{id}', static fn (Request $r, array $p): Response => $profile->removePasskey($r, $p));
         $this->router->add('POST', '/auth/identify', static fn (Request $r): Response => $auth->identify($r));
-        $this->router->add('POST', '/auth/logout', static fn (): Response => $auth->logout());
+        $this->router->add('POST', '/auth/logout', static fn (Request $r): Response => $auth->logout($r));
+        $this->router->add('POST', '/auth/logout/all', static fn (Request $r): Response => $auth->logoutAll($r));
+        $this->router->add('POST', '/auth/refresh', static fn (Request $r): Response => $auth->refresh($r));
         $this->router->add('GET', '/auth/log', static fn (Request $r): Response => (new AuditLogController($auditLogDao, $personDao, $session))->index($r));
         $this->router->add('GET', '/auth/me', static fn (): Response => $auth->me());
         $this->router->add('GET', '/auth/microsoft/login', static fn (): Response => $auth->microsoftLogin());
@@ -456,7 +470,9 @@ final class ApiKernel
     public function handle(Request $request): Response
     {
         try {
-            return $this->router->dispatch($request);
+            $this->session->authenticateBearer($request->getBearerToken());
+
+            return $this->withTokens($this->router->dispatch($request));
         } catch (HttpException $exception) {
             return Response::error($exception->getStatus(), $exception->getMessage());
         } catch (ValidationException $exception) {
@@ -471,6 +487,35 @@ final class ApiKernel
         } catch (Throwable $exception) {
             return Response::error(500, self::serverMessage($exception, 'Serverfehler'));
         }
+    }
+
+    /**
+     * Adds the tokens to the answer of a sign-in: the refresh token as cookie and, when the answer is an object, the
+     * access token (`accessToken`, `expiresIn`). A renewal after a change of the credentials first signs out the other devices.
+     *
+     * @param Response $response The answer of the route.
+     *
+     * @return Response The answer, with the tokens when somebody signed in.
+     */
+    private function withTokens(Response $response): Response
+    {
+        $login = $this->session->takeLogin();
+        if ($login === null || $response->getStatus() >= 400) {
+            return $response;
+        }
+        $personId = (string) $login['user']->getId();
+        $access   = $this->session->accessTokenFor($login['user'], $login['method'], $login['loginAt'], $login['authMs']);
+        if ($access === null) {
+            // Without sessions a sign-in without a token would be worth nothing: fail loudly instead.
+            throw new \RuntimeException('Das JWT-Secret fehlt oder ist zu kurz (jwt.secret, mindestens 32 Zeichen)');
+        }
+        if ($login['renewed']) {
+            $this->refreshTokens->revokeAllOf($personId);
+        }
+        $refresh  = $this->refreshTokens->issue($personId, $login['method'], $login['loginAt'], $login['authMs']);
+        $response = $response->withAdded(['accessToken' => $access, 'expiresIn' => Session::ACCESS_TOKEN_SECONDS]);
+
+        return RefreshCookie::set($response, $refresh);
     }
 
     /**

@@ -52,6 +52,8 @@ DROP TABLE IF EXISTS natural_person;
 DROP TABLE IF EXISTS audit_log;
 DROP TABLE IF EXISTS calendar_feed;
 DROP TABLE IF EXISTS passkey;
+DROP TABLE IF EXISTS refresh_token;
+DROP TABLE IF EXISTS auth_challenge;
 DROP TABLE IF EXISTS registration;
 DROP TABLE IF EXISTS recovery_request;
 DROP TABLE IF EXISTS account_token;
@@ -133,6 +135,42 @@ CREATE TABLE recovery_request
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------------
+-- Refresh tokens of the stateless authentication (rotating, 10 days sliding)
+-- ---------------------------------------------------------------------------
+CREATE TABLE refresh_token
+(
+    token_hash CHAR(64) PRIMARY KEY COMMENT 'SHA-256 of the token; the clear text is only in the cookie of the browser',
+    family_id  CHAR(32) NOT NULL COMMENT 'All tokens of one sign-in; revoked together',
+    person_id  BINARY(16) NOT NULL,
+    method     VARCHAR(20) NOT NULL COMMENT 'password, passkey or microsoft (copied to the access token)',
+    login_at   INT UNSIGNED NOT NULL COMMENT 'Unix time of the sign-in',
+    auth_ms    BIGINT UNSIGNED NOT NULL COMMENT 'Milliseconds of the sign-in; older than a change of the credentials = invalid',
+    created_at DATETIME NOT NULL COMMENT 'UTC',
+    expires_at DATETIME NOT NULL COMMENT 'UTC; 10 days after the last use (sliding)',
+    rotated_at DATETIME NULL COMMENT 'UTC; set when it was exchanged for a new token',
+    revoked_at DATETIME NULL COMMENT 'UTC; sign-out, reuse or deactivated account',
+    INDEX idx_refresh_token_family (family_id),
+    INDEX idx_refresh_token_person (person_id),
+    INDEX idx_refresh_token_expires (expires_at),
+    CONSTRAINT fk_refresh_token_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- Challenges of passkey sign-in and registration: single use, 5 minutes (stateless authentication, no session)
+-- ---------------------------------------------------------------------------
+CREATE TABLE auth_challenge
+(
+    challenge  CHAR(43) PRIMARY KEY COMMENT 'WebAuthn challenge (base64url); the device returns it in clientDataJSON',
+    purpose    VARCHAR(20) NOT NULL COMMENT 'login or register',
+    person_id  BINARY(16) NULL COMMENT 'Account that registers a passkey; NULL for the login',
+    ip_hash    CHAR(64) NULL COMMENT 'SHA-256 of the IP address, for the limit of open challenges',
+    expires_at DATETIME NOT NULL COMMENT 'UTC',
+    INDEX idx_auth_challenge_ip (ip_hash),
+    INDEX idx_auth_challenge_expires (expires_at),
+    CONSTRAINT fk_auth_challenge_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
 -- Self-registration of helpers: pending registrations (until the e-mail address is confirmed); a row with
 -- person_id marks the person as self-registered
 -- ---------------------------------------------------------------------------
@@ -198,7 +236,7 @@ CREATE TABLE audit_log
 (
     id        BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     logged_at DATETIME     NOT NULL COMMENT 'UTC',
-    kind      ENUM ('login','role_assigned','role_removed') NOT NULL,
+    kind      ENUM ('login','role_assigned','role_removed','token_reuse','logout_all') NOT NULL,
     person_id BINARY(16) NULL COMMENT 'the person (login: when the account is known; role change: who got or lost the role)',
     email     VARCHAR(150) NULL COMMENT 'entered address of a login that matched no account',
     actor_id  BINARY(16) NULL COMMENT 'role change: who made it',

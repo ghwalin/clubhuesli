@@ -89,6 +89,12 @@ final class FeatureContext implements Context
     /** @var \Clubhuesli\Dao\AuditLogDao Audit log of the scenario. */
     private \Clubhuesli\Dao\AuditLogDao $auditLogDao;
 
+    /** @var \Clubhuesli\Dao\AuthChallengeDao Challenges of the passkeys. */
+    private \Clubhuesli\Dao\AuthChallengeDao $authChallengeDao;
+
+    /** @var \Clubhuesli\Dao\RefreshTokenDao Refresh tokens. */
+    private \Clubhuesli\Dao\RefreshTokenDao $refreshTokenDao;
+
     /** @var \Clubhuesli\Dao\CalendarFeedDao Calendar links of the scenario. */
     private \Clubhuesli\Dao\CalendarFeedDao $calendarFeedDao;
 
@@ -253,6 +259,8 @@ final class FeatureContext implements Context
             $this->passkeyDao       = new PasskeyDao($pdo);
             $this->calendarFeedDao  = new \Clubhuesli\Dao\CalendarFeedDao($pdo);
             $this->auditLogDao      = new \Clubhuesli\Dao\AuditLogDao($pdo);
+            $this->authChallengeDao = new \Clubhuesli\Dao\AuthChallengeDao($pdo);
+            $this->refreshTokenDao  = new \Clubhuesli\Dao\RefreshTokenDao($pdo);
             $this->notificationDao  = new \Clubhuesli\Dao\PersonNotificationDao($pdo);
             $this->tokenDao         = new MysqlAccountTokenDao($pdo);
             $this->registrationDao  = new \Clubhuesli\Dao\RegistrationDao($pdo);
@@ -268,6 +276,8 @@ final class FeatureContext implements Context
             $this->passkeyDao       = new InMemoryPasskeyDao();
             $this->calendarFeedDao  = new \Clubhuesli\Tests\Fake\InMemoryCalendarFeedDao();
             $this->auditLogDao      = new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao();
+            $this->authChallengeDao = new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao();
+            $this->refreshTokenDao  = new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao();
             $this->notificationDao  = new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao();
             $this->tokenDao         = new InMemoryAccountTokenDao();
             $this->registrationDao  = new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao();
@@ -1662,7 +1672,9 @@ final class FeatureContext implements Context
             $this->recoveryRequestDao,
             $this->registrationDao,
             $this->calendarFeedDao,
-            $this->auditLogDao
+            $this->auditLogDao,
+            $this->authChallengeDao,
+            $this->refreshTokenDao
         );
     }
 

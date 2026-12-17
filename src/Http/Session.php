@@ -9,21 +9,15 @@ use Clubhuesli\Model\Role;
 use Clubhuesli\Model\User;
 
 /**
- * Session handling of the login stub.
+ * The identity of the current request, without any server-side session.
  *
- * Sprint 1 keeps the logged-in account in a PHP session cookie (SameSite=Lax).
- * The full authentication described in `Clubadmin.md` – OAuth 2.0 with the
- * Microsoft Identity Platform, passkeys and JWT with refresh tokens – replaces
- * this class in a later sprint.
+ * Every request carries its own proof: the access token (JWT) in the header `Authorization: Bearer`. A sign-in during a
+ * request is only remembered for that request; the kernel then hands out the tokens ({@see Session::takeLogin()}).
+ * The account is read from the database again on every request, so that a deactivated account or changed credentials
+ * end the sign-in immediately.
  */
 final class Session
 {
-    /** Key under which the account id is kept in the session. */
-    private const USER_KEY = 'user_id';
-
-    /** Key under which the login time (ms since 1970) is kept in the session. */
-    private const AUTH_KEY = 'auth_time';
-
     /** Login with the password. */
     public const METHOD_PASSWORD = 'password';
 
@@ -36,49 +30,120 @@ final class Session
     /** Seconds a login with passkey or Microsoft stays «fresh» (replaces the current password). */
     public const FRESH_SECONDS = 300;
 
-    /** Key under which the way of the login is kept in the session. */
-    private const METHOD_KEY = 'login_method';
-
-    /** Key under which the time of the login (seconds since 1970) is kept in the session. */
-    private const LOGIN_AT_KEY = 'login_at';
-
-    /** @var string|null Way of the login of this session. */
+    /** @var string|null Way of the sign-in. */
     private ?string $loginMethod = null;
 
-    /** @var int|null Time of the login of this session in seconds since 1970. */
+    /** @var int|null Time of the sign-in in seconds since 1970. */
     private ?int $loginAt = null;
 
     /** @var User|null Account of the current request, loaded on demand. */
     private ?User $currentUser = null;
 
-    /** @var int|null Time of the login of this session in milliseconds since 1970. */
+    /** @var int|null Time of the sign-in in milliseconds since 1970. */
     private ?int $authTime = null;
 
+    /** Seconds an access token is valid. */
+    public const ACCESS_TOKEN_SECONDS = 600;
+
+    /** @var array{user: User, method: string, loginAt: int, authMs: int, renewed: bool}|null Sign-in that still needs tokens. */
+    private ?array $pendingLogin = null;
+
+    private ?string $bearerUserId = null;
+
+    private bool $bearerRejected = false;
+
+    private ?Jwt $jwt;
+
     /**
-     * @param UserDao $userDao Data access for accounts.
+     * @param UserDao  $userDao Data access for accounts.
+     * @param Jwt|null $jwt     Service for access tokens; defaults to the one configured in `jwt.secret` (none if unset).
      */
-    public function __construct(private readonly UserDao $userDao)
+    public function __construct(private readonly UserDao $userDao, ?Jwt $jwt = null)
     {
+        $this->jwt = $jwt ?? Jwt::fromConfig();
     }
 
     /**
-     * Starts the session if it is not running yet.
+     * Takes the identity from the access token of the request (header `Authorization: Bearer`).
+     *
+     * A token that is invalid or expired makes the request anonymous.
+     * Without a token the request is anonymous.
+     *
+     * @param string|null $token The bearer token of the request.
      */
-    public function start(): void
+    public function authenticateBearer(?string $token): void
     {
-        if (session_status() === PHP_SESSION_ACTIVE) {
+        $this->bearerUserId   = null;
+        $this->bearerRejected = false;
+        if ($token === null) {
             return;
         }
-        if (PHP_SAPI === 'cli') {
+        $claims = $this->jwt?->decode($token);
+        if ($claims === null || !is_string($claims['sub'] ?? null) || !is_int($claims['atm'] ?? null)) {
+            $this->bearerRejected = true;
+            $this->currentUser    = null;
+
             return;
         }
-        session_set_cookie_params([
-            'httponly' => true,
-            'samesite' => 'Lax',
-            // Some servers pass HTTPS=off for plain HTTP, which must not set Secure.
-            'secure'   => !in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['', 'off'], true),
+        $this->bearerUserId = $claims['sub'];
+        $this->authTime     = $claims['atm'];
+        $this->loginMethod  = is_string($claims['method'] ?? null) ? $claims['method'] : null;
+        $this->loginAt      = is_int($claims['login_at'] ?? null) ? $claims['login_at'] : null;
+        $this->currentUser  = null;
+    }
+
+    /**
+     * Issues an access token for the current login.
+     *
+     * @return string|null The token, or null when nobody is logged in or no JWT secret is configured.
+     */
+    public function accessToken(): ?string
+    {
+        if ($this->currentUser === null || $this->authTime === null) {
+            return null;
+        }
+
+        return $this->accessTokenFor($this->currentUser, $this->loginMethod ?? self::METHOD_PASSWORD, $this->loginAt ?? time(), $this->authTime);
+    }
+
+    /**
+     * Issues an access token for a sign-in (also for a renewal with a refresh token).
+     *
+     * @param User   $user    The account.
+     * @param string $method  `password`, `passkey` or `microsoft`.
+     * @param int    $loginAt Unix time of the sign-in.
+     * @param int    $authMs  Milliseconds of the sign-in.
+     *
+     * @return string|null The token, or null when no JWT secret is configured.
+     */
+    public function accessTokenFor(User $user, string $method, int $loginAt, int $authMs): ?string
+    {
+        if ($this->jwt === null || $user->getId() === null) {
+            return null;
+        }
+        $now = time();
+
+        return $this->jwt->encode([
+            'sub'      => $user->getId(),
+            'iat'      => $now,
+            'exp'      => $now + self::ACCESS_TOKEN_SECONDS,
+            'atm'      => $authMs,
+            'method'   => $method,
+            'login_at' => $loginAt,
         ]);
-        session_start();
+    }
+
+    /**
+     * Returns the sign-in that happened during this request, once; the kernel then issues the tokens.
+     *
+     * @return array{user: User, method: string, loginAt: int, authMs: int, renewed: bool}|null The sign-in, or null.
+     */
+    public function takeLogin(): ?array
+    {
+        $login              = $this->pendingLogin;
+        $this->pendingLogin = null;
+
+        return $login;
     }
 
     /**
@@ -90,18 +155,12 @@ final class Session
      */
     public function login(User $user, string $method = self::METHOD_PASSWORD, ?int $at = null): void
     {
-        $this->start();
         $this->authTime    = (int) floor(microtime(true) * 1000);
         $this->loginMethod = $method;
         $this->loginAt     = $at ?? time();
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_regenerate_id(true);
-            $_SESSION[self::USER_KEY]     = $user->getId();
-            $_SESSION[self::AUTH_KEY]     = $this->authTime;
-            $_SESSION[self::METHOD_KEY]   = $method;
-            $_SESSION[self::LOGIN_AT_KEY] = $this->loginAt;
-        }
-        $this->currentUser = $user;
+        $this->bearerRejected = false;
+        $this->currentUser  = $user;
+        $this->pendingLogin = ['user' => $user, 'method' => $method, 'loginAt' => $this->loginAt, 'authMs' => $this->authTime, 'renewed' => false];
     }
 
     /**
@@ -114,71 +173,42 @@ final class Session
      */
     public function hasFreshStrongLogin(int $maxAgeSeconds = self::FRESH_SECONDS): bool
     {
-        $method = $this->loginMethod ?? ($_SESSION[self::METHOD_KEY] ?? null);
-        $at     = $this->loginAt ?? ($_SESSION[self::LOGIN_AT_KEY] ?? null);
-
-        return in_array($method, [self::METHOD_PASSKEY, self::METHOD_MICROSOFT], true)
-            && is_int($at) && time() - $at <= $maxAgeSeconds;
+        return in_array($this->loginMethod, [self::METHOD_PASSKEY, self::METHOD_MICROSOFT], true)
+            && $this->loginAt !== null && time() - $this->loginAt <= $maxAgeSeconds;
     }
 
     /**
-     * Keeps this session valid after the credentials of the account changed:
-     * all older sessions of the account end, this one continues.
+     * Keeps this sign-in valid after the credentials of the account changed:
+     * the other devices are signed out, this one gets new tokens.
      *
      * @param User $user The account whose credentials were just changed (see {@see User::touchCredentials()}).
      */
     public function keepAfterCredentialChange(User $user): void
     {
         $this->authTime = $user->getCredentialsChangedAt() ?? (int) floor(microtime(true) * 1000);
-        $this->start();
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            $_SESSION[self::AUTH_KEY] = $this->authTime;
-        }
-        $this->currentUser = $user;
+        $this->currentUser  = $user;
+        // The other devices are signed out, this one gets new tokens.
+        $this->pendingLogin = [
+            'user'    => $user,
+            'method'  => $this->loginMethod ?? self::METHOD_PASSWORD,
+            'loginAt' => $this->loginAt ?? time(),
+            'authMs'  => $this->authTime,
+            'renewed' => true,
+        ];
     }
 
     /**
-     * Keeps a value in the session (e.g. the state of a sign-in attempt).
-     *
-     * @param string $key   Key.
-     * @param mixed  $value Value.
-     */
-    public function put(string $key, mixed $value): void
-    {
-        $this->start();
-        $_SESSION[$key] = $value;
-    }
-
-    /**
-     * Returns a value of the session and removes it.
-     *
-     * @param string $key Key.
-     *
-     * @return mixed The value, or null when there is none.
-     */
-    public function pull(string $key): mixed
-    {
-        $this->start();
-        $value = $_SESSION[$key] ?? null;
-        unset($_SESSION[$key]);
-
-        return $value;
-    }
-
-    /**
-     * Ends the session.
+     * Ends the sign-in of this request.
      */
     public function logout(): void
     {
-        $this->start();
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            $_SESSION = [];
-            session_destroy();
-        }
-        $this->currentUser = null;
-        $this->authTime    = null;
-        $this->loginMethod = null;
-        $this->loginAt     = null;
+        $this->currentUser    = null;
+        $this->bearerUserId   = null;
+        $this->pendingLogin   = null;
+        $this->authTime       = null;
+        $this->loginMethod    = null;
+        $this->loginAt        = null;
+        $this->bearerRejected = true;
     }
 
     /**
@@ -188,16 +218,14 @@ final class Session
      */
     public function getCurrentUser(): ?User
     {
-        $id = $this->currentUser?->getId();
-        if ($id === null) {
-            $this->start();
-            $stored = $_SESSION[self::USER_KEY] ?? null;
-            $id     = is_string($stored) ? $stored : null;
+        if ($this->bearerRejected) {
+            return null;
         }
+        $id = $this->currentUser?->getId() ?? $this->bearerUserId;
         if ($id === null) {
             return null;
         }
-        $authTime = $this->authTime ?? (is_int($_SESSION[self::AUTH_KEY] ?? null) ? $_SESSION[self::AUTH_KEY] : 0);
+        $authTime = $this->authTime ?? 0;
 
         // The account is read again: a deactivated account or changed credentials end the session.
         $user = $this->userDao->find($id);

@@ -36,7 +36,7 @@ final class PersonApiTest extends TestCase
         $session         = new Session($userDao);
         $session->login($userDao->getUser());
 
-        $this->kernel = new ApiKernel($this->personDao, $userDao, $session, accountTokenDao: new InMemoryAccountTokenDao(), personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(), registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao(), auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao());
+        $this->kernel = new ApiKernel($this->personDao, $userDao, $session, accountTokenDao: new InMemoryAccountTokenDao(), personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(), registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao(), auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), authChallengeDao: new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao(), refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao());
     }
 
     /**
@@ -45,7 +45,7 @@ final class PersonApiTest extends TestCase
     public function testPersonListNeedsLogin(): void
     {
         $userDao = new InMemoryUserDao();
-        $kernel  = new ApiKernel(new InMemoryPersonDao(), $userDao, new Session($userDao), personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(), auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao());
+        $kernel  = new ApiKernel(new InMemoryPersonDao(), $userDao, new Session($userDao), personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(), auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao(), authChallengeDao: new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao(), refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao());
 
         $response = $kernel->handle(Request::create('GET', '/persons'));
 
@@ -58,7 +58,7 @@ final class PersonApiTest extends TestCase
     public function testLoginWithWrongPasswordIsRefused(): void
     {
         $userDao = new InMemoryUserDao();
-        $kernel  = new ApiKernel(new InMemoryPersonDao(), $userDao, new Session($userDao), personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(), auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao());
+        $kernel  = new ApiKernel(new InMemoryPersonDao(), $userDao, new Session($userDao), personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(), auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao(), authChallengeDao: new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao(), refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao());
 
         $response = $kernel->handle(Request::create('POST', '/auth/login', [
             'email'    => 'admin@example.org',
@@ -75,7 +75,7 @@ final class PersonApiTest extends TestCase
     public function testLoginSucceeds(): void
     {
         $userDao = new InMemoryUserDao();
-        $kernel  = new ApiKernel(new InMemoryPersonDao(), $userDao, new Session($userDao), personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(), auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao());
+        $kernel  = new ApiKernel(new InMemoryPersonDao(), $userDao, new Session($userDao), personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(), auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao(), authChallengeDao: new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao(), refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao());
 
         $response = $kernel->handle(Request::create('POST', '/auth/login', [
             'email'     => 'admin@example.org',

@@ -31,6 +31,8 @@ const state = {
     user: null,
     meta: null,
     naturalPersons: [],
+    /** @type {string|null} Page the person was on when the sign-in ended; the next login returns there. */
+    returnTo: null,
 };
 
 /** @type {string|null} Token of the invitation link the page was opened with; kept in memory only. */
@@ -119,6 +121,11 @@ function landingHash() {
  * @returns {string} The hash.
  */
 function loginTarget() {
+    const remembered = state.returnTo;
+    state.returnTo = null;
+    if (remembered !== null && /^#\/[a-z-]+(\/[^/]+)?$/.test(remembered) && !/^#\/(login|registrieren|registrierung|einladung|zugang)/.test(remembered)) {
+        return remembered;
+    }
     return /^#\/termine\/[^/]+$/.test(window.location.hash) ? window.location.hash : landingHash();
 }
 
@@ -1142,6 +1149,13 @@ async function route() {
                 state.user = { ...state.user, email };
                 renderTopbar();
             },
+            onSignedOutEverywhere: () => {
+                state.user = null;
+                state.returnTo = null;
+                renderTopbar();
+                navigate('#/login');
+                void route();
+            },
         });
         return;
     }
@@ -1253,9 +1267,23 @@ async function start() {
     document.getElementById('logout-button').addEventListener('click', async () => {
         await api.logout();
         state.user = null;
+        state.returnTo = null;
         renderTopbar();
         navigate('#/login');
         await route();
+    });
+
+    // The sign-in ended (refresh token expired or revoked, or signed out in another tab): back to the login page,
+    // which leads to the page the person was on.
+    api.onSignedOut(() => {
+        if (state.user === null) {
+            return;
+        }
+        state.returnTo = window.location.hash;
+        state.user = null;
+        renderTopbar();
+        navigate('#/login');
+        void route();
     });
 
     window.addEventListener('hashchange', () => {
@@ -1281,7 +1309,7 @@ async function start() {
     }
 
     try {
-        state.user = await api.me();
+        state.user = await api.restore();
     } catch (error) {
         appElement.innerHTML = '<p class="form-error">Server nicht erreichbar.</p>';
         return;

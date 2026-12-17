@@ -47,6 +47,10 @@ $retention = (new \Clubhuesli\Service\HelperRetentionService(
 ))->run();
 fwrite(STDOUT, sprintf("Helfer gewarnt: %d, anonymisiert: %d\n", $retention['warned'], $retention['anonymized']));
 
+// Expired refresh tokens and passkey challenges.
+(new \Clubhuesli\Dao\RefreshTokenDao())->deleteExpired(time());
+(new \Clubhuesli\Dao\AuthChallengeDao())->deleteExpired();
+
 // The audit log keeps its entries for 90 days.
 $deleted = (new \Clubhuesli\Dao\AuditLogDao())->deleteOlderThan();
 fwrite(STDOUT, sprintf("Protokolleinträge gelöscht: %d\n", $deleted));

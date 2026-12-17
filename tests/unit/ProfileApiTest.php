@@ -36,7 +36,6 @@ final class ProfileApiTest extends TestCase
 
     protected function setUp(): void
     {
-        $_SESSION         = [];
         $this->mails      = new \Clubhuesli\Tests\Fake\InMemoryMailQueueDao();
         $this->userDao    = new InMemoryUserDao('anna@muster.ch', 'geheimes-pw-1234', Role::OFFICE, 'Anna', 'Muster');
         $this->passkeyDao = new InMemoryPasskeyDao();
@@ -174,7 +173,6 @@ final class ProfileApiTest extends TestCase
         self::assertArrayNotHasKey('publicKey', $profile['passkeys'][0]);
 
         // A new browser signs in with the passkey only.
-        $_SESSION = [];
         $guest    = new Session($this->userDao);
         $kernel   = $this->kernelFor($guest);
         $options  = $kernel->handle(Request::create('POST', '/auth/passkey/options'))->getData()['options'];
@@ -185,6 +183,55 @@ final class ProfileApiTest extends TestCase
         self::assertSame(200, $login->getStatus());
         self::assertSame('Anna Muster', $login->getData()['user']['displayName']);
         self::assertSame('anna@muster.ch', $guest->getCurrentUser()?->getEmail());
+    }
+
+    public function testAPasskeyAnswerCannotBeReplayed(): void
+    {
+        $device = new FakeAuthenticator();
+        $this->registerPasskey($device);
+        $kernel  = $this->kernelFor(new Session($this->userDao));
+        $options = $kernel->handle(Request::create('POST', '/auth/passkey/options'))->getData()['options'];
+        $answer  = ['credential' => $device->sign($options)];
+
+        self::assertSame(200, $kernel->handle(Request::create('POST', '/auth/passkey/verify', $answer))->getStatus());
+        self::assertSame(401, $kernel->handle(Request::create('POST', '/auth/passkey/verify', $answer))->getStatus());
+    }
+
+    public function testAnExpiredChallengeIsRefused(): void
+    {
+        $device = new FakeAuthenticator();
+        $this->registerPasskey($device);
+        $challenges = new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao();
+        $kernel     = $this->kernelFor(new Session($this->userDao), null, $challenges);
+        $options    = $kernel->handle(Request::create('POST', '/auth/passkey/options'))->getData()['options'];
+        $challenges->expireAll();
+
+        self::assertSame(401, $kernel->handle(Request::create('POST', '/auth/passkey/verify', ['credential' => $device->sign($options)]))->getStatus());
+    }
+
+    public function testTheChallengeOfARegistrationDoesNotWorkForTheLogin(): void
+    {
+        $device     = new FakeAuthenticator();
+        $this->registerPasskey($device);
+        $challenges = new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao();
+        $kernel     = $this->kernelFor($this->session, null, $challenges);
+
+        $registration = $kernel->handle(Request::create('POST', '/me/passkeys/options', ['currentPassword' => 'geheimes-pw-1234']))->getData()['options'];
+        self::assertSame(401, $kernel->handle(Request::create('POST', '/auth/passkey/verify', ['credential' => $device->sign($registration)]))->getStatus());
+    }
+
+    public function testTooManyOpenChallengesPerAddressAreRefused(): void
+    {
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+        try {
+            $kernel = $this->kernelFor(new Session($this->userDao));
+            for ($i = 0; $i < \Clubhuesli\Dao\AuthChallengeDao::MAX_OPEN_PER_IP; ++$i) {
+                self::assertSame(200, $kernel->handle(Request::create('POST', '/auth/passkey/options'))->getStatus());
+            }
+            self::assertSame(429, $kernel->handle(Request::create('POST', '/auth/passkey/options'))->getStatus());
+        } finally {
+            unset($_SERVER['REMOTE_ADDR']);
+        }
     }
 
     public function testTheSamePasskeyCannotBeRegisteredTwice(): void
@@ -412,7 +459,6 @@ final class ProfileApiTest extends TestCase
         $device = new FakeAuthenticator();
         $this->registerPasskey($device);
 
-        $_SESSION = [];
         $kernel   = $this->kernelFor(new Session($this->userDao));
         $options  = $kernel->handle(Request::create('POST', '/auth/passkey/options'))->getData()['options'];
         $stranger = (new FakeAuthenticator())->sign($options);
@@ -434,7 +480,7 @@ final class ProfileApiTest extends TestCase
      * @param Session              $session The session.
      * @param InMemoryUserDao|null $users   Accounts; the ones of the test by default.
      */
-    private function kernelFor(Session $session, ?InMemoryUserDao $users = null): ApiKernel
+    private function kernelFor(Session $session, ?InMemoryUserDao $users = null, ?\Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao $challenges = null): ApiKernel
     {
         return new ApiKernel(
             new InMemoryPersonDao(),
@@ -448,7 +494,9 @@ final class ProfileApiTest extends TestCase
             personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(),
             mailQueueDao: $this->mails,
             auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(),
-            registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao()
+            registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao(),
+            authChallengeDao: $challenges ?? new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao(),
+            refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao()
         );
     }
 

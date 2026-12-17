@@ -39,7 +39,6 @@ final class RegistrationApiTest extends TestCase
 
     protected function setUp(): void
     {
-        $_SESSION            = [];
         $this->userDao       = new InMemoryUserDao('anna@muster.ch', 'geheimes-pw-1234', Role::OFFICE, 'Anna', 'Muster');
         $this->personDao     = new InMemoryPersonDao();
         $this->mails         = new InMemoryMailQueueDao();
@@ -324,7 +323,9 @@ final class RegistrationApiTest extends TestCase
             mailQueueDao: $this->mails,
             recoveryRequestDao: $this->requests,
             registrationDao: $this->registrations,
-            auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao()
+            auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(),
+            authChallengeDao: new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao(),
+            refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao()
         );
     }
 

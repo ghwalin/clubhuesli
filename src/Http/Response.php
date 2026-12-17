@@ -19,6 +19,7 @@ final class Response
         private readonly ?string $location = null,
         private readonly ?string $contentType = null,
         private readonly array $headers = [],
+        private readonly array $cookies = [],
     ) {
     }
 
@@ -45,6 +46,51 @@ final class Response
     public function getHeaders(): array
     {
         return $this->contentType === null ? [] : ['Content-Type' => $this->contentType] + $this->headers;
+    }
+
+    /**
+     * Returns a copy of the response that also sets a cookie.
+     *
+     * @param string $name    Name of the cookie.
+     * @param string $value   Value; an empty value deletes the cookie.
+     * @param int    $expires Expiry (Unix seconds); 0 for a session cookie.
+     * @param string $path    Path of the cookie.
+     * @param string $sameSite `Lax` or `Strict`.
+     *
+     * @return self The response with the cookie.
+     */
+    public function withCookie(string $name, string $value, int $expires, string $path, string $sameSite = 'Lax'): self
+    {
+        $cookies          = $this->cookies;
+        $cookies[$name]   = ['value' => $value, 'expires' => $expires, 'path' => $path, 'samesite' => $sameSite];
+
+        return new self($this->status, $this->data, $this->location, $this->contentType, $this->headers, $cookies);
+    }
+
+    /**
+     * Returns a copy of the response whose JSON object has more entries.
+     *
+     * @param array<string, mixed> $extra Entries to add.
+     *
+     * @return self The response; unchanged when the payload is no object.
+     */
+    public function withAdded(array $extra): self
+    {
+        if (!is_array($this->data)) {
+            return $this;
+        }
+
+        return new self($this->status, $extra + $this->data, $this->location, $this->contentType, $this->headers, $this->cookies);
+    }
+
+    /**
+     * Returns the cookies of the response.
+     *
+     * @return array<string, array{value: string, expires: int, path: string, samesite: string}> The cookies by name.
+     */
+    public function getCookies(): array
+    {
+        return $this->cookies;
     }
 
     /**
@@ -148,6 +194,16 @@ final class Response
     public function send(): void
     {
         http_response_code($this->getStatus());
+        foreach ($this->cookies as $name => $cookie) {
+            setcookie($name, $cookie['value'], [
+                'expires'  => $cookie['expires'],
+                'path'     => $cookie['path'],
+                'httponly' => true,
+                'samesite' => $cookie['samesite'],
+                // Some servers pass HTTPS=off for plain HTTP, which must not set Secure.
+                'secure'   => !in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['', 'off'], true),
+            ]);
+        }
         if ($this->location !== null) {
             header('Location: ' . $this->location);
 

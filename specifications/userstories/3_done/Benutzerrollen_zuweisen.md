@@ -94,7 +94,7 @@ Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erf
     - **Wenn** ich eine Person öffne oder die Personenliste nach Rolle filtere,
     - **Dann** sehe ich die aktuellen Rollen (und bei Coach/Helfer die zugehörigen Teams bzw. Spielerinnen). *(Umgesetzt: Tab «Rollen» der Person und Spalte «Rollen» mit Filter in der Personenliste, nur für Admins; `GET /persons?rolle=`.)*
 
-- [x] **Szenario 10:** Änderungen nachvollziehen *(Entscheid 17.12.2026: zusammengelegt mit dem Protokoll in [Benutzer_authentifizieren](../2_doing/Benutzer_authentifizieren.md), Szenario 14; umgesetzt, `tests/behat/features/protokoll.feature`; angezeigt wird das Protokoll gesamthaft unter «Protokoll», nicht pro Person)*
+- [x] **Szenario 10:** Änderungen nachvollziehen *(Entscheid 17.12.2026: zusammengelegt mit dem Protokoll in [Benutzer_authentifizieren](../3_done/Benutzer_authentifizieren.md), Szenario 14; umgesetzt, `tests/behat/features/protokoll.feature`; angezeigt wird das Protokoll gesamthaft unter «Protokoll», nicht pro Person)*
     - **Gegeben** eine Rolle wurde zugewiesen oder entzogen,
     - **Wenn** ich den Verlauf der Person öffne,
     - **Dann** sehe ich, wer wann welche Änderung vorgenommen hat,
