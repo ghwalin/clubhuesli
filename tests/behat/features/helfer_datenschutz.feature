@@ -12,7 +12,7 @@ Funktionalität: Datenschutz der selbst registrierten Helfer
 
   Szenario: Szenario 13 – Die Zustimmung wird mit Version und Zeitpunkt gespeichert
     Angenommen ich habe mich als Helfer "Heidi Helfer" selbst registriert und bin angemeldet
-    Dann ist die Zustimmung von "Heidi Helfer" mit der Version "1" und dem Zeitpunkt gespeichert
+    Dann ist die Zustimmung von "Heidi Helfer" mit der Version "2026-12-17" und dem Zeitpunkt gespeichert
 
   Szenario: Szenario 14 – Vor Ablauf der Frist passiert nichts
     Angenommen ich habe mich als Helfer "Heidi Helfer" selbst registriert und bin angemeldet

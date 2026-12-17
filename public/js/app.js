@@ -1111,6 +1111,11 @@ async function route() {
         }, FLOWS.registration);
         return;
     }
+    // The privacy statement is open to everybody, signed in or not.
+    if (window.location.hash === '#/datenschutz') {
+        await showView('privacy');
+        return;
+    }
     if (state.user === null && window.location.hash === '#/registrieren') {
         await renderRegistration(viewContext);
         return;

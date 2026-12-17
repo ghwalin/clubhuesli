@@ -6,6 +6,8 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
+> **Status (17.12.2026):** Abgeschlossen. Die Datenschutzerklärung liegt vor (`public/views/privacy.html`, PDF unter `public/docs/`); der Anhang für Helferinnen und Helfer (Daten, Cookie, Protokoll 90 Tage, Aufbewahrung 24 Monate mit Warnung, Rechte) ist ein Vorschlag und braucht die Freigabe des Vorstands. Änderungen am Text erhöhen `registration.consent_version`.
+>
 > **Status (Sprint 4):** Umgesetzt (Backend `RegistrationController`, `RegistrationService`, `RegistrationDao`; Oberfläche `#/registrieren`, Bestätigungsseite und «Meine Termine» mit den Helfereinsätzen; Tests `tests/unit/RegistrationApiTest.php`, `tests/behat/features/helfer_registrierung.feature`, `tests/behat/features/helfer_registrierung_einsaetze.feature`, `tests/behat/ui/helfer_registrierung.feature`).  Szenarien 1 bis 12 sind umgesetzt (Szenario 11: Zuordnung zu einer Gruppe; zu einem Team nur, wenn die Person vorher zum Teammitglied gemacht wird). Datenbank: `database/migrate_registration.sql`.
 
 ## 📖 User Story
@@ -16,15 +18,15 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-Heute entstehen Konten nur, wenn jemand mit dem Recht «Personen erfassen» (Admin, Geschäftsstelle, Coach) die Person erfasst; sie aktiviert ihr Konto dann über den Einladungslink ([Konto per Einladung aktivieren](../3_done/Konto_per_Einladung_aktivieren.md)). Für Helfer, die nirgends Mitglied sind, ist dieser Umweg zu aufwendig. Sie sollen sich selbst registrieren können, und zwar mit möglichst wenig Angaben und mit eingeschränkten Rechten.
+Heute entstehen Konten nur, wenn jemand mit dem Recht «Personen erfassen» (Admin, Geschäftsstelle, Coach) die Person erfasst; sie aktiviert ihr Konto dann über den Einladungslink ([Konto per Einladung aktivieren](Konto_per_Einladung_aktivieren.md)). Für Helfer, die nirgends Mitglied sind, ist dieser Umweg zu aufwendig. Sie sollen sich selbst registrieren können, und zwar mit möglichst wenig Angaben und mit eingeschränkten Rechten.
 
 - Epic: [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md)
 - Verwandte Stories:
-  - [Für Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md) (Anmeldung, Gutschrift, Gruppenvoraussetzung, Mindestalter und Vertretung gelten unverändert)
-  - [Konto per Einladung aktivieren](../3_done/Konto_per_Einladung_aktivieren.md) (Passwort setzen, Passkey-Angebot)
-  - [Passkey und Passwort verwalten](../3_done/Passkey_und_Passwort_verwalten.md) («Zugang vergessen» gilt auch für diese Konten)
-  - [Geschäftsstelle über neue Person informieren](../3_done/Geschaeftsstelle_ueber_neue_Person_informieren.md)
-  - [Natürliche Personen verwalten](../3_done/Natürliche_Personen_verwalten.md)
+  - [Für Einsatz anmelden](Fuer_Einsatz_anmelden.md) (Anmeldung, Gutschrift, Gruppenvoraussetzung, Mindestalter und Vertretung gelten unverändert)
+  - [Konto per Einladung aktivieren](Konto_per_Einladung_aktivieren.md) (Passwort setzen, Passkey-Angebot)
+  - [Passkey und Passwort verwalten](Passkey_und_Passwort_verwalten.md) («Zugang vergessen» gilt auch für diese Konten)
+  - [Geschäftsstelle über neue Person informieren](Geschaeftsstelle_ueber_neue_Person_informieren.md)
+  - [Natürliche Personen verwalten](Natürliche_Personen_verwalten.md)
 - Eine selbst registrierte Person ist eine **natürliche Person ohne Gruppen- und Teamzugehörigkeit** und ohne Rolle. Sie hat also nur den **Basiszugang**, hier aber noch weiter eingeschränkt (siehe Szenarien 6 bis 8).
 - Die Registrierung braucht keine Anmeldung. Damit niemand Fremde mit Mails überhäuft oder Konten auf fremde Adressen anlegt, wird die E-Mail-Adresse **bestätigt**, bevor das Konto entsteht (Szenario 2).
 - Die Gutschrift für eine Spielerin funktioniert wie bei jedem anderen Benutzer: Sie darf **einer beliebigen Spielerin** zugewiesen werden, nicht nur einer bestimmten.
@@ -71,12 +73,12 @@ Heute entstehen Konten nur, wenn jemand mit dem Recht «Personen erfassen» (Adm
 - [x] **Szenario 6:** Profil ansehen und bearbeiten
     - **Gegeben** ich bin als selbst registrierter Helfer angemeldet
     - **Wenn** ich mein Profil öffne
-    - **Dann** sehe ich meine Angaben (Name, Mobilnummer, E-Mail-Adresse) und meine Anmeldemethoden und kann sie wie jeder andere Benutzer bearbeiten ([Eigenes Profil bearbeiten](../3_done/Eigenes_Profil_bearbeiten.md)): Personalien, E-Mail-Adresse, Passwort und Passkeys
+    - **Dann** sehe ich meine Angaben (Name, Mobilnummer, E-Mail-Adresse) und meine Anmeldemethoden und kann sie wie jeder andere Benutzer bearbeiten ([Eigenes Profil bearbeiten](Eigenes_Profil_bearbeiten.md)): Personalien, E-Mail-Adresse, Passwort und Passkeys
 
 - [x] **Szenario 7:** Helfereinsätze übernehmen, inklusive Gutschrift
     - **Gegeben** ich bin als selbst registrierter Helfer angemeldet und ein Einsatz ist offen
     - **Wenn** ich mich dafür anmelde und als Gutschrift eine Spielerin wähle
-    - **Dann** ist der Einsatz mir zugewiesen und der Spielerin als Pflichteinsatz angerechnet; die Regeln aus [Für Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md) gelten (Gruppenvoraussetzung als harter Block, Mindestalter mit Vertretung, Zurückziehen bis 10 Tage vor Schichtbeginn)
+    - **Dann** ist der Einsatz mir zugewiesen und der Spielerin als Pflichteinsatz angerechnet; die Regeln aus [Für Einsatz anmelden](Fuer_Einsatz_anmelden.md) gelten (Gruppenvoraussetzung als harter Block, Mindestalter mit Vertretung, Zurückziehen bis 10 Tage vor Schichtbeginn)
 
 - [x] **Szenario 8:** Nichts anderes ist sichtbar
     - **Gegeben** ich bin als selbst registrierter Helfer angemeldet
@@ -107,7 +109,7 @@ Heute entstehen Konten nur, wenn jemand mit dem Recht «Personen erfassen» (Adm
     - **Gegeben** ich registriere mich als Helfer,
     - **Wenn** ich die Zustimmung zur Datenverarbeitung setze und die Registrierung bestätige,
     - **Dann** werden Zeitpunkt und Version des Zustimmungstextes bei meinem Konto gespeichert,
-    - **Und** der Text der Checkbox verweist auf die Datenschutzerklärung des Clubs (Text und Link liefert der Club).
+    - **Und** der Text der Checkbox verweist auf die Datenschutzerklärung des Clubs (Ansicht `#/datenschutz`, ohne Anmeldung erreichbar; Original-PDF des Clubs als Download).
 
 - [x] **Szenario 14:** Inaktive Helfer werden anonymisiert *(Entscheid 17.12.2026; umgesetzt und getestet: `HelperRetentionService`, Cron `bin/notify.php`, `tests/behat/features/helfer_datenschutz.feature`)*
     - **Gegeben** ich bin als Helfer selbst registriert, in keiner Gruppe Mitglied, und habe seit 24 Monaten weder einen Einsatz übernommen oder geleistet noch mich angemeldet,
@@ -119,7 +121,7 @@ Heute entstehen Konten nur, wenn jemand mit dem Recht «Personen erfassen» (Adm
 
 ## 🗂️ Datenanforderungen / Attribute
 
-Verwendet die natürliche Person (Tabelle `person`) und die Kontoangaben aus [Benutzer authentifizieren](../3_done/Benutzer_authentifizieren.md). Zusätzlich braucht es eine Tabelle für die noch unbestätigten Registrierungen oder, einfacher, einen `account_token` mit dem Zweck `registrierung`, der die Angaben bis zur Bestätigung trägt.
+Verwendet die natürliche Person (Tabelle `person`) und die Kontoangaben aus [Benutzer authentifizieren](Benutzer_authentifizieren.md). Zusätzlich braucht es eine Tabelle für die noch unbestätigten Registrierungen oder, einfacher, einen `account_token` mit dem Zweck `registrierung`, der die Angaben bis zur Bestätigung trägt.
 
 | Attribut | Typ | Pflicht | Validierung / Regeln | Beispiel |
 |---|---|---|---|---|
@@ -132,7 +134,7 @@ Verwendet die natürliche Person (Tabelle `person`) und die Kontoangaben aus [Be
 | Registrierungsart | Enum | automatisch | `selbst` bei Selbstregistrierung, sonst `erfasst` | selbst |
 | Registriert am | Datum/Zeit | automatisch | UTC | 2026-12-16 10:15 |
 
-Die Registrierung erfasst **weder Geburtsdatum noch Adresse**. Ohne Geburtsdatum gilt die Person bei einem Mindestalter immer als zu jung und muss eine Vertretung nennen (siehe [Für Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md)). Das Geburtsdatum kann die Geschäftsstelle nachtragen.
+Die Registrierung erfasst **weder Geburtsdatum noch Adresse**. Ohne Geburtsdatum gilt die Person bei einem Mindestalter immer als zu jung und muss eine Vertretung nennen (siehe [Für Einsatz anmelden](Fuer_Einsatz_anmelden.md)). Das Geburtsdatum kann die Geschäftsstelle nachtragen.
 
 ## 🛠️ Technische Hinweise
 
@@ -157,9 +159,9 @@ Die Registrierung erfasst **weder Geburtsdatum noch Adresse**. Ohne Geburtsdatum
 - [x] **Familienadressen:** Eine bekannte E-Mail-Adresse in Kombination mit einem **unbekannten Namen** kann ein neues Konto registrieren (Szenario 5a). Nur dieselbe Kombination aus Adresse und Name gilt als bekannt (Szenario 5).
 - [x] **Person ohne Konto:** Wird wie ein bestehendes Konto behandelt: keine zweite Person, die Mail verweist auf die Einladung bzw. die Geschäftsstelle (Szenario 5b).
 - [x] **Einsätze mit Gruppenvoraussetzung** (z. B. «Spielsekretärin»): Der harte Block bleibt wie bei jedem Benutzer; die Einsätze werden mit Hinweis angezeigt, nicht ausgeblendet (Szenario 7).
-- [x] **Gutschrift:** Die Auswahl der Spielerin funktioniert wie bei jedem anderen Benutzer (alle Spielerinnen der aktuellen Saison, siehe [Für Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md)); es gibt keine Sonderregel für selbst registrierte Helfer.
+- [x] **Gutschrift:** Die Auswahl der Spielerin funktioniert wie bei jedem anderen Benutzer (alle Spielerinnen der aktuellen Saison, siehe [Für Einsatz anmelden](Fuer_Einsatz_anmelden.md)); es gibt keine Sonderregel für selbst registrierte Helfer.
 - [x] **Kontakt:** Die Mobilnummer sieht nur die Helferkoordinatorin (und der Admin), wie die Kontaktangaben der Helfer heute. Sie dient der Koordinatorin, um Helfer bei Änderungen zu erreichen; es gibt keinen SMS-Versand.
-- [x] **Datenschutz:** Text der Zustimmung und Aufbewahrung der Daten von Helfern? → **Text liefert der Club**, bis dahin bleibt der Platzhalter. Zustimmung wird mit Zeitpunkt und Version gespeichert (Szenario 13). **Aufbewahrung 24 Monate** ohne Einsatz und Anmeldung, danach Anonymisierung nach Warnung 30 Tage vorher (Szenario 14). Das Löschen auf Wunsch läuft über die Geschäftsstelle.
+- [x] **Datenschutz:** Text der Zustimmung und Aufbewahrung der Daten von Helfern? → **Text liefert der Club** (geliefert am 17.12.2026: Datenschutzerklärung Stand 1. Mai 2026, übernommen als Seite `#/datenschutz`, dazu ein von uns vorgeschlagener Anhang für Helferinnen und Helfer, den der Vorstand noch freigeben muss; `registration.consent_version` = `2026-12-17`). Zustimmung wird mit Zeitpunkt und Version gespeichert (Szenario 13). **Aufbewahrung 24 Monate** ohne Einsatz und Anmeldung, danach Anonymisierung nach Warnung 30 Tage vorher (Szenario 14). Das Löschen auf Wunsch läuft über die Geschäftsstelle.
 
 ## 🚫 Nicht im Umfang (Out of Scope)
 
@@ -181,7 +183,7 @@ Die Registrierung erfasst **weder Geburtsdatum noch Adresse**. Ohne Geburtsdatum
 
 - [ ] Story ist verständlich und vom Team besprochen
 - [ ] Akzeptanzkriterien sind definiert und testbar
-- [ ] Offene Fragen sind geklärt (offen nur: der Wortlaut der Datenschutzerklärung, liefert der Club)
+- [x] Offene Fragen sind geklärt
 - [ ] Story ist geschätzt
 - [ ] Story passt in einen Sprint
 

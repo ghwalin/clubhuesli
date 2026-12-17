@@ -21,7 +21,7 @@ final class RegistrationService
     public const DEFAULT_TTL_HOURS = 48;
 
     /** Version of the consent text; raise it (config `registration.consent_version`) when the text changes. */
-    public const CONSENT_VERSION = '1';
+    public const CONSENT_VERSION = '2026-12-17';
 
     /** Days after which expired registrations are deleted. */
     private const KEEP_DAYS = 30;
