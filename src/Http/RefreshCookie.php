@@ -9,7 +9,7 @@ use Clubhuesli\Config;
 /**
  * The cookie that carries the refresh token: `HttpOnly`, `Secure` and `SameSite=Strict`, only sent to `/api/auth`.
  *
- * The path is relative to `auth.cookie_path` (the path of the application, `/` by default), so that the application also
+ * The path is relative to `auth.cookie_path` (the path of the application; derived from the script path when not configured), so that the application also
  * works in a sub-directory.
  */
 final class RefreshCookie
@@ -49,6 +49,13 @@ final class RefreshCookie
      */
     public static function path(): string
     {
-        return rtrim((string) Config::get('auth.cookie_path', '/'), '/') . '/api/auth';
+        $base = Config::get('auth.cookie_path');
+        if (!is_string($base)) {
+            // Not configured: the application path is where `api/index.php` lives (e.g. `/clubhuesli/public`).
+            $script = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
+            $base   = str_ends_with($script, '/api/index.php') ? substr($script, 0, -strlen('/api/index.php')) : '/';
+        }
+
+        return rtrim($base, '/') . '/api/auth';
     }
 }
