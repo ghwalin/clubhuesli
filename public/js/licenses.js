@@ -4,6 +4,7 @@
  */
 
 import { api, ApiError } from './api.js';
+import { Pager } from './pager.js';
 
 /**
  * Renders the view of the licences.
@@ -22,13 +23,16 @@ export async function renderLicenses(ctx) {
      */
     const day = (moment) => (moment ? moment.slice(0, 10).split('-').reverse().join('.') : '–');
 
+    const openPager = new Pager(document.getElementById('license-rows').closest('table'), () => void load(), 'Offene Lizenzen');
+    const donePager = new Pager(document.getElementById('license-done-rows').closest('table'), () => void load(), 'Beantragte Lizenzen');
+
     const load = async () => {
         ctx.setMessage('license-error', null);
         try {
             const [open, done] = await Promise.all([api.licenses(true), api.licenses(false)]);
             document.getElementById('license-rows').innerHTML = open.length === 0
                 ? '<tr><td colspan="6" class="hint">Keine offenen Lizenzen.</td></tr>'
-                : open.map((row) => `<tr>
+                : openPager.slice(open).map((row) => `<tr>
                     <td><a href="#/persons/${row.id}">${ctx.escapeHtml(row.displayName)}</a></td>
                     <td>${ctx.escapeHtml(row.teams.join(', ') || '–')}</td>
                     <td>${ctx.escapeHtml(row.lizenzLabel)}</td>
@@ -38,7 +42,7 @@ export async function renderLicenses(ctx) {
                 </tr>`).join('');
             document.getElementById('license-done-rows').innerHTML = done.length === 0
                 ? '<tr><td colspan="5" class="hint">Noch nichts beantragt.</td></tr>'
-                : done.map((row) => `<tr>
+                : donePager.slice(done).map((row) => `<tr>
                     <td><a href="#/persons/${row.id}">${ctx.escapeHtml(row.displayName)}</a></td>
                     <td>${ctx.escapeHtml(row.teams.join(', ') || '–')}</td>
                     <td>${ctx.escapeHtml(row.lizenzLabel)}</td>

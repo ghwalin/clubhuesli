@@ -531,6 +531,7 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
      *
      * @returns {Promise<void>}
      */
+    const memberPager = new Pager(document.getElementById('member-rows').closest('table'), () => void refreshMembers(), 'Mitglieder');
     async function refreshMembers() {
         ctx.setMessage('member-error', null);
         const rows = document.getElementById('member-rows');
@@ -547,7 +548,7 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
             });
             rows.innerHTML = result.members.length === 0
                 ? '<tr><td colspan="6" class="hint">Keine Mitglieder in dieser Saison.</td></tr>'
-                : result.members.map((member) => memberRow(member, ctx, readOnly)).join('');
+                : memberPager.slice(result.members).map((member) => memberRow(member, ctx, readOnly)).join('');
             previous.innerHTML = result.previousSeasons.length === 0 ? '' : `
                 <h3>Frühere Saisons</h3>
                 <ul class="list">${result.previousSeasons.map((member) =>
@@ -576,8 +577,12 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
         }
     }
 
-    seasonSelect.addEventListener('change', () => void refreshMembers());
-    document.getElementById('member-former').addEventListener('change', () => void refreshMembers());
+    const restartMembers = () => {
+        memberPager.reset();
+        void refreshMembers();
+    };
+    seasonSelect.addEventListener('change', restartMembers);
+    document.getElementById('member-former').addEventListener('change', restartMembers);
 
     /* ------------------------ assign / correct ------------------------ */
 

@@ -4,6 +4,7 @@
  */
 
 import { api, ApiError } from './api.js';
+import { Pager } from './pager.js';
 
 /**
  * Formats the start offset of an assignment type.
@@ -681,6 +682,7 @@ export async function renderHelperEvents(ctx) {
      *
      * @returns {Promise<void>}
      */
+    const pager = new Pager(document.getElementById('helper-event-table'), () => void refresh(), 'Anlässe');
     const refresh = async () => {
         ctx.setMessage('helper-event-error', null);
         const rows = document.getElementById('helper-event-rows');
@@ -690,7 +692,7 @@ export async function renderHelperEvents(ctx) {
             renderGames();
             rows.innerHTML = events.length === 0
                 ? '<tr><td colspan="6" class="hint">Noch kein Anlass erfasst.</td></tr>'
-                : events.map((event) => `<tr data-id="${event.id}">
+                : pager.slice(events).map((event) => `<tr data-id="${event.id}">
                         <td>${event.date}<br><span class="hint">${event.startTime}–${event.endTime}</span></td>
                         <td>${ctx.escapeHtml(event.label)}<br><span class="hint">${ctx.escapeHtml(event.eventTypeLabel ?? '')}</span></td>
                         <td>${event.shiftCount}</td>
@@ -749,7 +751,10 @@ export async function renderHelperEvents(ctx) {
         }
     }));
     cancel.addEventListener('click', resetForm);
-    onlyUpcoming.addEventListener('change', refresh);
+    onlyUpcoming.addEventListener('change', () => {
+        pager.reset();
+        void refresh();
+    });
     form.addEventListener('submit', async (submitEvent) => {
         submitEvent.preventDefault();
         const body = {
@@ -985,17 +990,21 @@ export async function renderHelperSignup(ctx) {
 export async function renderHelperMembers(ctx) {
     await ctx.showView('helper-members');
     const rows = document.getElementById('members-rows');
+    const pager = new Pager(rows.closest('table'), () => void refresh(), 'Mitglieder');
     const refresh = async () => {
         ctx.setMessage('members-error', null);
         try {
             const members = await api.helperMembers(document.getElementById('members-search').value.trim());
-            rows.innerHTML = members.map((member) => `<tr><td>${ctx.escapeHtml(member.displayName)}</td>`
+            rows.innerHTML = pager.slice(members).map((member) => `<tr><td>${ctx.escapeHtml(member.displayName)}</td>`
                 + `<td>${ctx.escapeHtml(member.email ?? '')}</td><td>${ctx.escapeHtml(member.phone ?? '')}</td><td>${member.age ?? ''}</td></tr>`).join('');
         } catch (error) {
             ctx.setMessage('members-error', error instanceof ApiError ? error.message : 'Mitglieder konnten nicht geladen werden');
         }
     };
-    document.getElementById('members-search').addEventListener('input', refresh);
+    document.getElementById('members-search').addEventListener('input', () => {
+        pager.reset();
+        void refresh();
+    });
     await refresh();
 }
 
@@ -1008,6 +1017,7 @@ export async function renderHelperMembers(ctx) {
 export async function renderHelperStatistics(ctx) {
     await ctx.showView('helper-statistics');
     const rows = document.getElementById('statistics-rows');
+    const pager = new Pager(rows.closest('table'), () => void refresh(), 'Statistik');
     const table = (title, list, key) => `<table class="table"><thead><tr><th>${title}</th><th>Vorgegeben</th><th>Angemeldet</th><th>Offen</th><th>Abdeckung</th></tr></thead><tbody>`
         + list.map((row) => `<tr><td>${ctx.escapeHtml(String(row[key]))}</td><td>${row.planned}</td><td>${row.registered}</td><td>${row.open}</td><td>${row.coverage} %</td></tr>`).join('')
         + '</tbody></table>';
@@ -1019,7 +1029,7 @@ export async function renderHelperStatistics(ctx) {
                 onlyOpen: document.getElementById('statistics-only-open').checked,
                 from: document.getElementById('statistics-past').checked ? '2000-01-01' : '',
             });
-            rows.innerHTML = list.length === 0 ? '<tr><td colspan="7" class="hint">Keine Anlässe.</td></tr>' : list.map((event) => `<tr>
+            rows.innerHTML = list.length === 0 ? '<tr><td colspan="7" class="hint">Keine Anlässe.</td></tr>' : pager.slice(list).map((event) => `<tr>
                     <td>${ctx.escapeHtml(event.label)}${event.status === 'abgesagt' ? ' (abgesagt)' : ''}</td>
                     <td>${event.date}</td><td>${event.planned}</td><td>${event.registered}</td><td>${event.open}</td><td>${event.coverage} %</td>
                     <td class="table__actions">
@@ -1047,7 +1057,10 @@ export async function renderHelperStatistics(ctx) {
             ctx.setMessage('statistics-error', error instanceof ApiError ? error.message : 'Statistik konnte nicht geladen werden');
         }
     };
-    ['statistics-only-open', 'statistics-past'].forEach((id) => document.getElementById(id).addEventListener('change', refresh));
+    ['statistics-only-open', 'statistics-past'].forEach((id) => document.getElementById(id).addEventListener('change', () => {
+        pager.reset();
+        void refresh();
+    }));
     await refresh();
 }
 
@@ -1100,6 +1113,7 @@ export async function renderHelperQuotas(ctx) {
     await ctx.showView('helper-quotas');
     const select = document.getElementById('quota-season');
     const fail = (error, fallback) => ctx.setMessage('quota-error', error instanceof ApiError ? error.message : fallback);
+    const playerPager = new Pager(document.getElementById('quota-players').closest('table'), () => void refresh(), 'Spielerinnen');
 
     const refresh = async () => {
         ctx.setMessage('quota-error', null);
@@ -1111,7 +1125,7 @@ export async function renderHelperQuotas(ctx) {
                 <td><input type="number" min="0" step="1" value="${team.required ?? ''}" data-team-input="${team.groupId}" name="quota-${ctx.escapeHtml(team.name)}" aria-label="Pflichteinsätze ${ctx.escapeHtml(team.name)}"></td>
                 <td class="table__actions"><button type="button" class="button button--small" data-team-save="${team.groupId}" name="save-quota-${ctx.escapeHtml(team.name)}">Speichern</button></td></tr>`).join('');
             document.getElementById('quota-without-credit').textContent = `Einsätze ohne Gutschrift in dieser Saison: ${stand.withoutCredit}`;
-            document.getElementById('quota-players').innerHTML = stand.players.map((row) => `<tr>
+            document.getElementById('quota-players').innerHTML = playerPager.slice(stand.players).map((row) => `<tr>
                 <td>${ctx.escapeHtml(row.name)}</td><td>${ctx.escapeHtml(row.teams.join(', '))}</td>
                 <td>${row.required}${row.overridden ? ` <span class="hint">(abweichend${row.reason ? `: ${ctx.escapeHtml(row.reason)}` : ''})</span>` : ''}</td>
                 <td>${row.done}</td><td>${row.planned}</td><td>${row.open}</td>
@@ -1149,7 +1163,10 @@ export async function renderHelperQuotas(ctx) {
         fail(error, 'Die Saisons konnten nicht geladen werden');
         return;
     }
-    select.addEventListener('change', refresh);
+    select.addEventListener('change', () => {
+        playerPager.reset();
+        void refresh();
+    });
     await refresh();
 }
 

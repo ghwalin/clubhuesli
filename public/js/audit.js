@@ -3,6 +3,7 @@
  */
 
 import { api, ApiError } from './api.js';
+import { Pager } from './pager.js';
 
 /** Labels of the kinds of entries. */
 const KINDS = {
@@ -37,6 +38,8 @@ export async function renderAuditLog(ctx) {
      */
     const when = (moment) => new Date(`${moment.replace(' ', 'T')}Z`).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' });
 
+    const pager = new Pager(document.getElementById('audit-table'), () => void load(), 'Protokoll');
+
     const load = async () => {
         ctx.setMessage('audit-error', null);
         try {
@@ -46,7 +49,7 @@ export async function renderAuditLog(ctx) {
             });
             document.getElementById('audit-table').hidden = entries.length === 0;
             document.getElementById('audit-empty').hidden = entries.length > 0;
-            document.getElementById('audit-rows').innerHTML = entries.map((entry) => {
+            document.getElementById('audit-rows').innerHTML = pager.slice(entries).map((entry) => {
                 const person = entry.personName ?? entry.email ?? 'unbekannt';
                 const isLogin = entry.kind === 'login';
                 const kind = KINDS[entry.kind] ?? entry.kind;
@@ -70,7 +73,11 @@ export async function renderAuditLog(ctx) {
         }
     };
 
-    document.getElementById('audit-kind').addEventListener('change', () => void load());
-    document.getElementById('audit-result').addEventListener('change', () => void load());
+    const restart = () => {
+        pager.reset();
+        void load();
+    };
+    document.getElementById('audit-kind').addEventListener('change', restart);
+    document.getElementById('audit-result').addEventListener('change', restart);
     await load();
 }
