@@ -15,6 +15,7 @@ import { renderProfile } from './profile.js';
 import { renderAuditLog } from './audit.js';
 import { renderLicenses } from './licenses.js';
 import { Pager } from './pager.js';
+import './icons.js';
 import { renderAssignmentTypes, renderEventTypes, renderHelperCallout, renderHelperEvents, renderHelperMembers, renderHelperPrint, renderHelperQuotas, renderHelperSignup, renderHelperStatistics } from './helpers.js';
 import { passkeysSupported, usePasskey } from './webauthn.js';
 import {

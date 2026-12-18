@@ -422,6 +422,14 @@ textarea:focus {
     background: var(--color-accent);
 }
 
+/* Icon in front of the label (see js/icons.js). */
+.button .icon {
+    width: 1.1em;
+    height: 1.1em;
+    margin-right: 0.4em;
+    vertical-align: -0.2em;
+}
+
 .button--primary {
     background: var(--color-primary);
     border-color: var(--color-primary);
