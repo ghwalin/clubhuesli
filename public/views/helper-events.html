@@ -77,8 +77,9 @@
                 <p class="field-error" data-error-for="location"></p>
             </div>
             <div class="field">
-                <label for="helper-event-reminder">Erinnerung an die Koordinatorin (Tage vorher)</label>
-                <input type="number" id="helper-event-reminder" name="reminderDays" min="0" max="60" step="1" placeholder="Standard">
+                <label for="helper-event-reminder">Erinnerung</label>
+                <input type="number" id="helper-event-reminder" name="reminderDays" min="0" max="60" step="1" placeholder="Standard" aria-describedby="helper-event-reminder-hint">
+                <p class="hint" id="helper-event-reminder-hint">Anzahl Tage vor dem Anlass, an denen die Helferkoordinatorin an offene Einsätze erinnert wird. Leer lassen für den Standardwert.</p>
                 <p class="field-error" data-error-for="reminderDays"></p>
             </div>
         </div>

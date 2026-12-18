@@ -261,10 +261,10 @@ export async function renderEventTypes(ctx) {
         const labelOf = (id) => assignmentTypes.find((type) => type.id === id);
         host.innerHTML = positions.length === 0
             ? '<p class="hint">Noch kein Einsatz zugeordnet.</p>'
-            : positions.map((position, index) => {
+            : '<div class="positions positions--head" aria-hidden="true"><span>Einsatzart</span><span>Anzahl</span><span></span></div>' + positions.map((position, index) => {
                 const type = labelOf(position.assignmentTypeId);
                 const inactive = type && type.status !== 'aktiv' ? ' (inaktiv)' : '';
-                return `<div class="field-row" data-position="${index}">
+                return `<div class="positions" data-position="${index}">
                     <span>${ctx.escapeHtml(type ? type.label : 'Unbekannte Einsatzart')}${inactive}</span>
                     <input type="number" min="1" max="99" step="1" value="${position.quantity}" data-quantity="${index}" aria-label="Anzahl">
                     <button type="button" class="button button--small button--danger" data-remove="${index}">Entfernen</button>
@@ -592,7 +592,7 @@ export async function renderHelperEvents(ctx) {
             ${event.gameWarnings.map((text) => `<p>${ctx.escapeHtml(text)}. Zeiten und Einsätze wurden nicht angepasst.</p>`).join('')}
             <button type="button" class="button button--small" id="helper-event-game-ack">Zur Kenntnis genommen</button></div>`;
         body.innerHTML = hints + event.shifts.map((shift) => `<h3>Schicht ${shift.number}: ${shift.startTime}–${shift.endTime}</h3>
-            <table class="table"><tbody>${shift.assignments.map((assignment) => `<tr>
+            <table class="table table--aligned"><colgroup><col style="width:20%"><col style="width:22%"><col style="width:22%"><col style="width:10%"><col style="width:26%"></colgroup><tbody>${shift.assignments.map((assignment) => `<tr>
                 <td>${ctx.escapeHtml(assignment.label)}</td>
                 <td><input type="datetime-local" value="${assignment.startAt.replace(' ', 'T')}" data-start="${assignment.id}" aria-label="Start ${ctx.escapeHtml(assignment.label)}"></td>
                 <td><input type="datetime-local" value="${assignment.endAt.replace(' ', 'T')}" data-end="${assignment.id}" aria-label="Ende ${ctx.escapeHtml(assignment.label)}"></td>
