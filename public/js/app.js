@@ -14,6 +14,7 @@ import { renderRecoveryRequest, renderRecoveryReset } from './recovery.js';
 import { renderProfile } from './profile.js';
 import { renderAuditLog } from './audit.js';
 import { renderLicenses } from './licenses.js';
+import { Pager } from './pager.js';
 import { renderAssignmentTypes, renderEventTypes, renderHelperCallout, renderHelperEvents, renderHelperMembers, renderHelperPrint, renderHelperQuotas, renderHelperSignup, renderHelperStatistics } from './helpers.js';
 import { passkeysSupported, usePasskey } from './webauthn.js';
 import {
@@ -413,6 +414,7 @@ async function renderPersonList() {
     let sort = { key: 'displayName', direction: 'asc' };
     const collator = new Intl.Collator('de-CH', { sensitivity: 'base', numeric: true });
     const table = document.getElementById('person-table');
+    const pager = new Pager(table, () => renderRows(), 'Personen');
 
     /**
      * Reads the values of the filter fields.
@@ -452,7 +454,7 @@ async function renderPersonList() {
         const tbody = document.getElementById('person-rows');
         tbody.innerHTML = visible.length === 0
             ? '<tr><td colspan="7" class="hint">Keine Personen gefunden.</td></tr>'
-            : visible.map(personRow).join('');
+            : pager.slice(visible).map(personRow).join('');
         document.getElementById('person-count').textContent = visible.length === pool.length
             ? `${pool.length} ${pool.length === 1 ? 'Person' : 'Personen'}`
             : `${visible.length} von ${pool.length} Personen`;
@@ -470,15 +472,20 @@ async function renderPersonList() {
         button.addEventListener('click', () => {
             const key = button.dataset.sort;
             sort = { key, direction: sort.key === key && sort.direction === 'asc' ? 'desc' : 'asc' };
+            pager.reset();
             renderRows();
         });
     });
-    document.getElementById('person-show-inactive').addEventListener('change', renderRows);
+    const restart = () => {
+        pager.reset();
+        renderRows();
+    };
+    document.getElementById('person-show-inactive').addEventListener('change', restart);
     table.querySelectorAll('[data-filter]').forEach((input) => {
-        input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', renderRows);
+        input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', restart);
     });
 
-    // A coach sees neither the person number nor the invitation status.
+    // A coach does not see the invitation status.
     document.querySelectorAll('#person-table [data-manager-only]').forEach((element) => {
         element.hidden = !isManager();
     });
@@ -519,7 +526,6 @@ function personRow(person) {
                 <a href="#/persons/${person.id}">${escapeHtml(person.displayName)}</a>
                 ${badges.join(' ')}
             </td>
-            <td ${isManager() ? '' : 'hidden'}>${escapeHtml(person.personNumber ?? '–')}</td>
             <td>${person.personType === 'LEGAL' ? 'Juristisch' : 'Natürlich'}</td>
             <td>${person.email ? `<a href="mailto:${escapeHtml(person.email)}">${escapeHtml(person.email)}</a>` : '–'}</td>
             <td>${escapeHtml(person.phone ?? '–')}</td>

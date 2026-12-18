@@ -908,3 +908,25 @@ button.cal__day {
     .print-sheet table { width: 100%; border-collapse: collapse; }
     .print-sheet th, .print-sheet td { border: 1px solid #000; padding: 0.3rem 0.5rem; }
 }
+
+/* Page navigation below long lists (persons, groups). */
+.pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space);
+    margin-top: var(--space);
+}
+
+.pager__size {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    margin-left: auto;
+}
+
+.pager__info {
+    min-width: 8em;
+    text-align: center;
+}

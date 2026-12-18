@@ -15,6 +15,7 @@
  */
 
 import { api, ApiError } from './api.js';
+import { Pager } from './pager.js';
 
 /** @type {object|null} Cached values of the group forms. */
 let groupMeta = null;
@@ -229,6 +230,7 @@ export async function renderGroupList(ctx, readOnly = false) {
     /** @type {{key: string, direction: 'asc'|'desc'}} Current sort order. */
     let sort = { key: 'groupTypeLabel', direction: 'asc' };
     const collator = new Intl.Collator('de-CH', { sensitivity: 'base', numeric: true });
+    const pager = new Pager(table, () => renderList(), 'Gruppen');
 
     /** Applies filters and sort order and renders the table or the tree. */
     function renderList() {
@@ -237,6 +239,7 @@ export async function renderGroupList(ctx, readOnly = false) {
             : groups.filter((group) => group.status === 'ACTIVE');
         const isTree = document.getElementById('group-view').value === 'tree';
         table.hidden = isTree;
+        pager.nav.hidden = true;
         document.getElementById('group-tree').hidden = !isTree;
         if (isTree) {
             document.getElementById('group-tree').innerHTML = groupTree(all, {}, ctx);
@@ -261,7 +264,7 @@ export async function renderGroupList(ctx, readOnly = false) {
 
         document.getElementById('group-rows').innerHTML = visible.length === 0
             ? '<tr><td colspan="6" class="hint">Keine Gruppen gefunden.</td></tr>'
-            : visible.map((group) => `
+            : pager.slice(visible).map((group) => `
             <tr>
                 <td>${ctx.escapeHtml(group.groupTypeLabel)}</td>
                 <td><a href="#/groups/${group.id}">${ctx.escapeHtml(group.name)}</a></td>
@@ -286,13 +289,18 @@ export async function renderGroupList(ctx, readOnly = false) {
     table.querySelectorAll('[data-sort]').forEach((button) => button.addEventListener('click', () => {
         const key = button.dataset.sort;
         sort = { key, direction: sort.key === key && sort.direction === 'asc' ? 'desc' : 'asc' };
+        pager.reset();
         renderList();
     }));
+    const restart = () => {
+        pager.reset();
+        renderList();
+    };
     table.querySelectorAll('[data-filter]').forEach((input) => {
-        input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', renderList);
+        input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', restart);
     });
-    document.getElementById('group-view').addEventListener('change', renderList);
-    document.getElementById('group-show-inactive').addEventListener('change', renderList);
+    document.getElementById('group-view').addEventListener('change', restart);
+    document.getElementById('group-show-inactive').addEventListener('change', restart);
 
     /**
      * Loads the groups and renders them in the chosen view.
