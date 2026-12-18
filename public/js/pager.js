@@ -6,7 +6,10 @@
  */
 
 /** Page sizes offered to the user. */
-const PAGE_SIZES = [25, 50, 100];
+const PAGE_SIZES = [10, 25, 50, 100];
+
+/** Page size that is used first. */
+const DEFAULT_SIZE = 10;
 
 export class Pager {
     /** @type {number} Current page, starting at 1. */
@@ -25,12 +28,12 @@ export class Pager {
      * @param {HTMLElement} after Element after which the navigation is placed (the table).
      * @param {() => void} onChange Called when the user changes the page or the page size.
      * @param {string} label Name of the list for screen readers, e.g. `Personen`.
-     * @param {Array<number>} [sizes] Page sizes offered; the first is the default.
+     * @param {Array<number>} [sizes] Page sizes offered, ascending; 10 is the default when offered, else the first.
      */
     constructor(after, onChange, label, sizes = PAGE_SIZES) {
         this.onChange = onChange;
         this.sizes = sizes;
-        this.pageSize = sizes[0];
+        this.pageSize = sizes.includes(DEFAULT_SIZE) ? DEFAULT_SIZE : sizes[0];
         this.nav = document.createElement('nav');
         this.nav.className = 'pager';
         this.nav.setAttribute('aria-label', `Seiten der Liste ${label}`);
