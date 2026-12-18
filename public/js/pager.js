@@ -13,7 +13,10 @@ export class Pager {
     page = 1;
 
     /** @type {number} Rows per page. */
-    pageSize = PAGE_SIZES[0];
+    pageSize;
+
+    /** @type {Array<number>} Page sizes offered. */
+    sizes;
 
     /** @type {HTMLElement} The navigation element. */
     nav;
@@ -22,9 +25,12 @@ export class Pager {
      * @param {HTMLElement} after Element after which the navigation is placed (the table).
      * @param {() => void} onChange Called when the user changes the page or the page size.
      * @param {string} label Name of the list for screen readers, e.g. `Personen`.
+     * @param {Array<number>} [sizes] Page sizes offered; the first is the default.
      */
-    constructor(after, onChange, label) {
+    constructor(after, onChange, label, sizes = PAGE_SIZES) {
         this.onChange = onChange;
+        this.sizes = sizes;
+        this.pageSize = sizes[0];
         this.nav = document.createElement('nav');
         this.nav.className = 'pager';
         this.nav.setAttribute('aria-label', `Seiten der Liste ${label}`);
@@ -77,13 +83,13 @@ export class Pager {
      */
     draw(pages, total) {
         const focused = this.nav.contains(document.activeElement) ? document.activeElement.dataset.page : undefined;
-        this.nav.hidden = total <= PAGE_SIZES[0];
+        this.nav.hidden = total <= this.sizes[0];
         this.nav.innerHTML = `
             <button type="button" class="button button--small" data-page="-1"${this.page <= 1 ? ' disabled' : ''}>‹ Zurück</button>
             <span class="pager__info" aria-live="polite">Seite ${this.page} von ${pages}</span>
             <button type="button" class="button button--small" data-page="1"${this.page >= pages ? ' disabled' : ''}>Weiter ›</button>
             <label class="pager__size">pro Seite
-                <select data-page-size>${PAGE_SIZES.map((size) => `<option value="${size}"${size === this.pageSize ? ' selected' : ''}>${size}</option>`).join('')}</select>
+                <select data-page-size>${this.sizes.map((size) => `<option value="${size}"${size === this.pageSize ? ' selected' : ''}>${size}</option>`).join('')}</select>
             </label>`;
         if (focused !== undefined) {
             this.nav.querySelector(`[data-page="${focused}"]:not([disabled])`)?.focus();

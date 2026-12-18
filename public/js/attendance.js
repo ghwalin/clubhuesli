@@ -6,6 +6,7 @@
  */
 
 import { api, ApiError } from './api.js';
+import { Pager } from './pager.js';
 
 /** Reasons of a cancellation (the values the API accepts). */
 export const REASONS = [
@@ -134,9 +135,13 @@ export async function renderMyEvents(ctx, focusId = null) {
 
     /** Number of weeks the calendar shows. */
     const WEEKS = 4;
-    /** Number of events in the compact list. */
-    const LIST_SIZE = 4;
+    /** Page sizes of the list of the next events. */
+    const LIST_SIZES = [5, 10, 25];
     const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+    const listPager = new Pager(document.getElementById('my-events'), () => renderNext(), 'Termine', LIST_SIZES);
+    /** @type {Array<object>} The upcoming events of the list. */
+    let next = [];
 
     /** @type {Array<object>} Events of the four weeks that the calendar shows. */
     let events = [];
@@ -392,7 +397,7 @@ export async function renderMyEvents(ctx, focusId = null) {
             // The calendar page and the list of the next events are independent: the list always starts today.
             [events, upcoming] = await Promise.all([
                 api.myEvents({ von: isoDay(start), bis: isoDay(end) }),
-                page === 0 ? null : api.myEvents({ von: today }),
+                api.myEvents({ von: today }),
             ]);
         } catch (error) {
             document.getElementById('my-events').innerHTML = '';
@@ -402,12 +407,17 @@ export async function renderMyEvents(ctx, focusId = null) {
         renderCalendar();
         renderDayDetail();
         await renderFocus();
-        const next = (upcoming ?? events)
-            .filter((event) => event.date >= today && event.status !== 'abgesagt')
-            .slice(0, LIST_SIZE);
+        next = upcoming.filter((event) => event.date >= today && event.status !== 'abgesagt');
+        renderNext();
+    }
+
+    /**
+     * Shows the current page of the upcoming events.
+     */
+    function renderNext() {
         renderList(
             document.getElementById('my-events'),
-            next,
+            listPager.slice(next),
             'Keine kommenden Termine. Du siehst die Termine der Teams, in denen du spielst.',
         );
     }

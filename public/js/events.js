@@ -6,6 +6,7 @@
  */
 
 import { api, ApiError } from './api.js';
+import { Pager } from './pager.js';
 
 /**
  * Shows the field errors of a validation error or a general message.
@@ -60,6 +61,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
 
     /** @type {Array<object>} */
     let events = [];
+    const pager = new Pager(document.getElementById('event-rows').closest('table'), () => renderRows(), 'Termine');
     const form = document.getElementById('event-form');
     const idField = document.getElementById('event-id');
     const artSelect = document.getElementById('event-art');
@@ -178,9 +180,17 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
             ctx.setMessage('events-error', error instanceof ApiError ? error.message : 'Termine konnten nicht geladen werden');
             return;
         }
+        renderRows();
+    }
+
+    /**
+     * Renders the rows of the current page and connects their buttons.
+     */
+    function renderRows() {
+        const rows = document.getElementById('event-rows');
         rows.innerHTML = events.length === 0
             ? `<tr><td colspan="${canEdit ? 7 : 6}" class="hint">Noch keine Termine.</td></tr>`
-            : events.map(row).join('');
+            : pager.slice(events).map(row).join('');
 
         rows.querySelectorAll('[data-answers]').forEach((button) => button.addEventListener('click', () => {
             void showAnswers(button.dataset.answers, button.closest('table'));
