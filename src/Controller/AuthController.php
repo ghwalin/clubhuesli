@@ -577,6 +577,6 @@ final class AuthController
      */
     private function cookiePath(): string
     {
-        return rtrim((string) Config::get('auth.cookie_path', '/'), '/') . '/auth/microsoft';
+        return RefreshCookie::basePath() . '/auth/microsoft';
     }
 }

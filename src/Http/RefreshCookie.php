@@ -49,13 +49,25 @@ final class RefreshCookie
      */
     public static function path(): string
     {
+        return self::basePath() . '/api/auth';
+    }
+
+    /**
+     * Returns the path of the application without trailing slash (empty for the root).
+     *
+     * `auth.cookie_path` when configured, otherwise derived from the script path (`/clubhuesli/public/api/index.php`
+     * gives `/clubhuesli/public`).
+     *
+     * @return string The path.
+     */
+    public static function basePath(): string
+    {
         $base = Config::get('auth.cookie_path');
         if (!is_string($base)) {
-            // Not configured: the application path is where `api/index.php` lives (e.g. `/clubhuesli/public`).
             $script = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
             $base   = str_ends_with($script, '/api/index.php') ? substr($script, 0, -strlen('/api/index.php')) : '/';
         }
 
-        return rtrim($base, '/') . '/api/auth';
+        return rtrim($base, '/');
     }
 }
