@@ -8,6 +8,9 @@
     --color-muted: #5d6b7a;
     --color-primary: #15616d;
     --color-primary-dark: #0e4751;
+    --color-chrome: #1c1c1e; /* header and footer: matt black */
+    --color-chrome-hover: #333336;
+    --color-chrome-accent: #5cc0cc; /* marks the current menu entry, light version of the primary colour */
     --color-danger: #a4243b;
     --color-accent: #e6f0f1;
     --radius: 6px;
@@ -42,8 +45,11 @@ a {
     align-items: center;
     gap: 0.5rem var(--space);
     padding: 0.75rem 1.5rem;
-    background: var(--color-primary);
+    background: var(--color-chrome);
     color: #fff;
+    position: sticky; /* header with navigation stays visible while scrolling */
+    top: 0;
+    z-index: 100;
 }
 
 .topbar__brand {
@@ -73,11 +79,12 @@ a {
 }
 
 .topbar__nav a:hover {
-    background: var(--color-primary-dark);
+    background: var(--color-chrome-hover);
 }
 
 .topbar__nav a[aria-current="page"] {
-    background: var(--color-primary-dark);
+    background: var(--color-chrome-hover);
+    box-shadow: inset 0 -3px 0 var(--color-chrome-accent);
     font-weight: 600;
 }
 
@@ -117,7 +124,7 @@ a {
 
 .footer {
     padding: 1rem 1.5rem;
-    background: var(--color-primary);
+    background: var(--color-chrome);
     color: #fff;
     font-size: 0.85rem;
 }
@@ -457,7 +464,7 @@ textarea:focus {
 }
 
 .button--ghost:hover {
-    background: var(--color-primary-dark);
+    background: var(--color-chrome-hover);
 }
 
 .button--small {

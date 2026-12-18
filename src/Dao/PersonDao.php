@@ -112,14 +112,20 @@ class PersonDao
 
     /**
      * Returns the ids of the active persons: those with a membership in a
-     * group during the season that contains today.
+     * group during the season that contains today, and the guardians of
+     * players with such a membership.
      *
      * @return array<int, string> The ids (UUIDs).
      */
     public function findActiveIds(): array
     {
         $statement = $this->connection()->query(
-            'SELECT DISTINCT m.person_id FROM membership m'
+            'SELECT m.person_id FROM membership m'
+            . ' JOIN season s ON s.id = m.season_id'
+            . ' WHERE CURDATE() BETWEEN s.start_date AND s.end_date'
+            . ' UNION'
+            . ' SELECT g.guardian_id FROM guardianship g'
+            . ' JOIN membership m ON m.person_id = g.child_id AND m.role = \'PLAYER\''
             . ' JOIN season s ON s.id = m.season_id'
             . ' WHERE CURDATE() BETWEEN s.start_date AND s.end_date'
         );

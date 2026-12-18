@@ -299,9 +299,14 @@ export async function renderMyEvents(ctx, focusId = null) {
      * @returns {string} The HTML.
      */
     function row(event) {
+        // The button that matches the own answer is highlighted; with no answer («offen») none is.
+        const yesClass = event.myStatus === 'angemeldet' ? ' button--primary' : '';
+        const noClass = event.myStatus === 'abgemeldet' ? ' button--danger' : '';
         const buttons = !event.canRespond ? '' : `
-            ${event.canRegister ? `<button type="button" class="button button--small button--primary" data-yes="${event.id}">Dabei</button>` : ''}
-            <button type="button" class="button button--small" data-no="${event.id}">Nicht dabei</button>`;
+            ${event.canRegister ? `<button type="button" class="button button--small${yesClass}" data-yes="${event.id}"
+                aria-pressed="${event.myStatus === 'angemeldet'}">Dabei</button>` : ''}
+            <button type="button" class="button button--small${noClass}" data-no="${event.id}"
+                aria-pressed="${event.myStatus === 'abgemeldet'}">Nicht dabei</button>`;
         const late = event.canRespond && !event.canRegister
             ? '<span class="hint">Anmeldeschluss vorbei: nur noch Abmeldung (kurzfristig)</span>'
             : '';

@@ -808,7 +808,7 @@ export async function renderPersonGroups(ctx, person) {
             .sort((a, b) => String(a.seasonStart).localeCompare(String(b.seasonStart)))
             .forEach((membership) => {
                 const key = [membership.groupId, membership.role ?? '', membership.function ?? ''].join('|');
-                const entry = consolidated.get(key) ?? { latest: null, intervals: [] };
+                const entry = consolidated.get(key) ?? { latest: null, intervals: [], items: [] };
                 const last = entry.intervals[entry.intervals.length - 1];
                 const consecutive = last
                     && seasonOrder.indexOf(membership.seasonId) === seasonOrder.indexOf(last.lastMembership.seasonId) + 1;
@@ -818,6 +818,7 @@ export async function renderPersonGroups(ctx, person) {
                     entry.intervals.push({ first: membership, lastMembership: membership });
                 }
                 entry.latest = membership;
+                entry.items.push(membership);
                 consolidated.set(key, entry);
             });
         const entries = [...consolidated.values()]
@@ -830,17 +831,20 @@ export async function renderPersonGroups(ctx, person) {
             const intervals = entry.intervals
                 .map((interval) => `${year(interval.first.seasonStart)} – ${year(endOf(interval.lastMembership))}`)
                 .join(' / ');
+            // Deleting is always possible (to correct a wrong assignment); with several seasons the season is chosen.
+            const deleteButton = `<button type="button" class="button button--small button--danger" data-delete="${id}">Löschen</button>`;
             const actions = membership.exitDate
-                ? `<button type="button" class="button button--small" data-reactivate="${id}">Wieder aufnehmen</button>
-                   <button type="button" class="button button--small button--danger" data-delete="${id}">Löschen</button>`
+                ? `<button type="button" class="button button--small" data-reactivate="${id}">Wieder aufnehmen</button> ${deleteButton}`
                 : `<button type="button" class="button button--small" data-edit="${id}">Bearbeiten</button>
-                   <button type="button" class="button button--small" data-end="${id}">Beenden</button>`;
+                   <button type="button" class="button button--small" data-end="${id}">Beenden</button> ${deleteButton}`;
+            // «Von» is the start of the first season of the current uninterrupted stay, not of the last season added.
+            const since = entry.intervals[entry.intervals.length - 1].first.seasonStart;
             return `<tr data-row="${id}">
             <td>${ctx.escapeHtml(intervals)}</td>
             <td><a href="#/groups/${membership.groupId}">${ctx.escapeHtml(membership.groupName)}</a></td>
             <td data-cell="role">${membership.groupType === 'TEAM' ? ctx.escapeHtml(membership.roleLabel) : '–'}</td>
             <td data-cell="function">${ctx.escapeHtml(membership.function ?? '–')}</td>
-            <td>${period(membership.seasonStart, membership.exitDate)}</td>
+            <td>${period(since, membership.exitDate)}</td>
             <td class="table__actions" data-cell="actions">${actions}</td></tr>`;
         });
         // Memberships inherited by a parent group are not shown.
@@ -871,19 +875,43 @@ export async function renderPersonGroups(ctx, person) {
             change(Number(button.dataset.reactivate), { exitDate: null }, 'Zuordnung wieder aktiv.');
         }));
 
-        rows.querySelectorAll('[data-delete]').forEach((button) => button.addEventListener('click', async () => {
+        /**
+         * Deletes one membership after the user confirmed it, and reloads the list.
+         *
+         * @param {number} id Id of the membership.
+         */
+        const remove = async (id) => {
             const warning = 'Zuordnungen sollten nur gelöscht werden, wenn sie fehlerhaft erfasst wurden. '
                 + 'Bei einem regulären Abgang bitte stattdessen «Beenden» verwenden.\n\nWirklich löschen?';
             if (!window.confirm(warning)) {
                 return;
             }
+            ctx.setMessage('person-groups-error', null);
             try {
-                await api.deleteMembership(Number(button.dataset.delete));
+                await api.deleteMembership(id);
                 ctx.showToast('Zuordnung gelöscht.');
                 render(await api.personMemberships(person.id));
             } catch (error) {
                 ctx.setMessage('person-groups-error', error instanceof ApiError ? error.message : 'Löschen fehlgeschlagen');
             }
+        };
+
+        rows.querySelectorAll('[data-delete]').forEach((button) => button.addEventListener('click', () => {
+            const latest = find(button, 'delete');
+            const entry = entries.find((item) => item.latest.id === latest.id);
+            if (entry.items.length === 1) {
+                void remove(latest.id);
+                return;
+            }
+            // Several seasons belong to this row: let the user pick the season to delete.
+            const seasonName = (membership) => seasons.find((season) => season.id === membership.seasonId)?.name ?? membership.seasonId;
+            const cell = button.closest('[data-cell="actions"]');
+            cell.innerHTML = `<select aria-label="Saison">${[...entry.items].reverse()
+                .map((item) => `<option value="${item.id}">${ctx.escapeHtml(String(seasonName(item)))}</option>`).join('')}</select>
+                <button type="button" class="button button--small button--danger" data-ok>Löschen</button>
+                <button type="button" class="button button--small" data-cancel>Abbrechen</button>`;
+            cell.querySelector('[data-cancel]').addEventListener('click', () => render(data));
+            cell.querySelector('[data-ok]').addEventListener('click', () => void remove(Number(cell.querySelector('select').value)));
         }));
 
         rows.querySelectorAll('[data-end]').forEach((button) => button.addEventListener('click', () => {
