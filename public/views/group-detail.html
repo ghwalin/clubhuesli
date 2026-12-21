@@ -69,11 +69,14 @@
         </div>
     </form>
     <p class="form-error" id="member-error" hidden></p>
-    <table class="table">
+    <table class="table" id="member-table">
         <thead>
             <tr>
-                <th>Name</th>
-                <th>Rolle</th>
+                <th>
+                    <button type="button" class="table__sort" data-sort="firstName">Vorname</button> /
+                    <button type="button" class="table__sort" data-sort="lastName">Nachname</button>
+                </th>
+                <th><button type="button" class="table__sort" data-sort="roleLabel">Rolle</button></th>
                 <th>Funktion</th>
                 <th>Shirt</th>
                 <th>Austritt</th>

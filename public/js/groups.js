@@ -357,6 +357,8 @@ function groupTree(groups, filter, ctx) {
         return '<p class="hint">Keine Gruppen gefunden.</p>';
     }
     const byId = new Map(groups.map((group) => [group.id, group]));
+    const collator = new Intl.Collator('de-CH', { sensitivity: 'base', numeric: true });
+    const byName = (a, b) => collator.compare(a.name, b.name);
     const matches = (group) => (!filter.groupType || group.groupType === filter.groupType)
         && (!filter.status || group.status === filter.status);
 
@@ -368,7 +370,8 @@ function groupTree(groups, filter, ctx) {
      * @returns {string} The HTML.
      */
     const node = (group, path) => {
-        const children = group.childIds.filter((id) => byId.has(id) && !path.has(id));
+        const children = group.childIds.filter((id) => byId.has(id) && !path.has(id))
+            .sort((a, b) => byName(byId.get(a), byId.get(b)));
         const label = `<a href="#/groups/${group.id}">${ctx.escapeHtml(group.name)}</a>
             <span class="hint">${ctx.escapeHtml(group.groupTypeLabel)}${group.status === 'ACTIVE' ? '' : ', inaktiv'}</span>`;
         const inner = children.length === 0
@@ -377,7 +380,7 @@ function groupTree(groups, filter, ctx) {
         return `<li${matches(group) ? '' : ' style="opacity:.5"'}>${label}${inner}</li>`;
     };
 
-    const roots = groups.filter((group) => group.parentIds.length === 0);
+    const roots = groups.filter((group) => group.parentIds.length === 0).sort(byName);
     return `<ul class="tree">${roots.map((group) => node(group, new Set([group.id]))).join('')}</ul>`;
 }
 
@@ -531,6 +534,10 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
      *
      * @returns {Promise<void>}
      */
+    /** @type {{key: string|null, direction: 'asc'|'desc'}} Current sort order of the members; null keeps the server order. */
+    let memberSort = { key: null, direction: 'asc' };
+    const memberCollator = new Intl.Collator('de-CH', { sensitivity: 'base', numeric: true });
+    const memberTable = document.getElementById('member-table');
     const memberPager = new Pager(document.getElementById('member-rows').closest('table'), () => void refreshMembers(), 'Mitglieder');
     async function refreshMembers() {
         ctx.setMessage('member-error', null);
@@ -545,6 +552,19 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
             const result = await api.groupMembers(id, {
                 seasonId: seasonSelect.value,
                 includeFormer: document.getElementById('member-former').checked ? '1' : '',
+            });
+            if (memberSort.key !== null) {
+                const factor = memberSort.direction === 'asc' ? 1 : -1;
+                const other = memberSort.key === 'firstName' ? 'lastName' : 'firstName';
+                result.members.sort((a, b) => factor * memberCollator.compare(a[memberSort.key] ?? '', b[memberSort.key] ?? '')
+                    || memberCollator.compare(a[other] ?? '', b[other] ?? ''));
+            }
+            memberTable.querySelectorAll('[data-sort]').forEach((button) => {
+                if (button.dataset.sort === memberSort.key) {
+                    button.dataset.direction = memberSort.direction;
+                } else {
+                    delete button.dataset.direction;
+                }
             });
             rows.innerHTML = result.members.length === 0
                 ? '<tr><td colspan="6" class="hint">Keine Mitglieder in dieser Saison.</td></tr>'
@@ -576,6 +596,13 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
             ctx.setMessage('member-error', error instanceof ApiError ? error.message : 'Mitglieder konnten nicht geladen werden');
         }
     }
+
+    memberTable.querySelectorAll('[data-sort]').forEach((button) => button.addEventListener('click', () => {
+        const key = button.dataset.sort;
+        memberSort = { key, direction: memberSort.key === key && memberSort.direction === 'asc' ? 'desc' : 'asc' };
+        memberPager.reset();
+        void refreshMembers();
+    }));
 
     const restartMembers = () => {
         memberPager.reset();

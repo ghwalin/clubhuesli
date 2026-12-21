@@ -484,6 +484,8 @@ final class MembershipReader
             'via'          => $via,
             'personId'     => $person->getId(),
             'displayName'  => $person->getDisplayName(),
+            'firstName'    => $person instanceof NaturalPerson ? ($person->getFirstName() ?? '') : '',
+            'lastName'     => $person instanceof NaturalPerson ? ($person->getLastName() ?? '') : $person->getDisplayName(),
             'personType'   => $person->getPersonType()->value,
             'role'         => $via === [] ? $membership->getRole()->value : MembershipRole::MEMBER->value,
             'roleLabel'    => $via === [] ? $membership->getRole()->label() : MembershipRole::MEMBER->label(),

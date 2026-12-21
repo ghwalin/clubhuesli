@@ -863,6 +863,15 @@ async function fillGuardianOptions(person) {
             return `<option value="${candidate.id}"${selected}>${escapeHtml(candidate.displayName + email)}</option>`;
         })
         .join('');
+
+    const filter = document.getElementById('guardians-filter');
+    filter.value = '';
+    filter.oninput = () => {
+        const needle = filter.value.trim().toLowerCase();
+        Array.from(select.options).forEach((option) => {
+            option.hidden = needle !== '' && !option.selected && !option.textContent.toLowerCase().includes(needle);
+        });
+    };
 }
 
 /**

@@ -171,9 +171,11 @@
 
             <div class="field" data-section="minor">
                 <label for="guardians">Erziehungsberechtigte</label>
+                <input type="search" id="guardians-filter" placeholder="Filtern nach Name oder E-Mail …"
+                       autocomplete="off" aria-label="Erziehungsberechtigte filtern">
                 <select id="guardians" name="guardians" multiple size="6"></select>
                 <p class="hint">
-                    Mehrfachauswahl möglich. Es stehen alle erfassten natürlichen Personen zur
+                    Mehrfachauswahl möglich; bereits gewählte Personen bleiben beim Filtern sichtbar. Es stehen alle erfassten natürlichen Personen zur
                     Verfügung; E-Mails an die Gruppen des Kindes gehen an die Erziehungsberechtigten.
                 </p>
                 <p class="field-error" data-error-for="guardians"></p>
