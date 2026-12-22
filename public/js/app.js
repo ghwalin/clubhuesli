@@ -590,7 +590,6 @@ async function renderPersonForm(target) {
     const form = document.getElementById('person-form');
     const teamMemberBox = document.getElementById('teamMember');
     const birthDateInput = document.getElementById('birthDate');
-    const guardiansSelect = document.getElementById('guardians');
     const teamRoleSelect = document.getElementById('teamRole');
     teamRoleSelect.addEventListener('change', () => updateSections());
 
@@ -613,7 +612,7 @@ async function renderPersonForm(target) {
         updateSections();
     });
 
-    await fillGuardianOptions(person);
+    const guardians = await setUpGuardians(person, () => updateSections());
 
     if (person) {
         fillForm(person);
@@ -621,7 +620,6 @@ async function renderPersonForm(target) {
 
     teamMemberBox.addEventListener('change', updateSections);
     birthDateInput.addEventListener('change', updateSections);
-    guardiansSelect.addEventListener('change', updateSections);
     updateSections();
 
     /**
@@ -645,12 +643,14 @@ async function renderPersonForm(target) {
         document.getElementById('license-required').hidden = !isNew;
         const age = ageFromBirthDate(birthDateInput.value);
         const isMinor = age !== null && age < ageOfMajority;
-        const hasGuardians = Array.from(guardiansSelect.selectedOptions).length > 0;
+        const hasGuardians = guardians.ids().length > 0;
 
         toggleSection('natural', isNatural);
         toggleSection('legal', !isNatural);
         toggleSection('teamMember', isTeamMember);
         toggleSection('minor', isTeamMember && isMinor);
+        // A coach has no list of persons to pick guardians from.
+        document.getElementById('guardian-field').hidden = !(isTeamMember && isMinor && isManager());
         toggleMarker('teamMember', isTeamMember);
 
         // A minor team member with a guardian needs no e-mail address of its own.
@@ -666,9 +666,6 @@ async function renderPersonForm(target) {
 
         if (!isMinor || !isTeamMember) {
             document.getElementById('photoConsent').checked = false;
-            Array.from(guardiansSelect.options).forEach((option) => {
-                option.selected = false;
-            });
         }
 
         const children = document.querySelector('[data-section="children"]');
@@ -703,7 +700,13 @@ async function renderPersonForm(target) {
         clearFieldErrors();
         setMessage('form-error', null);
 
-        const payload = collectForm(personType);
+        // A name that was picked but not yet added must not get lost.
+        if (!guardians.addPending()) {
+            setMessage('form-error', 'Bitte die Erziehungsberechtigten prüfen');
+            return;
+        }
+
+        const payload = collectForm(personType, guardians.ids());
         try {
             const saved = person
                 ? await api.updatePerson(person.id, payload)
@@ -837,13 +840,15 @@ function toggleMarker(marker, visible) {
 }
 
 /**
- * Fills the natural persons available as guardians into the select element.
+ * Wires the guardians of the person form: the linked persons with a button to remove them
+ * and a text field with suggestions to add another one. Nothing is stored before the form is saved.
  *
- * @param {object|null} person The person being edited, excluded from the list.
- * @returns {Promise<void>}
+ * @param {object|null} person The person being edited, excluded from the suggestions.
+ * @param {() => void} onChange Called after a guardian was added or removed.
+ * @returns {Promise<{ids: () => string[], addPending: () => boolean}>} `ids` returns the linked
+ *     guardians; `addPending` adds the name left in the text field and returns false if it is unknown.
  */
-async function fillGuardianOptions(person) {
-    const select = document.getElementById('guardians');
+async function setUpGuardians(person, onChange) {
     state.naturalPersons = [];
     // Only admin and Geschäftsstelle see the list of persons; a coach cannot pick guardians.
     if (isManager()) {
@@ -854,24 +859,84 @@ async function fillGuardianOptions(person) {
         }
     }
 
-    const selectedIds = (person?.guardians ?? []).map((guardian) => String(guardian.id));
-    select.innerHTML = state.naturalPersons
-        .filter((candidate) => candidate.id !== person?.id)
-        .map((candidate) => {
-            const selected = selectedIds.includes(String(candidate.id)) ? ' selected' : '';
-            const email = candidate.email ? ` – ${candidate.email}` : '';
-            return `<option value="${candidate.id}"${selected}>${escapeHtml(candidate.displayName + email)}</option>`;
-        })
-        .join('');
+    const list = document.getElementById('guardian-list');
+    const search = document.getElementById('guardian-search');
+    /** @type {Map<string, object>} Linked guardians by id. */
+    const linked = new Map((person?.guardians ?? []).map((guardian) => [String(guardian.id), guardian]));
+    /** @type {Map<string, object>} Suggested persons by the label shown in the text field. */
+    const suggestions = new Map();
 
-    const filter = document.getElementById('guardians-filter');
-    filter.value = '';
-    filter.oninput = () => {
-        const needle = filter.value.trim().toLowerCase();
-        Array.from(select.options).forEach((option) => {
-            option.hidden = needle !== '' && !option.selected && !option.textContent.toLowerCase().includes(needle);
-        });
+    const label = (candidate) => (candidate.email
+        ? `${candidate.displayName} – ${candidate.email}`
+        : candidate.displayName);
+
+    const render = () => {
+        list.innerHTML = Array.from(linked, ([id, guardian]) => `<li>
+                <a href="#/persons/${escapeHtml(id)}">${escapeHtml(label(guardian))}</a>
+                <button type="button" class="button button--small" data-remove-guardian="${escapeHtml(id)}"
+                        aria-label="${escapeHtml(guardian.displayName)} entfernen">Entfernen</button>
+            </li>`).join('') || '<li class="hint">Noch niemand verknüpft.</li>';
+
+        suggestions.clear();
+        state.naturalPersons
+            .filter((candidate) => candidate.id !== person?.id && !linked.has(String(candidate.id)))
+            .forEach((candidate) => {
+                const base = label(candidate);
+                const unique = suggestions.has(base)
+                    ? `${base} (#${candidate.personNumber ?? String(candidate.id).slice(-6)})`
+                    : base;
+                suggestions.set(unique, candidate);
+            });
+        document.getElementById('guardian-options').innerHTML = Array.from(suggestions.keys())
+            .map((suggestion) => `<option value="${escapeHtml(suggestion)}"></option>`)
+            .join('');
     };
+
+    const addPending = () => {
+        const text = search.value.trim();
+        const error = document.querySelector('[data-error-for="guardians"]');
+        error.textContent = '';
+        if (text === '' || document.getElementById('guardian-field').hidden) {
+            return true;
+        }
+        const candidate = suggestions.get(text);
+        if (!candidate) {
+            error.textContent = 'Bitte eine Person aus der Vorschlagsliste wählen oder das Feld leeren';
+            return false;
+        }
+        linked.set(String(candidate.id), candidate);
+        search.value = '';
+        render();
+        onChange();
+
+        return true;
+    };
+
+    // Properties instead of listeners: the form is rendered again after saving.
+    document.getElementById('guardian-add').onclick = () => {
+        addPending();
+        search.focus();
+    };
+    search.onkeydown = (event) => {
+        // Enter adds the guardian instead of saving the whole form.
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            addPending();
+        }
+    };
+    list.onclick = (event) => {
+        const button = event.target.closest('[data-remove-guardian]');
+        if (button) {
+            linked.delete(button.dataset.removeGuardian);
+            render();
+            onChange();
+            search.focus();
+        }
+    };
+    search.value = '';
+    render();
+
+    return { ids: () => Array.from(linked.keys()), addPending };
 }
 
 /**
@@ -920,9 +985,10 @@ function fillForm(person) {
  * Reads the form into the payload of the API.
  *
  * @param {string} personType Person type, `NATURAL` or `LEGAL`.
+ * @param {string[]} guardianIds Linked guardians; only sent for a minor team member.
  * @returns {object} The payload.
  */
-function collectForm(personType) {
+function collectForm(personType, guardianIds) {
     const coach = !isManager();
     /**
      * Reads the value of a form field.
@@ -975,8 +1041,7 @@ function collectForm(personType) {
         payload.jsNumber = value('jsNumber');
         payload.licenseNumber = value('licenseNumber');
         payload.photoConsent = document.getElementById('photoConsent').checked;
-        payload.guardianIds = Array.from(document.getElementById('guardians').selectedOptions)
-            .map((option) => option.value);
+        payload.guardianIds = document.getElementById('guardian-field').hidden ? [] : guardianIds;
     }
 
     return payload;

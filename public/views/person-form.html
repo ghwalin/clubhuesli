@@ -175,14 +175,18 @@
                 <p class="field-error" data-error-for="photoConsent"></p>
             </div>
 
-            <div class="field" data-section="minor">
-                <label for="guardians">Erziehungsberechtigte</label>
-                <input type="search" id="guardians-filter" placeholder="Filtern nach Name oder E-Mail …"
-                       autocomplete="off" aria-label="Erziehungsberechtigte filtern">
-                <select id="guardians" name="guardians" multiple size="6"></select>
+            <div class="field" id="guardian-field" data-section="minor">
+                <label for="guardian-search">Erziehungsberechtigte</label>
+                <ul class="list" id="guardian-list"></ul>
+                <div class="field-row">
+                    <input type="text" id="guardian-search" class="field--grow" list="guardian-options"
+                           autocomplete="off" placeholder="Name eingeben …">
+                    <button type="button" class="button" id="guardian-add">Hinzufügen</button>
+                </div>
+                <datalist id="guardian-options"></datalist>
                 <p class="hint">
-                    Mehrfachauswahl möglich; bereits gewählte Personen bleiben beim Filtern sichtbar. Es stehen alle erfassten natürlichen Personen zur
-                    Verfügung; E-Mails an die Gruppen des Kindes gehen an die Erziehungsberechtigten.
+                    Es stehen alle erfassten natürlichen Personen zur Verfügung; E-Mails an die Gruppen des Kindes
+                    gehen an die Erziehungsberechtigten. Änderungen gelten erst nach dem Speichern.
                 </p>
                 <p class="field-error" data-error-for="guardians"></p>
             </div>
