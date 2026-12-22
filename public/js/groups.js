@@ -860,18 +860,20 @@ export async function renderPersonGroups(ctx, person) {
                 .join(' / ');
             // Deleting is always possible (to correct a wrong assignment); with several seasons the season is chosen.
             const deleteButton = `<button type="button" class="button button--small button--danger" data-delete="${id}">Löschen</button>`;
+            // Editing is possible for ended assignments too, to correct them.
+            const editButton = `<button type="button" class="button button--small" data-edit="${id}">Bearbeiten</button>`;
             const actions = membership.exitDate
-                ? `<button type="button" class="button button--small" data-reactivate="${id}">Wieder aufnehmen</button> ${deleteButton}`
-                : `<button type="button" class="button button--small" data-edit="${id}">Bearbeiten</button>
-                   <button type="button" class="button button--small" data-end="${id}">Beenden</button> ${deleteButton}`;
-            // «Von» is the start of the first season of the current uninterrupted stay, not of the last season added.
-            const since = entry.intervals[entry.intervals.length - 1].first.seasonStart;
+                ? `${editButton} <button type="button" class="button button--small" data-reactivate="${id}">Wieder aufnehmen</button> ${deleteButton}`
+                : `${editButton} <button type="button" class="button button--small" data-end="${id}">Beenden</button> ${deleteButton}`;
+            // «Von» is the entry date, or the start of the first season of the current uninterrupted stay.
+            const firstOfStay = entry.intervals[entry.intervals.length - 1].first;
+            const since = firstOfStay.entryDate ?? firstOfStay.seasonStart;
             return `<tr data-row="${id}">
             <td>${ctx.escapeHtml(intervals)}</td>
             <td><a href="#/groups/${membership.groupId}">${ctx.escapeHtml(membership.groupName)}</a></td>
             <td data-cell="role">${membership.groupType === 'TEAM' ? ctx.escapeHtml(membership.roleLabel) : '–'}</td>
             <td data-cell="function">${ctx.escapeHtml(membership.function ?? '–')}</td>
-            <td>${period(since, membership.exitDate)}</td>
+            <td data-cell="period">${period(since, membership.exitDate)}</td>
             <td class="table__actions" data-cell="actions">${actions}</td></tr>`;
         });
         // Memberships inherited by a parent group are not shown.
@@ -968,17 +970,40 @@ export async function renderPersonGroups(ctx, person) {
             }
             row.querySelector('[data-cell="function"]').innerHTML =
                 `<input type="text" maxlength="100" aria-label="Funktion" value="${ctx.escapeHtml(membership.function ?? '')}">`;
+            // «Von» belongs to the first season of the current stay, «bis» to its last season.
+            const entry = entries.find((item) => item.latest.id === membership.id);
+            const first = entry.intervals[entry.intervals.length - 1].first;
+            const sinceValue = first.entryDate ?? first.seasonStart ?? '';
+            row.querySelector('[data-cell="period"]').innerHTML =
+                `<input type="date" aria-label="Von" value="${sinceValue}" min="${first.seasonStart ?? ''}" max="${first.seasonEnd ?? ''}">
+                 – <input type="date" aria-label="Bis" value="${membership.exitDate ?? ''}" min="${membership.seasonStart ?? ''}" max="${membership.seasonEnd ?? ''}">`;
             const cell = row.querySelector('[data-cell="actions"]');
             cell.innerHTML = `<button type="button" class="button button--small button--primary" data-save>Speichern</button>
                 <button type="button" class="button button--small" data-cancel>Abbrechen</button>`;
             cell.querySelector('[data-cancel]').addEventListener('click', () => render(data));
-            cell.querySelector('[data-save]').addEventListener('click', () => {
+            cell.querySelector('[data-save]').addEventListener('click', async () => {
                 const changes = { function: row.querySelector('[data-cell="function"] input').value };
                 const roleSelect = row.querySelector('[data-cell="role"] select');
                 if (roleSelect) {
                     changes.role = roleSelect.value;
                 }
-                change(membership.id, changes, 'Zuordnung gespeichert.');
+                const [sinceInput, untilInput] = row.querySelectorAll('[data-cell="period"] input');
+                // The season start is the default for «von»; it is stored as empty.
+                const newEntry = sinceInput.value && sinceInput.value !== first.seasonStart ? sinceInput.value : null;
+                changes.exitDate = untilInput.value || null;
+                ctx.setMessage('person-groups-error', null);
+                try {
+                    if (first.id === membership.id) {
+                        changes.entryDate = newEntry;
+                    } else if ((first.entryDate ?? null) !== newEntry) {
+                        await api.updateMembership(first.id, { entryDate: newEntry });
+                    }
+                    await api.updateMembership(membership.id, changes);
+                    ctx.showToast('Zuordnung gespeichert.');
+                    render(await api.personMemberships(person.id));
+                } catch (error) {
+                    ctx.setMessage('person-groups-error', error instanceof ApiError ? error.message : 'Änderung fehlgeschlagen');
+                }
             });
         }));
     }

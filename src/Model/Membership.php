@@ -41,6 +41,9 @@ class Membership
     /** @var int|null Shirt number; players in teams only. */
     private ?int $shirtNumber = null;
 
+    /** @var DateTimeImmutable|null Day of the entry during the season; null means the start of the season. */
+    private ?DateTimeImmutable $entryDate = null;
+
     /** @var DateTimeImmutable|null Day of the exit during the season. */
     private ?DateTimeImmutable $exitDate = null;
 
@@ -226,6 +229,32 @@ class Membership
     }
 
     /**
+     * Returns the entry date.
+     *
+     * @return DateTimeImmutable|null The entry date, or null when the membership starts with the season.
+     */
+    public function getEntryDate(): ?DateTimeImmutable
+    {
+        return $this->entryDate;
+    }
+
+    /**
+     * Sets the entry date.
+     *
+     * @param DateTimeImmutable|string|null $entryDate Date or a `YYYY-MM-DD` string; null removes it.
+     *
+     * @throws ValidationException When the string is not a valid date.
+     */
+    public function setEntryDate(DateTimeImmutable|string|null $entryDate): void
+    {
+        if (is_string($entryDate)) {
+            $normalised = Validator::optionalDate($entryDate, 'entryDate');
+            $entryDate  = $normalised === null ? null : new DateTimeImmutable($normalised);
+        }
+        $this->entryDate = $entryDate?->setTime(0, 0);
+    }
+
+    /**
      * Returns the exit date.
      *
      * @return DateTimeImmutable|null The exit date, or null when the person has not left.
@@ -339,6 +368,13 @@ class Membership
         if ($exitDate !== null && !$season->contains($exitDate)) {
             $errors[] = ['field' => 'exitDate', 'message' => 'Das Austrittsdatum muss innerhalb der Saison liegen'];
         }
+        $entryDate = $this->getEntryDate();
+        if ($entryDate !== null && !$season->contains($entryDate)) {
+            $errors[] = ['field' => 'entryDate', 'message' => 'Das Eintrittsdatum muss innerhalb der Saison liegen'];
+        }
+        if ($entryDate !== null && $exitDate !== null && $exitDate < $entryDate) {
+            $errors[] = ['field' => 'exitDate', 'message' => 'Das Austrittsdatum darf nicht vor dem Eintrittsdatum liegen'];
+        }
 
         return $errors;
     }
@@ -346,7 +382,7 @@ class Membership
     /**
      * Fills the editable attributes from an API payload.
      *
-     * @param array<string, mixed> $data Payload with `role`, `function`, `shirtNumber` and `exitDate`.
+     * @param array<string, mixed> $data Payload with `role`, `function`, `shirtNumber`, `entryDate` and `exitDate`.
      *
      * @throws ValidationException When a value is invalid.
      */
@@ -356,6 +392,7 @@ class Membership
         $this->setFunction(is_string($data['function'] ?? null) ? $data['function'] : null);
         $shirt = $data['shirtNumber'] ?? null;
         $this->setShirtNumber(is_int($shirt) || is_string($shirt) ? $shirt : null);
+        $this->setEntryDate(is_string($data['entryDate'] ?? null) ? $data['entryDate'] : null);
         $this->setExitDate(is_string($data['exitDate'] ?? null) ? $data['exitDate'] : null);
     }
 
@@ -375,6 +412,7 @@ class Membership
             'roleLabel'   => $this->getRole()->label(),
             'function'    => $this->getFunction(),
             'shirtNumber' => $this->getShirtNumber(),
+            'entryDate'   => $this->getEntryDate()?->format('Y-m-d'),
             'exitDate'    => $this->getExitDate()?->format('Y-m-d'),
         ];
     }

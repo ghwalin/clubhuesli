@@ -156,18 +156,19 @@ class MembershipDao
             'role'     => $membership->getRole()->value,
             'function' => $membership->getFunction(),
             'shirt'    => $membership->getShirtNumber(),
+            'entry'    => $membership->getEntryDate()?->format('Y-m-d'),
             'exit'     => $membership->getExitDate()?->format('Y-m-d'),
         ];
         if ($membership->getId() === null) {
             $this->connection()->prepare(
-                'INSERT INTO membership (group_id, person_id, season_id, role, `function`, shirt_number, exit_date)'
-                . ' VALUES (UNHEX(:group), UNHEX(:person), :season, :role, :function, :shirt, :exit)'
+                'INSERT INTO membership (group_id, person_id, season_id, role, `function`, shirt_number, entry_date, exit_date)'
+                . ' VALUES (UNHEX(:group), UNHEX(:person), :season, :role, :function, :shirt, :entry, :exit)'
             )->execute($values);
             $membership->setId((int) $this->connection()->lastInsertId());
         } else {
             $this->connection()->prepare(
                 'UPDATE membership SET group_id = UNHEX(:group), person_id = UNHEX(:person), season_id = :season, role = :role,'
-                . ' `function` = :function, shirt_number = :shirt, exit_date = :exit WHERE id = :id'
+                . ' `function` = :function, shirt_number = :shirt, entry_date = :entry, exit_date = :exit WHERE id = :id'
             )->execute($values + ['id' => $membership->getId()]);
         }
 
@@ -206,6 +207,7 @@ class MembershipDao
         $membership->setRole((string) $row['role']);
         $membership->setFunction($row['function'] === null ? null : (string) $row['function']);
         $membership->setShirtNumber($row['shirt_number'] === null ? null : (int) $row['shirt_number']);
+        $membership->setEntryDate($row['entry_date'] === null ? null : (string) $row['entry_date']);
         $membership->setExitDate($row['exit_date'] === null ? null : (string) $row['exit_date']);
 
         return $membership;

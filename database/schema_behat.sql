@@ -365,6 +365,7 @@ CREATE TABLE membership
     role         ENUM ('PLAYER','COACH','MEMBER')     NOT NULL DEFAULT 'MEMBER',
     `function`   VARCHAR(100) NULL COMMENT 'free text, e.g. head coach',
     shirt_number SMALLINT UNSIGNED NULL COMMENT 'players in teams only; uniqueness is not checked',
+    entry_date   DATE NULL COMMENT 'entry during the season; NULL = start of the season',
     exit_date    DATE NULL COMMENT 'exit during the season; the membership is kept',
     created_at   TIMESTAMP                            NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at   TIMESTAMP                            NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

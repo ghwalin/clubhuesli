@@ -567,6 +567,29 @@ final class GroupApiTest extends TestCase
     }
 
     /**
+     * The entry date can be corrected, also for an ended membership, and must fit the season and the exit date.
+     */
+    public function testEntryDateCanBeCorrected(): void
+    {
+        $group = $this->createGroup('Funktionäre', 'FUNCTIONARY');
+        $anna  = $this->createNaturalPerson('Anna', 'Muster');
+        $id    = $this->assign($group, $anna, $this->currentSeason);
+        $this->send('PUT', "/memberships/{$id}", ['exitDate' => (new DateTimeImmutable('+10 days'))->format('Y-m-d')]);
+
+        $outside = $this->send('PUT', "/memberships/{$id}", ['entryDate' => (new DateTimeImmutable('+400 days'))->format('Y-m-d')]);
+        self::assertSame(422, $outside->getStatus());
+
+        $afterExit = $this->send('PUT', "/memberships/{$id}", ['entryDate' => (new DateTimeImmutable('+11 days'))->format('Y-m-d')]);
+        self::assertSame(422, $afterExit->getStatus());
+
+        $day   = (new DateTimeImmutable('+5 days'))->format('Y-m-d');
+        $valid = $this->send('PUT', "/memberships/{$id}", ['entryDate' => $day]);
+        self::assertSame(200, $valid->getStatus());
+        self::assertSame($day, $valid->getData()['membership']['entryDate']);
+        self::assertNotNull($valid->getData()['membership']['exitDate']);
+    }
+
+    /**
      * A membership can be ended and taken up again; role and function stay.
      */
     public function testEndAndReactivateMembership(): void

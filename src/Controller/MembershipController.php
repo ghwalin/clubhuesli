@@ -56,7 +56,7 @@ final class MembershipController
      * Assigns a person to a group for a season: `POST /api/memberships`.
      *
      * @param Request $request Request with `groupId`, `personId`, `seasonId` (default: the current
-     *                         season), and optionally `role`, `function`, `shirtNumber`, `exitDate`.
+     *                         season), and optionally `role`, `function`, `shirtNumber`, `entryDate`, `exitDate`.
      *
      * @return Response The created membership.
      *
@@ -98,7 +98,7 @@ final class MembershipController
     /**
      * Corrects a membership: `PUT /api/memberships/{id}`.
      *
-     * Role, function, shirt number, exit date and season can change; group and
+     * Role, function, shirt number, entry date, exit date and season can change; group and
      * person stay. A shirt number is dropped when the role changes from player
      * to coach.
      *
@@ -134,6 +134,7 @@ final class MembershipController
             'role'        => $existing->getRole()->value,
             'function'    => $existing->getFunction(),
             'shirtNumber' => $existing->getShirtNumber(),
+            'entryDate'   => $existing->getEntryDate()?->format('Y-m-d'),
             'exitDate'    => $existing->getExitDate()?->format('Y-m-d'),
         ]);
         if ($existing->getRole() === MembershipRole::PLAYER
