@@ -547,27 +547,29 @@ final class GroupApiTest extends TestCase
     }
 
     /**
-     * The exit date must lie within the season, in any kind of group.
+     * An exit date outside of the season is saved with a warning, in any kind of group.
      */
-    public function testExitDateMustBeWithinSeason(): void
+    public function testExitDateOutsideSeasonGivesWarning(): void
     {
         $group = $this->createGroup('Funktionäre', 'FUNCTIONARY');
         $anna  = $this->createNaturalPerson('Anna', 'Muster');
         $id    = $this->assign($group, $anna, $this->currentSeason);
 
         $outside = $this->send('PUT', "/memberships/{$id}", ['exitDate' => (new DateTimeImmutable('+400 days'))->format('Y-m-d')]);
-        self::assertSame(422, $outside->getStatus());
-        self::assertSame('Das Austrittsdatum muss innerhalb der Saison liegen', $outside->getData()['error']);
+        self::assertSame(200, $outside->getStatus());
+        self::assertCount(1, $outside->getData()['warnings']);
+        self::assertStringStartsWith('Das Austrittsdatum liegt ausserhalb der Saison', $outside->getData()['warnings'][0]);
 
         $inside = $this->send('PUT', "/memberships/{$id}", ['exitDate' => (new DateTimeImmutable('+10 days'))->format('Y-m-d')]);
         self::assertSame(200, $inside->getStatus());
+        self::assertSame([], $inside->getData()['warnings']);
 
         $removed = $this->send('PUT', "/memberships/{$id}", ['exitDate' => null]);
         self::assertNull($removed->getData()['membership']['exitDate']);
     }
 
     /**
-     * The entry date can be corrected, also for an ended membership, and must fit the season and the exit date.
+     * The entry date can be corrected, also for an ended membership; outside of the season it warns, after the exit date it fails.
      */
     public function testEntryDateCanBeCorrected(): void
     {
@@ -576,8 +578,9 @@ final class GroupApiTest extends TestCase
         $id    = $this->assign($group, $anna, $this->currentSeason);
         $this->send('PUT', "/memberships/{$id}", ['exitDate' => (new DateTimeImmutable('+10 days'))->format('Y-m-d')]);
 
-        $outside = $this->send('PUT', "/memberships/{$id}", ['entryDate' => (new DateTimeImmutable('+400 days'))->format('Y-m-d')]);
-        self::assertSame(422, $outside->getStatus());
+        $outside = $this->send('PUT', "/memberships/{$id}", ['entryDate' => (new DateTimeImmutable('-400 days'))->format('Y-m-d')]);
+        self::assertSame(200, $outside->getStatus());
+        self::assertStringStartsWith('Das Eintrittsdatum liegt ausserhalb der Saison', $outside->getData()['warnings'][0]);
 
         $afterExit = $this->send('PUT', "/memberships/{$id}", ['entryDate' => (new DateTimeImmutable('+11 days'))->format('Y-m-d')]);
         self::assertSame(422, $afterExit->getStatus());

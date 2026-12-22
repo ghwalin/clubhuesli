@@ -142,7 +142,7 @@ const viewContext = {
     setMessage: (id, message) => setMessage(id, message),
     escapeHtml: (value) => escapeHtml(value),
     formatDate: (isoDate) => formatDate(isoDate),
-    showToast: (message) => showToast(message),
+    showToast: (message, duration) => showToast(message, duration),
     navigate: (hash) => navigate(hash),
     isHelperManager: () => isHelperManager(),
 };
@@ -888,6 +888,7 @@ function fillForm(person) {
         support: person.support ?? '',
         ahvNumber: person.ahvNumber ?? '',
         jsNumber: person.jsNumber ?? '',
+        licenseNumber: person.licenseNumber ?? '',
         personNumber: person.personNumber ?? '',
         email: person.email ?? '',
         phone: person.phone ?? '',
@@ -972,6 +973,7 @@ function collectForm(personType) {
     } else if (isTeamMember) {
         payload.ahvNumber = value('ahvNumber');
         payload.jsNumber = value('jsNumber');
+        payload.licenseNumber = value('licenseNumber');
         payload.photoConsent = document.getElementById('photoConsent').checked;
         payload.guardianIds = Array.from(document.getElementById('guardians').selectedOptions)
             .map((option) => option.value);
@@ -1037,12 +1039,12 @@ function setUpDeleteButton(person) {
  *
  * @param {string} message The message.
  */
-function showToast(message) {
+function showToast(message, duration = 2500) {
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.textContent = message;
     document.body.appendChild(toast);
-    window.setTimeout(() => toast.remove(), 2500);
+    window.setTimeout(() => toast.remove(), duration);
 }
 
 /* -------------------------------------------------------------------------- */

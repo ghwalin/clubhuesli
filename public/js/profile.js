@@ -110,6 +110,7 @@ export async function renderProfile(ctx, hooks) {
     const detailLabels = {
         personNumber: 'Personennummer',
         jsNumber: 'J+S-Nummer',
+        licenseNumber: 'Lizenznummer',
         photoConsent: 'Foto-Einwilligung',
     };
 

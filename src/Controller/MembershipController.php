@@ -92,7 +92,7 @@ final class MembershipController
         $this->assertNoDuplicate($membership, $group, $person->getDisplayName());
         $this->membershipDao->save($membership);
 
-        return Response::created(['membership' => $membership->toArray()]);
+        return Response::created(['membership' => $membership->toArray(), 'warnings' => $membership->warnings($season)]);
     }
 
     /**
@@ -150,7 +150,7 @@ final class MembershipController
         $this->assertNoDuplicate($membership, $group, $person->getDisplayName());
         $this->membershipDao->save($membership);
 
-        return Response::ok(['membership' => $membership->toArray()]);
+        return Response::ok(['membership' => $membership->toArray(), 'warnings' => $membership->warnings($season)]);
     }
 
     /**

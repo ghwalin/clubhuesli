@@ -1361,10 +1361,11 @@ export const api = {
      * Assigns a person to a group for a season.
      *
      * @param {object} membership Group, person, season, role, function, shirt number, exit date.
-     * @returns {Promise<object>} The created membership.
+     * @returns {Promise<object>} The created membership with `warnings` (dates outside of the season).
      */
     async createMembership(membership) {
-        return (await request('memberships', { method: 'POST', body: membership })).membership;
+        const response = await request('memberships', { method: 'POST', body: membership });
+        return { ...response.membership, warnings: response.warnings ?? [] };
     },
 
     /**
@@ -1372,10 +1373,11 @@ export const api = {
      *
      * @param {number} id Id of the membership.
      * @param {object} membership Changed attributes.
-     * @returns {Promise<object>} The updated membership.
+     * @returns {Promise<object>} The updated membership with `warnings` (dates outside of the season).
      */
     async updateMembership(id, membership) {
-        return (await request(`memberships/${id}`, { method: 'PUT', body: membership })).membership;
+        const response = await request(`memberships/${id}`, { method: 'PUT', body: membership });
+        return { ...response.membership, warnings: response.warnings ?? [] };
     },
 
     /**

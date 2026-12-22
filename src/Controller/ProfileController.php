@@ -521,13 +521,13 @@ final class ProfileController
      *
      * @param AbstractPerson $person The person.
      *
-     * @return array<string, mixed> Person number, J+S number and photo consent (where they exist).
+     * @return array<string, mixed> Person number, J+S number, licence number and photo consent (where they exist).
      */
     private function details(AbstractPerson $person): array
     {
         return array_intersect_key(
             $person->toArray(),
-            array_flip(['personNumber', 'jsNumber', 'photoConsent'])
+            array_flip(['personNumber', 'jsNumber', 'licenseNumber', 'photoConsent'])
         );
     }
 }

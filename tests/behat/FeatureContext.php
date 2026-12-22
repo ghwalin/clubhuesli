@@ -1479,6 +1479,26 @@ final class FeatureContext implements Context
     }
 
     /**
+     * Checks that the last request was saved and carries the given warning.
+     *
+     * @param string $message Expected warning, as a prefix (the season name follows).
+     */
+    #[Then('/^wird gespeichert und ich sehe die Warnung "([^"]*)"$/')]
+    public function savedWithWarning(string $message): void
+    {
+        $status = $this->response()->getStatus();
+        if ($status >= 400) {
+            throw new RuntimeException("Erwartet war Speichern, erhalten: {$status}");
+        }
+        foreach ((array) ($this->responseData()['warnings'] ?? []) as $warning) {
+            if (str_starts_with((string) $warning, $message)) {
+                return;
+            }
+        }
+        throw new RuntimeException("Warnung «{$message}» fehlt");
+    }
+
+    /**
      * Checks the message of the last response.
      *
      * @param string $message Expected message.

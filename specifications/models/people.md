@@ -32,6 +32,7 @@ Erbt von natürliche Person
 Nur Teammitglieder können Mitglied eines Teams (Gruppenart Team) sein; juristische Personen nie. In allen anderen Gruppen sind natürliche und juristische Personen erlaubt (siehe `groups.md`).
 - AHV-Nummer
 - J+S-Nummer
+- Lizenznummer (optional, max. 30 Zeichen; Nummer der Lizenz bei swiss unihockey, nur für Admin und Geschäftsstelle erfassbar)
 - Beziehung zu Erziehungsberechtigten (optional, nur minderjährige)
 - Einwilligung Foto (nur minderjährige)
 

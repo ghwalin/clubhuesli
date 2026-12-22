@@ -58,6 +58,18 @@ final class TeamMemberTest extends TestCase
     }
 
     /**
+     * The licence number is optional, but limited to 30 characters.
+     */
+    public function testLicenseNumberIsOptionalAndLimited(): void
+    {
+        self::assertNull($this->member([])->getLicenseNumber());
+        self::assertSame('123.456', $this->member(['licenseNumber' => ' 123.456 '])->getLicenseNumber());
+
+        $this->expectException(ValidationException::class);
+        $this->member(['licenseNumber' => str_repeat('1', 31)]);
+    }
+
+    /**
      * A J+S number longer than 30 characters is rejected.
      */
     public function testTooLongJsNumberIsRejected(): void

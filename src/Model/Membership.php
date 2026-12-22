@@ -364,19 +364,33 @@ class Membership
             $errors[] = ['field' => 'shirtNumber', 'message' => 'Eine Shirtnummer gibt es nur bei Spielerinnen'];
         }
 
-        $exitDate = $this->getExitDate();
-        if ($exitDate !== null && !$season->contains($exitDate)) {
-            $errors[] = ['field' => 'exitDate', 'message' => 'Das Austrittsdatum muss innerhalb der Saison liegen'];
-        }
+        $exitDate  = $this->getExitDate();
         $entryDate = $this->getEntryDate();
-        if ($entryDate !== null && !$season->contains($entryDate)) {
-            $errors[] = ['field' => 'entryDate', 'message' => 'Das Eintrittsdatum muss innerhalb der Saison liegen'];
-        }
         if ($entryDate !== null && $exitDate !== null && $exitDate < $entryDate) {
             $errors[] = ['field' => 'exitDate', 'message' => 'Das Austrittsdatum darf nicht vor dem Eintrittsdatum liegen'];
         }
 
         return $errors;
+    }
+
+    /**
+     * Returns warnings for dates outside of the season; they do not prevent saving.
+     *
+     * @param Season $season The season of the membership.
+     *
+     * @return array<int, string> The warnings; empty when the dates fit.
+     */
+    public function warnings(Season $season): array
+    {
+        $warnings = [];
+        if ($this->getEntryDate() !== null && !$season->contains($this->getEntryDate())) {
+            $warnings[] = 'Das Eintrittsdatum liegt ausserhalb der Saison ' . $season->getName();
+        }
+        if ($this->getExitDate() !== null && !$season->contains($this->getExitDate())) {
+            $warnings[] = 'Das Austrittsdatum liegt ausserhalb der Saison ' . $season->getName();
+        }
+
+        return $warnings;
     }
 
     /**

@@ -56,11 +56,11 @@ Funktionalität: Gruppenzuordnungen verwalten
     Wenn ich "Anna Muster" der Gruppe "Geschäftsführerin" für die Saison "Aktuell" zuordne
     Dann ist "Anna Muster" in der Saison "Aktuell" Mitglied der Gruppe "Funktionärin"
 
-  Szenario: Austrittsdatum ausserhalb der Saison
+  Szenario: Austrittsdatum ausserhalb der Saison ergibt eine Warnung
     Angenommen die Gruppe "Funktionäre" der Art FUNCTIONARY ist erfasst
     Und "Anna Muster" ist in der Saison "Aktuell" der Gruppe "Funktionäre" zugeordnet
     Wenn ich bei "Anna Muster" in der Gruppe "Funktionäre" und der Saison "Aktuell" das Austrittsdatum 1999-01-01 erfasse
-    Dann wird nicht gespeichert und ich sehe die Meldung "Das Austrittsdatum muss innerhalb der Saison liegen"
+    Dann wird gespeichert und ich sehe die Warnung "Das Austrittsdatum liegt ausserhalb der Saison"
 
   Szenario: Zuordnung löschen entfernt auch die Zugehörigkeit zur Obergruppe
     Angenommen die Gruppe "Funktionärin" der Art FUNCTIONARY ist erfasst
@@ -205,13 +205,13 @@ Funktionalität: Gruppenzuordnungen verwalten
     Angenommen die Gruppe "Funktionäre" der Art FUNCTIONARY ist erfasst
     Und "Anna Muster" ist in der Saison "Aktuell" der Gruppe "Funktionäre" zugeordnet
     Wenn ich bei "Anna Muster" in der Gruppe "Funktionäre" und der Saison "Aktuell" das Austrittsdatum vor dem Saisonbeginn erfasse
-    Dann wird nicht gespeichert und ich sehe die Meldung "Das Austrittsdatum muss innerhalb der Saison liegen"
+    Dann wird gespeichert und ich sehe die Warnung "Das Austrittsdatum liegt ausserhalb der Saison"
 
   Szenario: Austritt – Szenario 3: Datum nach dem Saisonende
     Angenommen die Gruppe "Funktionäre" der Art FUNCTIONARY ist erfasst
     Und "Anna Muster" ist in der Saison "Aktuell" der Gruppe "Funktionäre" zugeordnet
     Wenn ich bei "Anna Muster" in der Gruppe "Funktionäre" und der Saison "Aktuell" das Austrittsdatum nach dem Saisonende erfasse
-    Dann wird nicht gespeichert und ich sehe die Meldung "Das Austrittsdatum muss innerhalb der Saison liegen"
+    Dann wird gespeichert und ich sehe die Warnung "Das Austrittsdatum liegt ausserhalb der Saison"
 
   Szenario: Austritt – Szenario 4: Geplanter Austritt, Person bleibt bis zum Datum Mitglied
     Angenommen die Gruppe "Funktionäre" der Art FUNCTIONARY ist erfasst

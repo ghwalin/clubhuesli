@@ -342,9 +342,9 @@ Funktionalität: Teammitglieder zuordnen, anzeigen, korrigieren und austreten la
   Szenario: Austritt – Szenario 3: Austrittsdatum ausserhalb der Saison
     Angenommen "Anna Muster" ist in der Saison "Aktuell" der Gruppe "U18" zugeordnet als PLAYER
     Wenn ich bei "Anna Muster" in der Gruppe "U18" und der Saison "Aktuell" das Austrittsdatum vor dem Saisonbeginn erfasse
-    Dann wird nicht gespeichert und ich sehe die Meldung "Das Austrittsdatum muss innerhalb der Saison liegen"
+    Dann wird gespeichert und ich sehe die Warnung "Das Austrittsdatum liegt ausserhalb der Saison"
     Wenn ich bei "Anna Muster" in der Gruppe "U18" und der Saison "Aktuell" das Austrittsdatum nach dem Saisonende erfasse
-    Dann wird nicht gespeichert und ich sehe die Meldung "Das Austrittsdatum muss innerhalb der Saison liegen"
+    Dann wird gespeichert und ich sehe die Warnung "Das Austrittsdatum liegt ausserhalb der Saison"
 
   Szenario: Austritt – Szenario 4: Geplanter Austritt
     Angenommen "Anna Muster" ist in der Saison "Aktuell" der Gruppe "U18" zugeordnet als PLAYER

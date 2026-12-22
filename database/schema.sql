@@ -227,6 +227,7 @@ CREATE TABLE IF NOT EXISTS team_member
     person_id     BINARY(16) PRIMARY KEY,
     ahv_number    VARCHAR(16) NULL COMMENT 'format 756.XXXX.XXXX.XX',
     js_number     VARCHAR(30) NULL,
+    license_number VARCHAR(30) NULL COMMENT 'licence number of swiss unihockey; optional',
     photo_consent TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'minors only, default no',
     lizenz        ENUM ('neue_lizenz','transfer','doppelte_spielberechtigung','keine_lizenz') NULL COMMENT 'licence of a player; NULL = nicht angegeben',
     lizenz_erfasst_von BINARY(16) NULL COMMENT 'person who stated the licence when capturing',

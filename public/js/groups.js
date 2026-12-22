@@ -47,6 +47,18 @@ function options(items, selected, ctx) {
 }
 
 /**
+ * Shows warnings of a saved membership (e.g. dates outside of the season) as a longer toast.
+ *
+ * @param {object} ctx Application context.
+ * @param {Array<string>} warnings The warnings; nothing is shown when empty.
+ */
+function warnAbout(ctx, warnings) {
+    if (warnings && warnings.length > 0) {
+        ctx.showToast(`Warnung: ${warnings.join('. ')}`, 8000);
+    }
+}
+
+/**
  * Shows the field errors of a validation error and returns whether there were any.
  *
  * @param {unknown} error The caught error.
@@ -707,15 +719,17 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
         }
         try {
             if (membershipField.value) {
-                await api.updateMembership(Number(membershipField.value), body);
+                const saved = await api.updateMembership(Number(membershipField.value), body);
                 ctx.showToast('Zuordnung gespeichert.');
+                warnAbout(ctx, saved.warnings);
             } else {
-                await api.createMembership({
+                const created = await api.createMembership({
                     ...body,
                     groupId: id,
                     personId: document.getElementById('assign-person').value,
                 });
                 ctx.showToast('Person zugeordnet.');
+                warnAbout(ctx, created.warnings);
             }
             seasonSelect.value = String(body.seasonId ?? seasonSelect.value);
             resetAssign();
@@ -891,8 +905,9 @@ export async function renderPersonGroups(ctx, person) {
         const change = async (id, changes, success) => {
             ctx.setMessage('person-groups-error', null);
             try {
-                await api.updateMembership(id, changes);
+                const saved = await api.updateMembership(id, changes);
                 ctx.showToast(success);
+                warnAbout(ctx, saved.warnings);
                 render(await api.personMemberships(person.id));
             } catch (error) {
                 ctx.setMessage('person-groups-error', error instanceof ApiError ? error.message : 'Änderung fehlgeschlagen');
@@ -947,7 +962,7 @@ export async function renderPersonGroups(ctx, person) {
             const membership = find(button, 'end');
             const cell = button.closest('[data-cell="actions"]');
             const clamped = [today, membership.seasonStart, membership.seasonEnd].sort()[1];
-            cell.innerHTML = `<input type="date" value="${clamped}" min="${membership.seasonStart ?? ''}" max="${membership.seasonEnd ?? ''}" aria-label="Enddatum">
+            cell.innerHTML = `<input type="date" value="${clamped}" aria-label="Enddatum">
                 <button type="button" class="button button--small button--primary" data-ok>OK</button>
                 <button type="button" class="button button--small" data-cancel>Abbrechen</button>`;
             cell.querySelector('[data-cancel]').addEventListener('click', () => render(data));
@@ -975,8 +990,8 @@ export async function renderPersonGroups(ctx, person) {
             const first = entry.intervals[entry.intervals.length - 1].first;
             const sinceValue = first.entryDate ?? first.seasonStart ?? '';
             row.querySelector('[data-cell="period"]').innerHTML =
-                `<input type="date" aria-label="Von" value="${sinceValue}" min="${first.seasonStart ?? ''}" max="${first.seasonEnd ?? ''}">
-                 – <input type="date" aria-label="Bis" value="${membership.exitDate ?? ''}" min="${membership.seasonStart ?? ''}" max="${membership.seasonEnd ?? ''}">`;
+                `<input type="date" aria-label="Von" value="${sinceValue}">
+                 – <input type="date" aria-label="Bis" value="${membership.exitDate ?? ''}">`;
             const cell = row.querySelector('[data-cell="actions"]');
             cell.innerHTML = `<button type="button" class="button button--small button--primary" data-save>Speichern</button>
                 <button type="button" class="button button--small" data-cancel>Abbrechen</button>`;
@@ -992,14 +1007,16 @@ export async function renderPersonGroups(ctx, person) {
                 const newEntry = sinceInput.value && sinceInput.value !== first.seasonStart ? sinceInput.value : null;
                 changes.exitDate = untilInput.value || null;
                 ctx.setMessage('person-groups-error', null);
+                const warnings = [];
                 try {
                     if (first.id === membership.id) {
                         changes.entryDate = newEntry;
                     } else if ((first.entryDate ?? null) !== newEntry) {
-                        await api.updateMembership(first.id, { entryDate: newEntry });
+                        warnings.push(...(await api.updateMembership(first.id, { entryDate: newEntry })).warnings);
                     }
-                    await api.updateMembership(membership.id, changes);
+                    warnings.push(...(await api.updateMembership(membership.id, changes)).warnings);
                     ctx.showToast('Zuordnung gespeichert.');
+                    warnAbout(ctx, warnings);
                     render(await api.personMemberships(person.id));
                 } catch (error) {
                     ctx.setMessage('person-groups-error', error instanceof ApiError ? error.message : 'Änderung fehlgeschlagen');

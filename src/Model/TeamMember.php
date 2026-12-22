@@ -25,6 +25,9 @@ class TeamMember extends NaturalPerson
     /** @var string|null J+S number. */
     private ?string $jsNumber = null;
 
+    /** @var string|null Licence number of the association; optional. */
+    private ?string $licenseNumber = null;
+
     /** @var bool Consent to publish photos; only for minors, default no. */
     private bool $photoConsent = false;
 
@@ -114,6 +117,28 @@ class TeamMember extends NaturalPerson
     public function setJsNumber(?string $jsNumber): void
     {
         $this->jsNumber = Validator::optionalText($jsNumber, 'jsNumber', 1, 30, 'J+S-Nummer: maximal 30 Zeichen');
+    }
+
+    /**
+     * Returns the licence number of the association.
+     *
+     * @return string|null The licence number, or null when none is known.
+     */
+    public function getLicenseNumber(): ?string
+    {
+        return $this->licenseNumber;
+    }
+
+    /**
+     * Sets the licence number of the association. It is optional.
+     *
+     * @param string|null $licenseNumber The licence number.
+     *
+     * @throws ValidationException When the number is longer than 30 characters.
+     */
+    public function setLicenseNumber(?string $licenseNumber): void
+    {
+        $this->licenseNumber = Validator::optionalText($licenseNumber, 'licenseNumber', 1, 30, 'Lizenznummer: maximal 30 Zeichen');
     }
 
     /**
@@ -325,6 +350,9 @@ class TeamMember extends NaturalPerson
         parent::fillFromArray($data);
         $this->setAhvNumber(self::readString($data, 'ahvNumber'));
         $this->setJsNumber(self::readString($data, 'jsNumber'));
+        if (array_key_exists('licenseNumber', $data)) {
+            $this->setLicenseNumber(self::readString($data, 'licenseNumber'));
+        }
         $this->setPhotoConsent(self::readBool($data, 'photoConsent'));
         if (array_key_exists('lizenz', $data)) {
             $this->setLicense(is_string($data['lizenz']) ? $data['lizenz'] : null);
@@ -375,6 +403,7 @@ class TeamMember extends NaturalPerson
             'teamMember'   => true,
             'ahvNumber'    => $this->getAhvNumber(),
             'jsNumber'     => $this->getJsNumber(),
+            'licenseNumber' => $this->getLicenseNumber(),
             'photoConsent' => $this->hasPhotoConsent(),
             'lizenz'       => $this->license?->value,
             'lizenzLabel'  => $this->license?->label() ?? 'nicht angegeben',
