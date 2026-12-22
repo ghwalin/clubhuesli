@@ -58,7 +58,7 @@ final class RegistrationApiTest extends TestCase
         $mails = $this->mails->nextPackage(10);
         self::assertCount(1, $mails);
         self::assertSame('heidi@helfer.ch', $mails[0]['to']);
-        self::assertMatchesRegularExpression('/\?registrierung=[A-Za-z0-9_-]{43}/', $mails[0]['body']);
+        self::assertMatchesRegularExpression('/\?registration=[A-Za-z0-9_-]{43}/', $mails[0]['body']);
         self::assertStringContainsString('48 Stunden', $mails[0]['body']);
     }
 
@@ -162,7 +162,7 @@ final class RegistrationApiTest extends TestCase
         self::assertSame('anna@muster.ch', $last['to']);
         self::assertStringContainsString('besteht bereits ein Konto', $last['body']);
         self::assertStringContainsString('Zugang vergessen', $last['body']);
-        self::assertStringNotContainsString('registrierung=', $last['body']);
+        self::assertStringNotContainsString('registration=', $last['body']);
     }
 
     public function testAKnownAddressWithAnotherNameRegistersANewPerson(): void
@@ -188,8 +188,8 @@ final class RegistrationApiTest extends TestCase
         $mails = $this->mails->nextPackage(10);
         self::assertCount(1, $mails);
         self::assertStringContainsString('noch nicht aktiviert', $mails[0]['body']);
-        self::assertStringNotContainsString('registrierung=', $mails[0]['body']);
-        self::assertStringNotContainsString('einladung=', $mails[0]['body']);
+        self::assertStringNotContainsString('registration=', $mails[0]['body']);
+        self::assertStringNotContainsString('invitation=', $mails[0]['body']);
     }
 
     public function testTheLinkIsRefusedWhenTheSamePersonExistsInTheMeantime(): void
@@ -240,7 +240,7 @@ final class RegistrationApiTest extends TestCase
 
         foreach ([
             ['GET', '/persons'], ['POST', '/persons'], ['GET', '/groups'], ['POST', '/groups'], ['POST', '/seasons'],
-            ['GET', '/lizenzen'], ['GET', '/helper/events'], ['GET', '/helper/statistics'], ['GET', '/helper/quotas'],
+            ['GET', '/licenses'], ['GET', '/helper/events'], ['GET', '/helper/statistics'], ['GET', '/helper/quotas'],
         ] as [$method, $path]) {
             self::assertSame(403, $this->call($method, $path)->getStatus(), "$method $path");
         }
@@ -299,7 +299,7 @@ final class RegistrationApiTest extends TestCase
     {
         $mails = $this->mails->nextPackage(100);
         for ($i = count($mails) - 1; $i >= 0; $i--) {
-            if (preg_match('/\?registrierung=([A-Za-z0-9_-]+)/', $mails[$i]['body'], $match) === 1) {
+            if (preg_match('/\?registration=([A-Za-z0-9_-]+)/', $mails[$i]['body'], $match) === 1) {
                 return $match[1];
             }
         }
@@ -322,6 +322,7 @@ final class RegistrationApiTest extends TestCase
             personNotificationDao: $this->notifications,
             mailQueueDao: $this->mails,
             recoveryRequestDao: $this->requests,
+            accountTokenDao: new \Clubhuesli\Tests\Fake\InMemoryAccountTokenDao(),
             registrationDao: $this->registrations,
             auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(),
             authChallengeDao: new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao(),

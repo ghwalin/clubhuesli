@@ -126,7 +126,7 @@ trait RegistrationSteps
                 $body = $mail['body'];
             }
         }
-        $hasLink = preg_match('/\?registrierung=([A-Za-z0-9_-]+)/', $body, $match) === 1;
+        $hasLink = preg_match('/\?registration=([A-Za-z0-9_-]+)/', $body, $match) === 1;
         if ($without !== null ? $hasLink : !$hasLink) {
             throw new RuntimeException($without !== null ? 'Die Mail enthält einen Link' : 'Die Mail enthält keinen Link');
         }
@@ -271,7 +271,7 @@ trait RegistrationSteps
     #[When('/^ich meine Termine abrufe$/')]
     public function iLoadMyEvents(): void
     {
-        $this->response = $this->kernel->handle(Request::create('GET', '/me/termine'));
+        $this->response = $this->kernel->handle(Request::create('GET', '/me/events'));
     }
 
     /**

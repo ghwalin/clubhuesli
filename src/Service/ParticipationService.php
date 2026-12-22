@@ -94,7 +94,7 @@ final class ParticipationService
      */
     public function participantIds(TeamEvent $event): array
     {
-        return $event->getKind() === EventKind::ANLASS
+        return $event->getKind() === EventKind::EVENT
             ? $this->reader->currentMemberIds((string) $event->getTeamId())
             : $this->reader->currentPlayerIds((string) $event->getTeamId());
     }
@@ -110,7 +110,7 @@ final class ParticipationService
      */
     public function isAddressedTo(TeamEvent $event, string $personId): bool
     {
-        $groups = $event->getKind() === EventKind::ANLASS
+        $groups = $event->getKind() === EventKind::EVENT
             ? $this->reader->memberGroupIds($personId)
             : $this->reader->playedTeamIds($personId);
 
@@ -136,7 +136,7 @@ final class ParticipationService
             }
         }
         foreach ($this->reader->memberGroupIds($personId) as $groupId) {
-            foreach ($this->eventDao->findByTeam($groupId, $from, $to, EventKind::ANLASS) as $event) {
+            foreach ($this->eventDao->findByTeam($groupId, $from, $to, EventKind::EVENT) as $event) {
                 $events[(string) $event->getId()] = $event;
             }
         }

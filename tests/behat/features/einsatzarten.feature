@@ -14,7 +14,7 @@ Funktionalität: Einsatzarten definieren
     Dann wird gespeichert
     Und hat die Einsatzart "Kuchenbuffet" den Startoffset "-60"
     Und hat die Einsatzart "Kuchenbuffet" die Dauer "3.5"
-    Und hat die Einsatzart "Kuchenbuffet" den Status "aktiv"
+    Und hat die Einsatzart "Kuchenbuffet" den Status "active"
     Wenn ich die Einsatzarten abrufe
     Dann zeigt die Liste die Einsatzarten "Kuchenbuffet"
 
@@ -216,7 +216,7 @@ Funktionalität: Einsatzarten definieren
     Und die Einsatzart "Festwirtschaft" wird in einer Anlassart verwendet
     Wenn ich die Einsatzart "Festwirtschaft" deaktiviere
     Dann wird gespeichert
-    Und hat die Einsatzart "Festwirtschaft" den Status "inaktiv"
+    Und hat die Einsatzart "Festwirtschaft" den Status "inactive"
     Wenn ich die nur aktiven Einsatzarten abrufe
     Dann zeigt die Liste die Einsatzarten ""
 
@@ -224,7 +224,7 @@ Funktionalität: Einsatzarten definieren
     Angenommen die Einsatzart "Festwirtschaft" ist erfasst
     Und ich die Einsatzart "Festwirtschaft" deaktiviere
     Wenn ich die Einsatzart "Festwirtschaft" aktiviere
-    Dann hat die Einsatzart "Festwirtschaft" den Status "aktiv"
+    Dann hat die Einsatzart "Festwirtschaft" den Status "active"
 
   Szenario: Szenario 16 – Unbenutzte Einsatzart löschen
     Angenommen die Einsatzart "Testart" ist erfasst

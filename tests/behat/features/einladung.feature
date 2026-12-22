@@ -161,7 +161,7 @@ Funktionalität: Konto per Einladung aktivieren
       | birthDate  | vor 10 Jahren  |
       | email      | lea@meier.ch   |
       | team       | U12            |
-      | lizenz     | keine_lizenz   |
+      | licenseType     | no_license   |
     Dann wird die Person gespeichert
     Und wird ein Einladungslink erzeugt, der 48 Stunden gültig ist
     Und ist "Lea Meier" dem Team "U12" als Spielerin zugeordnet
@@ -209,7 +209,7 @@ Funktionalität: Konto per Einladung aktivieren
       | personNumber | 4711           |
       | note         | Geheim         |
       | jsNumber     | 1234567        |
-      | lizenz       | keine_lizenz   |
+      | licenseType       | no_license   |
     Dann wird die Person gespeichert
     Und hat der Personen-Datensatz von "Lea Meier" bei "personNumber" den Wert ""
     Und hat der Personen-Datensatz von "Lea Meier" bei "note" den Wert ""
@@ -479,7 +479,7 @@ Funktionalität: Konto per Einladung aktivieren
     Dann liegt keine Mail mit dem Betreff «Einladung zum Clubhüsli» in der Warteschlange
     Wenn ich die Einladung von "Anna Muster" per E-Mail sende
     Dann wird gespeichert
-    Und liegen 1 Mail an "anna@muster.ch" mit dem Betreff «Einladung zum Clubhüsli» und dem Text «?einladung=» in der Warteschlange
+    Und liegen 1 Mail an "anna@muster.ch" mit dem Betreff «Einladung zum Clubhüsli» und dem Text «?invitation=» in der Warteschlange
     Und liegen 1 Mail an "anna@muster.ch" mit dem Betreff «Einladung zum Clubhüsli» und dem Text «gültig bis» in der Warteschlange
     Und ist der Einladungslink von "Anna Muster" gültig
     Wenn ich über den Einladungslink von "Anna Muster" das Passwort "geheimes-pw-1234" anlege
@@ -498,7 +498,7 @@ Funktionalität: Konto per Einladung aktivieren
     Und "Lia Muster" hat keine E-Mail-Adresse
     Wenn ich die Einladung von "Lia Muster" per E-Mail sende
     Dann wird gespeichert
-    Und liegen 1 Mail an "peter.muster@example.org" mit dem Betreff «Einladung zum Clubhüsli» und dem Text «?einladung=» in der Warteschlange
+    Und liegen 1 Mail an "peter.muster@example.org" mit dem Betreff «Einladung zum Clubhüsli» und dem Text «?invitation=» in der Warteschlange
 
   Szenario: Szenario 14 – Ohne E-Mail-Adresse lässt sich nichts senden
     Angenommen ich "Lia Muster" mit folgenden Daten erfasse und den Einladungslink merke:

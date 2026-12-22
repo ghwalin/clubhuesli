@@ -20,7 +20,7 @@ Funktionalität: Anlassarten definieren
     Wenn ich die nur aktiven Anlassarten abrufe
     Dann zeigt die Liste der Anlassarten:
       | Bezeichnung   | Einsätze | Status |
-      | Heimspiel NLB | 3        | aktiv  |
+      | Heimspiel NLB | 3        | active  |
 
   Szenario: Der Admin hat dieselben Rechte
     Angenommen ich bin mit der Rolle Admin angemeldet
@@ -151,13 +151,13 @@ Funktionalität: Anlassarten definieren
       | Kuchenbuffet | 2      |
     Wenn ich die Anlassart "Heimspiel 1. Liga" deaktiviere
     Dann wird gespeichert
-    Und hat die Anlassart "Heimspiel 1. Liga" den Status "inaktiv"
+    Und hat die Anlassart "Heimspiel 1. Liga" den Status "inactive"
     Wenn ich die nur aktiven Anlassarten abrufe
     Dann zeigt die Liste der Anlassarten:
       | Bezeichnung   | Einsätze | Status |
-      | Heimspiel NLB | 2        | aktiv  |
+      | Heimspiel NLB | 2        | active  |
     Wenn ich die Anlassart "Heimspiel 1. Liga" aktiviere
-    Dann hat die Anlassart "Heimspiel 1. Liga" den Status "aktiv"
+    Dann hat die Anlassart "Heimspiel 1. Liga" den Status "active"
 
   Szenario: Szenario 11 – Unbenutzte Anlassart löschen
     Angenommen die Anlassart "Testart" ist erfasst mit diesen Einsätzen:
@@ -196,8 +196,8 @@ Funktionalität: Anlassarten definieren
     Wenn ich die Anlassarten abrufe
     Dann zeigt die Liste der Anlassarten:
       | Bezeichnung   | Einsätze | Status  |
-      | Heimspiel NLB | 4        | aktiv   |
-      | Heimturnier   | 4        | inaktiv |
+      | Heimspiel NLB | 4        | active   |
+      | Heimturnier   | 4        | inactive |
 
   Szenario: Szenario 13 – Keine Berechtigung für die Geschäftsstelle
     Angenommen die Anlassart "Heimspiel NLB" ist erfasst mit diesen Einsätzen:

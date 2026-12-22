@@ -108,8 +108,8 @@ final class CalendarFeedService
                 'start'       => $start,
                 'end'         => new DateTimeImmutable($assignment->getEndAt(), $zone),
                 'location'    => $helperEvent->getLocation(),
-                'description' => trim(($assignment->getDescription() ?? '') . ($child === null ? "\n\nDeine Einsätze: " . $appUrl . '/#/termine' : '')),
-                'url'         => $child === null ? $appUrl . '/#/termine' : '',
+                'description' => trim(($assignment->getDescription() ?? '') . ($child === null ? "\n\nDeine Einsätze: " . $appUrl . '/#/my-events' : '')),
+                'url'         => $child === null ? $appUrl . '/#/my-events' : '',
                 'cancelled'   => $cancelled,
             ];
         }
@@ -141,7 +141,7 @@ final class CalendarFeedService
 
         $name = match ($event->getKind()) {
             EventKind::MATCH => 'Match ' . ($event->isHome() === false ? 'auswärts' : 'zuhause') . ' gegen ' . ($event->getOpponent() ?? ''),
-            EventKind::ANLASS => $event->getTitle() ?: 'Anlass',
+            EventKind::EVENT => $event->getTitle() ?: 'Anlass',
             default => $event->getTitle() ?: 'Training',
         };
         $status = match ($this->participation->answerOf($event, $personId)?->status ?? Participation::OPEN) {
@@ -149,7 +149,7 @@ final class CalendarFeedService
             Participation::CANCELLED  => 'abgemeldet',
             default                   => 'offen',
         };
-        $link = $child === null ? $appUrl . '/#/termine/' . $event->getId() : '';
+        $link = $child === null ? $appUrl . '/#/my-events/' . $event->getId() : '';
         $note = trim((string) $event->getDescription());
 
         return [

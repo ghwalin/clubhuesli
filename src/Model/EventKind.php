@@ -12,7 +12,7 @@ enum EventKind: string
     case TRAINING = 'training';
     case MATCH    = 'match';
     /** An event of any group (e.g. general assembly), created by admin or Geschäftsstelle. */
-    case ANLASS   = 'anlass';
+    case EVENT    = 'event';
 
     /**
      * Returns the German label.
@@ -24,7 +24,7 @@ enum EventKind: string
         return match ($this) {
             self::TRAINING => 'Training',
             self::MATCH    => 'Match',
-            self::ANLASS   => 'Anlass',
+            self::EVENT   => 'Anlass',
         };
     }
 }

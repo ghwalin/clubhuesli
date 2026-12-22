@@ -38,7 +38,7 @@ export const FLOWS = {
 /**
  * Turns the link of the API into an absolute address (the server may send a relative one).
  *
- * @param {string} link The link of the API, e.g. `?einladung=abc`.
+ * @param {string} link The link of the API, e.g. `?invitation=abc`.
  * @returns {string} The absolute address.
  */
 function absoluteLink(link) {

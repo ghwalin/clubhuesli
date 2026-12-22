@@ -474,7 +474,7 @@ final class FeatureContext implements Context
      * Checks the licence of a player in the stored record.
      *
      * @param string $name    Display name.
-     * @param string $license Expected value of `lizenz` (empty = nicht angegeben).
+     * @param string $license Expected value of `licenseType` (empty = nicht angegeben).
      */
     #[Then('/^hat "([^"]*)" die Lizenz "([^"]*)"$/')]
     public function thePlayerHasTheLicense(string $name, string $license): void
@@ -495,7 +495,7 @@ final class FeatureContext implements Context
     public function iLoadTheLicenses(string $which): void
     {
         $this->response = $this->kernel->handle(
-            Request::create('GET', '/lizenzen', [], ['offen' => $which === 'Offenen' ? '1' : '0'])
+            Request::create('GET', '/licenses', [], ['open' => $which === 'Offenen' ? '1' : '0'])
         );
     }
 
@@ -548,7 +548,7 @@ final class FeatureContext implements Context
     #[When('/^ich die Lizenz von "([^"]*)" als beantragt markiere$/')]
     public function iMarkTheLicenseAsApplied(string $name): void
     {
-        $this->response = $this->kernel->handle(Request::create('POST', '/persons/' . $this->idOf($name) . '/lizenz/beantragt'));
+        $this->response = $this->kernel->handle(Request::create('POST', '/persons/' . $this->idOf($name) . '/license/applied'));
     }
 
     /**
@@ -1274,7 +1274,7 @@ final class FeatureContext implements Context
     #[When('/^ich die Personenliste mit der Rolle "([^"]*)" abrufe$/')]
     public function iLoadThePersonListByRole(string $role): void
     {
-        $this->response = $this->kernel->handle(Request::create('GET', '/persons', [], ['rolle' => $role]));
+        $this->response = $this->kernel->handle(Request::create('GET', '/persons', [], ['role' => $role]));
     }
 
     /**
@@ -2881,13 +2881,13 @@ final class FeatureContext implements Context
     private function rememberInvitation(string $name): void
     {
         $link = (string) ($this->responseData()['invitation']['link'] ?? '');
-        if ($link === '' || !str_contains($link, '?einladung=')) {
+        if ($link === '' || !str_contains($link, '?invitation=')) {
             return;
         }
         if (isset($this->invitationTokens[$name])) {
             $this->replacedTokens[$name][] = $this->invitationTokens[$name];
         }
-        $this->invitationTokens[$name] = substr($link, strpos($link, '?einladung=') + strlen('?einladung='));
+        $this->invitationTokens[$name] = substr($link, strpos($link, '?invitation=') + strlen('?invitation='));
     }
 
     /**
@@ -2943,7 +2943,7 @@ final class FeatureContext implements Context
         $this->response = $this->kernel->handle(Request::create(
             'POST',
             '/persons/' . $this->idOf($name) . '/invitation/send',
-            ['link' => 'https://clubadmin.example/?einladung=' . $token]
+            ['link' => 'https://clubadmin.example/?invitation=' . $token]
         ));
     }
 
@@ -2954,7 +2954,7 @@ final class FeatureContext implements Context
     public function anInvitationLinkIsCreated(): void
     {
         $invitation = $this->responseData()['invitation'] ?? null;
-        if (!is_array($invitation) || !str_contains((string) ($invitation['link'] ?? ''), '?einladung=')) {
+        if (!is_array($invitation) || !str_contains((string) ($invitation['link'] ?? ''), '?invitation=')) {
             throw new RuntimeException('Es wurde kein Einladungslink erzeugt');
         }
         $until = new DateTimeImmutable((string) ($invitation['validUntil'] ?? ''));
@@ -3692,8 +3692,8 @@ final class FeatureContext implements Context
     {
         $this->response = $this->kernel->handle(Request::create(
             'POST',
-            '/teams/' . $this->groupId($team) . '/termine',
-            ['art' => strtolower($kind)] + $this->eventPayload($table)
+            '/teams/' . $this->groupId($team) . '/events',
+            ['kind' => strtolower($kind)] + $this->eventPayload($table)
         ));
     }
 
@@ -3752,7 +3752,7 @@ final class FeatureContext implements Context
     {
         $this->response = $this->kernel->handle(Request::create(
             'PATCH',
-            '/termine/' . $this->eventIdOf($title, $day !== '' ? $day : null),
+            '/events/' . $this->eventIdOf($title, $day !== '' ? $day : null),
             $this->eventPayload($table)
         ));
     }
@@ -3768,7 +3768,7 @@ final class FeatureContext implements Context
     {
         $this->response = $this->kernel->handle(Request::create(
             'POST',
-            '/termine/' . $this->eventIdOf($title, $day !== '' ? $day : null) . '/absagen'
+            '/events/' . $this->eventIdOf($title, $day !== '' ? $day : null) . '/cancel'
         ));
     }
 
@@ -3783,7 +3783,7 @@ final class FeatureContext implements Context
     {
         $this->response = $this->kernel->handle(Request::create(
             'DELETE',
-            '/termine/' . $this->eventIdOf($title, $day !== '' ? $day : null)
+            '/events/' . $this->eventIdOf($title, $day !== '' ? $day : null)
         ));
     }
 
@@ -3799,7 +3799,7 @@ final class FeatureContext implements Context
     {
         $this->response = $this->kernel->handle(Request::create(
             'PATCH',
-            '/termine/' . $this->eventIdOf($title, $day !== '' ? $day : null),
+            '/events/' . $this->eventIdOf($title, $day !== '' ? $day : null),
             $this->eventPayload($table),
             ['scope' => 'folgende']
         ));
@@ -3816,7 +3816,7 @@ final class FeatureContext implements Context
     {
         $this->response = $this->kernel->handle(Request::create(
             'POST',
-            '/termine/' . $this->eventIdOf($title, $day !== '' ? $day : null) . '/absagen',
+            '/events/' . $this->eventIdOf($title, $day !== '' ? $day : null) . '/cancel',
             [],
             ['scope' => 'folgende']
         ));
@@ -3833,7 +3833,7 @@ final class FeatureContext implements Context
     {
         $this->response = $this->kernel->handle(Request::create(
             'DELETE',
-            '/termine/' . $this->eventIdOf($title, $day !== '' ? $day : null),
+            '/events/' . $this->eventIdOf($title, $day !== '' ? $day : null),
             [],
             ['scope' => 'folgende']
         ));
@@ -3847,7 +3847,7 @@ final class FeatureContext implements Context
     #[When('/^ich den Kalender des Teams "([^"]*)" öffne$/')]
     public function iOpenTheCalendar(string $team): void
     {
-        $this->response = $this->kernel->handle(Request::create('GET', '/teams/' . $this->groupId($team) . '/termine'));
+        $this->response = $this->kernel->handle(Request::create('GET', '/teams/' . $this->groupId($team) . '/events'));
     }
 
     /**
@@ -3859,7 +3859,7 @@ final class FeatureContext implements Context
      */
     private function calendar(string $team): array
     {
-        $response = $this->kernel->handle(Request::create('GET', '/teams/' . $this->groupId($team) . '/termine'));
+        $response = $this->kernel->handle(Request::create('GET', '/teams/' . $this->groupId($team) . '/events'));
         if ($response->getStatus() !== 200) {
             throw new RuntimeException('Der Kalender konnte nicht geladen werden: ' . $response->getStatus());
         }
@@ -3911,7 +3911,7 @@ final class FeatureContext implements Context
     {
         $this->response = $this->kernel->handle(Request::create(
             'POST',
-            '/gruppen/' . $this->groupId($group) . '/termine',
+            '/groups/' . $this->groupId($group) . '/events',
             $this->eventPayload($table)
         ));
     }
@@ -3928,7 +3928,7 @@ final class FeatureContext implements Context
     {
         $event = new \Clubhuesli\Model\TeamEvent();
         $event->setTeamId($this->groupId($group));
-        $event->setKind(\Clubhuesli\Model\EventKind::ANLASS);
+        $event->setKind(\Clubhuesli\Model\EventKind::EVENT);
         $event->fillFromArray([
             'title' => $title, 'date' => $this->eventDay($day), 'startTime' => '19:00', 'endTime' => '21:00',
             'location' => 'Vereinslokal',
@@ -3946,7 +3946,7 @@ final class FeatureContext implements Context
     #[Then('/^zeigt der Kalender der Gruppe "([^"]*)":$/')]
     public function theGroupCalendarShows(string $group, TableNode $expected): void
     {
-        $response = $this->kernel->handle(Request::create('GET', '/gruppen/' . $this->groupId($group) . '/termine'));
+        $response = $this->kernel->handle(Request::create('GET', '/groups/' . $this->groupId($group) . '/events'));
         if ($response->getStatus() !== 200) {
             throw new RuntimeException('Der Kalender konnte nicht geladen werden: ' . $response->getStatus());
         }
@@ -3981,7 +3981,7 @@ final class FeatureContext implements Context
     #[When('/^ich versuche, die Termine der Gruppe "([^"]*)" zu öffnen$/')]
     public function iTryToOpenTheGroupEvents(string $group): void
     {
-        $this->response = $this->kernel->handle(Request::create('GET', '/gruppen/' . $this->groupId($group) . '/termine'));
+        $this->response = $this->kernel->handle(Request::create('GET', '/groups/' . $this->groupId($group) . '/events'));
     }
 
     /**
@@ -4109,8 +4109,8 @@ final class FeatureContext implements Context
     {
         $this->response = $this->kernel->handle(Request::create(
             'PUT',
-            '/termine/' . $this->eventIdOf($title, $day !== '' ? $day : null) . '/teilnahme',
-            ['status' => 'angemeldet']
+            '/events/' . $this->eventIdOf($title, $day !== '' ? $day : null) . '/participation',
+            ['status' => 'attending']
         ));
     }
 
@@ -4118,17 +4118,17 @@ final class FeatureContext implements Context
      * Cancels for an event.
      *
      * @param string      $title   Title of the event.
-     * @param string|null $reason  Reason (krank, verletzt, schule_arbeit, ferien, anderes).
+     * @param string|null $reason  Reason (sick, injured, school_work, vacation, other).
      * @param string|null $comment Optional comment.
      */
     #[When('/^ich mich für den Termin "(?P<title>[^"]*)" mit dem Grund "(?P<reason>[^"]*)"(?: und dem Kommentar "(?P<comment>[^"]*)")? abmelde$/')]
     public function iCancelForTheEvent(string $title, string $reason, ?string $comment = null): void
     {
-        $body = ['status' => 'abgemeldet', 'reason' => $reason];
+        $body = ['status' => 'absent', 'reason' => $reason];
         if ($comment !== null && $comment !== '') {
             $body['comment'] = $comment;
         }
-        $this->response = $this->kernel->handle(Request::create('PUT', '/termine/' . $this->eventIdOf($title) . '/teilnahme', $body));
+        $this->response = $this->kernel->handle(Request::create('PUT', '/events/' . $this->eventIdOf($title) . '/participation', $body));
     }
 
     /**
@@ -4141,8 +4141,8 @@ final class FeatureContext implements Context
     {
         $this->response = $this->kernel->handle(Request::create(
             'PUT',
-            '/termine/' . $this->eventIdOf($title) . '/teilnahme',
-            ['status' => 'abgemeldet']
+            '/events/' . $this->eventIdOf($title) . '/participation',
+            ['status' => 'absent']
         ));
     }
 
@@ -4156,7 +4156,7 @@ final class FeatureContext implements Context
     #[When('/^ich mich vom (?P<from>.+?) bis (?P<to>.+?) mit dem Grund "(?P<reason>[^"]*)" abmelde$/')]
     public function iCancelForAPeriod(string $from, string $to, string $reason): void
     {
-        $this->response = $this->kernel->handle(Request::create('POST', '/me/abwesenheiten', [
+        $this->response = $this->kernel->handle(Request::create('POST', '/me/absences', [
             'from' => $this->eventDay($from), 'to' => $this->eventDay($to), 'reason' => $reason,
         ]));
     }
@@ -4167,7 +4167,7 @@ final class FeatureContext implements Context
     #[When('/^ich meine Termine öffne$/')]
     public function iOpenMyEvents(): void
     {
-        $this->response = $this->kernel->handle(Request::create('GET', '/me/termine'));
+        $this->response = $this->kernel->handle(Request::create('GET', '/me/events'));
     }
 
     /**
@@ -4178,7 +4178,7 @@ final class FeatureContext implements Context
     #[When('/^ich den Termin "([^"]*)" einzeln öffne$/')]
     public function iOpenOneEvent(string $title): void
     {
-        $this->response = $this->kernel->handle(Request::create('GET', '/me/termine/' . $this->eventIdOf($title)));
+        $this->response = $this->kernel->handle(Request::create('GET', '/me/events/' . $this->eventIdOf($title)));
     }
 
     /**
@@ -4260,7 +4260,7 @@ final class FeatureContext implements Context
     #[Then('/^zeigt die Teilnahme zum Termin "([^"]*)":$/')]
     public function theParticipationShows(string $title, TableNode $expected): void
     {
-        $response = $this->kernel->handle(Request::create('GET', '/termine/' . $this->eventIdOf($title) . '/teilnahmen'));
+        $response = $this->kernel->handle(Request::create('GET', '/events/' . $this->eventIdOf($title) . '/participations'));
         if ($response->getStatus() !== 200) {
             throw new RuntimeException('Die Teilnahmen konnten nicht geladen werden: ' . $response->getStatus());
         }
@@ -4296,6 +4296,6 @@ final class FeatureContext implements Context
     #[When('/^ich versuche, die Teilnahme zum Termin "([^"]*)" zu öffnen$/')]
     public function iTryToOpenTheParticipation(string $title): void
     {
-        $this->response = $this->kernel->handle(Request::create('GET', '/termine/' . $this->eventIdOf($title) . '/teilnahmen'));
+        $this->response = $this->kernel->handle(Request::create('GET', '/events/' . $this->eventIdOf($title) . '/participations'));
     }
 }

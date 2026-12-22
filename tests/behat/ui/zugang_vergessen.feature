@@ -29,6 +29,6 @@ Feature: Zugang vergessen
     Then I should eventually see "Wenn zu dieser E-Mail-Adresse ein Konto existiert"
 
   Scenario: Ein ungültiger Link wird erklärt
-    When I go to "/?zugang=quatsch"
+    When I go to "/?access=quatsch"
     Then I should eventually see "Dieser Link ist ungültig."
     And I should eventually see "Neuen Link anfordern"

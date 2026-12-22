@@ -105,26 +105,26 @@ CREATE TABLE person_role
 ) ENGINE = InnoDB COMMENT 'roles of a person (several possible); not needed for the basic access';
 
 -- ---------------------------------------------------------------------------
--- Tokens of an account: invitation link (48 hours), later also «Zugang vergessen»
+-- Tokens of an account: invitation link (48 hours), later also «forgot access»
 -- ---------------------------------------------------------------------------
 CREATE TABLE account_token
 (
     id           BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
     person_id    BINARY(16)                        NOT NULL COMMENT 'invited person',
-    zweck        ENUM ('einladung','zuruecksetzen') NOT NULL,
+    purpose      ENUM ('invitation','reset') NOT NULL,
     token_hash   CHAR(64)                          NOT NULL COMMENT 'SHA-256 of the token; the token itself is never stored',
-    gueltig_bis  DATETIME                          NOT NULL COMMENT 'UTC; invitation: creation + 48 hours',
-    erstellt_am  DATETIME                          NOT NULL COMMENT 'UTC',
-    erstellt_von BINARY(16) NULL COMMENT 'person that triggered it (admin, office or coach)',
-    verwendet_am DATETIME NULL COMMENT 'UTC; set when redeemed, the token is then used up',
+    valid_until  DATETIME                          NOT NULL COMMENT 'UTC; invitation: creation + 48 hours',
+    created_at   DATETIME                          NOT NULL COMMENT 'UTC',
+    created_by   BINARY(16) NULL COMMENT 'person that triggered it (admin, office or coach)',
+    used_at      DATETIME NULL COMMENT 'UTC; set when redeemed, the token is then used up',
     UNIQUE KEY uq_account_token_hash (token_hash),
-    INDEX idx_account_token_person (person_id, zweck),
+    INDEX idx_account_token_person (person_id, purpose),
     CONSTRAINT fk_account_token_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE,
-    CONSTRAINT fk_account_token_creator FOREIGN KEY (erstellt_von) REFERENCES person (id) ON DELETE SET NULL
+    CONSTRAINT fk_account_token_creator FOREIGN KEY (created_by) REFERENCES person (id) ON DELETE SET NULL
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------------
--- «Zugang vergessen»: requests per IP address and per account (rate limit)
+-- «forgot access»: requests per IP address and per account (rate limit)
 -- ---------------------------------------------------------------------------
 CREATE TABLE recovery_request
 (
@@ -189,7 +189,7 @@ CREATE TABLE registration
     consent_at       DATETIME NULL COMMENT 'UTC; when the person agreed to the processing of the data',
     consent_version  VARCHAR(20) NULL COMMENT 'version of the consent text',
     last_activity_at DATETIME NULL COMMENT 'UTC; last sign-in of the self-registered person (retention)',
-    warned_at        DATETIME NULL COMMENT 'UTC; warning mail «Konto läuft ab» sent',
+    warned_at        DATETIME NULL COMMENT 'UTC; when the warning about the expiring account was mailed',
     anonymized_at    DATETIME NULL COMMENT 'UTC; personal data deleted after the retention time',
     UNIQUE KEY uq_registration_hash (token_hash),
     INDEX idx_registration_email (email),
@@ -268,16 +268,16 @@ CREATE TABLE natural_person
 -- ---------------------------------------------------------------------------
 CREATE TABLE team_member
 (
-    person_id     BINARY(16) PRIMARY KEY,
-    ahv_number    VARCHAR(16) NULL COMMENT 'format 756.XXXX.XXXX.XX',
-    js_number     VARCHAR(30) NULL,
-    license_number VARCHAR(30) NULL COMMENT 'licence number of swiss unihockey; optional',
-    photo_consent TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'minors only, default no',
-    lizenz        ENUM ('neue_lizenz','transfer','doppelte_spielberechtigung','keine_lizenz') NULL COMMENT 'licence of a player; NULL = nicht angegeben',
-    lizenz_erfasst_von BINARY(16) NULL COMMENT 'person who stated the licence when capturing',
-    lizenz_erfasst_am  DATETIME NULL,
-    lizenz_beantragt_am DATETIME NULL COMMENT 'set when the office marked the application as done; NULL = open',
-    lizenz_bearbeitet_von BINARY(16) NULL COMMENT 'person who marked it as done',
+    person_id            BINARY(16) PRIMARY KEY,
+    ahv_number           VARCHAR(16) NULL COMMENT 'format 756.XXXX.XXXX.XX',
+    js_number            VARCHAR(30) NULL,
+    license_number       VARCHAR(30) NULL COMMENT 'licence number of swiss unihockey; optional',
+    photo_consent        TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'minors only, default no',
+    license_type         ENUM ('new_license','transfer','double_eligibility','no_license') NULL COMMENT 'licence of a player; NULL = not stated',
+    license_stated_by    BINARY(16) NULL COMMENT 'person who stated the licence when capturing',
+    license_stated_at    DATETIME NULL,
+    license_applied_at   DATETIME NULL COMMENT 'set when the office marked the application as done; NULL = open',
+    license_applied_by   BINARY(16) NULL COMMENT 'person who marked it as done',
     CONSTRAINT fk_team_member_natural_person FOREIGN KEY (person_id) REFERENCES natural_person (person_id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 
@@ -385,7 +385,7 @@ CREATE TABLE team_event
 (
     id                BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
     team_id           BINARY(16)                  NOT NULL,
-    art               ENUM ('training','match','anlass') NOT NULL,
+    kind               ENUM ('training','match','event') NOT NULL,
     title             VARCHAR(100) NULL,
     event_date        DATE                        NOT NULL COMMENT 'local date (Europe/Zurich)',
     start_time        TIME                        NOT NULL COMMENT 'local time (Europe/Zurich)',
@@ -397,7 +397,7 @@ CREATE TABLE team_event
     max_participants  INT UNSIGNED NULL COMMENT 'NULL = unlimited',
     deadline          DATETIME NULL COMMENT 'local time (Europe/Zurich); registration deadline',
     series_id         BINARY(16) NULL COMMENT 'links the trainings of a weekly series',
-    status            ENUM ('geplant','abgesagt') NOT NULL DEFAULT 'geplant',
+    status            ENUM ('planned','cancelled') NOT NULL DEFAULT 'planned',
     created_by        BINARY(16) NULL,
     created_at        TIMESTAMP                   NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at        TIMESTAMP                   NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -411,13 +411,13 @@ CREATE TABLE team_event
 -- ---------------------------------------------------------------------------
 -- Registration and cancellation (sprint 3)
 -- ---------------------------------------------------------------------------
--- One row per player and event once the player answered; no row means «offen».
+-- One row per player and event once the player answered; no row means «open».
 CREATE TABLE participation
 (
     event_id     BINARY(16)                                                        NOT NULL,
     person_id    BINARY(16)                                                        NOT NULL,
-    status       ENUM ('angemeldet','abgemeldet')                                  NOT NULL,
-    reason       ENUM ('krank','verletzt','schule_arbeit','ferien','anderes') NULL COMMENT 'required when abgemeldet',
+    status       ENUM ('attending','absent')                                  NOT NULL,
+    reason       ENUM ('sick','injured','school_work','vacation','other') NULL COMMENT 'required when absent',
     comment      VARCHAR(250) NULL,
     short_notice TINYINT(1)                                                        NOT NULL DEFAULT 0 COMMENT 'cancelled after the registration deadline',
     answered_at  DATETIME                                                          NOT NULL COMMENT 'UTC',
@@ -436,7 +436,7 @@ CREATE TABLE absence
     person_id BINARY(16)                                                        NOT NULL,
     date_from DATE                                                              NOT NULL,
     date_to   DATE                                                              NOT NULL,
-    reason    ENUM ('krank','verletzt','schule_arbeit','ferien','anderes')      NOT NULL,
+    reason    ENUM ('sick','injured','school_work','vacation','other')      NOT NULL,
     comment   VARCHAR(250) NULL,
     INDEX idx_absence_person (person_id, date_from, date_to),
     CONSTRAINT fk_absence_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE,
@@ -461,8 +461,8 @@ CREATE TABLE person_notification
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------------
--- Helper assignments (sprint 4). Templates: assignment type (Einsatzart) and
--- event type (Anlassart); an event (Anlass) has shifts and copied assignments.
+-- Helper assignments (sprint 4). Templates: assignment type and
+-- event type; an event has shifts and copied assignments.
 -- Times are local (Europe/Zurich), like team_event; timestamps of the
 -- application (signed_up_at, sent_at, changed_at) are UTC.
 -- ---------------------------------------------------------------------------
@@ -475,7 +475,7 @@ CREATE TABLE helper_assignment_type
     description          VARCHAR(500) NULL COMMENT 'plain text',
     info_url             VARCHAR(255) NULL,
     minimum_age          TINYINT UNSIGNED NULL COMMENT '6..99; only a warning, no block',
-    status               ENUM ('aktiv','inaktiv')   NOT NULL DEFAULT 'aktiv',
+    status               ENUM ('active','inactive')   NOT NULL DEFAULT 'active',
     created_at           TIMESTAMP                  NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at           TIMESTAMP                  NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT chk_helper_type_duration CHECK (duration_hours > 0)
@@ -495,7 +495,7 @@ CREATE TABLE helper_event_type
 (
     id         BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
     label      VARCHAR(100)             NOT NULL UNIQUE,
-    status     ENUM ('aktiv','inaktiv') NOT NULL DEFAULT 'aktiv',
+    status     ENUM ('active','inactive') NOT NULL DEFAULT 'active',
     created_at TIMESTAMP                NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP                NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE = InnoDB;
@@ -524,7 +524,7 @@ CREATE TABLE helper_event
     season_id        INT UNSIGNED NULL COMMENT 'derived from the date; NULL when the date is in no season',
     location         VARCHAR(150) NULL,
     remark           TEXT NULL,
-    status           ENUM ('aktiv','abgesagt') NOT NULL DEFAULT 'aktiv',
+    status           ENUM ('active','cancelled') NOT NULL DEFAULT 'active',
     reminder_days    SMALLINT UNSIGNED NULL COMMENT 'NULL = system default (7)',
     reminder_sent_at DATETIME NULL COMMENT 'UTC; reminder to the coordinator, at most once',
     created_by       BINARY(16) NULL,
@@ -582,7 +582,7 @@ CREATE TABLE helper_assignment
     substitute_phone    VARCHAR(30) NULL,
     age_confirmed       TINYINT(1)   NOT NULL DEFAULT 0,
     substitute_confirmed TINYINT(1)  NOT NULL DEFAULT 0,
-    status              ENUM ('offen','angemeldet','geleistet','nicht_erschienen') NOT NULL DEFAULT 'offen',
+    status              ENUM ('open','signed_up','completed','no_show') NOT NULL DEFAULT 'open',
     remark              VARCHAR(500) NULL,
     signed_up_at        DATETIME NULL COMMENT 'UTC',
     INDEX idx_helper_assignment_shift (shift_id),

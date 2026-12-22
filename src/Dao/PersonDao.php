@@ -28,7 +28,7 @@ class PersonDao
         p.zip, p.city, p.country, p.note,
         n.first_name, n.last_name, n.birth_date,
         t.person_id AS team_member_id, t.ahv_number, t.js_number, t.license_number, t.photo_consent,
-        t.lizenz, t.lizenz_erfasst_von, t.lizenz_erfasst_am, t.lizenz_beantragt_am, t.lizenz_bearbeitet_von,
+        t.license_type, t.license_stated_by, t.license_stated_at, t.license_applied_at, t.license_applied_by,
         l.name, l.contact_first_name, l.contact_last_name, l.support';
 
     /** Joins of the specialised tables. */
@@ -435,14 +435,14 @@ class PersonDao
         }
 
         $statement = $this->connection()->prepare(
-            'INSERT INTO team_member (person_id, ahv_number, js_number, license_number, photo_consent, lizenz, lizenz_erfasst_von,'
-            . ' lizenz_erfasst_am, lizenz_beantragt_am, lizenz_bearbeitet_von)'
-            . ' VALUES (UNHEX(:id), :ahvNumber, :jsNumber, :licenseNumber, :photoConsent, :lizenz, UNHEX(:statedBy), :statedAt,'
+            'INSERT INTO team_member (person_id, ahv_number, js_number, license_number, photo_consent, license_type, license_stated_by,'
+            . ' license_stated_at, license_applied_at, license_applied_by)'
+            . ' VALUES (UNHEX(:id), :ahvNumber, :jsNumber, :licenseNumber, :photoConsent, :license_type, UNHEX(:statedBy), :statedAt,'
             . ' :appliedAt, UNHEX(:appliedBy))'
             . ' ON DUPLICATE KEY UPDATE ahv_number = VALUES(ahv_number), js_number = VALUES(js_number), license_number = VALUES(license_number),'
-            . ' photo_consent = VALUES(photo_consent), lizenz = VALUES(lizenz), lizenz_erfasst_von = VALUES(lizenz_erfasst_von),'
-            . ' lizenz_erfasst_am = VALUES(lizenz_erfasst_am), lizenz_beantragt_am = VALUES(lizenz_beantragt_am),'
-            . ' lizenz_bearbeitet_von = VALUES(lizenz_bearbeitet_von)'
+            . ' photo_consent = VALUES(photo_consent), license_type = VALUES(license_type), license_stated_by = VALUES(license_stated_by),'
+            . ' license_stated_at = VALUES(license_stated_at), license_applied_at = VALUES(license_applied_at),'
+            . ' license_applied_by = VALUES(license_applied_by)'
         );
         $history = $person->getLicenseHistory();
         $statement->execute([
@@ -451,7 +451,7 @@ class PersonDao
             'jsNumber'     => $person->getJsNumber(),
             'licenseNumber' => $person->getLicenseNumber(),
             'photoConsent' => $person->hasPhotoConsent() ? 1 : 0,
-            'lizenz'       => $person->getLicense()?->value,
+            'license_type' => $person->getLicense()?->value,
             'statedBy'     => $history['statedBy'] === null ? null : Uuid::toHex($history['statedBy']),
             'statedAt'     => $history['statedAt'],
             'appliedAt'    => $history['appliedAt'],
@@ -541,13 +541,13 @@ class PersonDao
             // Photo consent applies to minors only; for members who have come
             // of age the stored flag is not carried over.
             $person->setPhotoConsent($person->isMinor() && (int) ($row['photo_consent'] ?? 0) === 1);
-            $person->setLicense(self::asString($row['lizenz'] ?? null));
+            $person->setLicense(self::asString($row['license_type'] ?? null));
             $toUuid = static fn (mixed $binary): ?string => $binary === null ? null : Uuid::fromBinary((string) $binary);
             $person->restoreLicenseHistory(
-                $toUuid($row['lizenz_erfasst_von'] ?? null),
-                self::asString($row['lizenz_erfasst_am'] ?? null),
-                self::asString($row['lizenz_beantragt_am'] ?? null),
-                $toUuid($row['lizenz_bearbeitet_von'] ?? null)
+                $toUuid($row['license_stated_by'] ?? null),
+                self::asString($row['license_stated_at'] ?? null),
+                self::asString($row['license_applied_at'] ?? null),
+                $toUuid($row['license_applied_by'] ?? null)
             );
         }
 

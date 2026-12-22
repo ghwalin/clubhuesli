@@ -242,7 +242,7 @@ final class HelperSignupController
                 if ($started) {
                     $this->events->logChange(
                         (string) $assignment->getId(),
-                        'gutschrift',
+                        'credit',
                         $assignment->getCreditedPersonId(),
                         $credit,
                         $user->getPersonId()
@@ -288,7 +288,7 @@ final class HelperSignupController
             );
         }
         if ($this->isManager($user) && $this->service->eventStart($event) <= $this->service->now()) {
-            $this->events->logChange((string) $assignment->getId(), 'helfer', $assignment->getHelperId(), null, $user->getPersonId());
+            $this->events->logChange((string) $assignment->getId(), 'helper', $assignment->getHelperId(), null, $user->getPersonId());
         }
         $assignment->release();
         $this->events->save($event);

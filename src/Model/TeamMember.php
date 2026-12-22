@@ -197,7 +197,7 @@ class TeamMember extends NaturalPerson
         $license = trim($license);
         $this->license = $license === '' ? null : License::tryFrom($license);
         if ($license !== '' && $this->license === null) {
-            throw new ValidationException('lizenz', 'Bitte eine gültige Lizenz wählen');
+            throw new ValidationException('licenseType', 'Bitte eine gültige Lizenz wählen');
         }
     }
 
@@ -354,8 +354,8 @@ class TeamMember extends NaturalPerson
             $this->setLicenseNumber(self::readString($data, 'licenseNumber'));
         }
         $this->setPhotoConsent(self::readBool($data, 'photoConsent'));
-        if (array_key_exists('lizenz', $data)) {
-            $this->setLicense(is_string($data['lizenz']) ? $data['lizenz'] : null);
+        if (array_key_exists('licenseType', $data)) {
+            $this->setLicense(is_string($data['licenseType']) ? $data['licenseType'] : null);
         }
     }
 
@@ -405,9 +405,9 @@ class TeamMember extends NaturalPerson
             'jsNumber'     => $this->getJsNumber(),
             'licenseNumber' => $this->getLicenseNumber(),
             'photoConsent' => $this->hasPhotoConsent(),
-            'lizenz'       => $this->license?->value,
-            'lizenzLabel'  => $this->license?->label() ?? 'nicht angegeben',
-            'lizenzBeantragtAm' => $this->licenseAppliedAt,
+            'licenseType'       => $this->license?->value,
+            'licenseTypeLabel'  => $this->license?->label() ?? 'nicht angegeben',
+            'licenseAppliedAt' => $this->licenseAppliedAt,
             'guardians'    => $guardians,
         ]);
     }

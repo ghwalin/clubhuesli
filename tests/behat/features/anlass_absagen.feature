@@ -30,7 +30,7 @@ Funktionalität: Anlass absagen
   Szenario: Szenario 17 – Helfer und Personen mit Gutschrift werden informiert
     Wenn ich den Anlass "Heimspiel NLB" absage
     Dann wird gespeichert
-    Und hat der Anlass "Heimspiel NLB" den Status "abgesagt"
+    Und hat der Anlass "Heimspiel NLB" den Status "cancelled"
     Und liegen 1 Absage-Mail an "peter.muster@example.org" mit dem Text «Dein Einsatz entfällt» in der Warteschlange
     Und liegen 1 Absage-Mail an "hans.helfer@example.org" mit dem Text «Heimspiel NLB» in der Warteschlange
     Und liegen 1 Absage-Mail an "anna.muster@example.org" mit dem Text «die Gutschrift erhältst» in der Warteschlange
@@ -38,7 +38,7 @@ Funktionalität: Anlass absagen
   Szenario: Szenario 17 – Die Mail lässt sich abwählen
     Wenn ich den Anlass "Heimspiel NLB" ohne Mail absage
     Dann wird gespeichert
-    Und hat der Anlass "Heimspiel NLB" den Status "abgesagt"
+    Und hat der Anlass "Heimspiel NLB" den Status "cancelled"
     Und liegt keine Absage-Mail in der Warteschlange
 
   Szenario: Szenario 17 – Eine zweite Absage verschickt nichts mehr

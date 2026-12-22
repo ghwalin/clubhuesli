@@ -37,7 +37,7 @@ final class TeamEventTest extends TestCase
     public function testAnEventOfAGroupNeedsATitle(): void
     {
         $event = $this->training('2030-05-01');
-        $event->setKind(EventKind::ANLASS);
+        $event->setKind(EventKind::EVENT);
         $fields = array_column($event->validate(true, new DateTimeImmutable('2030-01-01')), 'field');
         $this->assertSame(['title'], $fields);
 

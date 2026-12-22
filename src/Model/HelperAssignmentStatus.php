@@ -9,8 +9,8 @@ namespace Clubhuesli\Model;
  */
 enum HelperAssignmentStatus: string
 {
-    case OPEN = 'offen';
-    case REGISTERED = 'angemeldet';
-    case DONE = 'geleistet';
-    case NO_SHOW = 'nicht_erschienen';
+    case OPEN = 'open';
+    case REGISTERED = 'signed_up';
+    case DONE = 'completed';
+    case NO_SHOW = 'no_show';
 }

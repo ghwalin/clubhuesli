@@ -13,13 +13,13 @@ use DateTimeImmutable;
 final class Participation
 {
     /** Status of a player that takes part. */
-    public const REGISTERED = 'angemeldet';
+    public const REGISTERED = 'attending';
 
     /** Status of a player that does not take part. */
-    public const CANCELLED = 'abgemeldet';
+    public const CANCELLED = 'absent';
 
     /** Status of a player that did not answer yet (no stored row). */
-    public const OPEN = 'offen';
+    public const OPEN = 'open';
 
     /**
      * @param string             $eventId     Id of the event (UUID).

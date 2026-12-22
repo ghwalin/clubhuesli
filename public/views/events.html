@@ -26,14 +26,14 @@
     <form id="event-form" novalidate>
         <input type="hidden" id="event-id">
         <div class="grid">
-            <div class="field" id="event-art-field">
-                <label for="event-art">Art <span class="required">*</span></label>
-                <select id="event-art" name="art">
+            <div class="field" id="event-kind-field">
+                <label for="event-kind">Art <span class="required">*</span></label>
+                <select id="event-kind" name="kind">
                     <option value="training">Training</option>
                     <option value="match">Match</option>
-                    <option value="anlass">Anlass (Gruppe)</option>
+                    <option value="event">Anlass (Gruppe)</option>
                 </select>
-                <p class="field-error" data-error-for="art"></p>
+                <p class="field-error" data-error-for="kind"></p>
             </div>
             <div class="field">
                 <label for="event-title">Titel <span class="required" id="event-title-required" hidden>*</span></label>

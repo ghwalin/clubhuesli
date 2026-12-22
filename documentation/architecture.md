@@ -57,7 +57,7 @@ Basis der Erziehungsberechtigung und kein eigenes Konto.
 
 Neue Personen legen ihr Passwort selbst an: Beim Erfassen einer natürlichen Person entsteht ein **Einladungslink**
 (`InvitationService`, Tabelle `account_token`, nur der SHA-256-Hash des Tokens wird gespeichert, 48 Stunden gültig,
-einmalig verwendbar, ein neuer Link macht die früheren ungültig). Der Link `?einladung=<token>` braucht keine
+einmalig verwendbar, ein neuer Link macht die früheren ungültig). Der Link `?invitation=<token>` braucht keine
 Anmeldung; `POST /api/auth/invitation/complete` setzt das Passwort und meldet die Person an.
 
 Das eigene Profil (`/api/me/...`, Seite «Mein Profil») bearbeitet jede angemeldete Person selbst: Personalien (Name,

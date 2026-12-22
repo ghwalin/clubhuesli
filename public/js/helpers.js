@@ -153,10 +153,10 @@ export async function renderAssignmentTypes(ctx) {
                         <td>${String(type.durationHours).replace('.', ',')} Std.</td>
                         <td>${type.minimumAge === null ? '–' : `${type.minimumAge} Jahre`}</td>
                         <td>${type.groups.length === 0 ? 'alle' : ctx.escapeHtml(type.groups.map((group) => group.name).join(' oder '))}</td>
-                        <td>${type.status === 'aktiv' ? 'aktiv' : '<span class="badge badge--minor">inaktiv</span>'}</td>
+                        <td>${type.status === 'active' ? 'aktiv' : '<span class="badge badge--minor">inaktiv</span>'}</td>
                         <td class="table__actions">
                             <button type="button" class="button button--small" data-edit="${type.id}">Bearbeiten</button>
-                            <button type="button" class="button button--small" data-toggle="${type.id}">${type.status === 'aktiv' ? 'Deaktivieren' : 'Aktivieren'}</button>
+                            <button type="button" class="button button--small" data-toggle="${type.id}">${type.status === 'active' ? 'Deaktivieren' : 'Aktivieren'}</button>
                             <button type="button" class="button button--small button--danger" data-delete="${type.id}">Löschen</button>
                         </td>
                     </tr>`).join('');
@@ -166,8 +166,8 @@ export async function renderAssignmentTypes(ctx) {
             rows.querySelectorAll('[data-toggle]').forEach((button) => button.addEventListener('click', async () => {
                 const type = find(button.dataset.toggle);
                 try {
-                    await api.updateAssignmentType(type.id, { ...type, status: type.status === 'aktiv' ? 'inaktiv' : 'aktiv' });
-                    ctx.showToast(type.status === 'aktiv' ? 'Einsatzart deaktiviert.' : 'Einsatzart aktiviert.');
+                    await api.updateAssignmentType(type.id, { ...type, status: type.status === 'active' ? 'inactive' : 'active' });
+                    ctx.showToast(type.status === 'active' ? 'Einsatzart deaktiviert.' : 'Einsatzart aktiviert.');
                     await refresh();
                 } catch (error) {
                     ctx.setMessage('assignment-type-error', error instanceof ApiError ? error.message : 'Speichern fehlgeschlagen');
@@ -264,7 +264,7 @@ export async function renderEventTypes(ctx) {
             ? '<p class="hint">Noch kein Einsatz zugeordnet.</p>'
             : '<div class="positions positions--head" aria-hidden="true"><span>Einsatzart</span><span>Anzahl</span><span></span></div>' + positions.map((position, index) => {
                 const type = labelOf(position.assignmentTypeId);
-                const inactive = type && type.status !== 'aktiv' ? ' (inaktiv)' : '';
+                const inactive = type && type.status !== 'active' ? ' (inaktiv)' : '';
                 return `<div class="positions" data-position="${index}">
                     <span>${ctx.escapeHtml(type ? type.label : 'Unbekannte Einsatzart')}${inactive}</span>
                     <input type="number" min="1" max="99" step="1" value="${position.quantity}" data-quantity="${index}" aria-label="Anzahl">
@@ -279,7 +279,7 @@ export async function renderEventTypes(ctx) {
             renderPositions();
         }));
         const used = positions.map((position) => position.assignmentTypeId);
-        const offered = assignmentTypes.filter((type) => type.status === 'aktiv' && !used.includes(type.id));
+        const offered = assignmentTypes.filter((type) => type.status === 'active' && !used.includes(type.id));
         addType.innerHTML = offered.map((type) => `<option value="${type.id}">${ctx.escapeHtml(type.label)}</option>`).join('');
         addType.disabled = offered.length === 0;
     };
@@ -331,11 +331,11 @@ export async function renderEventTypes(ctx) {
                             type.positions.map((position) => `${position.quantity}× ${position.label}`).join(', ')
                         )}</span></td>
                         <td>${type.totalQuantity}</td>
-                        <td>${type.status === 'aktiv' ? 'aktiv' : '<span class="badge badge--minor">inaktiv</span>'}</td>
+                        <td>${type.status === 'active' ? 'aktiv' : '<span class="badge badge--minor">inaktiv</span>'}</td>
                         <td class="table__actions">
                             <button type="button" class="button button--small" data-edit="${type.id}">Bearbeiten</button>
                             <button type="button" class="button button--small" data-duplicate="${type.id}">Duplizieren</button>
-                            <button type="button" class="button button--small" data-toggle="${type.id}">${type.status === 'aktiv' ? 'Deaktivieren' : 'Aktivieren'}</button>
+                            <button type="button" class="button button--small" data-toggle="${type.id}">${type.status === 'active' ? 'Deaktivieren' : 'Aktivieren'}</button>
                             <button type="button" class="button button--small button--danger" data-delete="${type.id}">Löschen</button>
                         </td>
                     </tr>`).join('');
@@ -359,9 +359,9 @@ export async function renderEventTypes(ctx) {
                     await api.updateEventType(type.id, {
                         label: type.label,
                         positions: type.positions.map(({ assignmentTypeId, quantity }) => ({ assignmentTypeId, quantity })),
-                        status: type.status === 'aktiv' ? 'inaktiv' : 'aktiv',
+                        status: type.status === 'active' ? 'inactive' : 'active',
                     });
-                    ctx.showToast(type.status === 'aktiv' ? 'Anlassart deaktiviert.' : 'Anlassart aktiviert.');
+                    ctx.showToast(type.status === 'active' ? 'Anlassart deaktiviert.' : 'Anlassart aktiviert.');
                     await refresh();
                 } catch (error) {
                     fail(error, 'Speichern fehlgeschlagen');
@@ -575,7 +575,7 @@ export async function renderHelperEvents(ctx) {
         document.querySelectorAll('[data-error-for]').forEach((element) => {
             element.textContent = '';
         });
-        const active = eventTypes.filter((type) => type.status === 'aktiv');
+        const active = eventTypes.filter((type) => type.status === 'active');
         typeSelect.innerHTML = active.map((type) => `<option value="${type.id}">${ctx.escapeHtml(type.label)}</option>`).join('');
     };
 
@@ -587,7 +587,7 @@ export async function renderHelperEvents(ctx) {
     const renderDetail = (event) => {
         detail.hidden = false;
         document.getElementById('helper-event-detail-title').textContent = `Einsätze von ${event.label}`;
-        const offered = assignmentTypes.filter((type) => type.status === 'aktiv');
+        const offered = assignmentTypes.filter((type) => type.status === 'active');
         const body = document.getElementById('helper-event-detail-body');
         const hints = (event.gameWarnings ?? []).length === 0 ? '' : `<div class="form-error" role="alert" id="helper-event-game-hints">
             ${event.gameWarnings.map((text) => `<p>${ctx.escapeHtml(text)}. Zeiten und Einsätze wurden nicht angepasst.</p>`).join('')}
@@ -697,10 +697,10 @@ export async function renderHelperEvents(ctx) {
                         <td>${ctx.escapeHtml(event.label)}<br><span class="hint">${ctx.escapeHtml(event.eventTypeLabel ?? '')}</span></td>
                         <td>${event.shiftCount}</td>
                         <td>${event.openCount} offen von ${event.assignmentCount}</td>
-                        <td>${event.status === 'aktiv' ? 'aktiv' : '<span class="badge badge--minor">abgesagt</span>'}${(event.gameWarnings ?? []).length > 0 ? '<br><span class="badge badge--minor">Spiel geändert</span>' : ''}</td>
+                        <td>${event.status === 'active' ? 'aktiv' : '<span class="badge badge--minor">abgesagt</span>'}${(event.gameWarnings ?? []).length > 0 ? '<br><span class="badge badge--minor">Spiel geändert</span>' : ''}</td>
                         <td class="table__actions">
                             <button type="button" class="button button--small" data-edit="${event.id}">Bearbeiten</button>
-                            <button type="button" class="button button--small" data-toggle="${event.id}">${event.status === 'aktiv' ? 'Absagen' : 'Reaktivieren'}</button>
+                            <button type="button" class="button button--small" data-toggle="${event.id}">${event.status === 'active' ? 'Absagen' : 'Reaktivieren'}</button>
                             <button type="button" class="button button--small button--danger" data-delete="${event.id}">Löschen</button>
                         </td>
                     </tr>`).join('');
@@ -708,7 +708,7 @@ export async function renderHelperEvents(ctx) {
             rows.querySelectorAll('[data-edit]').forEach((button) => button.addEventListener('click', () => edit(button.dataset.edit)));
             rows.querySelectorAll('[data-toggle]').forEach((button) => button.addEventListener('click', async () => {
                 const event = find(button.dataset.toggle);
-                const cancelling = event.status === 'aktiv';
+                const cancelling = event.status === 'active';
                 if (cancelling && !window.confirm(`Anlass «${event.label}» absagen? Die Einsätze werden gesperrt.`)) {
                     return;
                 }
@@ -901,7 +901,7 @@ export async function renderHelperSignup(ctx) {
             }));
 
             const host = document.getElementById('available-events');
-            host.innerHTML = events.length === 0 ? '<p class="hint">Zurzeit gibt es keine Anlässe.</p>' : events.map((event) => `<h3>${ctx.escapeHtml(event.label)}${event.status === 'abgesagt' ? ' <span class="form-error">abgesagt</span>' : ''}</h3>
+            host.innerHTML = events.length === 0 ? '<p class="hint">Zurzeit gibt es keine Anlässe.</p>' : events.map((event) => `<h3>${ctx.escapeHtml(event.label)}${event.status === 'cancelled' ? ' <span class="form-error">abgesagt</span>' : ''}</h3>
                 <p class="hint">${event.date} ${event.startTime}–${event.endTime}${event.location ? `, ${ctx.escapeHtml(event.location)}` : ''}
                     – ${event.covered} von ${event.total} abgedeckt${event.conflict ? ' – kollidiert mit einem eigenen Spiel oder Training' : ''}
                     ${isManagerView ? ` <a href="#/helper/print/${event.id}">Druckansicht</a>` : ''}</p>
@@ -910,9 +910,9 @@ export async function renderHelperSignup(ctx) {
                     <td>${ctx.escapeHtml(assignment.label)}${assignment.ageHint ? `<br><span class="hint">${ctx.escapeHtml(assignment.ageHint)}</span>` : ''}
                         ${assignment.helperName ? `<br><span class="hint">${ctx.escapeHtml(assignment.helperName)}${assignment.substituteName ? ` (Vertretung: ${ctx.escapeHtml(assignment.substituteName)})` : ''}</span>` : ''}</td>
                     <td>${ctx.escapeHtml(when(assignment))}</td>
-                    <td class="table__actions">${assignment.state === 'meiner' ? '<strong>Mein Einsatz</strong>'
-                        : assignment.state === 'besetzt' ? '<span class="hint">abgedeckt</span>'
-                        : event.status === 'abgesagt' ? '<span class="hint">offen</span>'
+                    <td class="table__actions">${assignment.state === 'mine' ? '<strong>Mein Einsatz</strong>'
+                        : assignment.state === 'taken' ? '<span class="hint">abgedeckt</span>'
+                        : event.status === 'cancelled' ? '<span class="hint">offen</span>'
                         : assignment.eligible ? `<button type="button" class="button button--small" data-signup="${assignment.id}">Anmelden</button>`
                         : `<span class="hint">offen – ${ctx.escapeHtml(assignment.blockReason)}</span>`}</td>
                 </tr>`).join('')}</tbody></table>`).join('')}`).join('');
@@ -1030,7 +1030,7 @@ export async function renderHelperStatistics(ctx) {
                 from: document.getElementById('statistics-past').checked ? '2000-01-01' : '',
             });
             rows.innerHTML = list.length === 0 ? '<tr><td colspan="7" class="hint">Keine Anlässe.</td></tr>' : pager.slice(list).map((event) => `<tr>
-                    <td>${ctx.escapeHtml(event.label)}${event.status === 'abgesagt' ? ' (abgesagt)' : ''}</td>
+                    <td>${ctx.escapeHtml(event.label)}${event.status === 'cancelled' ? ' (abgesagt)' : ''}</td>
                     <td>${event.date}</td><td>${event.planned}</td><td>${event.registered}</td><td>${event.open}</td><td>${event.coverage} %</td>
                     <td class="table__actions">
                         <button type="button" class="button button--small" data-details="${event.id}">Details</button>
@@ -1087,7 +1087,7 @@ export async function renderHelperPrint(ctx, id) {
                 <td>${assignment.substituteName ? ctx.escapeHtml(assignment.substituteName) : ''}</td>
                 <td>${assignment.remark ? ctx.escapeHtml(assignment.remark) : ''}</td>
                 <td class="no-print">${assignment.helperName ? `<select data-status="${assignment.id}" aria-label="Status ${ctx.escapeHtml(assignment.label)}">
-                    ${[['angemeldet', 'angemeldet'], ['geleistet', 'geleistet'], ['nicht_erschienen', 'nicht erschienen']].map(([value, text]) => `<option value="${value}"${assignment.status === value ? ' selected' : ''}>${text}</option>`).join('')}
+                    ${[['signed_up', 'angemeldet'], ['completed', 'geleistet'], ['no_show', 'nicht erschienen']].map(([value, text]) => `<option value="${value}"${assignment.status === value ? ' selected' : ''}>${text}</option>`).join('')}
                     </select>` : ''}</td></tr>`).join('')}
             </tbody></table>`).join('');
         document.querySelectorAll('[data-status]').forEach((field) => field.addEventListener('change', async () => {

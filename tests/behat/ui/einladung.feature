@@ -110,7 +110,7 @@ Feature: Konto per Einladung im Browser
     And I fill in "lastName" with "Neu"
     And I fill in "birthDate" with "2005-04-12"
     And I select "Damen 1" from "teamId"
-    And I select "Keine Lizenz" from "lizenz"
+    And I select "Keine Lizenz" from "licenseType"
     And I fill in "email" with "nina@neu.example.org"
     And I press "Speichern"
     Then I should eventually see "Nina Neu wurde erfasst"

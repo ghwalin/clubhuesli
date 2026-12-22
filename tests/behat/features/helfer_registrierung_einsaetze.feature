@@ -81,7 +81,7 @@ Funktionalität: Selbst registrierte Helfer übernehmen Einsätze
     Wenn ich meine Einsätze abrufe
     Dann zeigt die Liste meiner Einsätze "Kuchenbuffet"
     Wenn ich die verfügbaren Einsätze abrufe
-    Dann zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "meiner"
+    Dann zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "mine"
 
   Szenario: Szenario 7 – Die Gutschrift geht an eine beliebige Spielerin, nicht nur an Spielerinnen eines Teams des Helfers
     Angenommen ich habe mich als Helfer "Heidi Helfer" selbst registriert und bin angemeldet
@@ -163,8 +163,8 @@ Funktionalität: Selbst registrierte Helfer übernehmen Einsätze
     Wenn ich meine Einsätze abrufe
     Dann zeigt die Liste meiner Einsätze "Kuchenbuffet"
     Wenn ich die verfügbaren Einsätze abrufe
-    Dann zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "meiner"
-    Und zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "offen"
+    Dann zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "mine"
+    Und zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "open"
 
   Szenario: Szenario 11 – Aus dem Helfer wird ein Mitglied einer Gruppe: dieselbe Person, dasselbe Konto, dieselben Einsätze
     Angenommen ich habe mich als Helfer "Heidi Helfer" selbst registriert und bin angemeldet

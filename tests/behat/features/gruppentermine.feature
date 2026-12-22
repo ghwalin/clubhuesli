@@ -28,8 +28,8 @@ Funktionalität: Termine für beliebige Gruppen erstellen
       | location  | Vereinslokal       |
     Dann wird gespeichert
     Und zeigt der Kalender der Gruppe "Verein":
-      | title              | art    | artLabel | date        | status  |
-      | Vereinsversammlung | anlass | Anlass   | in 14 Tagen | geplant |
+      | title              | kind    | kindLabel | date        | status  |
+      | Vereinsversammlung | event  | Anlass   | in 14 Tagen | planned |
 
   Szenario: Szenario 1 – Der Administrator erstellt ebenfalls Termine
     Angenommen ich bin mit der Rolle Admin angemeldet
@@ -69,8 +69,8 @@ Funktionalität: Termine für beliebige Gruppen erstellen
     Und ich bin als "Vera Vorstand" ohne Rolle angemeldet
     Wenn ich meine Termine öffne
     Dann zeigt mein Terminkalender:
-      | title          | art    | myStatus | canRespond | teamName |
-      | Vorstandsabend | anlass | offen    | ja         | Vorstand |
+      | title          | kind    | myStatus | canRespond | teamName |
+      | Vorstandsabend | event  | open     | ja         | Vorstand |
 
   Szenario: Szenario 3 – Wer nicht zur Gruppe gehört, sieht den Termin nicht
     Angenommen in der Gruppe "Vorstand" gibt es einen Termin "Vorstandsabend" in 5 Tagen
@@ -84,14 +84,14 @@ Funktionalität: Termine für beliebige Gruppen erstellen
     Und ich bin als "Paula Spieler" ohne Rolle angemeldet
     Wenn ich meine Termine öffne
     Dann zeigt mein Terminkalender:
-      | title              | art      |
+      | title              | kind      |
       | Techniktraining    | training |
-      | Vereinsversammlung | anlass   |
+      | Vereinsversammlung | event    |
     Angenommen ich bin als "Carla Coach" ohne Rolle angemeldet
     Wenn ich meine Termine öffne
     Dann zeigt mein Terminkalender:
-      | title              | art    |
-      | Vereinsversammlung | anlass |
+      | title              | kind    |
+      | Vereinsversammlung | event  |
 
   Szenario: Szenario 4 – Die Obergruppe sieht die Termine der Untergruppe nicht
     Angenommen in der Gruppe "U12" gibt es einen Termin "Team-Abend" in 6 Tagen
@@ -114,12 +114,12 @@ Funktionalität: Termine für beliebige Gruppen erstellen
     Und ich bin als "Paula Spieler" ohne Rolle angemeldet
     Wenn ich mich für den Termin "Vereinsversammlung" anmelde
     Dann wird gespeichert
-    Wenn ich mich für den Termin "Vereinsversammlung" mit dem Grund "ferien" abmelde
+    Wenn ich mich für den Termin "Vereinsversammlung" mit dem Grund "vacation" abmelde
     Dann wird gespeichert
     Wenn ich meine Termine öffne
     Dann zeigt mein Terminkalender:
       | title              | myStatus   | cancelledCount |
-      | Vereinsversammlung | abgemeldet | 1              |
+      | Vereinsversammlung | absent     | 1              |
 
   Szenario: Szenario 5 – Wer nicht zur Gruppe gehört, kann sich nicht anmelden
     Angenommen in der Gruppe "Vorstand" gibt es einen Termin "Vorstandsabend" in 5 Tagen
@@ -134,9 +134,9 @@ Funktionalität: Termine für beliebige Gruppen erstellen
     Angenommen ich bin mit der Rolle Geschäftsstelle angemeldet
     Dann zeigt die Teilnahme zum Termin "Vereinsversammlung":
       | name           | status     |
-      | Carla Coach    | offen      |
-      | Paula Spieler  | offen      |
-      | Vera Vorstand  | angemeldet |
+      | Carla Coach    | open       |
+      | Paula Spieler  | open       |
+      | Vera Vorstand  | attending  |
 
   Szenario: Szenario 6 – Ein Coach sieht die Teilnahme eines Gruppentermins nicht
     Angenommen in der Gruppe "Verein" gibt es einen Termin "Vereinsversammlung" in 14 Tagen
@@ -157,9 +157,9 @@ Funktionalität: Termine für beliebige Gruppen erstellen
     Dann wird gespeichert
     Und zeigt die Teilnahme zum Termin "Vereinsversammlung":
       | name           | status |
-      | Carla Coach    | offen  |
-      | Paula Spieler  | offen  |
-      | Vera Vorstand  | offen  |
+      | Carla Coach    | open   |
+      | Paula Spieler  | open   |
+      | Vera Vorstand  | open   |
 
   Szenario: Szenario 8 – Absagen und Löschen
     Angenommen in der Gruppe "Verein" gibt es einen Termin "Vereinsversammlung" in 14 Tagen
@@ -170,7 +170,7 @@ Funktionalität: Termine für beliebige Gruppen erstellen
     Dann wird gespeichert
     Und zeigt der Kalender der Gruppe "Verein":
       | title              | status   |
-      | Vereinsversammlung | abgesagt |
+      | Vereinsversammlung | cancelled |
 
   Szenario: Szenario 9 – Wöchentlicher Termin bis zu einem Enddatum
     Wenn ich in der Gruppe "Verein" einen Termin erstelle mit:
@@ -219,7 +219,7 @@ Funktionalität: Termine für beliebige Gruppen erstellen
       | endTime   | 21:00          |
       | location  | Vereinslokal   |
     Dann wird nicht gespeichert
-    Und wird das Feld "art" markiert
+    Und wird das Feld "kind" markiert
 
   Szenario: Szenario 10 – Eine Spielerin erstellt keine Gruppentermine
     Angenommen ich bin als "Paula Spieler" ohne Rolle angemeldet

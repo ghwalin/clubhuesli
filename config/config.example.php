@@ -14,8 +14,8 @@ return [
         'user' => 'clubhuesli',
         'pass' => '',
     ],
-    // Pfad der Anwendung für die Cookies (Standard '/'); bei Betrieb in einem Unterverzeichnis dessen Pfad, z. B. '/clubhuesli/public'.
-    // Das Refresh-Cookie gilt dann nur unter <Pfad>/api/auth.
+    // Cookie path of the application (default '/'); in a subdirectory use its path, e.g. '/clubhuesli/public'.
+    // The refresh cookie is then only valid below <path>/api/auth.
     // 'auth' => ['cookie_path' => '/'],
     'jwt' => ['secret' => '<mind. 32 Zeichen, z. B. php -r "echo bin2hex(random_bytes(32));">'],
     'oauth' => [
@@ -26,23 +26,23 @@ return [
             'redirect_uri'  => 'https://clubadmin.example.org/auth/microsoft/callback',
         ],
     ],
-    // Passkeys (optional): fester Domainname und Adresse; sonst vom Host der Anfrage abgeleitet
+    // Passkeys (optional): fixed domain name and origin; otherwise derived from the host of the request
     // 'webauthn' => ['rp_id' => 'clubadmin.example.org', 'origin' => 'https://clubadmin.example.org', 'rp_name' => 'Clubhüsli'],
-    // Einladungslink: Gültigkeit in Stunden (Standard 48) und Adresse der Anwendung für den vollständigen Link
+    // Invitation link: lifetime in hours (default 48) and address of the application for the full link
     // 'invitation' => ['ttl_hours' => 48],
-    // Selbstregistrierung von Helfern: Gültigkeit des Bestätigungslinks in Stunden (Standard 48)
+    // Self-registration of helpers: lifetime of the confirmation link in hours (default 48)
     // 'registration' => ['ttl_hours' => 48, 'consent_version' => '2026-12-17', 'retention_months' => 24],
-    // «Zugang vergessen»: Gültigkeit des Links in Minuten (Standard 30)
+    // Forgot access: lifetime of the link in minutes (default 30)
     // 'recovery' => ['ttl_minutes' => 30],
     // 'app' => ['url' => 'https://clubadmin.example.org'],
-    // E-Mail-Versand über SMTP (optional; ohne 'host' wird das Mailsystem des Servers genutzt).
-    // Lokal: python3 bin/smtp_sink.py nimmt Mails an, ohne sie zu versenden (Ablage in var/mails/).
+    // Sending mail via SMTP (optional; without 'host' the mail system of the server is used).
+    // Locally: python3 bin/smtp_sink.py accepts mails without delivering them (stored in var/mails/).
     // 'smtp' => ['host' => '127.0.0.1', 'port' => 1025, 'encryption' => 'none', 'user' => '', 'pass' => ''],
     'debug'     => false,
     'mail_from' => 'club@example.org',
-    // Mails der Ausschreibungen: bin/send_mails.php (Cron) versendet pro Lauf höchstens so viele (Standard 30)
+    // Callout mails: bin/send_mails.php (cron) sends at most this many per run (default 30)
     // 'mail_batch_size' => 30,
 
-    // Erinnerung an die Helferkoordinatorin: Tage vor dem Anlass (Standard 7), pro Anlass überschreibbar.
+    // Reminder to the helper coordinator: days before the event (default 7), can be overridden per event.
     // 'helper' => ['reminder_days' => 7],
 ];

@@ -167,7 +167,7 @@ final class HelperSignupService
     {
         foreach ($events->findAssignmentsOfHelper($personId) as $row) {
             $other = $row['assignment'];
-            if ($other->getId() === $assignment->getId() || $row['event']->getStatus()->value === 'abgesagt') {
+            if ($other->getId() === $assignment->getId() || $row['event']->getStatus()->value === 'cancelled') {
                 continue;
             }
             if ($other->getStartAt() < $assignment->getEndAt() && $assignment->getStartAt() < $other->getEndAt()) {

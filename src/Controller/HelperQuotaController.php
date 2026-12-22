@@ -208,7 +208,7 @@ final class HelperQuotaController
             }
             $wanted = HelperAssignmentStatus::tryFrom((string) ($request->getBody()['status'] ?? ''));
             if ($wanted === null || $wanted === HelperAssignmentStatus::OPEN) {
-                throw new ValidationException('status', 'Erlaubt sind «angemeldet», «geleistet» und «nicht_erschienen»');
+                throw new ValidationException('status', 'Erlaubt sind «angemeldet», «geleistet» und «no_show»');
             }
             if (!$assignment->hasHelper()) {
                 throw new HttpException(409, 'Der Einsatz ist nicht besetzt');

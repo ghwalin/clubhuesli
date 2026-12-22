@@ -10,10 +10,10 @@ namespace Clubhuesli\Model;
  */
 enum License: string
 {
-    case NEW_LICENSE = 'neue_lizenz';
+    case NEW_LICENSE = 'new_license';
     case TRANSFER    = 'transfer';
-    case DOUBLE      = 'doppelte_spielberechtigung';
-    case NONE        = 'keine_lizenz';
+    case DOUBLE      = 'double_eligibility';
+    case NONE        = 'no_license';
 
     /**
      * Returns the German label shown in the user interface and in mails.

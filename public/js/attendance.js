@@ -10,11 +10,11 @@ import { Pager } from './pager.js';
 
 /** Reasons of a cancellation (the values the API accepts). */
 export const REASONS = [
-    { value: 'krank', label: 'Krank' },
-    { value: 'verletzt', label: 'Verletzt' },
-    { value: 'schule_arbeit', label: 'Schule/Arbeit' },
-    { value: 'ferien', label: 'Ferien' },
-    { value: 'anderes', label: 'Anderes' },
+    { value: 'sick', label: 'Krank' },
+    { value: 'injured', label: 'Verletzt' },
+    { value: 'school_work', label: 'Schule/Arbeit' },
+    { value: 'vacation', label: 'Ferien' },
+    { value: 'other', label: 'Anderes' },
 ];
 
 /**
@@ -102,7 +102,7 @@ async function renderHelperAssignments(ctx) {
         const open = events
             .map((event) => ({
                 event,
-                assignments: event.shifts.flatMap((shift) => shift.assignments).filter((assignment) => assignment.state === 'offen'),
+                assignments: event.shifts.flatMap((shift) => shift.assignments).filter((assignment) => assignment.state === 'open'),
             }))
             .filter((entry) => entry.assignments.length > 0);
         document.getElementById('open-helper-empty').hidden = open.length > 0;
@@ -180,9 +180,9 @@ export async function renderMyEvents(ctx, focusId = null) {
      * @returns {string} The text (not escaped).
      */
     function eventName(event) {
-        return event.art === 'match'
+        return event.kind === 'match'
             ? `Match ${event.home ? 'zuhause' : 'auswärts'} gegen ${event.opponent ?? ''}`
-            : (event.title || (event.art === 'anlass' ? 'Anlass' : 'Training'));
+            : (event.title || (event.kind === 'event' ? 'Anlass' : 'Training'));
     }
 
     /**
@@ -192,13 +192,13 @@ export async function renderMyEvents(ctx, focusId = null) {
      * @returns {string} The HTML.
      */
     function statusText(event) {
-        if (event.status === 'abgesagt') {
+        if (event.status === 'cancelled') {
             return '<span class="badge badge--minor">abgesagt</span>';
         }
-        if (event.myStatus === 'angemeldet') {
+        if (event.myStatus === 'attending') {
             return '<span class="badge">angemeldet</span>';
         }
-        if (event.myStatus === 'abgemeldet') {
+        if (event.myStatus === 'absent') {
             const reason = event.myAnswer?.reasonLabel ? ` (${ctx.escapeHtml(event.myAnswer.reasonLabel)})` : '';
             const late = event.myAnswer?.shortNotice ? ' <span class="badge badge--minor">kurzfristig</span>' : '';
             return `<span class="badge badge--minor">abgemeldet</span>${reason}${late}`;
@@ -214,15 +214,15 @@ export async function renderMyEvents(ctx, focusId = null) {
      * @returns {string} Suffix of the class `cal__day--…`.
      */
     function dayState(dayEvents) {
-        const active = dayEvents.filter((event) => event.status !== 'abgesagt'
-            && !(event.myStatus === 'offen' && !event.canRespond));
+        const active = dayEvents.filter((event) => event.status !== 'cancelled'
+            && !(event.myStatus === 'open' && !event.canRespond));
         if (active.length === 0) {
             return 'none';
         }
-        if (active.some((event) => event.myStatus === 'offen')) {
+        if (active.some((event) => event.myStatus === 'open')) {
             return 'open';
         }
-        return active.some((event) => event.myStatus === 'angemeldet') ? 'registered' : 'cancelled';
+        return active.some((event) => event.myStatus === 'attending') ? 'registered' : 'cancelled';
     }
 
     /**
@@ -257,7 +257,7 @@ export async function renderMyEvents(ctx, focusId = null) {
             const label = `${ctx.formatDate(key)}: ${labels[state]}`;
             const number = date.getDate() === 1 || offset === 0 ? `${date.getDate()}.${date.getMonth() + 1}.` : String(date.getDate());
             const items = dayEvents.map((event) =>
-                `<span class="cal__item">${ctx.escapeHtml(event.startTime)} ${{ match: 'Match', anlass: 'Anlass' }[event.art] ?? 'Training'}</span>`).join('');
+                `<span class="cal__item">${ctx.escapeHtml(event.startTime)} ${{ match: 'Match', event: 'Anlass' }[event.kind] ?? 'Training'}</span>`).join('');
             html += dayEvents.length === 0
                 ? `<div class="${classes.join(' ')}" title="${ctx.escapeHtml(label)}"><span class="cal__num">${number}</span></div>`
                 : `<button type="button" class="${classes.join(' ')}" data-day="${key}" title="${ctx.escapeHtml(label)}"
@@ -300,13 +300,13 @@ export async function renderMyEvents(ctx, focusId = null) {
      */
     function row(event) {
         // The button that matches the own answer is highlighted; with no answer («offen») none is.
-        const yesClass = event.myStatus === 'angemeldet' ? ' button--primary' : '';
-        const noClass = event.myStatus === 'abgemeldet' ? ' button--danger' : '';
+        const yesClass = event.myStatus === 'attending' ? ' button--primary' : '';
+        const noClass = event.myStatus === 'absent' ? ' button--danger' : '';
         const buttons = !event.canRespond ? '' : `
             ${event.canRegister ? `<button type="button" class="button button--small${yesClass}" data-yes="${event.id}"
-                aria-pressed="${event.myStatus === 'angemeldet'}">Dabei</button>` : ''}
+                aria-pressed="${event.myStatus === 'attending'}">Dabei</button>` : ''}
             <button type="button" class="button button--small${noClass}" data-no="${event.id}"
-                aria-pressed="${event.myStatus === 'abgemeldet'}">Nicht dabei</button>`;
+                aria-pressed="${event.myStatus === 'absent'}">Nicht dabei</button>`;
         const late = event.canRespond && !event.canRegister
             ? '<span class="hint">Anmeldeschluss vorbei: nur noch Abmeldung (kurzfristig)</span>'
             : '';
@@ -314,7 +314,7 @@ export async function renderMyEvents(ctx, focusId = null) {
         return `<li class="event-list__item" data-event="${event.id}">
             <div class="event-list__line">
                 <span class="event-list__when">${ctx.formatDate(event.date)}, ${ctx.escapeHtml(event.startTime)}–${ctx.escapeHtml(event.endTime)}</span>
-                <span class="event-list__what">${event.art === 'anlass' ? '<span class="badge badge--minor">Anlass</span> ' : ''}${ctx.escapeHtml(eventName(event))}
+                <span class="event-list__what">${event.kind === 'event' ? '<span class="badge badge--minor">Anlass</span> ' : ''}${ctx.escapeHtml(eventName(event))}
                     <span class="hint">${ctx.escapeHtml(event.location ?? '')}, ${ctx.escapeHtml(event.teamName ?? '')}</span></span>
                 <span>${statusText(event)}</span>
                 <span class="event-list__counts">${countsText(event)}</span>
@@ -338,7 +338,7 @@ export async function renderMyEvents(ctx, focusId = null) {
             : `<ul class="event-list">${list.map(row).join('')}</ul>`;
         container.querySelectorAll('[data-yes]').forEach((button) => button.addEventListener('click', async () => {
             try {
-                await api.respondToEvent(button.dataset.yes, { status: 'angemeldet' });
+                await api.respondToEvent(button.dataset.yes, { status: 'attending' });
                 ctx.showToast('Du bist angemeldet.');
                 await refresh();
             } catch (error) {
@@ -401,8 +401,8 @@ export async function renderMyEvents(ctx, focusId = null) {
         try {
             // The calendar page and the list of the next events are independent: the list always starts today.
             [events, upcoming] = await Promise.all([
-                api.myEvents({ von: isoDay(start), bis: isoDay(end) }),
-                api.myEvents({ von: today }),
+                api.myEvents({ from: isoDay(start), to: isoDay(end) }),
+                api.myEvents({ from: today }),
             ]);
         } catch (error) {
             document.getElementById('my-events').innerHTML = '';
@@ -412,7 +412,7 @@ export async function renderMyEvents(ctx, focusId = null) {
         renderCalendar();
         renderDayDetail();
         await renderFocus();
-        next = upcoming.filter((event) => event.date >= today && event.status !== 'abgesagt');
+        next = upcoming.filter((event) => event.date >= today && event.status !== 'cancelled');
         renderNext();
     }
 
@@ -462,7 +462,7 @@ export async function renderMyEvents(ctx, focusId = null) {
             message.hidden = true;
             try {
                 await api.respondToEvent(eventId, {
-                    status: 'abgemeldet',
+                    status: 'absent',
                     reason: form.elements.reason.value,
                     comment: form.elements.comment.value,
                 });

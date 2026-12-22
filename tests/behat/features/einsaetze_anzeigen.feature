@@ -97,8 +97,8 @@ Funktionalität: Einsätze pro Anlass anzeigen
   Szenario: Szenario 2 – Einsätze nach Schicht gruppiert
     Angenommen ich bin als "Klara Jung" ohne Rolle angemeldet
     Wenn ich die verfügbaren Einsätze abrufe
-    Dann zeigt die Übersicht beim Anlass "Heimspiel Chilis" 2 Einsätze "Kuchenbuffet" im Zustand "offen"
-    Und zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Aufräumen" im Zustand "offen"
+    Dann zeigt die Übersicht beim Anlass "Heimspiel Chilis" 2 Einsätze "Kuchenbuffet" im Zustand "open"
+    Und zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Aufräumen" im Zustand "open"
 
   Szenario: Szenario 3 – Koordinatorin sieht die Namen
     Angenommen "Peter Muster" ist für den Einsatz "Kuchenbuffet" im Anlass "Heimspiel Chilis" angemeldet
@@ -111,22 +111,22 @@ Funktionalität: Einsätze pro Anlass anzeigen
     Und ich bin als "Klara Jung" ohne Rolle angemeldet
     Wenn ich die verfügbaren Einsätze abrufe
     Dann nennt die Antwort "Peter Muster" nicht
-    Und zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "besetzt"
+    Und zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "taken"
 
   Szenario: Szenario 3a – Den eigenen Namen sehe ich
     Angenommen "Peter Muster" ist für den Einsatz "Kuchenbuffet" im Anlass "Heimspiel Chilis" angemeldet
     Und ich bin als "Peter Muster" ohne Rolle angemeldet
     Wenn ich die verfügbaren Einsätze abrufe
     Dann nennt die Antwort "Peter Muster"
-    Und zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "meiner"
+    Und zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "mine"
 
   Szenario: Szenario 4 – Nur offene Einsätze
     Angenommen "Peter Muster" ist für den Einsatz "Kuchenbuffet" im Anlass "Heimspiel Chilis" angemeldet
     Und ich bin als "Klara Jung" ohne Rolle angemeldet
     Wenn ich die Anlässe mit dem Filter "onlyOpen=1" abrufe
-    Dann zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "offen"
-    Und zeigt die Übersicht beim Anlass "Heimspiel Chilis" 0 Einsätze "Aufräumen" im Zustand "besetzt"
-    Und zeigt die Übersicht beim Anlass "Heimspiel Chilis" 0 Einsätze "Kuchenbuffet" im Zustand "besetzt"
+    Dann zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "open"
+    Und zeigt die Übersicht beim Anlass "Heimspiel Chilis" 0 Einsätze "Aufräumen" im Zustand "taken"
+    Und zeigt die Übersicht beim Anlass "Heimspiel Chilis" 0 Einsätze "Kuchenbuffet" im Zustand "taken"
 
   Szenario: Szenario 5 – Einsatz mit Gruppenvoraussetzung
     Angenommen ich bin als "Peter Muster" ohne Rolle angemeldet

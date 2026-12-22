@@ -77,12 +77,12 @@ trait RecoverySteps
     #[Then('/^liegen (\d+) Mails? mit einem Link zum Zurücksetzen an "([^"]+)" in der Warteschlange$/')]
     public function recoveryMailsAreQueued(int $count, string $address): void
     {
-        $mails = array_filter($this->queuedMailsTo($address), static fn (array $mail): bool => str_contains($mail['body'], '?zugang='));
+        $mails = array_filter($this->queuedMailsTo($address), static fn (array $mail): bool => str_contains($mail['body'], '?access='));
         if (count($mails) !== $count) {
             throw new RuntimeException("Mails mit Link an {$address}: erwartet {$count}, erhalten " . count($mails));
         }
         $last = end($mails);
-        if ($last !== false && preg_match('/\?zugang=([A-Za-z0-9_-]+)/', $last['body'], $match) === 1) {
+        if ($last !== false && preg_match('/\?access=([A-Za-z0-9_-]+)/', $last['body'], $match) === 1) {
             $this->recoveryToken = $match[1];
         }
     }

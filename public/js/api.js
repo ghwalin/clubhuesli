@@ -461,7 +461,7 @@ export const api = {
      * @returns {Promise<Array<object>>} The rows.
      */
     async licenses(open) {
-        return (await request('lizenzen', { query: { offen: open ? '1' : '0' } })).licenses;
+        return (await request('licenses', { query: { open: open ? '1' : '0' } })).licenses;
     },
 
     /**
@@ -471,7 +471,7 @@ export const api = {
      * @returns {Promise<object>} The row.
      */
     async markLicenseApplied(id) {
-        return (await request(`persons/${id}/lizenz/beantragt`, { method: 'POST' })).license;
+        return (await request(`persons/${id}/license/applied`, { method: 'POST' })).license;
     },
 
     /**
@@ -692,7 +692,7 @@ export const api = {
      * @returns {Promise<Array<object>>} The types with their groups.
      */
     async assignmentTypes(onlyActive = false) {
-        return (await request('helper/assignment-types', { query: onlyActive ? { status: 'aktiv' } : {} })).assignmentTypes;
+        return (await request('helper/assignment-types', { query: onlyActive ? { status: 'active' } : {} })).assignmentTypes;
     },
 
     /**
@@ -733,7 +733,7 @@ export const api = {
      * @returns {Promise<Array<object>>} The types with their positions.
      */
     async eventTypes(onlyActive = false) {
-        return (await request('helper/event-types', { query: onlyActive ? { status: 'aktiv' } : {} })).eventTypes;
+        return (await request('helper/event-types', { query: onlyActive ? { status: 'active' } : {} })).eventTypes;
     },
 
     /**
@@ -978,7 +978,7 @@ export const api = {
      * Sets the status of an assignment (managers).
      *
      * @param {string} id Id of the assignment.
-     * @param {string} status `angemeldet`, `geleistet` or `nicht_erschienen`.
+     * @param {string} status `angemeldet`, `geleistet` or `no_show`.
      * @returns {Promise<object>} The assignment.
      */
     async setHelperAssignmentStatus(id, status) {
@@ -1212,7 +1212,7 @@ export const api = {
      * @returns {Promise<{team: object, events: Array<object>}>} The team and its events in chronological order.
      */
     teamEvents(teamId) {
-        return request(`teams/${teamId}/termine`);
+        return request(`teams/${teamId}/events`);
     },
 
     /**
@@ -1222,7 +1222,7 @@ export const api = {
      * @returns {Promise<{team: object, events: Array<object>}>} The group and its events in chronological order.
      */
     groupEvents(groupId) {
-        return request(`gruppen/${groupId}/termine`);
+        return request(`groups/${groupId}/events`);
     },
 
     /**
@@ -1233,7 +1233,7 @@ export const api = {
      * @returns {Promise<Array<object>>} The created events.
      */
     async createGroupEvent(groupId, event) {
-        return (await request(`gruppen/${groupId}/termine`, { method: 'POST', body: event })).events;
+        return (await request(`groups/${groupId}/events`, { method: 'POST', body: event })).events;
     },
 
     /**
@@ -1244,7 +1244,7 @@ export const api = {
      * @returns {Promise<Array<object>>} The created events.
      */
     async createEvent(teamId, event) {
-        return (await request(`teams/${teamId}/termine`, { method: 'POST', body: event })).events;
+        return (await request(`teams/${teamId}/events`, { method: 'POST', body: event })).events;
     },
 
     /**
@@ -1267,7 +1267,7 @@ export const api = {
      * @returns {Promise<object>} The cancelled event.
      */
     async cancelEvent(id, scope = 'dieser') {
-        return (await request(`termine/${id}/absagen`, { method: 'POST', query: { scope } })).event;
+        return (await request(`termine/${id}/cancel`, { method: 'POST', query: { scope } })).event;
     },
 
     /**
@@ -1285,11 +1285,11 @@ export const api = {
     /**
      * Loads the coming events of the teams the logged-in person plays in, with the own answer.
      *
-     * @param {{von?: string, bis?: string}} query Period (`YYYY-MM-DD`); default: from today on.
+     * @param {{from?: string, to?: string}} query Period (`YYYY-MM-DD`); default: from today on.
      * @returns {Promise<Array<object>>} The events.
      */
     async myEvents(query = {}) {
-        return (await request('me/termine', { query })).events;
+        return (await request('me/events', { query })).events;
     },
 
     /**
@@ -1337,7 +1337,7 @@ export const api = {
      * @returns {Promise<object>} The event.
      */
     async myEvent(id) {
-        return (await request(`me/termine/${id}`)).event;
+        return (await request(`me/events/${id}`)).event;
     },
 
     /**
@@ -1348,7 +1348,7 @@ export const api = {
      * @returns {Promise<object>} The stored answer.
      */
     respondToEvent(id, answer) {
-        return request(`termine/${id}/teilnahme`, { method: 'PUT', body: answer });
+        return request(`termine/${id}/participation`, { method: 'PUT', body: answer });
     },
 
     /**
@@ -1358,7 +1358,7 @@ export const api = {
      * @returns {Promise<{cancelled: number}>} The number of events the player was cancelled for.
      */
     createAbsence(absence) {
-        return request('me/abwesenheiten', { method: 'POST', body: absence });
+        return request('me/absences', { method: 'POST', body: absence });
     },
 
     /**
@@ -1368,7 +1368,7 @@ export const api = {
      * @returns {Promise<{event: object, players: Array<object>, counts: object}>} The answers.
      */
     eventAnswers(id) {
-        return request(`termine/${id}/teilnahmen`);
+        return request(`termine/${id}/participations`);
     },
 
     /* --------------------------- memberships --------------------------- */

@@ -370,7 +370,7 @@ final class HelperCalloutService
 
         foreach ($teamIds as $teamId) {
             foreach ($this->teamEvents->findByTeam($teamId, $date, $date) as $event) {
-                if ($event->getKind() === EventKind::ANLASS || $event->getStatus() === TeamEvent::STATUS_CANCELLED) {
+                if ($event->getKind() === EventKind::EVENT || $event->getStatus() === TeamEvent::STATUS_CANCELLED) {
                     continue;
                 }
                 $answer = $this->participation->find((string) $event->getId(), $playerId);

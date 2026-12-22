@@ -78,8 +78,8 @@ Funktionalität: Für einen Einsatz anmelden
     Wenn ich meine Einsätze abrufe
     Dann zeigt die Liste meiner Einsätze "Kuchenbuffet"
     Wenn ich die verfügbaren Einsätze abrufe
-    Dann zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "meiner"
-    Und zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "offen"
+    Dann zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "mine"
+    Und zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "open"
 
   Szenario: Szenario 2 – Einsatz ist bereits besetzt
     Angenommen ich bin als "Peter Muster" ohne Rolle angemeldet
@@ -360,5 +360,5 @@ Funktionalität: Für einen Einsatz anmelden
     Angenommen "Peter Muster" ist für den Einsatz "Kuchenbuffet" im Anlass "Heimspiel Chilis" angemeldet
     Und ich bin als "Klara Jung" ohne Rolle angemeldet
     Wenn ich die verfügbaren Einsätze abrufe
-    Dann zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "besetzt"
+    Dann zeigt die Übersicht beim Anlass "Heimspiel Chilis" 1 Einsatz "Kuchenbuffet" im Zustand "taken"
     Und nennt die Antwort keine anderen Helfer

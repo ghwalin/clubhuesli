@@ -15,7 +15,7 @@ use PDO;
 class TeamEventDao
 {
     /** Columns of an event; the ids come back as hex text. */
-    private const SELECT = 'SELECT HEX(id) AS id, HEX(team_id) AS team_id, art, title, event_date, start_time, end_time,'
+    private const SELECT = 'SELECT HEX(id) AS id, HEX(team_id) AS team_id, kind, title, event_date, start_time, end_time,'
         . ' location, description, opponent, home, max_participants, deadline, HEX(series_id) AS series_id, status,'
         . ' HEX(created_by) AS created_by FROM team_event';
 
@@ -86,8 +86,8 @@ class TeamEventDao
             $params['to'] = $to;
         }
         if ($kind !== null) {
-            $sql .= ' AND art = :art';
-            $params['art'] = $kind->value;
+            $sql .= ' AND kind = :kind';
+            $params['kind'] = $kind->value;
         }
         $statement = $this->connection()->prepare($sql . ' ORDER BY event_date, start_time, id');
         $statement->execute($params);
@@ -132,7 +132,7 @@ class TeamEventDao
     {
         $values = [
             'team'     => Uuid::toHex((string) $event->getTeamId()),
-            'art'      => $event->getKind()->value,
+            'kind'      => $event->getKind()->value,
             'title'    => $event->getTitle(),
             'date'     => $event->getDate(),
             'start'    => $event->getStartTime(),
@@ -150,9 +150,9 @@ class TeamEventDao
             $id = Uuid::generate();
             $this->connection()
                 ->prepare(
-                    'INSERT INTO team_event (id, team_id, art, title, event_date, start_time, end_time, location,'
+                    'INSERT INTO team_event (id, team_id, kind, title, event_date, start_time, end_time, location,'
                     . ' description, opponent, home, max_participants, deadline, series_id, status, created_by)'
-                    . ' VALUES (UNHEX(:id), UNHEX(:team), :art, :title, :date, :start, :end, :location, :descr,'
+                    . ' VALUES (UNHEX(:id), UNHEX(:team), :kind, :title, :date, :start, :end, :location, :descr,'
                     . ' :opponent, :home, :max, :deadline, UNHEX(:series), :status, UNHEX(:creator))'
                 )
                 ->execute($values + [
@@ -163,7 +163,7 @@ class TeamEventDao
         } else {
             $this->connection()
                 ->prepare(
-                    'UPDATE team_event SET team_id = UNHEX(:team), art = :art, title = :title, event_date = :date,'
+                    'UPDATE team_event SET team_id = UNHEX(:team), kind = :kind, title = :title, event_date = :date,'
                     . ' start_time = :start, end_time = :end, location = :location, description = :descr,'
                     . ' opponent = :opponent, home = :home, max_participants = :max, deadline = :deadline,'
                     . ' series_id = UNHEX(:series), status = :status WHERE id = UNHEX(:id)'

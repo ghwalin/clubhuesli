@@ -224,6 +224,6 @@ final class RecoveryController
     {
         $base = rtrim((string) Config::get('app.url', ''), '/');
 
-        return ($base === '' ? '' : $base . '/') . '?zugang=' . $token;
+        return ($base === '' ? '' : $base . '/') . '?access=' . $token;
     }
 }

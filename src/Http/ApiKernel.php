@@ -299,10 +299,10 @@ final class ApiKernel
         $this->router->add('GET', '/meta', static fn (): Response => $persons->meta());
 
         $licenses = new LicenseController($personDao, $reader, $session);
-        $this->router->add('GET', '/lizenzen', static fn (Request $r): Response => $licenses->index($r));
+        $this->router->add('GET', '/licenses', static fn (Request $r): Response => $licenses->index($r));
         $this->router->add(
             'POST',
-            '/persons/{id}/lizenz/beantragt',
+            '/persons/{id}/license/applied',
             static fn (Request $r, array $p): Response => $licenses->markApplied($r, $p)
         );
         $this->router->add('GET', '/persons', static fn (Request $r): Response => $persons->index($r));
@@ -446,18 +446,18 @@ final class ApiKernel
             static fn (Request $r, array $p): Response => $groups->removeChild($r, $p)
         );
 
-        $this->router->add('GET', '/me/termine', static fn (Request $r): Response => $attendance->calendar($r));
-        $this->router->add('GET', '/me/termine/{id}', static fn (Request $r, array $p): Response => $attendance->event($r, $p));
-        $this->router->add('POST', '/me/abwesenheiten', static fn (Request $r): Response => $attendance->absence($r));
-        $this->router->add('PUT', '/termine/{id}/teilnahme', static fn (Request $r, array $p): Response => $attendance->respond($r, $p));
-        $this->router->add('GET', '/termine/{id}/teilnahmen', static fn (Request $r, array $p): Response => $attendance->answers($r, $p));
-        $this->router->add('GET', '/teams/{id}/termine', static fn (Request $r, array $p): Response => $events->index($r, $p));
-        $this->router->add('POST', '/teams/{id}/termine', static fn (Request $r, array $p): Response => $events->store($r, $p));
-        $this->router->add('GET', '/gruppen/{id}/termine', static fn (Request $r, array $p): Response => $events->indexForGroup($r, $p));
-        $this->router->add('POST', '/gruppen/{id}/termine', static fn (Request $r, array $p): Response => $events->storeForGroup($r, $p));
-        $this->router->add('PATCH', '/termine/{id}', static fn (Request $r, array $p): Response => $events->update($r, $p));
-        $this->router->add('POST', '/termine/{id}/absagen', static fn (Request $r, array $p): Response => $events->cancel($r, $p));
-        $this->router->add('DELETE', '/termine/{id}', static fn (Request $r, array $p): Response => $events->destroy($r, $p));
+        $this->router->add('GET', '/me/events', static fn (Request $r): Response => $attendance->calendar($r));
+        $this->router->add('GET', '/me/events/{id}', static fn (Request $r, array $p): Response => $attendance->event($r, $p));
+        $this->router->add('POST', '/me/absences', static fn (Request $r): Response => $attendance->absence($r));
+        $this->router->add('PUT', '/events/{id}/participation', static fn (Request $r, array $p): Response => $attendance->respond($r, $p));
+        $this->router->add('GET', '/events/{id}/participations', static fn (Request $r, array $p): Response => $attendance->answers($r, $p));
+        $this->router->add('GET', '/teams/{id}/events', static fn (Request $r, array $p): Response => $events->index($r, $p));
+        $this->router->add('POST', '/teams/{id}/events', static fn (Request $r, array $p): Response => $events->store($r, $p));
+        $this->router->add('GET', '/groups/{id}/events', static fn (Request $r, array $p): Response => $events->indexForGroup($r, $p));
+        $this->router->add('POST', '/groups/{id}/events', static fn (Request $r, array $p): Response => $events->storeForGroup($r, $p));
+        $this->router->add('PATCH', '/events/{id}', static fn (Request $r, array $p): Response => $events->update($r, $p));
+        $this->router->add('POST', '/events/{id}/cancel', static fn (Request $r, array $p): Response => $events->cancel($r, $p));
+        $this->router->add('DELETE', '/events/{id}', static fn (Request $r, array $p): Response => $events->destroy($r, $p));
 
         $this->router->add('POST', '/memberships', static fn (Request $r): Response => $memberships->store($r));
         $this->router->add('PUT', '/memberships/{id}', static fn (Request $r, array $p): Response => $memberships->update($r, $p));

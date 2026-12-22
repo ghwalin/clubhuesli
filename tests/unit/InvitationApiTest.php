@@ -85,7 +85,7 @@ final class InvitationApiTest extends TestCase
     {
         $link = (string) $response->getData()['invitation']['link'];
 
-        return substr($link, strpos($link, '?einladung=') + strlen('?einladung='));
+        return substr($link, strpos($link, '?invitation=') + strlen('?invitation='));
     }
 
     public function testCapturingAPersonReturnsTheLinkOnce(): void
@@ -95,7 +95,7 @@ final class InvitationApiTest extends TestCase
 
         self::assertSame(201, $response->getStatus());
         self::assertSame('valid', $response->getData()['invitation']['status']);
-        self::assertStringContainsString('?einladung=', $response->getData()['invitation']['link']);
+        self::assertStringContainsString('?invitation=', $response->getData()['invitation']['link']);
 
         $id     = (string) $response->getData()['person']['id'];
         $status = $admin->handle(Request::create('GET', '/persons/' . $id . '/invitation'));
@@ -112,7 +112,7 @@ final class InvitationApiTest extends TestCase
             \Clubhuesli\Config::set(null);
         }
 
-        self::assertStringStartsWith('https://club.example.org/?einladung=', $response->getData()['invitation']['link']);
+        self::assertStringStartsWith('https://club.example.org/?invitation=', $response->getData()['invitation']['link']);
     }
 
     public function testCompletingSetsThePasswordLogsInAndUsesTheLinkUp(): void

@@ -436,7 +436,7 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
         const eventsLink = document.getElementById('group-events-link');
         // Admin and Geschäftsstelle keep the events of every group, a coach only reads the calendar of an own team.
         eventsLink.hidden = readOnly && !isTeam();
-        eventsLink.href = readOnly ? `#/teams/${state.group.id}/termine` : `#/groups/${state.group.id}/termine`;
+        eventsLink.href = readOnly ? `#/teams/${state.group.id}/events` : `#/groups/${state.group.id}/events`;
         document.getElementById('group-title').textContent = state.group.name;
         document.getElementById('group-name').value = state.group.name;
         document.getElementById('group-type').value = state.group.groupType;

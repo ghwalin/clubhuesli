@@ -9,6 +9,6 @@ namespace Clubhuesli\Model;
  */
 enum HelperEventStatus: string
 {
-    case ACTIVE = 'aktiv';
-    case CANCELLED = 'abgesagt';
+    case ACTIVE = 'active';
+    case CANCELLED = 'cancelled';
 }

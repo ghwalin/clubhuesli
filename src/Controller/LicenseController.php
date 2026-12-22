@@ -35,8 +35,8 @@ final class LicenseController
     }
 
     /**
-     * Lists the players with a licence that needs an application: `GET /api/lizenzen?offen=1` (default) lists the
-     * open ones, `offen=0` those already marked as applied for.
+     * Lists the players with a licence that needs an application: `GET /api/licenses?open=1` (default) lists the
+     * open ones, `open=0` those already marked as applied for.
      *
      * @param Request $request The request.
      *
@@ -47,7 +47,7 @@ final class LicenseController
     public function index(Request $request): Response
     {
         $this->session->requireRole([Role::ADMIN, Role::OFFICE]);
-        $open = $request->getQueryParam('offen', '1') !== '0';
+        $open = $request->getQueryParam('open', '1') !== '0';
 
         $rows = [];
         foreach ($this->personDao->findAll(null, PersonType::NATURAL) as $person) {
@@ -65,7 +65,7 @@ final class LicenseController
     }
 
     /**
-     * Marks the application of a player as done: `POST /api/persons/{id}/lizenz/beantragt`.
+     * Marks the application of a player as done: `POST /api/persons/{id}/license/applied`.
      *
      * @param Request               $request    The request.
      * @param array<string, string> $parameters Route parameters with the key `id`.
@@ -83,7 +83,7 @@ final class LicenseController
             throw HttpException::notFound('Person nicht gefunden');
         }
         if (!$person instanceof TeamMember || $person->getLicense() === null || !$person->getLicense()->needsApplication()) {
-            throw new ValidationException('lizenz', 'Für diese Person ist kein Lizenzantrag nötig');
+            throw new ValidationException('licenseType', 'Für diese Person ist kein Lizenzantrag nötig');
         }
         $person->markLicenseApplied((string) $user->getId());
         $this->personDao->save($person);
@@ -111,8 +111,8 @@ final class LicenseController
             'id'          => $person->getId(),
             'displayName' => $person->getDisplayName(),
             'teams'       => $teams,
-            'lizenz'      => $person->getLicense()?->value,
-            'lizenzLabel' => $person->getLicense()?->label(),
+            'licenseType'      => $person->getLicense()?->value,
+            'licenseTypeLabel' => $person->getLicense()?->label(),
             'statedBy'    => $name($history['statedBy']),
             'statedAt'    => $history['statedAt'],
             'appliedAt'   => $history['appliedAt'],

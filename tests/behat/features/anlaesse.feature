@@ -406,10 +406,10 @@ Funktionalität: Anlass erfassen und Einsätze generieren
     Und "Peter Muster" ist in Schicht 1 des Anlasses "Heimspiel" für einen Einsatz angemeldet
     Wenn ich den Anlass "Heimspiel" absage
     Dann wird gespeichert
-    Und hat der Anlass "Heimspiel" den Status "abgesagt"
+    Und hat der Anlass "Heimspiel" den Status "cancelled"
     Und hat der Anlass "Heimspiel" 3 Einsätze
     Wenn ich den Anlass "Heimspiel" reaktiviere
-    Dann hat der Anlass "Heimspiel" den Status "aktiv"
+    Dann hat der Anlass "Heimspiel" den Status "active"
 
   Szenario: Szenario 17c – Anlass ohne Spiel
     Wenn ich den Anlass erfasse:

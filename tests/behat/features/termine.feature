@@ -22,8 +22,8 @@ Funktionalität: Trainings und Matches eines Teams erfassen, ändern, absagen un
       | location  | Sportplatz Nord |
     Dann wird gespeichert
     Und zeigt der Kalender des Teams "U12":
-      | title           | art      | date       | startTime | endTime | location        | status |
-      | Techniktraining | training | in 7 Tagen | 18:00     | 19:30   | Sportplatz Nord | geplant |
+      | title           | kind      | date       | startTime | endTime | location        | status |
+      | Techniktraining | training | in 7 Tagen | 18:00     | 19:30   | Sportplatz Nord | planned |
 
   Szenario: Szenario 1a – Coach erstellt ein Match
     Angenommen ich bin als Coach des Teams "U12" angemeldet
@@ -37,8 +37,8 @@ Funktionalität: Trainings und Matches eines Teams erfassen, ändern, absagen un
       | home      | ja              |
     Dann wird gespeichert
     Und zeigt der Kalender des Teams "U12":
-      | title      | art   | opponent     | home | status  |
-      | Cup-Spiel  | match | VBC Beispiel | ja   | geplant |
+      | title      | kind   | opponent     | home | status  |
+      | Cup-Spiel  | match | VBC Beispiel | ja   | planned |
 
   Szenario: Szenario 1 – Ohne Anmeldeschluss gilt 24 Stunden vor dem Start
     Angenommen ich bin als Coach des Teams "U12" angemeldet
@@ -323,7 +323,7 @@ Funktionalität: Trainings und Matches eines Teams erfassen, ändern, absagen un
     Dann wird gespeichert
     Und zeigt der Kalender des Teams "U12":
       | title           | status   |
-      | Techniktraining | abgesagt |
+      | Techniktraining | cancelled |
 
   Szenario: Szenario 7 – Bei einer Serie werden dieser und alle folgenden Termine abgesagt
     Angenommen ich bin als Coach des Teams "U12" angemeldet
@@ -339,9 +339,9 @@ Funktionalität: Trainings und Matches eines Teams erfassen, ändern, absagen un
     Dann wird gespeichert
     Und zeigt der Kalender des Teams "U12":
       | date        | status   |
-      | in 7 Tagen  | geplant  |
-      | in 14 Tagen | abgesagt |
-      | in 21 Tagen | abgesagt |
+      | in 7 Tagen  | planned  |
+      | in 14 Tagen | cancelled |
+      | in 21 Tagen | cancelled |
 
   # === Löschen =============================================================
 
@@ -401,7 +401,7 @@ Funktionalität: Trainings und Matches eines Teams erfassen, ändern, absagen un
     Dann erhalte ich keinen Zugriff (409 Conflict)
     Und zeigt der Kalender des Teams "U12":
       | title          | status  | location        |
-      | Altes Training | geplant | Sportplatz Nord |
+      | Altes Training | planned | Sportplatz Nord |
 
   Szenario: Szenario 9 – Ein Termin lässt sich nicht in die Vergangenheit verschieben
     Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen

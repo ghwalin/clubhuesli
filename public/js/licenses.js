@@ -35,7 +35,7 @@ export async function renderLicenses(ctx) {
                 : openPager.slice(open).map((row) => `<tr>
                     <td><a href="#/persons/${row.id}">${ctx.escapeHtml(row.displayName)}</a></td>
                     <td>${ctx.escapeHtml(row.teams.join(', ') || '–')}</td>
-                    <td>${ctx.escapeHtml(row.lizenzLabel)}</td>
+                    <td>${ctx.escapeHtml(row.licenseTypeLabel)}</td>
                     <td>${ctx.escapeHtml(row.statedBy ?? '–')}</td>
                     <td>${day(row.statedAt)}</td>
                     <td class="table__actions"><button type="button" class="button button--small button--primary" data-applied="${row.id}">Beantragt</button></td>
@@ -45,7 +45,7 @@ export async function renderLicenses(ctx) {
                 : donePager.slice(done).map((row) => `<tr>
                     <td><a href="#/persons/${row.id}">${ctx.escapeHtml(row.displayName)}</a></td>
                     <td>${ctx.escapeHtml(row.teams.join(', ') || '–')}</td>
-                    <td>${ctx.escapeHtml(row.lizenzLabel)}</td>
+                    <td>${ctx.escapeHtml(row.licenseTypeLabel)}</td>
                     <td>${day(row.appliedAt)}</td>
                     <td>${ctx.escapeHtml(row.appliedBy ?? '–')}</td>
                 </tr>`).join('');

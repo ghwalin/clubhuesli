@@ -9,11 +9,11 @@ namespace Clubhuesli\Model;
  */
 enum AbsenceReason: string
 {
-    case SICK    = 'krank';
-    case INJURED = 'verletzt';
-    case WORK    = 'schule_arbeit';
-    case HOLIDAY = 'ferien';
-    case OTHER   = 'anderes';
+    case SICK    = 'sick';
+    case INJURED = 'injured';
+    case WORK    = 'school_work';
+    case HOLIDAY = 'vacation';
+    case OTHER   = 'other';
 
     /**
      * Returns the German label.

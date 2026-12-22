@@ -200,7 +200,7 @@ class HelperEventDao
         $statement = $this->connection()->prepare(
             'UPDATE helper_assignment SET helper_id = UNHEX(:helper), credited_person_id = UNHEX(:credit),'
             . ' substitute_name = :sname, substitute_phone = :sphone, age_confirmed = :aconf, substitute_confirmed = :sconf,'
-            . " remark = :remark, signed_up_at = :signed, status = 'angemeldet'"
+            . " remark = :remark, signed_up_at = :signed, status = 'signed_up'"
             . ' WHERE id = UNHEX(:id) AND helper_id IS NULL'
         );
         $statement->execute([
@@ -247,7 +247,7 @@ class HelperEventDao
      * Writes a change of the credit, the status or the helper to the log.
      *
      * @param string      $assignmentId Id of the assignment.
-     * @param string      $field        `gutschrift`, `status` or `helfer`.
+     * @param string      $field        `credit`, `status` or `helper`.
      * @param string|null $oldValue     Previous value.
      * @param string|null $newValue     New value.
      * @param string|null $changedBy    Id of the person who changed it.

@@ -152,7 +152,7 @@ final class HelperAssignmentTypeTest extends TestCase
     {
         $type = new HelperAssignmentType();
         self::assertSame(ActivationStatus::ACTIVE, $type->getStatus());
-        $type->setStatus('INAKTIV');
+        $type->setStatus('INACTIVE');
         self::assertFalse($type->isActive());
 
         $this->expectException(ValidationException::class);

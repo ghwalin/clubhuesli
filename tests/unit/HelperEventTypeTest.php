@@ -94,7 +94,7 @@ final class HelperEventTypeTest extends TestCase
     {
         $type = new HelperEventType();
         self::assertTrue($type->isActive());
-        $type->setStatus('inaktiv');
+        $type->setStatus('inactive');
         self::assertFalse($type->isActive());
 
         $this->expectException(ValidationException::class);

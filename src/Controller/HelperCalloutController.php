@@ -108,7 +108,7 @@ final class HelperCalloutController
             $queued[] = ['to' => $recipient['email'], 'subject' => $mail['subject'], 'body' => $mail['body']];
         }
         foreach ($result['excluded'] as $excluded) {
-            $rows[] = ['personId' => $excluded['personId'], 'email' => null, 'excluded' => true, 'reason' => $excluded['type'] === 'interval' ? 'Mindestabstand' : $excluded['type']];
+            $rows[] = ['personId' => $excluded['personId'], 'email' => null, 'excluded' => true, 'reason' => $excluded['type']];
         }
         $id = $this->callouts->save([
             'eventId' => (string) $event->getId(), 'includeSatisfiedPlayers' => $options['includeSatisfiedPlayers'],

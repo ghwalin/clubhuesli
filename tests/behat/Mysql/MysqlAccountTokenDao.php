@@ -29,8 +29,8 @@ final class MysqlAccountTokenDao extends AccountTokenDao implements TokenFixture
     {
         $this->pdo
             ->prepare(
-                'UPDATE account_token SET gueltig_bis = DATE_SUB(gueltig_bis, INTERVAL :hours HOUR),'
-                . ' erstellt_am = DATE_SUB(erstellt_am, INTERVAL :hours2 HOUR) WHERE person_id = UNHEX(:person)'
+                'UPDATE account_token SET valid_until = DATE_SUB(valid_until, INTERVAL :hours HOUR),'
+                . ' created_at = DATE_SUB(created_at, INTERVAL :hours2 HOUR) WHERE person_id = UNHEX(:person)'
             )
             ->execute(['hours' => $hours, 'hours2' => $hours, 'person' => Uuid::toHex($personId)]);
     }
@@ -41,7 +41,7 @@ final class MysqlAccountTokenDao extends AccountTokenDao implements TokenFixture
     public function countOpen(string $personId): int
     {
         $statement = $this->pdo->prepare(
-            'SELECT COUNT(*) FROM account_token WHERE person_id = UNHEX(:person) AND verwendet_am IS NULL'
+            'SELECT COUNT(*) FROM account_token WHERE person_id = UNHEX(:person) AND used_at IS NULL'
         );
         $statement->execute(['person' => Uuid::toHex($personId)]);
 

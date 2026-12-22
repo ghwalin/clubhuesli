@@ -22,7 +22,7 @@ Funktionalität: Geschäftsstelle über neue Personen informieren und Lizenz erf
       | birthDate  | vor 10 Jahren  |
       | email      | lea@meier.ch   |
       | team       | U12            |
-      | lizenz     | transfer       |
+      | licenseType     | transfer       |
     Dann wird die Person gespeichert
     Und hat "Lea Meier" die Lizenz "transfer"
     Wenn die Benachrichtigungen versendet werden
@@ -45,7 +45,7 @@ Funktionalität: Geschäftsstelle über neue Personen informieren und Lizenz erf
       | birthDate  | vor 10 Jahren  |
       | email      | lea@meier.ch   |
       | team       | U12            |
-      | lizenz     | neue_lizenz    |
+      | licenseType     | new_license    |
     Und die Benachrichtigungen versendet werden
     Dann enthält die Mail an "olga@example.org" den Text "Lizenz: Neue Lizenz"
     Und enthält die Mail an "olga@example.org" den Text "Geburt" nicht
@@ -84,7 +84,7 @@ Funktionalität: Geschäftsstelle über neue Personen informieren und Lizenz erf
       | email      | lea@meier.ch   |
       | team       | U12            |
     Dann wird nicht gespeichert und ich sehe die Meldung "Bitte eine Lizenz wählen"
-    Und wird das Feld "lizenz" markiert
+    Und wird das Feld "licenseType" markiert
     Wenn ich die Person mit folgenden Daten erfasse:
       | personType | NATURAL        |
       | firstName  | Lea            |
@@ -92,9 +92,9 @@ Funktionalität: Geschäftsstelle über neue Personen informieren und Lizenz erf
       | birthDate  | vor 10 Jahren  |
       | email      | lea@meier.ch   |
       | team       | U12            |
-      | lizenz     | gibt-es-nicht  |
+      | licenseType     | gibt-es-nicht  |
     Dann wird nicht gespeichert
-    Und wird das Feld "lizenz" markiert
+    Und wird das Feld "licenseType" markiert
 
   Szenario: Szenario 3 – Die Geschäftsstelle erfasst eine Spielerin mit der Lizenz «Keine Lizenz»
     Wenn ich die Person mit folgenden Daten erfasse:
@@ -105,9 +105,9 @@ Funktionalität: Geschäftsstelle über neue Personen informieren und Lizenz erf
       | lastName   | Meier          |
       | birthDate  | vor 10 Jahren  |
       | email      | lea@meier.ch   |
-      | lizenz     | keine_lizenz   |
+      | licenseType     | no_license   |
     Dann wird die Person gespeichert
-    Und hat "Lea Meier" die Lizenz "keine_lizenz"
+    Und hat "Lea Meier" die Lizenz "no_license"
 
   Szenario: Szenario 3 – Auch Admin und Geschäftsstelle müssen bei einer Spielerin eine Lizenz wählen
     Wenn ich die Person mit folgenden Daten erfasse:
@@ -130,7 +130,7 @@ Funktionalität: Geschäftsstelle über neue Personen informieren und Lizenz erf
       | lastName   | Trainer        |
       | birthDate  | vor 30 Jahren  |
       | email      | carlo@trainer.ch |
-      | lizenz     | transfer       |
+      | licenseType     | transfer       |
     Dann wird die Person gespeichert
     Und hat "Carlo Trainer" die Lizenz ""
     Wenn ich die Person mit folgenden Daten erfasse:
@@ -205,9 +205,9 @@ Funktionalität: Geschäftsstelle über neue Personen informieren und Lizenz erf
       | lastName   | Meier                      |
       | birthDate  | vor 10 Jahren              |
       | email      | lea@meier.ch               |
-      | lizenz     | doppelte_spielberechtigung |
+      | licenseType     | double_eligibility |
     Dann wird die Person gespeichert
-    Und hat "Lea Meier" die Lizenz "doppelte_spielberechtigung"
+    Und hat "Lea Meier" die Lizenz "double_eligibility"
     Wenn die Benachrichtigungen versendet werden
     Dann wurden 0 Mails verschickt
 
@@ -220,10 +220,10 @@ Funktionalität: Geschäftsstelle über neue Personen informieren und Lizenz erf
       | birthDate  | vor 10 Jahren  |
       | email      | lea@meier.ch   |
       | team       | U12            |
-      | lizenz     | transfer       |
+      | licenseType     | transfer       |
     Wenn ich bei "Lea Meier" folgende Daten speichere:
       | phone  | 079 123 45 67 |
-      | lizenz | keine_lizenz  |
+      | licenseType | no_license  |
     Dann wird die Person gespeichert
     Und hat "Lea Meier" die Lizenz "transfer"
 
@@ -236,7 +236,7 @@ Funktionalität: Geschäftsstelle über neue Personen informieren und Lizenz erf
       | birthDate  | vor 10 Jahren  |
       | email      | lea@meier.ch   |
       | team       | U12            |
-      | lizenz     | transfer       |
+      | licenseType     | transfer       |
     Und ich die Person mit folgenden Daten erfasse:
       | personType | NATURAL        |
       | firstName  | Mia            |
@@ -244,11 +244,11 @@ Funktionalität: Geschäftsstelle über neue Personen informieren und Lizenz erf
       | birthDate  | vor 11 Jahren  |
       | email      | mia@keller.ch  |
       | team       | U12            |
-      | lizenz     | keine_lizenz   |
+      | licenseType     | no_license   |
     Und ich bin mit der Rolle Geschäftsstelle angemeldet
     Wenn ich die Offenen Lizenzen abrufe
     Dann zeigen die Lizenzen genau: "Lea Meier"
-    Und zeigt die Lizenzansicht bei "Lea Meier" das Feld "lizenzLabel" als "Transfer"
+    Und zeigt die Lizenzansicht bei "Lea Meier" das Feld "licenseTypeLabel" als "Transfer"
     Und zeigt die Lizenzansicht bei "Lea Meier" das Feld "teams" als "U12"
     Und zeigt die Lizenzansicht bei "Lea Meier" das Feld "statedBy" als "Carla Coach"
     Wenn ich die Lizenz von "Lea Meier" als beantragt markiere

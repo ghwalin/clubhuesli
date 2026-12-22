@@ -36,14 +36,14 @@ Funktionalität: Kalender-Abo
     Dann enthält der Kalender 2 Termine
     Und enthält der Kalender "SUMMARY:Techniktraining U12 (zugesagt)"
     Und enthält der Kalender "(offen)"
-    Und enthält der Kalender "/#/termine/"
+    Und enthält der Kalender "/#/my-events/"
     Und enthält der Kalender "Zu- oder absagen:"
     Und enthält der Kalender "STATUS:CONFIRMED"
 
   Szenario: Szenario 3 – Eine Abmeldung steht im Titel, der Grund nie im Kalender
     Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
     Und ich bin als "Paula Spieler" ohne Rolle angemeldet
-    Und ich mich für den Termin "Techniktraining" mit dem Grund "krank" und dem Kommentar "Grippe" abmelde
+    Und ich mich für den Termin "Techniktraining" mit dem Grund "sick" und dem Kommentar "Grippe" abmelde
     Und ich einen Kalender-Link erzeuge
     Wenn ich den Kalender abrufe
     Dann enthält der Kalender "SUMMARY:Techniktraining U12 (abgemeldet)"
@@ -123,7 +123,7 @@ Funktionalität: Kalender-Abo
     Und enthält der Kalender "SUMMARY:Techniktraining U12 – Lia Spieler (zugesagt)"
     Und enthält der Kalender "Lia Spieler meldet sich selbst in der App an oder ab."
     Und enthält der Kalender "Zu- oder absagen" nicht
-    Und enthält der Kalender "/#/termine/" nicht
+    Und enthält der Kalender "/#/my-events/" nicht
 
   Szenario: Eltern sehen nichts von Kindern anderer Eltern
     Angenommen "Lia Spieler" ist minderjährige Spielerin im Team "U12"

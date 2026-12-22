@@ -108,7 +108,7 @@ final class InMemoryHelperEventDao extends HelperEventDao
                         return false;
                     }
                     $assignments[$index] = HelperAssignment::fromStorage(
-                        $values + ['status' => 'angemeldet'] + $assignment->toStorage()
+                        $values + ['status' => 'signed_up'] + $assignment->toStorage()
                     );
                     $shift->setAssignments($assignments);
                     $this->save($event);

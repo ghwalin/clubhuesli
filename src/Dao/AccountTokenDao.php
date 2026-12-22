@@ -22,17 +22,17 @@ use PDO;
 class AccountTokenDao
 {
     /** Purpose of the invitation link of a new person. */
-    public const PURPOSE_INVITATION = 'einladung';
+    public const PURPOSE_INVITATION = 'invitation';
 
     /** Purpose of the link to reset a forgotten password (a later story). */
-    public const PURPOSE_RESET = 'zuruecksetzen';
+    public const PURPOSE_RESET = 'reset';
 
     /** Format of a stored date and time. */
     private const FORMAT = 'Y-m-d H:i:s';
 
     /** Columns of a token. */
-    private const SELECT = 'SELECT HEX(id) AS id, HEX(person_id) AS person_id, zweck, token_hash, gueltig_bis,'
-        . ' erstellt_am, HEX(erstellt_von) AS erstellt_von, verwendet_am FROM account_token';
+    private const SELECT = 'SELECT HEX(id) AS id, HEX(person_id) AS person_id, purpose, token_hash, valid_until,'
+        . ' created_at, HEX(created_by) AS created_by, used_at FROM account_token';
 
     /** @var PDO|null The connection used by this DAO; resolved on first use. */
     private ?PDO $connection;
@@ -79,7 +79,7 @@ class AccountTokenDao
     ): string {
         $id        = Uuid::generate();
         $statement = $this->connection()->prepare(
-            'INSERT INTO account_token (id, person_id, zweck, token_hash, gueltig_bis, erstellt_am, erstellt_von)'
+            'INSERT INTO account_token (id, person_id, purpose, token_hash, valid_until, created_at, created_by)'
             . ' VALUES (UNHEX(:id), UNHEX(:person), :purpose, :hash, :validUntil, :createdAt, UNHEX(:createdBy))'
         );
         $statement->execute([
@@ -122,7 +122,7 @@ class AccountTokenDao
     public function findLatest(string $personId, string $purpose): ?array
     {
         $statement = $this->connection()->prepare(
-            self::SELECT . ' WHERE person_id = UNHEX(:person) AND zweck = :purpose ORDER BY erstellt_am DESC, id DESC LIMIT 1'
+            self::SELECT . ' WHERE person_id = UNHEX(:person) AND purpose = :purpose ORDER BY created_at DESC, id DESC LIMIT 1'
         );
         $statement->execute(['person' => Uuid::toHex($personId), 'purpose' => $purpose]);
         $row = $statement->fetch();
@@ -141,7 +141,7 @@ class AccountTokenDao
     public function wasCreatedBy(string $personId, string $createdBy): bool
     {
         $statement = $this->connection()->prepare(
-            'SELECT 1 FROM account_token WHERE person_id = UNHEX(:person) AND erstellt_von = UNHEX(:creator) LIMIT 1'
+            'SELECT 1 FROM account_token WHERE person_id = UNHEX(:person) AND created_by = UNHEX(:creator) LIMIT 1'
         );
         $statement->execute(['person' => Uuid::toHex($personId), 'creator' => Uuid::toHex($createdBy)]);
 
@@ -157,7 +157,7 @@ class AccountTokenDao
     public function discardOpen(string $personId, string $purpose): void
     {
         $this->connection()->prepare(
-            'DELETE FROM account_token WHERE person_id = UNHEX(:person) AND zweck = :purpose AND verwendet_am IS NULL'
+            'DELETE FROM account_token WHERE person_id = UNHEX(:person) AND purpose = :purpose AND used_at IS NULL'
         )->execute(['person' => Uuid::toHex($personId), 'purpose' => $purpose]);
     }
 
@@ -171,7 +171,7 @@ class AccountTokenDao
     public function markUsed(string $id): bool
     {
         $statement = $this->connection()->prepare(
-            'UPDATE account_token SET verwendet_am = :now WHERE id = UNHEX(:id) AND verwendet_am IS NULL'
+            'UPDATE account_token SET used_at = :now WHERE id = UNHEX(:id) AND used_at IS NULL'
         );
         $statement->execute(['now' => gmdate(self::FORMAT), 'id' => Uuid::toHex($id)]);
 
@@ -185,7 +185,7 @@ class AccountTokenDao
      */
     public function release(string $id): void
     {
-        $this->connection()->prepare('UPDATE account_token SET verwendet_am = NULL WHERE id = UNHEX(:id)')
+        $this->connection()->prepare('UPDATE account_token SET used_at = NULL WHERE id = UNHEX(:id)')
             ->execute(['id' => Uuid::toHex($id)]);
     }
 
@@ -198,7 +198,7 @@ class AccountTokenDao
     {
         $limit = $before->setTimezone(new DateTimeZone('UTC'))->format(self::FORMAT);
         $this->connection()->prepare(
-            'DELETE FROM account_token WHERE gueltig_bis < :expired OR verwendet_am < :used'
+            'DELETE FROM account_token WHERE valid_until < :expired OR used_at < :used'
         )->execute(['expired' => $limit, 'used' => $limit]);
     }
 
@@ -217,12 +217,12 @@ class AccountTokenDao
         return [
             'id'         => Uuid::fromBinary((string) hex2bin((string) $row['id'])),
             'personId'   => Uuid::fromBinary((string) hex2bin((string) $row['person_id'])),
-            'purpose'    => (string) $row['zweck'],
+            'purpose'    => (string) $row['purpose'],
             'tokenHash'  => (string) $row['token_hash'],
-            'validUntil' => $date($row['gueltig_bis']),
-            'createdAt'  => $date($row['erstellt_am']),
-            'createdBy'  => ($row['erstellt_von'] ?? '') === '' ? null : Uuid::fromBinary((string) hex2bin((string) $row['erstellt_von'])),
-            'usedAt'     => $date($row['verwendet_am']),
+            'validUntil' => $date($row['valid_until']),
+            'createdAt'  => $date($row['created_at']),
+            'createdBy'  => ($row['created_by'] ?? '') === '' ? null : Uuid::fromBinary((string) hex2bin((string) $row['created_by'])),
+            'usedAt'     => $date($row['used_at']),
         ];
     }
 }

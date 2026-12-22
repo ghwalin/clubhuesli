@@ -40,12 +40,12 @@ final class HelperStatisticsTest extends TestCase
         $helper = Uuid::generate();
         $first  = new HelperShift(1, '18:00', '20:00');
         $first->setAssignments([
-            $this->assignment('Kuchen', ['helperId' => $helper, 'status' => 'geleistet', 'creditedPersonId' => null]),
-            $this->assignment('Kuchen', ['helperId' => $helper, 'status' => 'angemeldet', 'creditedPersonId' => Uuid::generate(), 'substituteName' => 'Hans']),
+            $this->assignment('Kuchen', ['helperId' => $helper, 'status' => 'completed', 'creditedPersonId' => null]),
+            $this->assignment('Kuchen', ['helperId' => $helper, 'status' => 'signed_up', 'creditedPersonId' => Uuid::generate(), 'substituteName' => 'Hans']),
             $this->assignment('Kuchen'),
         ]);
         $second = new HelperShift(2, '20:00', '22:00');
-        $second->setAssignments([$this->assignment('Kasse', ['helperId' => $helper, 'status' => 'nicht_erschienen'])]);
+        $second->setAssignments([$this->assignment('Kasse', ['helperId' => $helper, 'status' => 'no_show'])]);
         $event = HelperEvent::fromArray([
             'label' => 'Turnier', 'eventTypeId' => Uuid::generate(), 'date' => '2027-03-14', 'startTime' => '18:00', 'endTime' => '22:00',
         ]);

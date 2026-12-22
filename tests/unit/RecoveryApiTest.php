@@ -71,7 +71,7 @@ final class RecoveryApiTest extends TestCase
 
         self::assertCount(1, $mails);
         self::assertSame('anna@muster.ch', $mails[0]['to']);
-        self::assertMatchesRegularExpression('/\?zugang=[A-Za-z0-9_-]{43}/', $mails[0]['body']);
+        self::assertMatchesRegularExpression('/\?access=[A-Za-z0-9_-]{43}/', $mails[0]['body']);
         self::assertStringContainsString('30 Minuten', $mails[0]['body']);
     }
 
@@ -217,7 +217,7 @@ final class RecoveryApiTest extends TestCase
         $this->call('POST', '/auth/recovery', ['email' => 'anna@muster.ch']);
         $mails = $this->mails->nextPackage(100);
         self::assertCount($before + 1, $mails);
-        preg_match('/\?zugang=([A-Za-z0-9_-]+)/', (string) end($mails)['body'], $match);
+        preg_match('/\?access=([A-Za-z0-9_-]+)/', (string) end($mails)['body'], $match);
 
         return $match[1];
     }

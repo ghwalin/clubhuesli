@@ -17,10 +17,10 @@ use DateTimeImmutable;
 class TeamEvent
 {
     /** Status of an event that takes place. */
-    public const STATUS_PLANNED = 'geplant';
+    public const STATUS_PLANNED = 'planned';
 
     /** Status of a cancelled event; it stays in the calendar. */
-    public const STATUS_CANCELLED = 'abgesagt';
+    public const STATUS_CANCELLED = 'cancelled';
 
     /** Most events one weekly series may have. */
     public const MAX_SERIES = 60;
@@ -459,7 +459,7 @@ class TeamEvent
         } elseif (mb_strlen($this->location) > 150) {
             $add('location', 'Der Ort darf höchstens 150 Zeichen lang sein');
         }
-        if ($this->kind === EventKind::ANLASS && $this->title === null) {
+        if ($this->kind === EventKind::EVENT && $this->title === null) {
             $add('title', 'Bitte Titel erfassen');
         }
         if ($this->title !== null && mb_strlen($this->title) > 100) {
@@ -504,8 +504,8 @@ class TeamEvent
         return [
             'id'              => $this->id,
             'teamId'          => $this->teamId,
-            'art'             => $this->kind->value,
-            'artLabel'        => $this->kind->label(),
+            'kind'             => $this->kind->value,
+            'kindLabel'        => $this->kind->label(),
             'title'           => $this->title,
             'date'            => $this->date,
             'startTime'       => $this->startTime,
@@ -534,7 +534,7 @@ class TeamEvent
         $event = new static();
         $event->id              = (string) $row['id'];
         $event->teamId          = (string) $row['team_id'];
-        $event->kind            = EventKind::from((string) $row['art']);
+        $event->kind            = EventKind::from((string) $row['kind']);
         $event->title           = $row['title'] === null ? null : (string) $row['title'];
         $event->date            = (string) $row['event_date'];
         $event->startTime       = substr((string) $row['start_time'], 0, 5);

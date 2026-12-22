@@ -121,7 +121,7 @@ Funktionalität: Pflichteinsätze festlegen
 
   Szenario: Ein Einsatz lässt sich erst nach dem Anlass auf geleistet setzen
     Angenommen "Peter Muster" ist für den Einsatz "Kuchenbuffet" im Anlass "Künftig" angemeldet
-    Wenn ich den Einsatz "Kuchenbuffet" im Anlass "Künftig" auf "geleistet" setze
+    Wenn ich den Einsatz "Kuchenbuffet" im Anlass "Künftig" auf "completed" setze
     Dann wird nicht gespeichert und ich sehe die Meldung "Der Einsatz hat noch nicht stattgefunden"
 
   Szenario: Szenario 9 und 10 – Einsätze ohne Gutschrift

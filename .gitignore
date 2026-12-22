@@ -15,3 +15,4 @@ config/config.local.php
 /var/mails/
 /bin/smtp_sink.py
 /database/migrate_address.sql
+/database/migrations/

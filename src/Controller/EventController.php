@@ -51,9 +51,9 @@ final class EventController
     }
 
     /**
-     * Lists the events of a team: `GET /api/teams/{id}/termine`.
+     * Lists the events of a team: `GET /api/teams/{id}/events`.
      *
-     * @param Request               $request    Request with the optional filters `von`, `bis` (`YYYY-MM-DD`) and `art`.
+     * @param Request               $request    Request with the optional filters `from`, `to` (`YYYY-MM-DD`) and `kind`.
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
      * @return Response The events in chronological order.
@@ -69,9 +69,9 @@ final class EventController
     }
 
     /**
-     * Lists the events of any group: `GET /api/gruppen/{id}/termine`. Only for admin and Geschäftsstelle.
+     * Lists the events of any group: `GET /api/groups/{id}/events`. Only for admin and Geschäftsstelle.
      *
-     * @param Request               $request    Request with the optional filters `von`, `bis` and `art`.
+     * @param Request               $request    Request with the optional filters `from`, `to` and `kind`.
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
      * @return Response The events in chronological order.
@@ -96,9 +96,9 @@ final class EventController
     private function listFor(Request $request, Group $team): Response
     {
 
-        $kind = EventKind::tryFrom(strtolower((string) $request->getQueryParam('art', '')));
-        $from = $this->optionalDay($request->getQueryParam('von'), 'von');
-        $to   = $this->optionalDay($request->getQueryParam('bis'), 'bis');
+        $kind = EventKind::tryFrom(strtolower((string) $request->getQueryParam('kind', '')));
+        $from = $this->optionalDay($request->getQueryParam('from'), 'from');
+        $to   = $this->optionalDay($request->getQueryParam('to'), 'to');
         $events = $this->eventDao->findByTeam((string) $team->getId(), $from, $to, $kind);
 
         return Response::ok([
@@ -108,7 +108,7 @@ final class EventController
     }
 
     /**
-     * Creates a training (possibly a weekly or fortnightly series) or a match: `POST /api/teams/{id}/termine`.
+     * Creates a training (possibly a weekly or fortnightly series) or a match: `POST /api/teams/{id}/events`.
      *
      * @param Request               $request    Request with `art` (`training` or `match`), `date`, `startTime`, `endTime`,
      *                                          `location` and optionally `title`, `description`, `maxParticipants`,
@@ -130,7 +130,7 @@ final class EventController
     }
 
     /**
-     * Creates an event for any group, possibly a weekly or fortnightly series: `POST /api/gruppen/{id}/termine`.
+     * Creates an event for any group, possibly a weekly or fortnightly series: `POST /api/groups/{id}/events`.
      * Only for admin and Geschäftsstelle.
      *
      * @param Request               $request    Request with `title`, `date`, `startTime`, `endTime`, `location` and optionally
@@ -156,22 +156,22 @@ final class EventController
      * @param Request                  $request The request.
      * @param Group                    $team    The group the events are for.
      * @param \Clubhuesli\Model\User $user    The account that creates them.
-     * @param bool                     $anlass  Whether it is an event of a group (otherwise a training or match).
+     * @param bool                     $groupEvent  Whether it is an event of a group (otherwise a training or match).
      *
      * @return Response The created events.
      */
-    private function create(Request $request, Group $team, \Clubhuesli\Model\User $user, bool $anlass): Response
+    private function create(Request $request, Group $team, \Clubhuesli\Model\User $user, bool $groupEvent): Response
     {
         if (!$team->isActive()) {
             throw new ValidationException('teamId', 'Für eine inaktive Gruppe können keine Termine erfasst werden');
         }
 
         $data = $request->getBody();
-        $kind = $anlass
-            ? EventKind::ANLASS
-            : EventKind::tryFrom(strtolower(is_string($data['art'] ?? null) ? $data['art'] : ''));
-        if ($kind === null || (!$anlass && $kind === EventKind::ANLASS)) {
-            throw new ValidationException('art', 'Bitte Training oder Match wählen');
+        $kind = $groupEvent
+            ? EventKind::EVENT
+            : EventKind::tryFrom(strtolower(is_string($data['kind'] ?? null) ? $data['kind'] : ''));
+        if ($kind === null || (!$groupEvent && $kind === EventKind::EVENT)) {
+            throw new ValidationException('kind', 'Bitte Training oder Match wählen');
         }
         $event = new TeamEvent();
         $event->setTeamId((string) $team->getId());
@@ -234,7 +234,7 @@ final class EventController
     }
 
     /**
-     * Changes an event: `PATCH /api/termine/{id}`. Of a series only this event changes, unless the query parameter
+     * Changes an event: `PATCH /api/events/{id}`. Of a series only this event changes, unless the query parameter
      * `scope` is `folgende`: then this and all following events of the series change.
      *
      * @param Request               $request    Request with the fields to change (as for creating) and the optional
@@ -317,7 +317,7 @@ final class EventController
     }
 
     /**
-     * Cancels an event: `POST /api/termine/{id}/absagen`. It stays in the calendar. Of a series only this event is
+     * Cancels an event: `POST /api/events/{id}/cancel`. It stays in the calendar. Of a series only this event is
      * cancelled, unless the query parameter `scope` is `folgende`: then this and all following events.
      *
      * @param Request               $request    Request with the optional query parameter `scope` (`dieser` or `folgende`).
@@ -348,7 +348,7 @@ final class EventController
     }
 
     /**
-     * Deletes an event for good: `DELETE /api/termine/{id}`. An event with at least one answer (registration or
+     * Deletes an event for good: `DELETE /api/events/{id}`. An event with at least one answer (registration or
      * cancellation) cannot be deleted, only cancelled. Of a series only this event goes, unless the query parameter
      * `scope` is `folgende`: then this and all following events are deleted; those with answers are cancelled instead.
      *
@@ -503,7 +503,7 @@ final class EventController
      */
     private function requireManagerOf(TeamEvent $event): void
     {
-        if ($event->getKind() === EventKind::ANLASS) {
+        if ($event->getKind() === EventKind::EVENT) {
             $this->session->requireRole([Role::ADMIN, Role::OFFICE]);
 
             return;

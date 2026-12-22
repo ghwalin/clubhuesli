@@ -44,7 +44,7 @@ final class PersonController
 
     /** Keys of a payload that a coach may set. */
     private const COACH_INPUT = [
-        'lizenz', 'personType', 'teamMember', 'firstName', 'lastName', 'birthDate', 'email', 'contactEmail', 'phone', 'address',
+        'licenseType', 'personType', 'teamMember', 'firstName', 'lastName', 'birthDate', 'email', 'contactEmail', 'phone', 'address',
         'zip', 'city', 'country',
     ];
 
@@ -91,12 +91,12 @@ final class PersonController
             throw HttpException::badRequest('Ungültiger Filter für den Einladungsstatus');
         }
 
-        $rolle = $request->getQueryParam('rolle');
-        if ($rolle !== null && $rolle !== '') {
+        $roleFilter = $request->getQueryParam('role');
+        if ($roleFilter !== null && $roleFilter !== '') {
             if (!$user->hasRole(Role::ADMIN)) {
                 throw HttpException::forbidden();
             }
-            if ($rolle !== 'none' && Role::tryFrom($rolle) === null) {
+            if ($roleFilter !== 'none' && Role::tryFrom($roleFilter) === null) {
                 throw HttpException::badRequest('Ungültiger Filter für die Rolle');
             }
         }
@@ -122,7 +122,7 @@ final class PersonController
             }
             if ($roles !== null) {
                 $data['roles'] = $roles[$person->getId()] ?? [];
-                if ($rolle === 'none' ? $data['roles'] !== [] : ($rolle !== null && $rolle !== '' && !in_array($rolle, $data['roles'], true))) {
+                if ($roleFilter === 'none' ? $data['roles'] !== [] : ($roleFilter !== null && $roleFilter !== '' && !in_array($roleFilter, $data['roles'], true))) {
                     continue;
                 }
             }
@@ -246,7 +246,7 @@ final class PersonController
         $body = $request->getBody();
         if (!$user->mayManagePersons()) {
             // A coach changes only its fields; everything else stays as stored.
-            $body = array_intersect_key($body, array_diff(array_flip(self::COACH_INPUT), ['lizenz' => 0])) + $existing->toArray();
+            $body = array_intersect_key($body, array_diff(array_flip(self::COACH_INPUT), ['licenseType' => 0])) + $existing->toArray();
         }
         $person = $this->createPerson($body, $existing->getPersonType());
         $person->setId($id);
@@ -254,7 +254,7 @@ final class PersonController
         if ($person instanceof TeamMember && $existing instanceof TeamMember) {
             // The licence is kept unless an admin or the office states a new one; its history always stays.
             $person->takeLicenseHistoryFrom($existing);
-            if (!array_key_exists('lizenz', $body) || !$user->mayManagePersons()) {
+            if (!array_key_exists('licenseType', $body) || !$user->mayManagePersons()) {
                 $person->setLicense($existing->getLicense());
             } elseif ($person->getLicense() !== null && $person->getLicense() !== $existing->getLicense()) {
                 $person->stateLicenseBy((string) $user->getId());
@@ -562,7 +562,7 @@ final class PersonController
             return;
         }
         if ($role === 'PLAYER' && $person->getLicense() === null) {
-            throw new ValidationException('lizenz', 'Bitte eine Lizenz wählen');
+            throw new ValidationException('licenseType', 'Bitte eine Lizenz wählen');
         }
         if ($person->getLicense() !== null) {
             $person->stateLicenseBy((string) $user->getId());

@@ -100,7 +100,7 @@ final class HelperEventTest extends TestCase
         self::assertSame('2027-03-14 17:30', $values['startAt']);
         self::assertSame('2027-03-14 22:00', $values['endAt']);
         self::assertSame(16, $values['minimumAge']);
-        self::assertSame('offen', $values['status']);
+        self::assertSame('open', $values['status']);
         self::assertFalse($assignment->hasHelper());
 
         $type->setDurationHours(1);

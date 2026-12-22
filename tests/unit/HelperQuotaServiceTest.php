@@ -52,10 +52,10 @@ final class HelperQuotaServiceTest extends TestCase
         $now    = new DateTimeImmutable('2027-03-22 12:00', new DateTimeZone('Europe/Zurich'));
         $helper = Uuid::generate();
 
-        self::assertTrue($service->isDone($this->assignment('2027-03-14 20:00', ['helperId' => $helper, 'status' => 'geleistet']), $now));
-        self::assertTrue($service->isDone($this->assignment('2027-03-14 20:00', ['helperId' => $helper, 'status' => 'angemeldet']), $now));
-        self::assertFalse($service->isDone($this->assignment('2027-03-16 20:00', ['helperId' => $helper, 'status' => 'angemeldet']), $now));
-        self::assertFalse($service->isDone($this->assignment('2027-03-01 20:00', ['helperId' => $helper, 'status' => 'nicht_erschienen']), $now));
+        self::assertTrue($service->isDone($this->assignment('2027-03-14 20:00', ['helperId' => $helper, 'status' => 'completed']), $now));
+        self::assertTrue($service->isDone($this->assignment('2027-03-14 20:00', ['helperId' => $helper, 'status' => 'signed_up']), $now));
+        self::assertFalse($service->isDone($this->assignment('2027-03-16 20:00', ['helperId' => $helper, 'status' => 'signed_up']), $now));
+        self::assertFalse($service->isDone($this->assignment('2027-03-01 20:00', ['helperId' => $helper, 'status' => 'no_show']), $now));
         self::assertFalse($service->isDone($this->assignment('2027-03-01 20:00', []), $now));
     }
 }

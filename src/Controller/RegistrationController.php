@@ -268,7 +268,7 @@ final class RegistrationController
                 "Du hast dich als Helfer im Clubhüsli registriert. Mit diesem Link bestätigst du deine E-Mail-Adresse und legst dein Passwort fest:\n\n%s\n\n"
                 . "Der Link ist %d Stunden gültig und nur einmal verwendbar. Hast du dich nicht registriert, kannst du diese Mail ignorieren;"
                 . ' es wird dann kein Konto angelegt.',
-                self::link('registrierung', $token),
+                self::link('registration', $token),
                 $this->registrations->ttlHours()
             );
         } elseif ($known[0]->hasAccount()) {

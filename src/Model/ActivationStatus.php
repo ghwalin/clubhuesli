@@ -10,8 +10,8 @@ namespace Clubhuesli\Model;
  */
 enum ActivationStatus: string
 {
-    case ACTIVE   = 'aktiv';
-    case INACTIVE = 'inaktiv';
+    case ACTIVE   = 'active';
+    case INACTIVE = 'inactive';
 
     /**
      * Returns the German label shown in the user interface.

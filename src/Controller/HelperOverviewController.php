@@ -18,6 +18,7 @@ use Clubhuesli\Model\NaturalPerson;
 use Clubhuesli\Model\Participation;
 use Clubhuesli\Model\PersonType;
 use Clubhuesli\Model\Role;
+use Clubhuesli\Model\TeamEvent;
 use Clubhuesli\Model\User;
 use Clubhuesli\Service\HelperSignupService;
 use Clubhuesli\Service\HelperStatistics;
@@ -242,7 +243,7 @@ final class HelperOverviewController
             'description' => $assignment->getDescription(),
             'infoUrl'     => $assignment->getInfoUrl(),
             'minimumAge'  => $assignment->getMinimumAge(),
-            'state'       => $own ? 'meiner' : ($assignment->hasHelper() ? 'besetzt' : 'offen'),
+            'state'       => $own ? 'mine' : ($assignment->hasHelper() ? 'taken' : 'open'),
             'eligible'    => $block === null,
             'blockReason' => $block,
             'ageHint'     => !$assignment->hasHelper() && $assignment->getMinimumAge() !== null
@@ -279,7 +280,7 @@ final class HelperOverviewController
         $days = [];
         foreach ($ids as $id) {
             foreach ($this->participation->eventsOf($id, $from, $to) as $event) {
-                if ($event->getKind() === EventKind::ANLASS || $event->getStatus() === 'abgesagt') {
+                if ($event->getKind() === EventKind::EVENT || $event->getStatus() === TeamEvent::STATUS_CANCELLED) {
                     continue;
                 }
                 if ($this->participation->answerOf($event, $id)?->status === Participation::CANCELLED) {

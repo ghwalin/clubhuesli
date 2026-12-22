@@ -46,9 +46,9 @@ final class ParticipationController
     }
 
     /**
-     * Lists the coming events of the teams the person plays in, with the own answer: `GET /api/me/termine`.
+     * Lists the coming events of the teams the person plays in, with the own answer: `GET /api/me/events`.
      *
-     * @param Request $request Request with the optional filters `von` (default: today) and `bis` (`YYYY-MM-DD`).
+     * @param Request $request Request with the optional filters `from` (default: today) and `to` (`YYYY-MM-DD`).
      *
      * @return Response The events, each with `myStatus` (offen, angemeldet, abgemeldet), the own reason and comment,
      *                  `registeredCount`, `cancelledCount`, `openCount`, `canRespond` and `canRegister`.
@@ -58,8 +58,8 @@ final class ParticipationController
     public function calendar(Request $request): Response
     {
         $personId = $this->personId();
-        $from     = $this->day($request->getQueryParam('von'), 'von') ?? $this->service->now()->format('Y-m-d');
-        $to       = $this->day($request->getQueryParam('bis'), 'bis');
+        $from     = $this->day($request->getQueryParam('from'), 'from') ?? $this->service->now()->format('Y-m-d');
+        $to       = $this->day($request->getQueryParam('to'), 'to');
 
         $events = [];
         $names = [];
@@ -72,12 +72,12 @@ final class ParticipationController
     }
 
     /**
-     * Returns one event with the own answer: `GET /api/me/termine/{id}`. Used by the link in the calendar subscription.
+     * Returns one event with the own answer: `GET /api/me/events/{id}`. Used by the link in the calendar subscription.
      *
      * @param Request               $request    The request.
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
-     * @return Response The event, in the same form as in the list `GET /api/me/termine`.
+     * @return Response The event, in the same form as in the list `GET /api/me/events`.
      *
      * @throws HttpException When the event does not exist or the person is not addressed by it.
      */
@@ -122,10 +122,10 @@ final class ParticipationController
     }
 
     /**
-     * Registers or cancels the logged-in player for an event: `PUT /api/termine/{id}/teilnahme`.
+     * Registers or cancels the logged-in player for an event: `PUT /api/events/{id}/participation`.
      *
      * @param Request               $request    Request with `status` (`angemeldet` or `abgemeldet`), and for a cancellation
-     *                                          `reason` (`krank`, `verletzt`, `schule_arbeit`, `ferien`, `anderes`) and
+     *                                          `reason` (`krank`, `verletzt`, `school_work`, `ferien`, `anderes`) and
      *                                          optionally `comment`.
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
@@ -159,7 +159,7 @@ final class ParticipationController
     }
 
     /**
-     * Cancels the logged-in player for a period: `POST /api/me/abwesenheiten`.
+     * Cancels the logged-in player for a period: `POST /api/me/absences`.
      *
      * @param Request $request Request with `from`, `to` (`YYYY-MM-DD`), `reason` and optionally `comment`.
      *
@@ -184,7 +184,7 @@ final class ParticipationController
     }
 
     /**
-     * Lists the answers of all players of the team: `GET /api/termine/{id}/teilnahmen`. Only for the coaches of the team,
+     * Lists the answers of all players of the team: `GET /api/events/{id}/participations`. Only for the coaches of the team,
      * because the reasons (illness, injury) are sensitive.
      *
      * @param Request               $request    The request.
@@ -198,7 +198,7 @@ final class ParticipationController
     {
         $user  = $this->session->requireRole([Role::COACH, Role::ADMIN, Role::OFFICE]);
         $event = $this->loadEvent((string) $parameters['id']);
-        if ($event->getKind() === EventKind::ANLASS) {
+        if ($event->getKind() === EventKind::EVENT) {
             // Events of a group are looked after by admin and Geschäftsstelle.
             if (!$user->hasAnyRole([Role::ADMIN, Role::OFFICE])) {
                 throw HttpException::forbidden();

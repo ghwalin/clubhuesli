@@ -698,11 +698,11 @@ final class UiContext extends MinkContext
      * Reads the last mail to an address from the queue and returns the confirmation link of the registration.
      *
      * @param string $email     Recipient.
-     * @param string $parameter Query parameter of the link: `registrierung` or `zugang`.
+     * @param string $parameter Query parameter of the link: `registration` or `access`.
      *
      * @return string The link as written in the mail (relative to the application when `app.url` is not set).
      */
-    private function registrationLinkOf(string $email, string $parameter = 'registrierung'): string
+    private function registrationLinkOf(string $email, string $parameter = 'registration'): string
     {
         $statement = Database::connection()->prepare('SELECT body FROM mail_queue WHERE recipient = :email ORDER BY id DESC LIMIT 1');
         $statement->execute(['email' => $email]);
@@ -734,7 +734,7 @@ final class UiContext extends MinkContext
     #[When('I open the confirmation link from the mail to :email as invitation')]
     public function iOpenTheInvitationLinkFromTheMail(string $email): void
     {
-        $this->visit('/' . ltrim((string) preg_replace('~^https?://[^/]+/?~', '', $this->registrationLinkOf($email, 'einladung')), '/'));
+        $this->visit('/' . ltrim((string) preg_replace('~^https?://[^/]+/?~', '', $this->registrationLinkOf($email, 'invitation')), '/'));
         $this->getSession()->wait(5000, "document.querySelector('#invitation-checking') !== null || document.querySelector('#login-email') !== null");
     }
 
@@ -746,7 +746,7 @@ final class UiContext extends MinkContext
     #[When('I open the reset link from the mail to :email')]
     public function iOpenTheResetLinkFromTheMail(string $email): void
     {
-        $this->visit('/' . ltrim((string) preg_replace('~^https?://[^/]+/?~', '', $this->registrationLinkOf($email, 'zugang')), '/'));
+        $this->visit('/' . ltrim((string) preg_replace('~^https?://[^/]+/?~', '', $this->registrationLinkOf($email, 'access')), '/'));
         $this->getSession()->wait(5000, "document.querySelector('#recovery-checking') !== null");
     }
 
@@ -770,7 +770,7 @@ final class UiContext extends MinkContext
             throw new RuntimeException('Registrierung fehlgeschlagen: ' . json_encode($answer->getData(), JSON_UNESCAPED_UNICODE));
         }
         $link  = $this->registrationLinkOf($email);
-        $token = substr($link, (int) strpos($link, '?registrierung=') + strlen('?registrierung='));
+        $token = substr($link, (int) strpos($link, '?registration=') + strlen('?registration='));
         $done  = $visitor->handle(Request::create('POST', '/auth/registration/complete', [
             'token' => $token, 'password' => $password, 'passwordRepeat' => $password,
         ]));
@@ -809,7 +809,7 @@ final class UiContext extends MinkContext
             throw new RuntimeException('Es wird kein Einladungslink angezeigt');
         }
         $this->invitationLink = (string) $this->getSession()->evaluateScript("document.querySelector('#invitation-link-field').textContent");
-        if (!str_contains($this->invitationLink, '?einladung=')) {
+        if (!str_contains($this->invitationLink, '?invitation=')) {
             throw new RuntimeException('Unerwarteter Einladungslink: ' . $this->invitationLink);
         }
     }
@@ -832,7 +832,7 @@ final class UiContext extends MinkContext
     public function theAddressDoesNotContainTheToken(): void
     {
         $url = $this->getSession()->getCurrentUrl();
-        if (str_contains($url, 'einladung=')) {
+        if (str_contains($url, 'invitation=')) {
             throw new RuntimeException("Der Token steht noch in der Adresse: {$url}");
         }
     }
@@ -846,7 +846,7 @@ final class UiContext extends MinkContext
     public function theInvitationHasExpired(string $name): void
     {
         $statement = Database::connection()->prepare(
-            "UPDATE account_token SET gueltig_bis = '2000-01-01 00:00:00' WHERE person_id ="
+            "UPDATE account_token SET valid_until = '2000-01-01 00:00:00' WHERE person_id ="
             . " (SELECT person_id FROM natural_person WHERE CONCAT(first_name, ' ', last_name) = :name)"
         );
         $statement->execute(['name' => $name]);

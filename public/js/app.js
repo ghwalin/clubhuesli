@@ -113,11 +113,11 @@ function landingHash() {
     if (isHelperManager()) {
         return '#/helper/events';
     }
-    return (state.user?.roles ?? []).length === 0 ? '#/termine' : '#/profile';
+    return (state.user?.roles ?? []).length === 0 ? '#/my-events' : '#/profile';
 }
 
 /**
- * Returns the page to open after the login: the event of a calendar link (`#/termine/{id}`) the person came
+ * Returns the page to open after the login: the event of a calendar link (`#/my-events/{id}`) the person came
  * with, otherwise the landing page.
  *
  * @returns {string} The hash.
@@ -125,10 +125,10 @@ function landingHash() {
 function loginTarget() {
     const remembered = state.returnTo;
     state.returnTo = null;
-    if (remembered !== null && /^#\/[a-z-]+(\/[^/]+)?$/.test(remembered) && !/^#\/(login|registrieren|registrierung|einladung|zugang)/.test(remembered)) {
+    if (remembered !== null && /^#\/[a-z-]+(\/[^/]+)?$/.test(remembered) && !/^#\/(login|register|registration|invitation|forgot-access|access)/.test(remembered)) {
         return remembered;
     }
-    return /^#\/termine\/[^/]+$/.test(window.location.hash) ? window.location.hash : landingHash();
+    return /^#\/my-events\/[^/]+$/.test(window.location.hash) ? window.location.hash : landingHash();
 }
 
 /** @type {Map<string, string>} Cache of the loaded view templates. */
@@ -975,7 +975,7 @@ function fillForm(person) {
     });
 
     document.getElementById('teamMember').checked = Boolean(person.teamMember);
-    document.getElementById('lizenz').value = person.lizenz ?? '';
+    document.getElementById('licenseType').value = person.licenseType ?? '';
     document.getElementById('photoConsent').checked = Boolean(person.photoConsent);
 
     const list = document.getElementById('children-list');
@@ -1032,7 +1032,7 @@ function collectForm(personType, guardianIds) {
         payload.teamRole = document.getElementById('teamRole').value;
     }
     if (isTeamMember && !document.getElementById('license-field').hidden) {
-        payload.lizenz = value('lizenz');
+        payload.licenseType = value('licenseType');
     }
     if (coach) {
         // A coach sends name, contact details, birth date and the team only.
@@ -1146,7 +1146,7 @@ function navigate(hash, silent = false) {
  */
 async function route() {
     // Leaving the activation page (e.g. «Zur Anmeldung») drops the token.
-    if (invitationToken !== null && window.location.hash !== '#/einladung') {
+    if (invitationToken !== null && window.location.hash !== '#/invitation') {
         invitationToken = null;
     }
     if (invitationToken !== null) {
@@ -1172,7 +1172,7 @@ async function route() {
         return;
     }
     // The same for the confirmation link of a self-registered helper.
-    if (registrationToken !== null && window.location.hash !== '#/registrierung') {
+    if (registrationToken !== null && window.location.hash !== '#/registration') {
         registrationToken = null;
     }
     if (registrationToken !== null) {
@@ -1198,16 +1198,16 @@ async function route() {
         return;
     }
     // The privacy statement is open to everybody, signed in or not.
-    if (window.location.hash === '#/datenschutz') {
+    if (window.location.hash === '#/privacy') {
         await showView('privacy');
         return;
     }
-    if (state.user === null && window.location.hash === '#/registrieren') {
+    if (state.user === null && window.location.hash === '#/register') {
         await renderRegistration(viewContext);
         return;
     }
     // Leaving the page of the reset link drops its token as well.
-    if (recoveryToken !== null && window.location.hash !== '#/zugang') {
+    if (recoveryToken !== null && window.location.hash !== '#/access') {
         recoveryToken = null;
     }
     if (recoveryToken !== null) {
@@ -1223,7 +1223,7 @@ async function route() {
         });
         return;
     }
-    if (state.user === null && window.location.hash === '#/zugang-vergessen') {
+    if (state.user === null && window.location.hash === '#/forgot-access') {
         await renderRecoveryRequest(viewContext);
         return;
     }
@@ -1250,11 +1250,11 @@ async function route() {
         });
         return;
     }
-    if (segments[0] === 'einsaetze') {
+    if (segments[0] === 'my-assignments') {
         await renderHelperSignup(viewContext);
         return;
     }
-    if (segments[0] === 'termine') {
+    if (segments[0] === 'my-events') {
         await renderMyEvents(viewContext, segments[1] ?? null);
         return;
     }
@@ -1313,11 +1313,11 @@ async function route() {
         await renderLicenses(viewContext);
         return;
     }
-    if (segments[0] === 'teams' && segments[1] && segments[2] === 'termine') {
+    if (segments[0] === 'teams' && segments[1] && segments[2] === 'events') {
         await renderTeamEvents(viewContext, segments[1], { canEdit: isCoach() });
         return;
     }
-    if (segments[0] === 'groups' && segments[1] && segments[2] === 'termine' && isManager()) {
+    if (segments[0] === 'groups' && segments[1] && segments[2] === 'events' && isManager()) {
         await renderTeamEvents(viewContext, segments[1], { canEdit: true, group: true });
         return;
     }
@@ -1385,18 +1385,18 @@ async function start() {
     // An invitation link carries its token in the address: keep it in memory and remove it from
     // the address, so that it stays out of the history and the referrer.
     const params = new URLSearchParams(window.location.search);
-    if (params.has('einladung')) {
-        invitationToken = params.get('einladung');
-        window.history.replaceState(null, '', window.location.pathname + '#/einladung');
+    if (params.has('invitation')) {
+        invitationToken = params.get('invitation');
+        window.history.replaceState(null, '', window.location.pathname + '#/invitation');
     }
 
-    if (params.has('registrierung')) {
-        registrationToken = params.get('registrierung');
-        window.history.replaceState(null, '', window.location.pathname + '#/registrierung');
+    if (params.has('registration')) {
+        registrationToken = params.get('registration');
+        window.history.replaceState(null, '', window.location.pathname + '#/registration');
     }
-    if (params.has('zugang')) {
-        recoveryToken = params.get('zugang');
-        window.history.replaceState(null, '', window.location.pathname + '#/zugang');
+    if (params.has('access')) {
+        recoveryToken = params.get('access');
+        window.history.replaceState(null, '', window.location.pathname + '#/access');
     }
 
     try {

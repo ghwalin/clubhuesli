@@ -111,7 +111,7 @@ final class InvitationController
         $person = $this->loadInvitable((string) $parameters['id'], $user);
         $body   = $request->getBody();
         $token  = $this->tokenOf($request);
-        if ($token === '' && is_string($body['link'] ?? null) && preg_match('/[?&]einladung=([A-Za-z0-9_-]+)/', $body['link'], $match) === 1) {
+        if ($token === '' && is_string($body['link'] ?? null) && preg_match('/[?&]invitation=([A-Za-z0-9_-]+)/', $body['link'], $match) === 1) {
             $token = $match[1];
         }
         $inspected = $this->invitations->inspect($token);
@@ -399,7 +399,7 @@ final class InvitationController
     {
         $base = rtrim((string) Config::get('app.url', ''), '/');
 
-        return ($base === '' ? '' : $base . '/') . '?einladung=' . $token;
+        return ($base === '' ? '' : $base . '/') . '?invitation=' . $token;
     }
 
     /**

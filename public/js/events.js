@@ -50,13 +50,13 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
     document.getElementById('events-back').href = `#/groups/${teamId}`;
     if (group) {
         // Only events of a group are created here.
-        artSelect0().querySelectorAll('option').forEach((option) => {
-            if (option.value !== 'anlass') {
+        findKindSelect().querySelectorAll('option').forEach((option) => {
+            if (option.value !== 'event') {
                 option.remove();
             }
         });
     } else {
-        artSelect0().querySelector('option[value="anlass"]')?.remove();
+        findKindSelect().querySelector('option[value="event"]')?.remove();
     }
 
     /** @type {Array<object>} */
@@ -64,7 +64,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
     const pager = new Pager(document.getElementById('event-rows').closest('table'), () => renderRows(), 'Termine');
     const form = document.getElementById('event-form');
     const idField = document.getElementById('event-id');
-    const artSelect = document.getElementById('event-art');
+    const kindSelect = document.getElementById('event-kind');
     const repeatSelect = document.getElementById('event-repeat');
 
     document.getElementById('event-card').hidden = !canEdit;
@@ -72,7 +72,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
 
     /** Shows the fields that depend on the kind and on the repetition. */
     function updateForm() {
-        const match = artSelect.value === 'match';
+        const match = kindSelect.value === 'match';
         const creating = idField.value === '';
         document.querySelectorAll('[data-match-only]').forEach((element) => { element.hidden = !match; });
         document.querySelectorAll('[data-training-only]').forEach((element) => {
@@ -80,9 +80,9 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
         });
         document.getElementById('event-repeat-until-field').hidden = match || !creating || repeatSelect.value === 'keine';
         document.getElementById('event-scope-field').hidden = creating || !document.getElementById('event-scope').dataset.series;
-        document.getElementById('event-title-required').hidden = artSelect.value !== 'anlass';
+        document.getElementById('event-title-required').hidden = kindSelect.value !== 'event';
     }
-    artSelect.addEventListener('change', updateForm);
+    kindSelect.addEventListener('change', updateForm);
     repeatSelect.addEventListener('change', updateForm);
 
     /** Resets the form to «create an event». */
@@ -91,7 +91,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
         idField.value = '';
         delete document.getElementById('event-deadline').dataset.initial;
         delete document.getElementById('event-scope').dataset.series;
-        artSelect.disabled = group;
+        kindSelect.disabled = group;
         document.getElementById('event-form-title').textContent = group ? 'Anlass erstellen' : 'Termin erstellen';
         document.getElementById('event-save').textContent = 'Erstellen';
         document.getElementById('event-cancel').hidden = true;
@@ -108,8 +108,8 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
     function startEdit(event) {
         resetForm();
         idField.value = event.id;
-        artSelect.value = event.art;
-        artSelect.disabled = true;
+        kindSelect.value = event.kind;
+        kindSelect.disabled = true;
         document.getElementById('event-title').value = event.title ?? '';
         document.getElementById('event-date').value = event.date;
         document.getElementById('event-start').value = event.startTime;
@@ -139,12 +139,12 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
      * @returns {string} The HTML.
      */
     function row(event) {
-        const cancelled = event.status === 'abgesagt';
-        const name = event.art === 'match'
+        const cancelled = event.status === 'cancelled';
+        const name = event.kind === 'match'
             ? `${event.home ? 'Heim' : 'Auswärts'} gegen ${event.opponent ?? ''}${event.title ? ` (${event.title})` : ''}`
             : (event.title ?? '–');
         // Events of a group are looked after by admin and Geschäftsstelle, trainings and matches by the coach.
-        const editable = canEdit && (event.art === 'anlass') === group;
+        const editable = canEdit && (event.kind === 'event') === group;
         const status = cancelled ? '<span class="badge badge--minor">abgesagt</span>' : (event.past ? 'vorbei' : 'geplant');
         const actions = !editable ? '' : `
             <button type="button" class="button button--small" data-answers="${event.id}">Teilnahme</button>
@@ -155,7 +155,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
         return `<tr${event.past ? ' style="opacity:.6"' : ''}>
             <td>${ctx.formatDate(event.date)}</td>
             <td>${ctx.escapeHtml(event.startTime)}–${ctx.escapeHtml(event.endTime)}</td>
-            <td>${ctx.escapeHtml(event.artLabel)}</td>
+            <td>${ctx.escapeHtml(event.kindLabel)}</td>
             <td>${ctx.escapeHtml(name)}</td>
             <td>${ctx.escapeHtml(event.location ?? '')}</td>
             <td>${status}</td>
@@ -245,7 +245,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
             ctx.setMessage('events-error', error instanceof ApiError ? error.message : 'Teilnahme konnte nicht geladen werden');
             return;
         }
-        const label = { angemeldet: 'angemeldet', abgemeldet: 'abgemeldet', offen: 'offen' };
+        const label = { attending: 'angemeldet', absent: 'abgemeldet', open: 'offen' };
         const box = document.createElement('div');
         box.className = 'confirm';
         box.dataset.answersBox = '1';
@@ -257,8 +257,8 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
             ].filter(Boolean).map((value) => ctx.escapeHtml(value)).join(', ');
             return `<li>${ctx.escapeHtml(player.displayName)}: ${label[player.status]}${details ? ` (${details})` : ''}</li>`;
         }).join('');
-        box.innerHTML = `<p><strong>${result.counts.angemeldet} angemeldet, ${result.counts.abgemeldet} abgemeldet,
-            ${result.counts.offen} offen</strong></p><ul class="list">${items || '<li class="hint">Keine Spielerinnen im Team.</li>'}</ul>
+        box.innerHTML = `<p><strong>${result.counts.attending} angemeldet, ${result.counts.absent} abgemeldet,
+            ${result.counts.open} offen</strong></p><ul class="list">${items || '<li class="hint">Keine Spielerinnen im Team.</li>'}</ul>
             <button type="button" class="button" data-close>Schliessen</button>`;
         anchor.insertAdjacentElement('afterend', box);
         box.querySelector('[data-close]').addEventListener('click', () => box.remove());
@@ -286,7 +286,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
         event.preventDefault();
         ctx.setMessage('event-form-error', null);
         const value = (id) => document.getElementById(id).value;
-        const match = artSelect.value === 'match';
+        const match = kindSelect.value === 'match';
         const body = {
             title: value('event-title'),
             date: value('event-date'),
@@ -311,7 +311,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
                 const create = group ? api.createGroupEvent : api.createEvent;
                 await create(teamId, {
                     ...body,
-                    art: artSelect.value,
+                    kind: kindSelect.value,
                     repeat: match ? 'keine' : repeatSelect.value,
                     repeatUntil: !match && repeatSelect.value !== 'keine' ? value('event-repeat-until') : null,
                 });
@@ -333,8 +333,8 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
  *
  * @returns {HTMLSelectElement} The select.
  */
-function artSelect0() {
-    return document.getElementById('event-art');
+function findKindSelect() {
+    return document.getElementById('event-kind');
 }
 
 /**

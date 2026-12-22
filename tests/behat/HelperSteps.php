@@ -159,7 +159,7 @@ trait HelperSteps
     #[When('/^ich die Einsatzart "([^"]*)" (deaktiviere|aktiviere)$/')]
     public function iSwitchTheAssignmentType(string $label, string $state): void
     {
-        $this->iChangeTheAssignmentType($label, new TableNode([['status', $state === 'deaktiviere' ? 'inaktiv' : 'aktiv']]));
+        $this->iChangeTheAssignmentType($label, new TableNode([['status', $state === 'deaktiviere' ? 'inactive' : 'active']]));
     }
 
     /**
@@ -186,7 +186,7 @@ trait HelperSteps
             'GET',
             '/helper/assignment-types',
             [],
-            $only === '' ? [] : ['status' => 'aktiv']
+            $only === '' ? [] : ['status' => 'active']
         ));
     }
 
@@ -436,7 +436,7 @@ trait HelperSteps
     #[When('/^ich die Anlassart "([^"]*)" (deaktiviere|aktiviere)$/')]
     public function iSwitchTheEventType(string $label, string $state): void
     {
-        $this->updateEventType($label, ['status' => $state === 'deaktiviere' ? 'inaktiv' : 'aktiv']);
+        $this->updateEventType($label, ['status' => $state === 'deaktiviere' ? 'inactive' : 'active']);
     }
 
     /**
@@ -473,7 +473,7 @@ trait HelperSteps
             'GET',
             '/helper/event-types',
             [],
-            $only === '' ? [] : ['status' => 'aktiv']
+            $only === '' ? [] : ['status' => 'active']
         ));
     }
 
@@ -1159,7 +1159,7 @@ trait HelperSteps
                 $values      = $assignments[0]->toStorage();
                 $values['helperId'] = $personId;
                 $values['creditedPersonId'] = $creditedId;
-                $values['status']   = 'angemeldet';
+                $values['status']   = 'signed_up';
                 $assignments[0]     = \Clubhuesli\Model\HelperAssignment::fromStorage($values);
                 $shift->setAssignments($assignments);
             }
@@ -1507,7 +1507,7 @@ trait HelperSteps
     public function iSetTheAssignmentStatus(string $assignment, string $label, string $status): void
     {
         $found = $this->findRegisteredAssignment($this->helperEventByLabel($label), $assignment);
-        $this->response = $this->kernel->handle(Request::create('PUT', '/helper/assignments/' . $found->getId() . '/status', ['status' => str_replace(' ', '_', $status)]));
+        $this->response = $this->kernel->handle(Request::create('PUT', '/helper/assignments/' . $found->getId() . '/status', ['status' => $status === 'nicht erschienen' ? 'no_show' : $status]));
     }
 
     /**
@@ -2152,7 +2152,7 @@ trait HelperSteps
     public function theCreditChangesAreLogged(int $count): void
     {
         if ($this->helperPdo !== null) {
-            $actual = (int) $this->helperPdo->query("SELECT COUNT(*) FROM helper_assignment_log WHERE field = 'gutschrift'")->fetchColumn();
+            $actual = (int) $this->helperPdo->query("SELECT COUNT(*) FROM helper_assignment_log WHERE field = 'credit'")->fetchColumn();
         } else {
             $actual = 0;
             foreach ($this->helperEventDao->findAll() as $event) {
@@ -2160,7 +2160,7 @@ trait HelperSteps
                     foreach ($shift->getAssignments() as $assignment) {
                         $actual += count(array_filter(
                             $this->helperEventDao->logOf((string) $assignment->getId()),
-                            static fn (array $entry): bool => $entry['field'] === 'gutschrift'
+                            static fn (array $entry): bool => $entry['field'] === 'credit'
                         ));
                     }
                 }
