@@ -72,7 +72,8 @@ final class PersonController
 
     /**
      * Returns the person list: `GET /api/persons`. Each entry carries `active`,
-     * true when the person has a membership in the current season.
+     * true when the person has a membership in the current season, and
+     * `isGuardian`, true when the person holds custody of a minor.
      *
      * @param Request $request Request with the optional query parameters `search` and `personType`.
      *
@@ -102,6 +103,7 @@ final class PersonController
         $roles = $user->hasRole(Role::ADMIN) ? $this->rolesByPerson() : null;
 
         $activeIds = array_flip($this->personDao->findActiveIds());
+        $guardianIds = array_flip($this->personDao->findGuardianIds());
         $selfRegistered = $user->mayManagePersons() && $this->registrations !== null ? array_flip($this->registrations->selfRegisteredIds()) : [];
         $persons   = [];
         foreach ($this->personDao->findAll($request->getQueryParam('search'), $personType) as $person) {
@@ -110,6 +112,7 @@ final class PersonController
             }
             $data           = $this->serialise($person, $user);
             $data['active'] = isset($activeIds[$person->getId()]);
+            $data['isGuardian'] = isset($guardianIds[$person->getId()]);
             if ($user->mayManagePersons() && $this->invitations !== null && $person instanceof NaturalPerson) {
                 $data['invitationStatus'] = $this->invitations->listStatus((string) $person->getId());
                 $data['selfRegistered']   = isset($selfRegistered[$person->getId()]);

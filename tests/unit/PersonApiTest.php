@@ -183,6 +183,12 @@ final class PersonApiTest extends TestCase
 
         $guardian = $this->kernel->handle(Request::create('GET', "/persons/{$guardianId}"))->getData()['person'];
         self::assertSame([['id' => $childId, 'displayName' => 'Anna Muster']], $guardian['children']);
+
+        $list = $this->kernel->handle(Request::create('GET', '/persons'))->getData()['persons'];
+        self::assertSame([$guardianId => true, $childId => false], [
+            $guardianId => array_column($list, 'isGuardian', 'id')[$guardianId],
+            $childId    => array_column($list, 'isGuardian', 'id')[$childId],
+        ]);
     }
 
     /**

@@ -42,6 +42,22 @@ final class InMemoryPersonDao extends PersonDao
     /**
      * {@inheritDoc}
      */
+    public function findGuardianIds(): array
+    {
+        $ids = [];
+        foreach ($this->guardianships as $childId => $guardianIds) {
+            $child = $this->persons[$childId] ?? null;
+            if ($child instanceof NaturalPerson && $child->isMinor()) {
+                array_push($ids, ...array_values($guardianIds));
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function findAll(?string $search = null, ?PersonType $personType = null): array
     {
         $persons = array_values(array_filter(

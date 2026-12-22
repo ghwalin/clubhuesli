@@ -520,6 +520,9 @@ function personRow(person) {
     if (person.isMinor) {
         badges.push('<span class="badge badge--minor">minderjährig</span>');
     }
+    if (person.isGuardian) {
+        badges.push('<span class="badge badge--guardian">Erziehungsberechtigter</span>');
+    }
 
     return `
         <tr>

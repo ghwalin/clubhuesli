@@ -137,6 +137,23 @@ class PersonDao
     }
 
     /**
+     * Returns the ids of the persons holding custody of at least one minor.
+     * Links to children who have come of age do not count.
+     *
+     * @return array<int, string> The ids (UUIDs).
+     */
+    public function findGuardianIds(): array
+    {
+        $statement = $this->connection()->query(
+            'SELECT DISTINCT g.guardian_id FROM guardianship g'
+            . ' JOIN natural_person n ON n.person_id = g.child_id'
+            . ' WHERE n.birth_date > CURDATE() - INTERVAL ' . NaturalPerson::AGE_OF_MAJORITY . ' YEAR'
+        );
+
+        return array_map(static fn (string $binary): string => Uuid::fromBinary($binary), $statement->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /**
      * Returns a single person including its guardianships.
      *
      * @param string $id Id of the person (UUID).

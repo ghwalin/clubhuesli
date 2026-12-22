@@ -547,6 +547,11 @@ textarea:focus {
     color: #8a5a00;
 }
 
+.badge--guardian {
+    background: #e7f5ea;
+    color: #1e6b34;
+}
+
 .confirm {
     width: 100%;
     margin-top: var(--space);
