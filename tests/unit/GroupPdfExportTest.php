@@ -96,10 +96,11 @@ final class GroupPdfExportTest extends TestCase
         $this->post('/memberships', ['groupId' => $team, 'personId' => $eva, 'role' => 'COACH']);
 
         $text = self::textOf($this->kernel->handle(Request::create('GET', "/groups/{$team}/datasheets.pdf")));
-        foreach (['Datenblatt', 'Anna Muster', '01.02.1999', 'Bahnhofstrasse 1, 8000 Zürich', '079 111 22 33', 'anna@example.ch', 'JS-4711', 'L-9988'] as $expected) {
+        foreach (['Datenblatt', 'Anna Muster', '01.02.1999', "Bahnhofstrasse 1\n", "PLZ, Ort\n8000 Zürich", '079 111 22 33', 'anna@example.ch', 'JS-4711', 'L-9988'] as $expected) {
             self::assertStringContainsString($expected, $text);
         }
         self::assertStringNotContainsString('Eva Muster', $text, 'coaches get no data sheet');
+        self::assertStringNotContainsString('Einverständnis Foto', $text, 'consent is only captured for minors');
 
         $single = self::textOf($this->kernel->handle(Request::create('GET', "/groups/{$team}/datasheets.pdf", [], ['personId' => $anna])));
         self::assertStringContainsString('Anna Muster', $single);
@@ -127,7 +128,7 @@ final class GroupPdfExportTest extends TestCase
         $this->post('/memberships', ['groupId' => $team, 'personId' => $adult, 'role' => 'PLAYER']);
 
         $text = self::textOf($this->kernel->handle(Request::create('GET', "/groups/{$team}/datasheets.pdf", [], ['personId' => $child])));
-        foreach (['Lea Klein', 'Erziehungsberechtigte/r', 'Eva Klein', 'Dorfweg 3, 3000 Bern', '078 555 66 77', 'eva@example.ch'] as $expected) {
+        foreach (['Lea Klein', 'Erziehungsberechtigte/r', 'Eva Klein', "Dorfweg 3\n", "3000 Bern\n", "Einverständnis Foto\nNein\n", '078 555 66 77', 'eva@example.ch'] as $expected) {
             self::assertStringContainsString($expected, $text);
         }
         self::assertStringNotContainsString('(Eltern)', $text, 'the guardians have their own section');

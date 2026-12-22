@@ -88,8 +88,8 @@ final class GroupExportController
     /**
      * Exports the data sheets of the players of a team: `GET /api/groups/{id}/datasheets.pdf`.
      *
-     * One page per player with name, address, birth date, phone, e-mail, J+S number and licence number;
-     * for a minor also the data of the guardians. Only admin and office may export them.
+     * One page per player with name, street, zip and city, birth date, phone, e-mail, J+S number and licence
+     * number; for a minor also the photo consent and the data of the guardians. Only admin and office may export them.
      *
      * @param Request               $request    Request with the optional `seasonId` and `personId` (one player only).
      * @param array<string, string> $parameters Route parameters with the key `id`.
@@ -122,18 +122,23 @@ final class GroupExportController
             $guardians = [];
             if ($person instanceof TeamMember && $person->isMinor()) {
                 foreach ($this->personDao->findGuardiansOf((string) $person->getId()) as $guardian) {
-                    $guardians[] = ['name' => $guardian->getDisplayName()] + $this->contactOf($guardian, false);
+                    $guardians[] = ['name' => $guardian->getDisplayName()]
+                        + $this->addressLinesOf($guardian) + $this->contactOf($guardian, false);
                 }
             }
             $players[] = [
                 'guardians'     => $guardians,
                 'name'          => $person->getDisplayName(),
-                'address'       => $contact['address'],
+                ...$this->addressLinesOf($person),
                 'birthDate'     => $person->getBirthDate()?->format('d.m.Y') ?? '',
                 'phone'         => $contact['phone'],
                 'email'         => $contact['email'],
                 'jsNumber'      => $person instanceof TeamMember ? ($person->getJsNumber() ?? '') : '',
                 'licenseNumber' => $person instanceof TeamMember ? ($person->getLicenseNumber() ?? '') : '',
+                // Consent is only captured for minors; null leaves the line out.
+                'photoConsent'  => $person instanceof TeamMember && $person->isMinor()
+                    ? ($person->hasPhotoConsent() ? 'Ja' : 'Nein')
+                    : null,
             ];
         }
 
@@ -222,14 +227,26 @@ final class GroupExportController
      */
     private function addressOf(AbstractPerson $person): string
     {
+        return implode(', ', array_filter($this->addressLinesOf($person)));
+    }
+
+    /**
+     * Splits the address into the line of the street and the line of zip and city. A foreign country
+     * follows the city.
+     *
+     * @param AbstractPerson $person The person.
+     *
+     * @return array{street: string, city: string} The lines; empty when unknown.
+     */
+    private function addressLinesOf(AbstractPerson $person): array
+    {
         $street = str_replace("\n", ', ', trim((string) ($person->getAddress() ?? '')));
         $city   = trim(($person->getZip() ?? '') . ' ' . ($person->getCity() ?? ''));
-        $text   = implode(', ', array_filter([$street, $city]));
-        if ($text !== '' && $person->getCountry() !== 'CH' && $street !== '') {
-            $text .= ' (' . $person->getCountry() . ')';
+        if ($street !== '' && $person->getCountry() !== 'CH') {
+            $city = trim($city . ' (' . $person->getCountry() . ')');
         }
 
-        return $text;
+        return ['street' => $street, 'city' => $city];
     }
 
     /**

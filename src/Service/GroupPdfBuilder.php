@@ -102,9 +102,10 @@ final class GroupPdfBuilder
      * @param string                                                                          $groupName Name of the team.
      * @param string                                                                          $season    Name of the season.
      * @param string                                                                          $created   Date of creation (shown in the footer).
-     * @param array<int, array<string, mixed>>                                                $players   One entry per player with the keys name, address,
-     *                                                                                                   birthDate, phone, email, jsNumber, licenseNumber and
-     *                                                                                                   guardians (list of name, address, email, phone; minors only).
+     * @param array<int, array<string, mixed>>                                                $players   One entry per player with the keys name, street, city,
+     *                                                                                                   birthDate, phone, email, jsNumber, licenseNumber,
+     *                                                                                                   photoConsent (null: line left out) and guardians (list of
+     *                                                                                                   name, street, city, email, phone; minors only).
      *
      * @return string The bytes of the PDF.
      */
@@ -112,12 +113,14 @@ final class GroupPdfBuilder
     {
         $pdf    = new SimplePdf();
         $fields = [
-            'address'       => 'Adresse, PLZ, Ort',
+            'street'        => 'Adresse',
+            'city'          => 'PLZ, Ort',
             'birthDate'     => 'Geburtsdatum',
             'phone'         => 'Telefonnummer',
             'email'         => 'E-Mail-Adresse',
             'jsNumber'      => 'J+S-Nummer',
             'licenseNumber' => 'Lizenznummer',
+            'photoConsent'  => 'Einverständnis Foto',
         ];
         $left  = 20.0;
         $right = 190.0;
@@ -130,6 +133,9 @@ final class GroupPdfBuilder
 
             $y = 58.0;
             foreach ($fields as $key => $label) {
+                if ($key === 'photoConsent' && ($player[$key] ?? null) === null) {
+                    continue;
+                }
                 $pdf->text($left, $y, $label, 9, false, 0.4);
                 $lines = $pdf->wrap((string) ($player[$key] ?? ''), $right - $left - 55, 12);
                 foreach ($lines as $index => $line) {
@@ -149,7 +155,7 @@ final class GroupPdfBuilder
                 foreach ($guardians as $guardian) {
                     $pdf->text($left, $y, (string) $guardian['name'], 11, true);
                     $y += 6;
-                    foreach (['address' => 'Adresse', 'phone' => 'Telefon', 'email' => 'E-Mail'] as $key => $label) {
+                    foreach (['street' => 'Adresse', 'city' => 'PLZ, Ort', 'phone' => 'Telefon', 'email' => 'E-Mail'] as $key => $label) {
                         if (($guardian[$key] ?? '') === '') {
                             continue;
                         }

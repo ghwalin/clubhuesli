@@ -35,7 +35,7 @@ assignees: []
 - [x] **Szenario 3:** Datenblätter der Spielerinnen
     - **Gegeben** ich bin Administrator oder Geschäftsstelle und sehe ein Team
     - **Wenn** ich «Datenblätter Spielerinnen (PDF)» wähle
-    - **Dann** erhalte ich pro Spielerin eine A4-Seite mit **Name, Adresse (Strasse, PLZ, Ort), Geburtsdatum, Telefonnummer, E-Mail-Adresse, J+S-Nummer und Lizenznummer**; Coaches des Teams erhalten kein Datenblatt
+    - **Dann** erhalte ich pro Spielerin eine A4-Seite mit **Name, Adresse (Strasse), PLZ und Ort (eigene Zeile), Geburtsdatum, Telefonnummer, E-Mail-Adresse, J+S-Nummer, Lizenznummer** und bei Minderjährigen **Einverständnis Foto** (Ja/Nein); Coaches des Teams erhalten kein Datenblatt
     - **Und** mit `personId` im Aufruf entsteht nur das Datenblatt einer Spielerin
 
 - [x] **Szenario 3a:** Erziehungsberechtigte auf dem Datenblatt
@@ -63,7 +63,7 @@ assignees: []
 
 - Weitere Spalten oder Filter, Sortierung nach Wunsch, Excel-/CSV-Export.
 - Datenblätter für Coaches und andere Gruppenarten.
-- Datenblätter für Coaches (Rolle) als Empfänger; AHV-Nummer, Notiz oder Einwilligung Foto im PDF.
+- Datenblätter für Coaches (Rolle) als Empfänger; AHV-Nummer oder Notiz im PDF.
 
 ## ☑️ Definition of Done
 
