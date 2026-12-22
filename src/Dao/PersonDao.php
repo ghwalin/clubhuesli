@@ -113,7 +113,8 @@ class PersonDao
     /**
      * Returns the ids of the active persons: those with a membership in a
      * group during the season that contains today, and the guardians of
-     * players with such a membership.
+     * players with such a membership. A membership whose exit date has passed
+     * does not count.
      *
      * @return array<int, string> The ids (UUIDs).
      */
@@ -123,11 +124,13 @@ class PersonDao
             'SELECT m.person_id FROM membership m'
             . ' JOIN season s ON s.id = m.season_id'
             . ' WHERE CURDATE() BETWEEN s.start_date AND s.end_date'
+            . ' AND (m.exit_date IS NULL OR m.exit_date >= CURDATE())'
             . ' UNION'
             . ' SELECT g.guardian_id FROM guardianship g'
             . ' JOIN membership m ON m.person_id = g.child_id AND m.role = \'PLAYER\''
             . ' JOIN season s ON s.id = m.season_id'
             . ' WHERE CURDATE() BETWEEN s.start_date AND s.end_date'
+            . ' AND (m.exit_date IS NULL OR m.exit_date >= CURDATE())'
         );
 
         return array_map(static fn (string $binary): string => Uuid::fromBinary($binary), $statement->fetchAll(PDO::FETCH_COLUMN));
