@@ -441,6 +441,7 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
         document.getElementById('group-name').value = state.group.name;
         document.getElementById('group-type').value = state.group.groupType;
         document.getElementById('group-status').value = state.group.status;
+        document.getElementById('datasheet-pdf').hidden = !isTeam() || readOnly;
         renderHierarchy();
         updateAssignForm();
     }
@@ -540,6 +541,33 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
         ctx,
     );
     document.getElementById('assign-season').innerHTML = seasonSelect.innerHTML;
+
+    /**
+     * Downloads a PDF of the chosen season and saves it as a file.
+     *
+     * @param {'members'|'datasheets'} kind Member list or data sheets.
+     * @param {string} label Start of the file name.
+     * @returns {Promise<void>}
+     */
+    async function downloadPdf(kind, label) {
+        ctx.setMessage('member-error', null);
+        try {
+            const blob = await api.groupPdf(id, kind, { seasonId: seasonSelect.value });
+            const season = state.seasons.find((item) => String(item.id) === seasonSelect.value)?.name ?? '';
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${label}_${state.group.name}_${season}`.replace(/[^\p{L}\p{N}]+/gu, '_') + '.pdf';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+        } catch (error) {
+            ctx.setMessage('member-error', error instanceof ApiError ? error.message : 'PDF konnte nicht erstellt werden');
+        }
+    }
+    document.getElementById('member-pdf').addEventListener('click', () => void downloadPdf('members', 'Mitgliederliste'));
+    document.getElementById('datasheet-pdf').hidden = !isTeam() || readOnly;
+    document.getElementById('datasheet-pdf').addEventListener('click', () => void downloadPdf('datasheets', 'Datenblaetter'));
 
     /**
      * Loads and renders the members of the chosen season.

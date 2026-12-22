@@ -174,6 +174,10 @@ async function request(path, options = {}, retried = false) {
         return null;
     }
 
+    if (options.binary && response.ok) {
+        return response.blob();
+    }
+
     let payload = null;
     const text = await response.text();
     if (text !== '') {
@@ -206,6 +210,18 @@ async function request(path, options = {}, retried = false) {
 }
 
 export const api = {
+    /**
+     * Downloads a PDF export of a group.
+     *
+     * @param {string} groupId Id of the group.
+     * @param {'members'|'datasheets'} kind Member list or data sheets of the players.
+     * @param {{seasonId?: string, personId?: string}} [query] Season (default: current) and one player only.
+     * @returns {Promise<Blob>} The PDF.
+     */
+    async groupPdf(groupId, kind, query = {}) {
+        return request(`groups/${groupId}/${kind}.pdf`, { query, binary: true });
+    },
+
     /**
      * Registers what happens when the sign-in ends (refresh token expired, revoked or signed out in another tab).
      *

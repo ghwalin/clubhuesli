@@ -11,6 +11,7 @@ use Clubhuesli\Controller\AuthController;
 use Clubhuesli\Controller\CalendarFeedController;
 use Clubhuesli\Controller\EventController;
 use Clubhuesli\Controller\GroupController;
+use Clubhuesli\Controller\GroupExportController;
 use Clubhuesli\Controller\HelperAssignmentTypeController;
 use Clubhuesli\Controller\HelperEventController;
 use Clubhuesli\Controller\HelperEventTypeController;
@@ -184,6 +185,7 @@ final class ApiKernel
         $accounts    = new AccountController($personDao, $userDao, $session, $reader, $auditLogDao);
         $seasons     = new SeasonController($seasonDao, $membershipDao, $session);
         $groups      = new GroupController($groupDao, $seasonDao, $membershipDao, $reader, $session);
+        $groupExport = new GroupExportController($groupDao, $seasonDao, $personDao, $reader, $session);
         $eventDao      = $eventDao ?? new TeamEventDao();
         $participationDao = $participationDao ?? new ParticipationDao();
         $participation = new ParticipationService($participationDao, $eventDao, $reader);
@@ -434,6 +436,8 @@ final class ApiKernel
         $this->router->add('GET', '/groups/{id}', static fn (Request $r, array $p): Response => $groups->show($r, $p));
         $this->router->add('PUT', '/groups/{id}', static fn (Request $r, array $p): Response => $groups->update($r, $p));
         $this->router->add('GET', '/groups/{id}/members', static fn (Request $r, array $p): Response => $groups->members($r, $p));
+        $this->router->add('GET', '/groups/{id}/members.pdf', static fn (Request $r, array $p): Response => $groupExport->memberList($r, $p));
+        $this->router->add('GET', '/groups/{id}/datasheets.pdf', static fn (Request $r, array $p): Response => $groupExport->dataSheets($r, $p));
         $this->router->add('POST', '/groups/{id}/children', static fn (Request $r, array $p): Response => $groups->addChild($r, $p));
         $this->router->add('POST', '/groups/{id}/parents', static fn (Request $r, array $p): Response => $groups->addParent($r, $p));
         $this->router->add(

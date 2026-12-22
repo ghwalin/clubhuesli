@@ -57,7 +57,13 @@
 </section>
 
 <section class="card">
-    <h2>Mitglieder</h2>
+    <header class="card__header">
+        <h2>Mitglieder</h2>
+        <div class="card__actions">
+            <button type="button" class="button" id="member-pdf">Mitgliederliste (PDF)</button>
+            <button type="button" class="button" id="datasheet-pdf" hidden>Datenblätter Spielerinnen (PDF)</button>
+        </div>
+    </header>
     <form id="member-filter" class="toolbar" novalidate>
         <div class="field field--inline">
             <label for="member-season">Saison</label>
