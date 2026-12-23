@@ -56,7 +56,9 @@ final class RefreshCookie
      * Returns the path of the application without trailing slash (empty for the root).
      *
      * `auth.cookie_path` when configured, otherwise derived from the script path (`/clubhuesli/public/api/index.php`
-     * gives `/clubhuesli/public`).
+     * gives `/clubhuesli/public`). When the web server rewrites to `public/` and the browser uses the address without
+     * it (`/clubhuesli/api/…`), the path without `public/` is returned: the browser only sends a cookie back to the
+     * address it uses.
      *
      * @return string The path.
      */
@@ -66,6 +68,13 @@ final class RefreshCookie
         if (!is_string($base)) {
             $script = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
             $base   = str_ends_with($script, '/api/index.php') ? substr($script, 0, -strlen('/api/index.php')) : '/';
+            if (str_ends_with($base, '/public')) {
+                $root = substr($base, 0, -strlen('/public'));
+                $uri  = (string) ($_SERVER['REQUEST_URI'] ?? '');
+                if (str_starts_with($uri, $root . '/') && !str_starts_with($uri, $base . '/')) {
+                    $base = $root;
+                }
+            }
         }
 
         return rtrim($base, '/');
