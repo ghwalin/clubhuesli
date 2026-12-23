@@ -209,6 +209,7 @@ final class ParticipationService
      * @param string|null            $to        Last day `YYYY-MM-DD`.
      * @param string|null            $reason    Reason (required).
      * @param string|null            $comment   Optional comment.
+     * @param string                 $changedBy Id of the person that enters the absence: the player or a guardian.
      * @param DateTimeImmutable|null $now       The moment; defaults to now.
      *
      * @return int Number of events the player was cancelled for.
@@ -221,6 +222,7 @@ final class ParticipationService
         ?string $to,
         ?string $reason,
         ?string $comment,
+        string $changedBy,
         ?DateTimeImmutable $now = null,
     ): int {
         $day = static fn (?string $value): ?DateTimeImmutable => $value === null || trim($value) === ''
@@ -249,12 +251,12 @@ final class ParticipationService
             throw ValidationException::fromErrors($errors);
         }
 
-        $this->participationDao->addAbsence($personId, $first->format('Y-m-d'), $last->format('Y-m-d'), $reasonEnum, $comment);
+        $this->participationDao->addAbsence($personId, $first->format('Y-m-d'), $last->format('Y-m-d'), $reasonEnum, $comment, $changedBy);
 
         $count = 0;
         foreach ($this->eventsOf($personId, $first->format('Y-m-d'), $last->format('Y-m-d')) as $event) {
             if ($this->isOpen($event, $now)) {
-                $this->store($event, $personId, Participation::CANCELLED, $reasonEnum, $comment, $this->isDeadlinePassed($event, $now), $personId);
+                $this->store($event, $personId, Participation::CANCELLED, $reasonEnum, $comment, $this->isDeadlinePassed($event, $now), $changedBy);
                 ++$count;
             }
         }
@@ -274,7 +276,7 @@ final class ParticipationService
             foreach ($this->participantIds($event) as $personId) {
                 $absence = $this->participationDao->findAbsence($personId, (string) $event->getDate());
                 if ($absence !== null && $this->isOpen($event, $now)) {
-                    $this->store($event, $personId, Participation::CANCELLED, $absence['reason'], $absence['comment'], false, $personId);
+                    $this->store($event, $personId, Participation::CANCELLED, $absence['reason'], $absence['comment'], false, $absence['createdBy'] ?? $personId);
                 }
             }
         }

@@ -69,9 +69,9 @@ final class InMemoryParticipationDao extends ParticipationDao
     /**
      * {@inheritDoc}
      */
-    public function addAbsence(string $personId, string $from, string $to, AbsenceReason $reason, ?string $comment): void
+    public function addAbsence(string $personId, string $from, string $to, AbsenceReason $reason, ?string $comment, string $createdBy): void
     {
-        $this->absences[] = ['personId' => strtolower($personId), 'from' => $from, 'to' => $to, 'reason' => $reason, 'comment' => $comment];
+        $this->absences[] = ['personId' => strtolower($personId), 'from' => $from, 'to' => $to, 'reason' => $reason, 'comment' => $comment, 'createdBy' => $createdBy];
     }
 
     /**
@@ -81,7 +81,7 @@ final class InMemoryParticipationDao extends ParticipationDao
     {
         foreach (array_reverse($this->absences) as $absence) {
             if ($absence['personId'] === strtolower($personId) && $absence['from'] <= $day && $absence['to'] >= $day) {
-                return ['reason' => $absence['reason'], 'comment' => $absence['comment']];
+                return ['reason' => $absence['reason'], 'comment' => $absence['comment'], 'createdBy' => $absence['createdBy']];
             }
         }
 

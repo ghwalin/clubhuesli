@@ -4045,6 +4045,109 @@ final class FeatureContext implements Context
     }
 
     /**
+     * Links two guardians to a team member.
+     *
+     * @param string $first  Display name of a guardian.
+     * @param string $second Display name of the other guardian.
+     * @param string $child  Display name of the child.
+     */
+    #[Given('/^ich "([^"]*)" und "([^"]*)" als erziehungsberechtigt mit "([^"]*)" verknüpfe$/')]
+    public function iLinkTwoGuardians(string $first, string $second, string $child): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'PUT',
+            '/persons/' . $this->idOf($child) . '/guardians',
+            ['guardianIds' => [$this->idOf($first), $this->idOf($second)]]
+        ));
+        $this->theRecordIsSaved();
+    }
+
+    /**
+     * Loads the children the logged-in person may answer for.
+     */
+    #[When('/^ich meine Kinder abrufe$/')]
+    public function iLoadMyChildren(): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/me/children'));
+    }
+
+    /**
+     * Checks the children of the last response.
+     *
+     * @param string $names Comma separated display names.
+     */
+    #[Then('/^kann ich zwischen den Terminen von "([^"]*)" umschalten$/')]
+    public function iCanSwitchBetween(string $names): void
+    {
+        $children = array_column($this->responseData()['children'] ?? [], 'displayName');
+        sort($children);
+        $actual = implode(', ', $children);
+        if ($actual !== $names) {
+            throw new RuntimeException("Kinder: erwartet «{$names}», erhalten «{$actual}»");
+        }
+    }
+
+    /**
+     * Opens the calendar of a child.
+     *
+     * @param string $child Display name of the child.
+     */
+    #[When('/^ich die Termine von "([^"]*)" öffne$/')]
+    public function iOpenTheEventsOf(string $child): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/me/events', [], ['childId' => $this->idOf($child)]));
+    }
+
+    /**
+     * Registers a child for an event.
+     *
+     * @param string $child Display name of the child.
+     * @param string $title Title of the event.
+     */
+    #[When('/^ich "([^"]*)" für den Termin "([^"]*)" anmelde$/')]
+    public function iRegisterTheChild(string $child, string $title): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'PUT',
+            '/events/' . $this->eventIdOf($title) . '/participation',
+            ['status' => 'attending', 'childId' => $this->idOf($child)]
+        ));
+    }
+
+    /**
+     * Cancels a child for an event.
+     *
+     * @param string $child  Display name of the child.
+     * @param string $title  Title of the event.
+     * @param string $reason Reason.
+     */
+    #[When('/^ich "([^"]*)" für den Termin "([^"]*)" mit dem Grund "([^"]*)" abmelde$/')]
+    public function iCancelTheChild(string $child, string $title, string $reason): void
+    {
+        $this->response = $this->kernel->handle(Request::create(
+            'PUT',
+            '/events/' . $this->eventIdOf($title) . '/participation',
+            ['status' => 'absent', 'reason' => $reason, 'childId' => $this->idOf($child)]
+        ));
+    }
+
+    /**
+     * Cancels a child for a period.
+     *
+     * @param string $child  Display name of the child.
+     * @param string $from   First day.
+     * @param string $to     Last day.
+     * @param string $reason Reason.
+     */
+    #[When('/^ich "(?P<child>[^"]*)" von (?P<from>.+?) bis (?P<to>.+?) mit dem Grund "(?P<reason>[^"]*)" abmelde$/')]
+    public function iCancelTheChildForAPeriod(string $child, string $from, string $to, string $reason): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/me/absences', [
+            'from' => $this->eventDay($from), 'to' => $this->eventDay($to), 'reason' => $reason, 'childId' => $this->idOf($child),
+        ]));
+    }
+
+    /**
      * Stores a person who belongs to no team (e.g. a board member).
      *
      * @param string $name Display name «First Last».

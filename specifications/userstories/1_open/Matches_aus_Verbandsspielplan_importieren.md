@@ -38,13 +38,13 @@ Der Verband führt den offiziellen Spielplan, und Verschiebungen passieren dort.
     - **Gegeben** ein importiertes Match existiert bereits,
     - **Wenn** der Verband Datum, Anspielzeit oder Ort ändert,
     - **Dann** wird das Match bei der nächsten Synchronisation aktualisiert,
-    - **Und** die Teammitglieder werden über die Änderung informiert.
+    - **Und** die Coaches des Teams werden mit der Sammelmail informiert.
 
 - [ ] **Szenario 4:** Verschobene oder abgesagte Matches
     - **Gegeben** ein importiertes Match existiert,
     - **Wenn** der Verband das Match als verschoben oder abgesagt markiert oder es aus dem Spielplan entfernt,
     - **Dann** erhält das Match den Status «verschoben» bzw. «abgesagt» (es wird nicht gelöscht),
-    - **Und** die Teammitglieder werden benachrichtigt.
+    - **Und** die Coaches des Teams werden mit der Sammelmail informiert.
 
 - [ ] **Szenario 5:** Keine Duplikate
     - **Gegeben** ein Match wurde bereits importiert,
@@ -127,5 +127,5 @@ Der Verband führt den offiziellen Spielplan, und Verschiebungen passieren dort.
 - [x] Wie oft muss synchronisiert werden, und reicht täglich? → **Täglich** (Cron-Job, nachts); zusätzlich eine Schaltfläche «Jetzt aktualisieren» für Admin und Geschäftsstelle.
 - [x] Sollen Resultate ebenfalls aus dem Verbandsspielplan übernommen werden? → **Nein**, nur der Spielplan (Datum, Zeit, Ort, Gegner).
 - [x] Wie gehen wir mit einem Match um, das der Verband löscht, für das aber schon ein Aufgebot besteht? → **Das Match wird als abgesagt markiert** statt gelöscht; die Teilnahmen bleiben erhalten (ein Aufgebot gibt es nicht, alle Matches sind ohne Aufgebot). Ein Match ohne Antworten darf gelöscht werden. Ein verknüpfter Helferanlass wird gemäss [Anlass erfassen](../3_done/Anlass_erfassen_und_Einsaetze_generieren.md), Szenario 17b, behandelt.
-- [x] Soll der Coach eine Benachrichtigung erhalten, wenn neue Matches importiert wurden? → **Ja, eine Sammelmail pro Lauf und Team** an die Coaches, wenn neue oder geänderte Matches importiert wurden (über die Mail-Warteschlange); keine Mail bei unverändertem Spielplan.
+- [x] Soll der Coach eine Benachrichtigung erhalten, wenn neue Matches importiert wurden? → **Ja, eine Sammelmail pro Lauf und Team** an die Coaches, wenn Matches neu importiert, geändert, verschoben oder abgesagt wurden (über die Mail-Warteschlange); keine Mail bei unverändertem Spielplan. Spielerinnen und Eltern erhalten **keine** Mail; die Coaches informieren ihr Team selbst.
 - [x] Wie wird der Ort übernommen: als Freitext oder abgeglichen mit einer Liste von Sportanlagen? → **Als Freitext**, wie ihn der Verband liefert; keine Liste von Sportanlagen.

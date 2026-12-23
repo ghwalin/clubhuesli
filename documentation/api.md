@@ -18,6 +18,11 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | GET     | `/api/me/profile`            | Eigenes Profil (Name, E-Mail, Personalien, Rollen, Passkeys) |
 | PUT     | `/api/me/profile`            | Eigene Personalien ändern (`firstName`, `lastName`, `phone`, `address`, `zip`, `city`, `country`); jede angemeldete Person, auch ohne Rolle |
 | GET     | `/api/me/memberships`        | Eigene Gruppen- und Teamzuordnungen der aktuellen Saison (nur lesend) |
+| GET     | `/api/me/children`           | Minderjährige Kinder, für die die Person handeln darf (`id`, `displayName`) |
+| GET     | `/api/me/events`, `/api/me/events/{id}` | Eigene Termine mit Antwort (Filter `from`, `to`); mit `childId` die Termine eines minderjährigen Kindes, sonst `403` |
+| PUT     | `/api/events/{id}/participation` | An- oder abmelden (`status` `attending`/`absent`, `reason`, `comment`); mit `childId` für ein minderjähriges Kind, sonst `403` |
+| POST    | `/api/me/absences`           | Für einen Zeitraum abmelden (`from`, `to`, `reason`, `comment`), auch für später erfasste Termine; mit `childId` für ein minderjähriges Kind, sonst `403` |
+| GET     | `/api/events/{id}/participations` | Antworten des Teams (Coaches); `answeredBy` nennt die erziehungsberechtigte Person, die geantwortet hat |
 | PUT     | `/api/me/email`              | Eigene E-Mail-Adresse ändern (`email`, `currentPassword`) |
 | PUT     | `/api/me/password`           | Eigenes Passwort ändern (`currentPassword`, `newPassword`, `newPasswordRepeat`); beendet die anderen Sitzungen |
 | POST    | `/api/me/passkeys/options`   | Passkey anlegen: Challenge und Optionen (`currentPassword`; ohne Passwort genügt eine Anmeldung mit Passkey oder Chilis-Konto vor höchstens 5 Minuten) |

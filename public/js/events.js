@@ -254,6 +254,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
                 player.reasonLabel,
                 player.comment,
                 player.shortNotice ? 'kurzfristig' : null,
+                player.answeredBy ? `Antwort von Elternteil ${player.answeredBy}` : null,
             ].filter(Boolean).map((value) => ctx.escapeHtml(value)).join(', ');
             return `<li>${ctx.escapeHtml(player.displayName)}: ${label[player.status]}${details ? ` (${details})` : ''}</li>`;
         }).join('');

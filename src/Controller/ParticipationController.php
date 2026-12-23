@@ -15,6 +15,7 @@ use Clubhuesli\Model\EventKind;
 use Clubhuesli\Model\Participation;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Model\TeamEvent;
+use Clubhuesli\Service\GuardianshipService;
 use Clubhuesli\Service\MembershipReader;
 use Clubhuesli\Service\ParticipationService;
 use Clubhuesli\Validation\ValidationException;
@@ -22,7 +23,7 @@ use DateTimeImmutable;
 
 /**
  * REST endpoints for registration and cancellation. Players answer for themselves, for the
- * events of the teams they play in; the coaches of a team see all answers of the team with
+ * events of the teams they play in, and guardians for their minor children; the coaches of a team see all answers of the team with
  * reasons and comments, other players only the number of registrations.
  */
 final class ParticipationController
@@ -34,6 +35,7 @@ final class ParticipationController
      * @param PersonDao            $personDao Data access for persons.
      * @param MembershipReader     $reader   Read service for memberships.
      * @param Session              $session  Session of the current request.
+     * @param GuardianshipService  $guardianship Who may act for whom.
      */
     public function __construct(
         private readonly ParticipationService $service,
@@ -42,22 +44,35 @@ final class ParticipationController
         private readonly PersonDao $personDao,
         private readonly MembershipReader $reader,
         private readonly Session $session,
+        private readonly GuardianshipService $guardianship,
     ) {
+    }
+
+    /**
+     * Lists the minor children the person may answer for: `GET /api/me/children`.
+     *
+     * @return Response The children with id and name.
+     */
+    public function children(): Response
+    {
+        return Response::ok(['children' => $this->guardianship->childrenOf($this->personId())]);
     }
 
     /**
      * Lists the coming events of the teams the person plays in, with the own answer: `GET /api/me/events`.
      *
-     * @param Request $request Request with the optional filters `from` (default: today) and `to` (`YYYY-MM-DD`).
+     * @param Request $request Request with the optional filters `from` (default: today) and `to` (`YYYY-MM-DD`), and
+     *                         `childId` for the events of a minor child.
      *
      * @return Response The events, each with `myStatus` (offen, angemeldet, abgemeldet), the own reason and comment,
      *                  `registeredCount`, `cancelledCount`, `openCount`, `canRespond` and `canRegister`.
      *
+     * @throws HttpException       When the person may not act for the child.
      * @throws ValidationException When a date is invalid.
      */
     public function calendar(Request $request): Response
     {
-        $personId = $this->personId();
+        $personId = $this->subjectId($request->getQueryParam('childId'));
         $from     = $this->day($request->getQueryParam('from'), 'from') ?? $this->service->now()->format('Y-m-d');
         $to       = $this->day($request->getQueryParam('to'), 'to');
 
@@ -74,7 +89,7 @@ final class ParticipationController
     /**
      * Returns one event with the own answer: `GET /api/me/events/{id}`. Used by the link in the calendar subscription.
      *
-     * @param Request               $request    The request.
+     * @param Request               $request    Request with the optional `childId` for the event of a minor child.
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
      * @return Response The event, in the same form as in the list `GET /api/me/events`.
@@ -83,7 +98,7 @@ final class ParticipationController
      */
     public function event(Request $request, array $parameters): Response
     {
-        $personId = $this->personId();
+        $personId = $this->subjectId($request->getQueryParam('childId'));
         $event    = $this->loadEvent((string) $parameters['id']);
         if (!$this->service->isAddressedTo($event, $personId)) {
             throw HttpException::forbidden();
@@ -122,11 +137,11 @@ final class ParticipationController
     }
 
     /**
-     * Registers or cancels the logged-in player for an event: `PUT /api/events/{id}/participation`.
+     * Registers or cancels a player for an event, the logged-in one or a minor child: `PUT /api/events/{id}/participation`.
      *
      * @param Request               $request    Request with `status` (`angemeldet` or `abgemeldet`), and for a cancellation
-     *                                          `reason` (`krank`, `verletzt`, `school_work`, `ferien`, `anderes`) and
-     *                                          optionally `comment`.
+     *                                          `reason` (`sick`, `injured`, `school_work`, `vacation`, `other`) and
+     *                                          optionally `comment`; `childId` to answer for a minor child.
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
      * @return Response The answer.
@@ -136,12 +151,12 @@ final class ParticipationController
      */
     public function respond(Request $request, array $parameters): Response
     {
-        $personId = $this->personId();
+        $body     = $request->getBody();
+        $personId = $this->subjectId($body['childId'] ?? null);
         $event    = $this->loadEvent((string) $parameters['id']);
         if (!$this->service->isAddressedTo($event, $personId)) {
             throw HttpException::forbidden();
         }
-        $body   = $request->getBody();
         $text   = static fn (mixed $value): ?string => is_string($value) ? $value : null;
         $answer = $this->service->respond(
             $event,
@@ -149,7 +164,7 @@ final class ParticipationController
             (string) $text($body['status'] ?? null),
             $text($body['reason'] ?? null),
             $text($body['comment'] ?? null),
-            $personId
+            $this->personId()
         );
 
         return Response::ok([
@@ -159,25 +174,28 @@ final class ParticipationController
     }
 
     /**
-     * Cancels the logged-in player for a period: `POST /api/me/absences`.
+     * Cancels a player for a period, the logged-in one or a minor child: `POST /api/me/absences`.
      *
-     * @param Request $request Request with `from`, `to` (`YYYY-MM-DD`), `reason` and optionally `comment`.
+     * @param Request $request Request with `from`, `to` (`YYYY-MM-DD`), `reason`, optionally `comment`, and
+     *                         `childId` to cancel a minor child.
      *
      * @return Response The number of events the player was cancelled for.
      *
+     * @throws HttpException       When the person may not act for the child.
      * @throws ValidationException When a value is invalid.
      */
     public function absence(Request $request): Response
     {
-        $personId = $this->personId();
         $body     = $request->getBody();
+        $personId = $this->subjectId($body['childId'] ?? null);
         $text     = static fn (mixed $value): ?string => is_string($value) ? $value : null;
         $count    = $this->service->absent(
             $personId,
             $text($body['from'] ?? null),
             $text($body['to'] ?? null),
             $text($body['reason'] ?? null),
-            $text($body['comment'] ?? null)
+            $text($body['comment'] ?? null),
+            $this->personId()
         );
 
         return Response::created(['cancelled' => $count]);
@@ -221,11 +239,51 @@ final class ParticipationController
                 'personId'    => $row['personId'],
                 'displayName' => $person?->getDisplayName() ?? $row['personId'],
                 'status'      => $status,
+                // Only set when somebody else answered for the player, that is a guardian.
+                'answeredBy'  => $this->otherAnswerer($answer),
             ] + ($answer?->toArray() ?? []);
         }
         usort($players, static fn (array $a, array $b): int => strcmp($a['displayName'], $b['displayName']));
 
         return Response::ok(['event' => $event->toArray(), 'players' => $players, 'counts' => $counts]);
+    }
+
+    /**
+     * Returns the name of the person that answered for somebody else.
+     *
+     * @param Participation|null $answer The answer.
+     *
+     * @return string|null The name, or null when the player answered or did not answer.
+     */
+    private function otherAnswerer(?Participation $answer): ?string
+    {
+        if ($answer?->changedBy === null || strtolower($answer->changedBy) === strtolower($answer->personId)) {
+            return null;
+        }
+
+        return $this->personDao->find($answer->changedBy)?->getDisplayName();
+    }
+
+    /**
+     * Returns the person a request is about: the logged-in one, or a minor child of it.
+     *
+     * @param mixed $childId Id of the child from the request, or empty for the own person.
+     *
+     * @return string The id (UUID).
+     *
+     * @throws HttpException When nobody is logged in or the person may not act for the child.
+     */
+    private function subjectId(mixed $childId): string
+    {
+        $own = $this->personId();
+        if ($childId === null || $childId === '') {
+            return $own;
+        }
+        if (!is_string($childId) || !$this->guardianship->mayActFor($own, $childId)) {
+            throw HttpException::forbidden();
+        }
+
+        return strtolower($childId);
     }
 
     /**

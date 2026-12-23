@@ -1,7 +1,14 @@
 <h1 class="page-title">Meine Termine</h1>
 
+<div class="toolbar" id="person-switch" hidden>
+    <div class="field field--inline">
+        <label for="events-person">Termine von</label>
+        <select id="events-person"></select>
+    </div>
+</div>
+
 <fieldset id="focus-card" hidden>
-    <legend>Dein Termin</legend>
+    <legend id="focus-title">Dein Termin</legend>
     <p class="form-error" id="focus-error" hidden></p>
     <div id="focus-event"></div>
     <p><a href="#/my-events">Alle Termine anzeigen</a></p>
@@ -52,7 +59,7 @@
 
 <fieldset id="absence-card">
     <legend>Für einen Zeitraum abmelden</legend>
-    <p class="hint">Zum Beispiel in den Ferien: Du wirst für alle Trainings und Matches in diesem Zeitraum abgemeldet, auch für später erfasste.</p>
+    <p class="hint">Zum Beispiel in den Ferien: <span id="absence-subject">Du wirst</span> für alle Trainings und Matches in diesem Zeitraum abgemeldet, auch für später erfasste.</p>
     <form id="absence-form" novalidate>
         <div class="grid">
             <div class="field">

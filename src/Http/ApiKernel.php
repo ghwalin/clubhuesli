@@ -39,6 +39,7 @@ use Clubhuesli\Dao\HelperCalloutDao;
 use Clubhuesli\Dao\HelperEventTypeDao;
 use Clubhuesli\Dao\HelperQuotaDao;
 use Clubhuesli\Dao\MailQueueDao;
+use Clubhuesli\Service\GuardianshipService;
 use Clubhuesli\Service\HelperCalloutService;
 use Clubhuesli\Service\HelperQuotaService;
 use Clubhuesli\Service\HelperSignupService;
@@ -189,7 +190,7 @@ final class ApiKernel
         $participationDao = $participationDao ?? new ParticipationDao();
         $participation = new ParticipationService($participationDao, $eventDao, $reader);
         $events        = new EventController($eventDao, $groupDao, $reader, $session, $participation);
-        $attendance    = new ParticipationController($participation, $eventDao, $groupDao, $personDao, $reader, $session);
+        $attendance    = new ParticipationController($participation, $eventDao, $groupDao, $personDao, $reader, $session, new GuardianshipService($personDao));
         $memberships = new MembershipController($groupDao, $seasonDao, $membershipDao, $personDao, $reader, $session, $eventDao, $participationDao);
 
         $helperAssignmentTypeDao = $helperAssignmentTypeDao ?? new HelperAssignmentTypeDao();
@@ -266,7 +267,7 @@ final class ApiKernel
 
         $calendarFeed = new CalendarFeedController(
             $calendarFeedDao ?? new CalendarFeedDao(),
-            new CalendarFeedService($participation, $groupDao, $helperEventDao, new IcsBuilder(), $personDao),
+            new CalendarFeedService($participation, $groupDao, $helperEventDao, new IcsBuilder(), new GuardianshipService($personDao)),
             $session
         );
 
@@ -456,6 +457,7 @@ final class ApiKernel
             static fn (Request $r, array $p): Response => $groups->removeChild($r, $p)
         );
 
+        $this->router->add('GET', '/me/children', static fn (): Response => $attendance->children());
         $this->router->add('GET', '/me/events', static fn (Request $r): Response => $attendance->calendar($r));
         $this->router->add('GET', '/me/events/{id}', static fn (Request $r, array $p): Response => $attendance->event($r, $p));
         $this->router->add('POST', '/me/absences', static fn (Request $r): Response => $attendance->absence($r));

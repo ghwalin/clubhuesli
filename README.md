@@ -1,5 +1,6 @@
 # Clubadmin
-
+**Die Applikation befindet sich noch in der Entwicklung.
+Häufige Änderungen sind zu erwarten.**
 Clubhüsli ist die Vereinsverwaltung der Chilis: eine Web-Applikation (PHP 8 JSON-API,
 Vanilla-JS-Frontend, MySQL). Das Ziel ist es alle administrativen Aufgaben in einer
 App zu vereinen und Mehrfacherfassung von Mitgliedern zu verhindern:

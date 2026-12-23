@@ -1,6 +1,7 @@
 /**
  * «Meine Termine»: the coming trainings and matches of the teams a player plays in, with
  * the buttons to register and to cancel (with a reason), and the cancellation for a period.
+ * Guardians switch between their own events and those of their minor children.
  *
  * @typedef {import('./groups.js').Context} Context
  */
@@ -125,13 +126,48 @@ async function renderHelperAssignments(ctx) {
 export async function renderMyEvents(ctx, focusId = null) {
     await ctx.showView('my-events');
     await renderHelperAssignments(ctx);
-    if (!(await belongsToATeam())) {
+    const [ownTeam, children] = await Promise.all([belongsToATeam(), api.myChildren().catch(() => [])]);
+    if (!ownTeam && children.length === 0) {
         // Without a team (e.g. a helper who is no member) there are no trainings and matches: only the helper assignments.
         document.getElementById('team-events-card').hidden = true;
         document.getElementById('absence-card').hidden = true;
         return;
     }
     document.getElementById('absence-reason').innerHTML = reasonOptions(ctx);
+
+    /** Id of the child whose events are shown; empty for the own events. A guardian without a team starts with a child. */
+    let childId = ownTeam ? '' : children[0].id;
+    const personSelect = document.getElementById('events-person');
+    personSelect.innerHTML = [{ id: '', displayName: 'Mir selbst' }, ...children].map((person) =>
+        `<option value="${ctx.escapeHtml(person.id)}">${ctx.escapeHtml(person.displayName)}</option>`).join('');
+    personSelect.value = childId;
+    document.getElementById('person-switch').hidden = children.length === 0;
+    // The cancellation for a period applies to the person shown; without a team there is nothing to cancel oneself.
+    const showAbsence = () => {
+        document.getElementById('absence-card').hidden = childId === '' && !ownTeam;
+        const child = children.find((item) => item.id === childId);
+        document.getElementById('absence-subject').textContent = child ? `${child.displayName} wird` : 'Du wirst';
+    };
+    showAbsence();
+
+    /**
+     * Returns the query or body parameter that names a child.
+     *
+     * @param {string} id Id of the child, or empty.
+     * @returns {{childId?: string}} The parameter.
+     */
+    const forChild = (id) => (id === '' ? {} : { childId: id });
+
+    /**
+     * Returns the text of the confirmation after an answer.
+     *
+     * @param {string} id Id of the child, or empty.
+     * @param {string} what «angemeldet» or «abgemeldet».
+     * @returns {string} The text.
+     */
+    const confirmation = (id, what) => (id === ''
+        ? `Du bist ${what}.`
+        : `${children.find((child) => child.id === id).displayName} ist ${what}.`);
 
     /** Number of weeks the calendar shows. */
     const WEEKS = 4;
@@ -331,22 +367,23 @@ export async function renderMyEvents(ctx, focusId = null) {
      * @param {HTMLElement} container The element.
      * @param {Array<object>} list The events.
      * @param {string} empty Text for an empty list.
+     * @param {string} [subject] Id of the child the answers are for, or empty for the own ones.
      */
-    function renderList(container, list, empty) {
+    function renderList(container, list, empty, subject = childId) {
         container.innerHTML = list.length === 0
             ? `<p class="hint">${empty}</p>`
             : `<ul class="event-list">${list.map(row).join('')}</ul>`;
         container.querySelectorAll('[data-yes]').forEach((button) => button.addEventListener('click', async () => {
             try {
-                await api.respondToEvent(button.dataset.yes, { status: 'attending' });
-                ctx.showToast('Du bist angemeldet.');
+                await api.respondToEvent(button.dataset.yes, { status: 'attending', ...forChild(subject) });
+                ctx.showToast(confirmation(subject, 'angemeldet'));
                 await refresh();
             } catch (error) {
                 ctx.setMessage('my-events-error', error instanceof ApiError ? error.message : 'Anmelden fehlgeschlagen');
             }
         }));
         container.querySelectorAll('[data-no]').forEach((button) => button.addEventListener('click', () => {
-            openCancelForm(button.closest('[data-event]'), button.dataset.no);
+            openCancelForm(button.closest('[data-event]'), button.dataset.no, subject);
         }));
     }
 
@@ -374,17 +411,28 @@ export async function renderMyEvents(ctx, focusId = null) {
         }
         document.getElementById('focus-card').hidden = false;
         ctx.setMessage('focus-error', null);
-        try {
-            const event = await api.myEvent(focusId);
-            renderList(document.getElementById('focus-event'), [event], '');
-        } catch (error) {
-            document.getElementById('focus-event').innerHTML = '';
-            ctx.setMessage('focus-error', error instanceof ApiError && error.status === 404
-                ? 'Dieser Termin existiert nicht (mehr).'
-                : (error instanceof ApiError && error.status === 403
-                    ? 'Dieser Termin ist nicht für dich bestimmt.'
-                    : 'Der Termin konnte nicht geladen werden'));
+        // The link of a calendar may belong to the own event or to the one of a child: try the own first.
+        let failure = null;
+        for (const subject of ['', ...children.map((child) => child.id)]) {
+            try {
+                const event = await api.myEvent(focusId, forChild(subject));
+                const child = children.find((item) => item.id === subject);
+                document.getElementById('focus-title').textContent = child ? `Termin von ${child.displayName}` : 'Dein Termin';
+                renderList(document.getElementById('focus-event'), [event], '', subject);
+                return;
+            } catch (error) {
+                failure = error;
+                if (!(error instanceof ApiError && error.status === 403)) {
+                    break;
+                }
+            }
         }
+        document.getElementById('focus-event').innerHTML = '';
+        ctx.setMessage('focus-error', failure instanceof ApiError && failure.status === 404
+            ? 'Dieser Termin existiert nicht (mehr).'
+            : (failure instanceof ApiError && failure.status === 403
+                ? 'Dieser Termin ist nicht für dich bestimmt.'
+                : 'Der Termin konnte nicht geladen werden'));
     }
 
     /**
@@ -401,8 +449,8 @@ export async function renderMyEvents(ctx, focusId = null) {
         try {
             // The calendar page and the list of the next events are independent: the list always starts today.
             [events, upcoming] = await Promise.all([
-                api.myEvents({ from: isoDay(start), to: isoDay(end) }),
-                api.myEvents({ from: today }),
+                api.myEvents({ from: isoDay(start), to: isoDay(end), ...forChild(childId) }),
+                api.myEvents({ from: today, ...forChild(childId) }),
             ]);
         } catch (error) {
             document.getElementById('my-events').innerHTML = '';
@@ -423,7 +471,9 @@ export async function renderMyEvents(ctx, focusId = null) {
         renderList(
             document.getElementById('my-events'),
             listPager.slice(next),
-            'Keine kommenden Termine. Du siehst die Termine der Teams, in denen du spielst.',
+            childId === ''
+                ? 'Keine kommenden Termine. Du siehst die Termine der Teams, in denen du spielst.'
+                : 'Keine kommenden Termine.',
         );
     }
 
@@ -432,8 +482,9 @@ export async function renderMyEvents(ctx, focusId = null) {
      *
      * @param {Element} item The line of the event.
      * @param {string} eventId Id of the event.
+     * @param {string} subject Id of the child, or empty.
      */
-    function openCancelForm(item, eventId) {
+    function openCancelForm(item, eventId, subject) {
         const holder = item.querySelector('[data-form]');
         holder.innerHTML = `<form novalidate>
             <div class="grid">
@@ -465,8 +516,9 @@ export async function renderMyEvents(ctx, focusId = null) {
                     status: 'absent',
                     reason: form.elements.reason.value,
                     comment: form.elements.comment.value,
+                    ...forChild(subject),
                 });
-                ctx.showToast('Du bist abgemeldet.');
+                ctx.showToast(confirmation(subject, 'abgemeldet'));
                 await refresh();
             } catch (error) {
                 form.querySelectorAll('[data-error-for]').forEach((element) => { element.textContent = ''; });
@@ -499,6 +551,16 @@ export async function renderMyEvents(ctx, focusId = null) {
         selectedDay = null;
         await refresh();
     }
+    personSelect.addEventListener('change', async () => {
+        childId = personSelect.value;
+        selectedDay = null;
+        // What was typed for one person must not be sent for another one.
+        document.getElementById('absence-form').reset();
+        ctx.setMessage('absence-error', null);
+        listPager.reset();
+        showAbsence();
+        await refresh();
+    });
     document.getElementById('cal-prev').addEventListener('click', () => void movePage(-1));
     document.getElementById('cal-next').addEventListener('click', () => void movePage(1));
     document.getElementById('cal-today').addEventListener('click', () => void movePage(0));
@@ -513,10 +575,12 @@ export async function renderMyEvents(ctx, focusId = null) {
                 to: document.getElementById('absence-to').value,
                 reason: document.getElementById('absence-reason').value,
                 comment: document.getElementById('absence-comment').value,
+                ...forChild(childId),
             });
             absenceForm.reset();
             absenceForm.querySelectorAll('[data-error-for]').forEach((element) => { element.textContent = ''; });
-            ctx.showToast(`Abgemeldet für ${result.cancelled} Termin(e).`);
+            const child = children.find((item) => item.id === childId);
+            ctx.showToast(`${child ? `${child.displayName} ist abgemeldet` : 'Abgemeldet'} für ${result.cancelled} Termin(e).`);
             await refresh();
         } catch (error) {
             showError(error, absenceForm, 'absence-error', ctx);

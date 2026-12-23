@@ -1,0 +1,45 @@
+Feature: An- und Abmeldung im Browser
+  Eltern antworten für ihr minderjähriges Kind, der Coach sieht wer geantwortet hat
+  (Story «Eltern und Kinder verknüpfen» Szenarien 1 und 2).
+
+  Background:
+    Given the current season "Aktuell" exists
+    And the group "Juniorinnen" of type "TEAM" exists
+    And the team "Juniorinnen" has a match "Cup" in 5 days
+    And a parent account "eltern@example.org" with the password "geheimes-pw-1234" exists for "Mia Muster" of the team "Juniorinnen" in the season "Aktuell"
+
+  Scenario: Eltern sehen die Termine des Kindes, melden an und ab
+    Given I am logged in with "eltern@example.org" and "geheimes-pw-1234"
+    When I go to "/#/my-events"
+    Then I should eventually see "Termine von"
+    And I should eventually see "gegen BC Gegner"
+    When I press "Dabei"
+    Then I should eventually see "Mia Muster ist angemeldet."
+    And the list shows the event as registered
+    When I press "Nicht dabei"
+    And I select "Krank" from "reason"
+    And I submit the cancellation
+    Then I should eventually see "Mia Muster ist abgemeldet."
+
+  Scenario: Eltern melden das Kind für einen Zeitraum ab
+    Given I am logged in with "eltern@example.org" and "geheimes-pw-1234"
+    When I go to "/#/my-events"
+    Then I should eventually see "Mia Muster wird für alle Trainings und Matches"
+    When I cancel the period of the next 30 days
+    Then I should eventually see "Mia Muster ist abgemeldet für 1 Termin(e)."
+
+  Scenario: Der Coach sieht, dass ein Elternteil geantwortet hat
+    Given a coach account "cora@example.org" with the password "geheimes-pw-1234" exists
+    And the coach is assigned to the team "Juniorinnen" in the season "Aktuell"
+    And I am logged in with "eltern@example.org" and "geheimes-pw-1234"
+    And I go to "/#/my-events"
+    And I should eventually see "gegen BC Gegner"
+    And I press "Dabei"
+    And I should eventually see "Mia Muster ist angemeldet."
+    When I log out
+    And I am logged in with "cora@example.org" and "geheimes-pw-1234"
+    And I should eventually see "1 Gruppe"
+    And I open the calendar of the team "Juniorinnen"
+    And I should eventually see "Teilnahme"
+    And I press "Teilnahme"
+    Then I should eventually see "Antwort von Elternteil Peter Muster"

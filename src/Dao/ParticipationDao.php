@@ -161,13 +161,14 @@ class ParticipationDao
      * @param string             $to       Last day `YYYY-MM-DD`.
      * @param AbsenceReason      $reason   The reason.
      * @param string|null        $comment  Comment, at most 250 characters.
+     * @param string             $createdBy Id of the person that entered it: the player or a guardian.
      */
-    public function addAbsence(string $personId, string $from, string $to, AbsenceReason $reason, ?string $comment): void
+    public function addAbsence(string $personId, string $from, string $to, AbsenceReason $reason, ?string $comment, string $createdBy): void
     {
         $this->connection()
             ->prepare(
-                'INSERT INTO absence (id, person_id, date_from, date_to, reason, comment)'
-                . ' VALUES (UNHEX(:id), UNHEX(:person), :from, :to, :reason, :comment)'
+                'INSERT INTO absence (id, person_id, date_from, date_to, reason, comment, created_by)'
+                . ' VALUES (UNHEX(:id), UNHEX(:person), :from, :to, :reason, :comment, UNHEX(:createdBy))'
             )
             ->execute([
                 'id'      => Uuid::toHex(Uuid::generate()),
@@ -176,6 +177,7 @@ class ParticipationDao
                 'to'      => $to,
                 'reason'  => $reason->value,
                 'comment' => $comment,
+                'createdBy' => Uuid::toHex($createdBy),
             ]);
     }
 
@@ -185,12 +187,12 @@ class ParticipationDao
      * @param string $personId Id of the player (UUID).
      * @param string $day      The day `YYYY-MM-DD`.
      *
-     * @return array{reason: AbsenceReason, comment: string|null}|null The latest matching absence, or null.
+     * @return array{reason: AbsenceReason, comment: string|null, createdBy: string|null}|null The latest matching absence, or null.
      */
     public function findAbsence(string $personId, string $day): ?array
     {
         $statement = $this->connection()->prepare(
-            'SELECT reason, comment FROM absence WHERE person_id = UNHEX(:person) AND date_from <= :dayFrom AND date_to >= :dayTo'
+            'SELECT reason, comment, created_by FROM absence WHERE person_id = UNHEX(:person) AND date_from <= :dayFrom AND date_to >= :dayTo'
             . ' ORDER BY id DESC LIMIT 1'
         );
         // Native prepared statements: every placeholder may appear once only.
@@ -200,6 +202,7 @@ class ParticipationDao
         return $row === false ? null : [
             'reason'  => AbsenceReason::from((string) $row['reason']),
             'comment' => $row['comment'] === null ? null : (string) $row['comment'],
+            'createdBy' => $row['created_by'] === null ? null : Uuid::fromBinary((string) $row['created_by']),
         ];
     }
 

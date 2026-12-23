@@ -121,7 +121,7 @@ Funktionalität: Kalender-Abo
     Wenn ich den Kalender abrufe
     Dann enthält der Kalender 1 Termin
     Und enthält der Kalender "SUMMARY:Techniktraining U12 – Lia Spieler (zugesagt)"
-    Und enthält der Kalender "Lia Spieler meldet sich selbst in der App an oder ab."
+    Und enthält der Kalender "An- oder Abmelden für Lia Spieler"
     Und enthält der Kalender "Zu- oder absagen" nicht
     Und enthält der Kalender "/#/my-events/" nicht
 

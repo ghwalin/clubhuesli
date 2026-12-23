@@ -897,6 +897,89 @@ final class UiContext extends MinkContext
         $this->coachPersonId = (string) $id;
     }
 
+    /**
+     * Stores a minor player of a team and an account without a role for a parent linked to it.
+     *
+     * @param string $email    E-mail address of the parent (also the login).
+     * @param string $password Password.
+     * @param string $child    «First Last» of the child.
+     * @param string $team     Team name.
+     * @param string $season   Season name.
+     */
+    #[Given('a parent account :email with the password :password exists for :child of the team :team in the season :season')]
+    public function aParentAccountExists(string $email, string $password, string $child, string $team, string $season): void
+    {
+        [$first, $last] = explode(' ', $child, 2);
+        $player = $this->api('POST', '/persons', [
+            'personType' => 'NATURAL', 'teamMember' => true, 'firstName' => $first, 'lastName' => $last,
+            'email' => 'kind@example.org', 'birthDate' => (new \DateTimeImmutable('-14 years'))->format('Y-m-d'),
+        ])['person']['id'];
+        $seasonId = null;
+        foreach ($this->api('GET', '/seasons')['seasons'] ?? [] as $row) {
+            if ($row['name'] === $season) {
+                $seasonId = $row['id'];
+            }
+        }
+        $this->api('POST', '/memberships', [
+            'groupId' => $this->groupId($team), 'personId' => $player, 'seasonId' => $seasonId, 'role' => 'PLAYER',
+        ]);
+        $this->aBasicAccountExists($email, $password);
+        $parent = (new UserDao())->findByEmail($email)[0] ?? null;
+        $this->api('PUT', '/persons/' . $player . '/guardians', ['guardianIds' => [$parent?->getPersonId()]]);
+    }
+
+    /**
+     * Waits until the list of the next events shows the new answer (it is loaded again after the confirmation).
+     */
+    #[Then('the list shows the event as registered')]
+    public function theListShowsTheEventAsRegistered(): void
+    {
+        if (!$this->getSession()->wait(5000, "document.querySelector('#my-events [data-yes][aria-pressed=\"true\"]') !== null")) {
+            throw new RuntimeException('The event is not shown as registered');
+        }
+    }
+
+    /**
+     * Fills in the cancellation for a period, from today, and sends it.
+     *
+     * @param int $days Length of the period.
+     */
+    #[When('I cancel the period of the next :days days')]
+    public function iCancelThePeriod(int $days): void
+    {
+        // The value of a date field depends on the locale of the browser when typed: set it directly.
+        $from = (new \DateTimeImmutable('today'))->format('Y-m-d');
+        $to   = (new \DateTimeImmutable("+{$days} days"))->format('Y-m-d');
+        $this->getSession()->executeScript(
+            "document.getElementById('absence-from').value = '{$from}';"
+            . "document.getElementById('absence-to').value = '{$to}';"
+            . "document.getElementById('absence-reason').value = 'vacation';"
+            . "document.getElementById('absence-form').requestSubmit();"
+        );
+    }
+
+    /**
+     * Sends the form with the reason of a cancellation (the top bar has a button «Abmelden» too: the logout).
+     */
+    #[When('I submit the cancellation')]
+    public function iSubmitTheCancellation(): void
+    {
+        $button = $this->getSession()->getPage()->find('css', '[data-form] button[type=submit]')
+            ?? throw new RuntimeException('There is no cancellation form');
+        $button->press();
+    }
+
+    /**
+     * Opens the calendar of a team.
+     *
+     * @param string $team Team name.
+     */
+    #[When('I open the calendar of the team :team')]
+    public function iOpenTheCalendarOfTheTeam(string $team): void
+    {
+        $this->visit('/#/teams/' . $this->groupId($team) . '/events');
+    }
+
     /** @var string|null Id of the person of the last coach account. */
     private ?string $coachPersonId = null;
 

@@ -53,7 +53,7 @@ Personalien bearbeiten, eigene Gruppen lesen; alles andere antwortet mit `403`).
 Teamzuordnung als Coach in der aktuellen Saison (`MembershipReader::isCurrentCoach`) und erlaubt das Erfassen von
 Personen samt Einladungslink (nicht das Lesen oder Ändern von Personen). Team-/Kinder-Bezug ergibt sich aus
 Gruppenzuordnung und Eltern-Kind-Beziehung; «für ein Kind handeln» ist eine Berechtigungsprüfung auf
-Basis der Erziehungsberechtigung und kein eigenes Konto.
+Basis der Erziehungsberechtigung (`GuardianshipService`, nur solange das Kind minderjährig ist) und kein eigenes Konto.
 
 Neue Personen legen ihr Passwort selbst an: Beim Erfassen einer natürlichen Person entsteht ein **Einladungslink**
 (`InvitationService`, Tabelle `account_token`, nur der SHA-256-Hash des Tokens wird gespeichert, 48 Stunden gültig,

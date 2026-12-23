@@ -72,6 +72,12 @@ Die Zeitpunkte sind **pro Team einstellbar** (Standard 10 und 5 Tage vorher). Di
     - **Wenn** ich sie in meinem Profil deaktiviere,
     - **Dann** erhalte ich keine Erinnerungs-E-Mails mehr.
 
+- [ ] **Szenario 10:** Gruppentermine
+    - **Gegeben** ich erfasse einen Termin für eine Gruppe,
+    - **Wenn** ich die Erinnerung für diesen Termin nicht einschalte (Standard),
+    - **Dann** wird niemand erinnert,
+    - **Und** mit eingeschalteter Erinnerung erhalten die Mitglieder der Gruppe ohne Antwort 10 und 5 Tage vorher eine E-Mail.
+
 ## 🗂️ Datenanforderungen / Attribute
 
 **Erweiterung Team (Einstellung)**
@@ -106,7 +112,7 @@ Die Zeitpunkte sind **pro Team einstellbar** (Standard 10 und 5 Tage vorher). Di
 - Kalendereinladungen mit Zusagen/Ablehnen-Buttons (entfallen; der Kalender wird nur als Abo geführt, siehe «Kalender_Abo»).
 - Antwort-Postfach (IMAP/Webhook).
 - Erinnerungen als Push-Benachrichtigung und weitere Benachrichtigungsarten.
-- Das Anmelden des Kindes durch die Eltern (eigene Story); die Erinnerungen gehen aber auch an die Erziehungsberechtigten (siehe offene Fragen).
+- Das Anmelden des Kindes durch die Eltern (eigene Story, nur in der App); die Erinnerungen gehen aber zur Information auch an die Erziehungsberechtigten (siehe offene Fragen).
 
 ## ❓ Offene Fragen
 
@@ -114,7 +120,8 @@ Die Zeitpunkte sind **pro Team einstellbar** (Standard 10 und 5 Tage vorher). Di
 - [x] Gelten die Erinnerungen für alle Personen? → **Für alle Spielerinnen ohne Antwort**, (sofern eine E-Mail-Adresse oder ein erreichbarer Erziehungsberechtigter vorhanden ist).
 - [x] Sollen Coaches ebenfalls erinnert werden? → **Ja, auch Coaches.** Voraussetzung: Coaches müssen sich für Termine ihres Teams an- und abmelden können; das gibt es heute nicht (nur Spielerinnen) und ist in [An- und Abmeldung für Trainings und Matches](../3_done/An_und_Abmeldung_für_Trainings_und_Matches.md) nachzuführen, bevor diese Story umgesetzt wird.
 - [x] Sollen die Zeitpunkte (10 und 5 Tage) pro Team einstellbar sein? → **Ja.** Der Coach legt die Zeitpunkte pro Team fest, Standard sind 10 und 5 Tage vorher. Siehe Szenario 8 und die Datenanforderung `reminder_days`.
-- [x] Wie gehen wir mit Eltern und Kindern um? → **An Kind und Eltern:** Erinnerungen und der Kalender-Feed gehen an das Kind (falls erreichbar) und an die Erziehungsberechtigten (Verknüpfung Erziehungsberechtigte ↔ Kind wie bei der Ausschreibung, gemeinsame Adressen nur einmal); der Feed der Eltern enthält die Termine der Kinder. Die Teilnahme-Antwort bleibt beim Kind; dass Eltern ihr Kind anmelden, bleibt eine eigene Story.
+- [x] Wird auch bei Gruppenterminen erinnert? → **Ja, aber standardmässig nicht.** Wer einen Gruppentermin erfasst, schaltet die Erinnerung pro Termin ein. Dann erhalten die Mitglieder der Gruppe ohne Antwort die Erinnerung 10 und 5 Tage vorher. Trainings und Matches bleiben wie beschrieben pro Team geregelt.
+- [x] Wie gehen wir mit Eltern und Kindern um? → **An Kind und Eltern:** Erinnerungen und der Kalender-Feed gehen an das Kind (falls erreichbar) und an die Erziehungsberechtigten (Verknüpfung Erziehungsberechtigte ↔ Kind wie bei der Ausschreibung, gemeinsame Adressen nur einmal); der Feed der Eltern enthält die Termine der Kinder. Die Mail an die Erziehungsberechtigten dient **nur der Information**: Sie enthält keine Antwort-Links, und sie geht nur an sie, solange das Kind minderjährig ist. Antworten können Eltern in der App, siehe [Eltern und Kinder verknüpfen](../3_done/Eltern_und_Kinder_verknüpfen.md).
 
 ## 📏 Schätzung & Priorität
 

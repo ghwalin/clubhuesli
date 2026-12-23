@@ -327,3 +327,106 @@ Funktionalität: An- und Abmeldung für Trainings und Matches
     Und ich bin als "Paula Spieler" ohne Rolle angemeldet
     Wenn ich den Termin "Fremdes Training" einzeln öffne
     Dann erhalte ich keinen Zugriff (403 Forbidden)
+
+  # === Eltern und Kinder (Story «Eltern und Kinder verknüpfen») =============
+
+  Szenario: Eltern – Szenario 1: Zwischen den Kindern umschalten
+    Angenommen "Mia Muster" ist minderjährige Spielerin im Team "U12"
+    Und "Max Muster" ist minderjährige Spielerin im Team "U18"
+    Und "Maria Muster" ist als Person ohne Team erfasst
+    Und ich "Maria Muster" als erziehungsberechtigt mit "Mia Muster" verknüpfe
+    Und ich "Maria Muster" als erziehungsberechtigt mit "Max Muster" verknüpfe
+    Und im Team "U12" gibt es ein Training "Training U12" in 7 Tagen
+    Und im Team "U18" gibt es ein Training "Training U18" in 8 Tagen
+    Und ich bin als "Maria Muster" ohne Rolle angemeldet
+    Wenn ich meine Kinder abrufe
+    Dann kann ich zwischen den Terminen von "Max Muster, Mia Muster" umschalten
+    Wenn ich die Termine von "Mia Muster" öffne
+    Dann zeigt mein Terminkalender:
+      | title        | myStatus | canRespond |
+      | Training U12 | open     | ja         |
+    Wenn ich die Termine von "Max Muster" öffne
+    Dann zeigt mein Terminkalender:
+      | title        | myStatus | canRespond |
+      | Training U18 | open     | ja         |
+
+  Szenario: Eltern – Szenario 2: Das Kind abmelden, der Coach sieht wer geantwortet hat
+    Angenommen "Mia Muster" ist minderjährige Spielerin im Team "U12"
+    Und "Maria Muster" ist als Person ohne Team erfasst
+    Und ich "Maria Muster" als erziehungsberechtigt mit "Mia Muster" verknüpfe
+    Und im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Maria Muster" ohne Rolle angemeldet
+    Wenn ich "Mia Muster" für den Termin "Techniktraining" mit dem Grund "sick" abmelde
+    Dann wird gespeichert
+    Angenommen ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Dann zeigt die Teilnahme zum Termin "Techniktraining":
+      | name          | status | reason | answeredBy   |
+      | Mia Muster    | absent | sick   | Maria Muster |
+      | Paula Spieler | open   |        |              |
+      | Pia Spieler   | open   |        |              |
+
+  Szenario: Eltern – Szenario 2: Für das Kind gelten dieselben Regeln
+    Angenommen "Mia Muster" ist minderjährige Spielerin im Team "U12"
+    Und "Maria Muster" ist als Person ohne Team erfasst
+    Und ich "Maria Muster" als erziehungsberechtigt mit "Mia Muster" verknüpfe
+    Und im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Und ich den Termin "Techniktraining" absage
+    Und wird gespeichert
+    Und ich bin als "Maria Muster" ohne Rolle angemeldet
+    Wenn ich "Mia Muster" für den Termin "Techniktraining" anmelde
+    Dann wird nicht gespeichert und ich sehe die Meldung "Der Termin ist abgesagt"
+
+  Szenario: Eltern – Szenario 3: Zwei Erziehungsberechtigte, die letzte Antwort gilt
+    Angenommen "Mia Muster" ist minderjährige Spielerin im Team "U12"
+    Und "Maria Muster" ist als Person ohne Team erfasst
+    Und "Moritz Muster" ist als Person ohne Team erfasst
+    Und ich "Maria Muster" und "Moritz Muster" als erziehungsberechtigt mit "Mia Muster" verknüpfe
+    Und im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Maria Muster" ohne Rolle angemeldet
+    Und ich "Mia Muster" für den Termin "Techniktraining" mit dem Grund "vacation" abmelde
+    Und ich bin als "Moritz Muster" ohne Rolle angemeldet
+    Und ich "Mia Muster" für den Termin "Techniktraining" anmelde
+    Und ich bin als "Maria Muster" ohne Rolle angemeldet
+    Wenn ich die Termine von "Mia Muster" öffne
+    Dann zeigt mein Terminkalender:
+      | title           | myStatus  |
+      | Techniktraining | attending |
+
+  Szenario: Eltern – Szenario 5: Das Kind für einen Zeitraum abmelden, auch für später erfasste Termine
+    Angenommen "Mia Muster" ist minderjährige Spielerin im Team "U12"
+    Und "Maria Muster" ist als Person ohne Team erfasst
+    Und ich "Maria Muster" als erziehungsberechtigt mit "Mia Muster" verknüpfe
+    Und im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Maria Muster" ohne Rolle angemeldet
+    Wenn ich "Mia Muster" von in 5 Tagen bis in 20 Tagen mit dem Grund "vacation" abmelde
+    Dann wird gespeichert
+    Angenommen ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Und ich im Team "U12" ein Training erstelle mit:
+      | title     | Später erfasst |
+      | date      | in 12 Tagen    |
+      | startTime | 18:00          |
+      | endTime   | 19:30          |
+      | location  | Halle          |
+    Dann zeigt die Teilnahme zum Termin "Techniktraining":
+      | name          | status | reason   | answeredBy   |
+      | Mia Muster    | absent | vacation | Maria Muster |
+      | Paula Spieler | open   |          |              |
+      | Pia Spieler   | open   |          |              |
+    Und zeigt die Teilnahme zum Termin "Später erfasst":
+      | name          | status | reason   | answeredBy   |
+      | Mia Muster    | absent | vacation | Maria Muster |
+      | Paula Spieler | open   |          |              |
+      | Pia Spieler   | open   |          |              |
+
+  Szenario: Eltern – Szenario 4: Keine fremden Kinder
+    Angenommen "Mia Muster" ist minderjährige Spielerin im Team "U12"
+    Und "Maria Muster" ist als Person ohne Team erfasst
+    Und im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Maria Muster" ohne Rolle angemeldet
+    Wenn ich die Termine von "Mia Muster" öffne
+    Dann wird die Anfrage abgewiesen
+    Wenn ich "Mia Muster" für den Termin "Techniktraining" anmelde
+    Dann wird die Anfrage abgewiesen
+    Wenn ich "Mia Muster" von in 5 Tagen bis in 20 Tagen mit dem Grund "vacation" abmelde
+    Dann wird die Anfrage abgewiesen

@@ -19,7 +19,7 @@ assignees: []
 - Der Verband ist die Quelle für Lizenzen und Stammdaten der lizenzierten Spielerinnen. Der Export ist eine CSV-Datei (Trennzeichen `;`) mit den Spalten `Lizenznr.;Anrede;Nachname;Vorname;Geburtsdatum;Lizenz;E-Mail;Erziehungsberechtigte;Strasse;Adresszusatz;PLZ;Ort;Land;Stammdatenvalidierung`.
 - Die Spalte `Erziehungsberechtigte` enthält Name und E-Mail-Adresse in Klammern, z. B. `Eva Muster (eva@example.ch)`; mehrere Personen sind mit `;`, `/`, `,` oder Zeilenumbruch getrennt.
 - Der Abgleich ist ein Werkzeug für die Geschäftsstelle (Kommandozeile), kein Bildschirm der Anwendung. Er schreibt mit den gleichen Modellen und Prüfungen wie die Personenverwaltung ([Natürliche Personen verwalten](../3_done/Natürliche_Personen_verwalten.md), [Teammitglieder verwalten](../3_done/Teammitglieder_verwalten.md)).
-- Verwandte Stories: [Adressen verwalten](../3_done/Adressen_verwalten.md), [Eltern und Kinder verknüpfen](../1_open/Eltern_und_Kinder_verknüpfen.md)
+- Verwandte Stories: [Adressen verwalten](../3_done/Adressen_verwalten.md), [Eltern und Kinder verknüpfen](../3_done/Eltern_und_Kinder_verknüpfen.md)
 
 ## ✅ Akzeptanzkriterien
 

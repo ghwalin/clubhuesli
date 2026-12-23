@@ -6,7 +6,6 @@ namespace Clubhuesli\Service;
 
 use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\HelperEventDao;
-use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Model\EventKind;
 use Clubhuesli\Model\HelperAssignmentStatus;
 use Clubhuesli\Model\HelperEventStatus;
@@ -19,8 +18,8 @@ use DateTimeZone;
  * Collects what a person sees in the subscribed calendar: the own trainings, matches and events with the own
  * answer in the title, and the own helper assignments (only the ones the person signed up for).
  *
- * A guardian sees the same for each child, marked with the name of the child. The answer stays with the child, so the
- * entries of a child have no link to answer.
+ * A guardian sees the same for each minor child, marked with the name of the child. The entries of a child have no link
+ * to answer; a guardian answers in the application under «Meine Termine».
  *
  * Never contains the reason or the comment of a cancellation.
  */
@@ -37,14 +36,14 @@ final class CalendarFeedService
      * @param GroupDao             $groupDao      Data access for the teams (names).
      * @param HelperEventDao       $helperEventDao Data access for the helper assignments.
      * @param IcsBuilder           $builder       Writes the calendar file.
-     * @param PersonDao            $personDao     Data access for persons (the children of a guardian).
+     * @param GuardianshipService  $guardianship  The minor children of a guardian.
      */
     public function __construct(
         private readonly ParticipationService $participation,
         private readonly GroupDao $groupDao,
         private readonly HelperEventDao $helperEventDao,
         private readonly IcsBuilder $builder,
-        private readonly PersonDao $personDao,
+        private readonly GuardianshipService $guardianship,
     ) {
     }
 
@@ -62,7 +61,7 @@ final class CalendarFeedService
         $since = $now->modify('-' . self::DAYS_BACK . ' days');
         $names = [];
         $entries = $this->entriesOf($personId, null, $since, $appUrl, $names);
-        foreach ($this->personDao->findChildrenOf($personId) as $child) {
+        foreach ($this->guardianship->childrenOf($personId) as $child) {
             $entries = [...$entries, ...$this->entriesOf($child['id'], $child['displayName'], $since, $appUrl, $names)];
         }
 
@@ -160,7 +159,7 @@ final class CalendarFeedService
             'end'         => new DateTimeImmutable($event->getDate() . ' ' . $event->getEndTime(), $zone),
             'location'    => $event->getLocation(),
             'description' => trim(($note === '' ? '' : $note . "\n\n")
-                . ($cancelled ? '' : ($child === null ? 'Zu- oder absagen: ' . $link : $child . ' meldet sich selbst in der App an oder ab.'))),
+                . ($cancelled ? '' : ($child === null ? 'Zu- oder absagen: ' . $link : 'An- oder Abmelden für ' . $child . ': in der App unter «Meine Termine».'))),
             'url'         => $link,
             'cancelled'   => $cancelled,
         ];

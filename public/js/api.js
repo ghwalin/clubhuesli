@@ -1266,7 +1266,7 @@ export const api = {
      * @returns {Promise<object>} The changed event.
      */
     async updateEvent(id, event, scope = 'dieser') {
-        return (await request(`termine/${id}`, { method: 'PATCH', body: event, query: { scope } })).event;
+        return (await request(`events/${id}`, { method: 'PATCH', body: event, query: { scope } })).event;
     },
 
     /**
@@ -1277,7 +1277,7 @@ export const api = {
      * @returns {Promise<object>} The cancelled event.
      */
     async cancelEvent(id, scope = 'dieser') {
-        return (await request(`termine/${id}/cancel`, { method: 'POST', query: { scope } })).event;
+        return (await request(`events/${id}/cancel`, { method: 'POST', query: { scope } })).event;
     },
 
     /**
@@ -1289,7 +1289,7 @@ export const api = {
      * @returns {Promise<{deleted: number, cancelled: number}|undefined>} The numbers for a series, nothing for one event.
      */
     deleteEvent(id, scope = 'dieser') {
-        return request(`termine/${id}`, { method: 'DELETE', query: { scope } });
+        return request(`events/${id}`, { method: 'DELETE', query: { scope } });
     },
 
     /**
@@ -1346,25 +1346,34 @@ export const api = {
      * @param {string} id Id of the event.
      * @returns {Promise<object>} The event.
      */
-    async myEvent(id) {
-        return (await request(`me/events/${id}`)).event;
+    async myEvent(id, query = {}) {
+        return (await request(`me/events/${id}`, { query })).event;
     },
 
     /**
-     * Registers or cancels the logged-in player for an event.
+     * Loads the minor children the logged-in person may answer for.
+     *
+     * @returns {Promise<Array<{id: string, displayName: string}>>} The children.
+     */
+    async myChildren() {
+        return (await request('me/children')).children;
+    },
+
+    /**
+     * Registers or cancels a player for an event: the logged-in one, or a minor child with `childId`.
      *
      * @param {string} id Id of the event.
-     * @param {{status: string, reason?: string, comment?: string}} answer The answer.
+     * @param {{status: string, reason?: string, comment?: string, childId?: string}} answer The answer.
      * @returns {Promise<object>} The stored answer.
      */
     respondToEvent(id, answer) {
-        return request(`termine/${id}/participation`, { method: 'PUT', body: answer });
+        return request(`events/${id}/participation`, { method: 'PUT', body: answer });
     },
 
     /**
-     * Cancels the logged-in player for a period.
+     * Cancels a player for a period: the logged-in one, or a minor child with `childId`.
      *
-     * @param {{from: string, to: string, reason: string, comment?: string}} absence The absence.
+     * @param {{from: string, to: string, reason: string, comment?: string, childId?: string}} absence The absence.
      * @returns {Promise<{cancelled: number}>} The number of events the player was cancelled for.
      */
     createAbsence(absence) {
@@ -1378,7 +1387,7 @@ export const api = {
      * @returns {Promise<{event: object, players: Array<object>, counts: object}>} The answers.
      */
     eventAnswers(id) {
-        return request(`termine/${id}/participations`);
+        return request(`events/${id}/participations`);
     },
 
     /* --------------------------- memberships --------------------------- */

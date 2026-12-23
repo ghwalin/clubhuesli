@@ -438,8 +438,10 @@ CREATE TABLE absence
     date_to   DATE                                                              NOT NULL,
     reason    ENUM ('sick','injured','school_work','vacation','other')      NOT NULL,
     comment   VARCHAR(250) NULL,
+    created_by BINARY(16) NULL COMMENT 'who entered it; NULL = the player',
     INDEX idx_absence_person (person_id, date_from, date_to),
     CONSTRAINT fk_absence_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE,
+    CONSTRAINT fk_absence_created_by FOREIGN KEY (created_by) REFERENCES person (id) ON DELETE SET NULL,
     CONSTRAINT chk_absence_dates CHECK (date_to >= date_from)
 ) ENGINE = InnoDB;
 

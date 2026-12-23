@@ -87,7 +87,7 @@ Dies ist Etappe 1 der Kalenderanbindung. Sie ist klein, sofort nützlich und bra
     - **Gegeben** ich bin als erziehungsberechtigt mit einem Kind verknüpft,
     - **Wenn** der Kalender den Feed abruft,
     - **Dann** enthält er zusätzlich die Trainings, Matches und zugesagten Helfereinsätze des Kindes, mit dem Namen des Kindes und seinem Status im Titel, z. B. «Training U12 – Lia (zugesagt)»,
-    - **Und** der Termin enthält keinen Link zum Antworten (die Antwort bleibt beim Kind),
+    - **Und** der Termin enthält keinen Link zum Antworten (Eltern antworten in der App unter «Meine Termine»),
     - **Und** Termine von Kindern anderer Eltern erscheinen nie.
 
 ## 🗂️ Datenanforderungen / Attribute
@@ -126,7 +126,7 @@ Ein Kalendermodus (`calendar_mode`) entfällt: Wer keinen Link erzeugt, hat kein
 
 - [x] Soll der Abo-Link pro Person oder zusätzlich pro Team angeboten werden? → **Nur pro Person**: ein persönlicher, geheimer Link; es gibt keinen Team-Link.
 - [x] Braucht es einen Kalendermodus (`none`, `feed`, `feed_invite`)? → **Nein.** Mit dem Wegfall der Einladungen genügt der Link: erzeugen, widerrufen, neu erzeugen.
-- [x] Wie sollen Eltern und Kinder behandelt werden (Termine der Kinder im Feed der Eltern)? → **An Kind und Eltern:** Erinnerungen und der Kalender-Feed gehen an das Kind (falls erreichbar) und an die Erziehungsberechtigten (Verknüpfung Erziehungsberechtigte ↔ Kind wie bei der Ausschreibung, gemeinsame Adressen nur einmal); der Feed der Eltern enthält die Termine der Kinder. Die Teilnahme-Antwort bleibt beim Kind; dass Eltern ihr Kind anmelden, bleibt eine eigene Story.
+- [x] Wie sollen Eltern und Kinder behandelt werden (Termine der Kinder im Feed der Eltern)? → **An Kind und Eltern:** Erinnerungen und der Kalender-Feed gehen an das Kind (falls erreichbar) und an die Erziehungsberechtigten (Verknüpfung Erziehungsberechtigte ↔ Kind wie bei der Ausschreibung, gemeinsame Adressen nur einmal); der Feed der Eltern enthält die Termine der Kinder. Eltern sehen die Termine nur, solange das Kind minderjährig ist, und antworten in der App, siehe [Eltern und Kinder verknüpfen](Eltern_und_Kinder_verknüpfen.md).
 
 ## 📏 Schätzung & Priorität
 
