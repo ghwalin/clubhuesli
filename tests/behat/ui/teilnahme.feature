@@ -38,6 +38,15 @@ Feature: An- und Abmeldung im Browser
     Then I should eventually see "Seite 1 von 1"
     And there is exactly one pager
 
+  Scenario: Der Kalender zeigt den zugesagten Helfereinsatz des Kindes
+    Given the assignment type "Kuchenbuffet" exists
+    And the event type "Heimspiel" with 1 of "Kuchenbuffet" exists
+    And the helper event "Heimspiel Chilis" of the event type "Heimspiel" in 3 days exists
+    And "Mia Muster" signed up for "Kuchenbuffet" of the helper event "Heimspiel Chilis"
+    And I am logged in with "eltern@example.org" and "geheimes-pw-1234"
+    Then I should eventually see "Helfer"
+    And the calendar marks a day with a helper assignment
+
   Scenario: Der Coach sieht, dass ein Elternteil geantwortet hat
     Given a coach account "cora@example.org" with the password "geheimes-pw-1234" exists
     And the coach is assigned to the team "Juniorinnen" in the season "Aktuell"

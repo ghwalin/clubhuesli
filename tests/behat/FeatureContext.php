@@ -4148,6 +4148,40 @@ final class FeatureContext implements Context
     }
 
     /**
+     * Loads the own helper assignments of the calendar.
+     */
+    #[When('/^ich meine Helfereinsätze im Kalender öffne$/')]
+    public function iOpenMyCalendarAssignments(): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/me/helper-assignments'));
+    }
+
+    /**
+     * Loads the helper assignments of a child.
+     *
+     * @param string $child Display name of the child.
+     */
+    #[When('/^ich die Helfereinsätze von "([^"]*)" im Kalender öffne$/')]
+    public function iOpenTheCalendarAssignmentsOf(string $child): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/me/helper-assignments', [], ['childId' => $this->idOf($child)]));
+    }
+
+    /**
+     * Checks the events of the helper assignments of the last response.
+     *
+     * @param string $events Comma separated labels of the events.
+     */
+    #[Then('/^zeigt der Kalender die Einsätze "([^"]*)"$/')]
+    public function theCalendarShowsAssignments(string $events): void
+    {
+        $actual = implode(', ', array_column($this->responseData()['assignments'] ?? [], 'eventLabel'));
+        if ($actual !== $events) {
+            throw new RuntimeException("Einsätze: erwartet «{$events}», erhalten «{$actual}»");
+        }
+    }
+
+    /**
      * Stores a person who belongs to no team (e.g. a board member).
      *
      * @param string $name Display name «First Last».

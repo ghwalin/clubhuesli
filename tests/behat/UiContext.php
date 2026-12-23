@@ -940,6 +940,41 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Signs a stored person up for the first open assignment of a helper event (test data, through the API).
+     *
+     * @param string $name       «First Last».
+     * @param string $assignment Label of the assignment.
+     * @param string $label      Label of the helper event.
+     */
+    #[Given(':name signed up for :assignment of the helper event :label')]
+    public function thePersonSignedUp(string $name, string $assignment, string $label): void
+    {
+        $persons = array_column($this->api('GET', '/persons')['persons'], 'id', 'displayName');
+        $events  = array_column($this->api('GET', '/helper/events')['events'], 'id', 'label');
+        foreach ($this->api('GET', '/helper/events/' . $events[$label])['event']['shifts'] as $shift) {
+            foreach ($shift['assignments'] as $row) {
+                if ($row['label'] === $assignment) {
+                    $this->api('POST', '/helper/assignments/' . $row['id'] . '/signup', ['helperId' => $persons[$name]]);
+
+                    return;
+                }
+            }
+        }
+        throw new RuntimeException("No assignment «{$assignment}» in «{$label}»");
+    }
+
+    /**
+     * Checks that a day of the calendar is marked as one with a helper assignment.
+     */
+    #[Then('the calendar marks a day with a helper assignment')]
+    public function theCalendarMarksAHelperDay(): void
+    {
+        if (!$this->getSession()->wait(5000, "document.querySelector('#my-calendar .cal__day--helper') !== null")) {
+            throw new RuntimeException('No day is marked');
+        }
+    }
+
+    /**
      * Checks that the list has one navigation only: a view that is built twice has two.
      */
     #[Then('there is exactly one pager')]

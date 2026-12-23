@@ -419,6 +419,41 @@ Funktionalität: An- und Abmeldung für Trainings und Matches
       | Paula Spieler | open   |          |              |
       | Pia Spieler   | open   |          |              |
 
+  Szenario: Kalender – Zugesagte Helfereinsätze der Person und ihrer Kinder
+    Angenommen "Mia Muster" ist minderjährige Spielerin im Team "U12"
+    Und "Maria Muster" ist als Person ohne Team erfasst
+    Und ich "Maria Muster" als erziehungsberechtigt mit "Mia Muster" verknüpfe
+    Und ich bin mit der Rolle Admin angemeldet
+    Und die Einsatzart ist erfasst:
+      | label              | Kuchenbuffet |
+      | startOffsetMinutes | 0            |
+      | durationHours      | 2            |
+    Und die Anlassart "Heimspiel" ist erfasst mit diesen Einsätzen:
+      | Einsatzart   | Anzahl |
+      | Kuchenbuffet | 1      |
+    Und der Anlass ist erfasst:
+      | label     | Heimspiel Mia |
+      | eventType | Heimspiel     |
+      | date      | in 6 Tagen    |
+      | startTime | 18:00         |
+      | endTime   | 22:00         |
+    Und der Anlass ist erfasst:
+      | label     | Heimspiel Maria |
+      | eventType | Heimspiel       |
+      | date      | in 9 Tagen      |
+      | startTime | 18:00           |
+      | endTime   | 22:00           |
+    Und "Mia Muster" ist für den Einsatz "Kuchenbuffet" im Anlass "Heimspiel Mia" angemeldet
+    Und "Maria Muster" ist für den Einsatz "Kuchenbuffet" im Anlass "Heimspiel Maria" angemeldet
+    Und ich bin als "Maria Muster" ohne Rolle angemeldet
+    Wenn ich meine Helfereinsätze im Kalender öffne
+    Dann zeigt der Kalender die Einsätze "Heimspiel Maria"
+    Wenn ich die Helfereinsätze von "Mia Muster" im Kalender öffne
+    Dann zeigt der Kalender die Einsätze "Heimspiel Mia"
+    Angenommen ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich die Helfereinsätze von "Mia Muster" im Kalender öffne
+    Dann wird die Anfrage abgewiesen
+
   Szenario: Eltern – Szenario 4: Keine fremden Kinder
     Angenommen "Mia Muster" ist minderjährige Spielerin im Team "U12"
     Und "Maria Muster" ist als Person ohne Team erfasst

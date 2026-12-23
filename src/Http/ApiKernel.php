@@ -190,7 +190,6 @@ final class ApiKernel
         $participationDao = $participationDao ?? new ParticipationDao();
         $participation = new ParticipationService($participationDao, $eventDao, $reader);
         $events        = new EventController($eventDao, $groupDao, $reader, $session, $participation);
-        $attendance    = new ParticipationController($participation, $eventDao, $groupDao, $personDao, $reader, $session, new GuardianshipService($personDao));
         $memberships = new MembershipController($groupDao, $seasonDao, $membershipDao, $personDao, $reader, $session, $eventDao, $participationDao);
 
         $helperAssignmentTypeDao = $helperAssignmentTypeDao ?? new HelperAssignmentTypeDao();
@@ -198,6 +197,7 @@ final class ApiKernel
         $helperEventTypeDao = $helperEventTypeDao ?? new HelperEventTypeDao();
         $eventTypes      = new HelperEventTypeController($helperEventTypeDao, $helperAssignmentTypeDao, $session);
         $helperEventDao  = $helperEventDao ?? new HelperEventDao();
+        $attendance    = new ParticipationController($participation, $eventDao, $groupDao, $personDao, $reader, $session, new GuardianshipService($personDao), $helperEventDao);
         $groups          = new GroupController(
             $groupDao,
             $seasonDao,
@@ -458,6 +458,7 @@ final class ApiKernel
         );
 
         $this->router->add('GET', '/me/children', static fn (): Response => $attendance->children());
+        $this->router->add('GET', '/me/helper-assignments', static fn (Request $r): Response => $attendance->helperAssignments($r));
         $this->router->add('GET', '/me/events', static fn (Request $r): Response => $attendance->calendar($r));
         $this->router->add('GET', '/me/events/{id}', static fn (Request $r, array $p): Response => $attendance->event($r, $p));
         $this->router->add('POST', '/me/absences', static fn (Request $r): Response => $attendance->absence($r));

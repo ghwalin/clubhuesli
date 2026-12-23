@@ -1,7 +1,8 @@
 /**
  * «Meine Termine»: the coming trainings and matches of the teams a player plays in, with
  * the buttons to register and to cancel (with a reason), and the cancellation for a period.
- * Guardians switch between their own events and those of their minor children.
+ * Guardians switch between their own events and those of their minor children. The calendar also shows the helper
+ * assignments the shown person signed up for.
  *
  * @typedef {import('./groups.js').Context} Context
  */
@@ -126,9 +127,13 @@ async function renderHelperAssignments(ctx) {
 export async function renderMyEvents(ctx, focusId = null) {
     await ctx.showView('my-events');
     await renderHelperAssignments(ctx);
-    const [ownTeam, children] = await Promise.all([belongsToATeam(), api.myChildren().catch(() => [])]);
-    if (!ownTeam && children.length === 0) {
-        // Without a team (e.g. a helper who is no member) there are no trainings and matches: only the helper assignments.
+    const [ownTeam, children, ownAssignments] = await Promise.all([
+        belongsToATeam(),
+        api.myChildren().catch(() => []),
+        api.myCalendarAssignments().catch(() => []),
+    ]);
+    if (!ownTeam && children.length === 0 && ownAssignments.length === 0) {
+        // Without a team, a child and an assignment (e.g. a new helper) there is nothing for the calendar.
         document.getElementById('team-events-card').hidden = true;
         document.getElementById('absence-card').hidden = true;
         return;
@@ -136,7 +141,7 @@ export async function renderMyEvents(ctx, focusId = null) {
     document.getElementById('absence-reason').innerHTML = reasonOptions(ctx);
 
     /** Id of the child whose events are shown; empty for the own events. A guardian without a team starts with a child. */
-    let childId = ownTeam ? '' : children[0].id;
+    let childId = ownTeam || children.length === 0 ? '' : children[0].id;
     const personSelect = document.getElementById('events-person');
     personSelect.innerHTML = [{ id: '', displayName: 'Mir selbst' }, ...children].map((person) =>
         `<option value="${ctx.escapeHtml(person.id)}">${ctx.escapeHtml(person.displayName)}</option>`).join('');
@@ -181,6 +186,8 @@ export async function renderMyEvents(ctx, focusId = null) {
 
     /** @type {Array<object>} Events of the four weeks that the calendar shows. */
     let events = [];
+    /** @type {Array<object>} Helper assignments of the four weeks that the calendar shows. */
+    let assignments = [];
     /** @type {number} How many pages of four weeks the calendar is moved from the current week. */
     let page = 0;
     /** @type {string|null} Day (`YYYY-MM-DD`) whose events are shown below the calendar. */
@@ -279,8 +286,12 @@ export async function renderMyEvents(ctx, focusId = null) {
             const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset);
             const key = isoDay(date);
             const dayEvents = byDay.get(key) ?? [];
+            const dayAssignments = assignments.filter((assignment) => assignment.date === key);
             const state = dayState(dayEvents);
             const classes = ['cal__day', `cal__day--${state}`];
+            if (dayAssignments.length > 0) {
+                classes.push('cal__day--helper');
+            }
             if (key < today) {
                 classes.push('cal__day--past');
             }
@@ -290,11 +301,14 @@ export async function renderMyEvents(ctx, focusId = null) {
             if (key === selectedDay) {
                 classes.push('cal__day--selected');
             }
-            const label = `${ctx.formatDate(key)}: ${labels[state]}`;
+            const notes = [dayEvents.length > 0 || dayAssignments.length === 0 ? labels[state] : null,
+                dayAssignments.length > 0 ? 'Helfereinsatz' : null].filter(Boolean);
+            const label = `${ctx.formatDate(key)}: ${notes.join(', ')}`;
             const number = date.getDate() === 1 || offset === 0 ? `${date.getDate()}.${date.getMonth() + 1}.` : String(date.getDate());
             const items = dayEvents.map((event) =>
-                `<span class="cal__item">${ctx.escapeHtml(event.startTime)} ${{ match: 'Match', event: 'Anlass' }[event.kind] ?? 'Training'}</span>`).join('');
-            html += dayEvents.length === 0
+                `<span class="cal__item">${ctx.escapeHtml(event.startTime)} ${{ match: 'Match', event: 'Anlass' }[event.kind] ?? 'Training'}</span>`).join('')
+                + dayAssignments.map((assignment) => `<span class="cal__item">${ctx.escapeHtml(assignment.startTime)} Helfer</span>`).join('');
+            html += dayEvents.length === 0 && dayAssignments.length === 0
                 ? `<div class="${classes.join(' ')}" title="${ctx.escapeHtml(label)}"><span class="cal__num">${number}</span></div>`
                 : `<button type="button" class="${classes.join(' ')}" data-day="${key}" title="${ctx.escapeHtml(label)}"
                     aria-label="${ctx.escapeHtml(label)}"><span class="cal__num">${number}</span>${items}</button>`;
@@ -396,8 +410,19 @@ export async function renderMyEvents(ctx, focusId = null) {
             container.innerHTML = '';
             return;
         }
-        container.innerHTML = `<h3>${ctx.formatDate(selectedDay)}</h3><div data-list></div>`;
-        renderList(container.querySelector('[data-list]'), events.filter((event) => event.date === selectedDay), 'Keine Termine.');
+        const dayEvents = events.filter((event) => event.date === selectedDay);
+        const dayAssignments = assignments.filter((assignment) => assignment.date === selectedDay);
+        container.innerHTML = `<h3>${ctx.formatDate(selectedDay)}</h3><div data-list></div>
+            <ul class="event-list">${dayAssignments.map((assignment) => `<li class="event-list__item">
+                <div class="event-list__line">
+                    <span class="event-list__when">${ctx.escapeHtml(assignment.startTime)}–${ctx.escapeHtml(assignment.endTime)}</span>
+                    <span class="event-list__what"><span class="badge badge--minor">Helfereinsatz</span> ${ctx.escapeHtml(assignment.label)}
+                        <span class="hint">${ctx.escapeHtml([assignment.eventLabel, assignment.location].filter(Boolean).join(', '))}</span></span>
+                </div>
+            </li>`).join('')}</ul>`;
+        if (dayEvents.length > 0) {
+            renderList(container.querySelector('[data-list]'), dayEvents, '');
+        }
     }
 
     /**
@@ -448,9 +473,10 @@ export async function renderMyEvents(ctx, focusId = null) {
         let upcoming;
         try {
             // The calendar page and the list of the next events are independent: the list always starts today.
-            [events, upcoming] = await Promise.all([
+            [events, upcoming, assignments] = await Promise.all([
                 api.myEvents({ from: isoDay(start), to: isoDay(end), ...forChild(childId) }),
                 api.myEvents({ from: today, ...forChild(childId) }),
+                api.myCalendarAssignments({ from: isoDay(start), to: isoDay(end), ...forChild(childId) }),
             ]);
         } catch (error) {
             document.getElementById('my-events').innerHTML = '';

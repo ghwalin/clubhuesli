@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Clubhuesli\Controller;
 
 use Clubhuesli\Dao\GroupDao;
+use Clubhuesli\Dao\HelperEventDao;
 use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\TeamEventDao;
 use Clubhuesli\Http\HttpException;
@@ -12,6 +13,8 @@ use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Response;
 use Clubhuesli\Http\Session;
 use Clubhuesli\Model\EventKind;
+use Clubhuesli\Model\HelperAssignmentStatus;
+use Clubhuesli\Model\HelperEventStatus;
 use Clubhuesli\Model\Participation;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Model\TeamEvent;
@@ -36,6 +39,7 @@ final class ParticipationController
      * @param MembershipReader     $reader   Read service for memberships.
      * @param Session              $session  Session of the current request.
      * @param GuardianshipService  $guardianship Who may act for whom.
+     * @param HelperEventDao       $helperEventDao Data access for the helper assignments.
      */
     public function __construct(
         private readonly ParticipationService $service,
@@ -45,6 +49,7 @@ final class ParticipationController
         private readonly MembershipReader $reader,
         private readonly Session $session,
         private readonly GuardianshipService $guardianship,
+        private readonly HelperEventDao $helperEventDao,
     ) {
     }
 
@@ -84,6 +89,47 @@ final class ParticipationController
         usort($events, static fn (array $a, array $b): int => [$a['date'], $a['startTime']] <=> [$b['date'], $b['startTime']]);
 
         return Response::ok(['events' => $events]);
+    }
+
+    /**
+     * Lists the helper assignments a person signed up for, for the calendar: `GET /api/me/helper-assignments`.
+     * Assignments of cancelled events are left out.
+     *
+     * @param Request $request Request with the optional filters `from` (default: today) and `to` (`YYYY-MM-DD`), and
+     *                         `childId` for the assignments of a minor child.
+     *
+     * @return Response The assignments ordered by start, each with `date`, `startTime`, `endTime`, `label`,
+     *                  `eventLabel` and `location`.
+     *
+     * @throws HttpException       When the person may not act for the child.
+     * @throws ValidationException When a date is invalid.
+     */
+    public function helperAssignments(Request $request): Response
+    {
+        $personId = $this->subjectId($request->getQueryParam('childId'));
+        $from     = $this->day($request->getQueryParam('from'), 'from') ?? $this->service->now()->format('Y-m-d');
+        $to       = $this->day($request->getQueryParam('to'), 'to');
+
+        $assignments = [];
+        foreach ($this->helperEventDao->findAssignmentsOfHelper($personId) as ['event' => $event, 'assignment' => $assignment]) {
+            $committed = $assignment->getStatus() === HelperAssignmentStatus::REGISTERED
+                || $assignment->getStatus() === HelperAssignmentStatus::DONE;
+            $date = substr((string) $assignment->getStartAt(), 0, 10);
+            if (!$committed || $event->getStatus() === HelperEventStatus::CANCELLED || $date < $from || ($to !== null && $date > $to)) {
+                continue;
+            }
+            $assignments[] = [
+                'id'         => $assignment->getId(),
+                'date'       => $date,
+                'startTime'  => substr((string) $assignment->getStartAt(), 11, 5),
+                'endTime'    => substr((string) $assignment->getEndAt(), 11, 5),
+                'label'      => $assignment->getLabel(),
+                'eventLabel' => $event->getLabel(),
+                'location'   => $event->getLocation(),
+            ];
+        }
+
+        return Response::ok(['assignments' => $assignments]);
     }
 
     /**

@@ -821,6 +821,8 @@ button.cal__day {
 .cal__day--open { background: #fbd9d9; }
 .cal__day--cancelled { background: #d3e5fa; }
 .cal__day--registered { background: #d3efd3; }
+/* A bar at the bottom, on top of the state of the trainings and matches; it stays visible on small screens. */
+.cal__day--helper { border-bottom: 4px solid #c77700; }
 
 .cal__day--past {
     opacity: 0.55;

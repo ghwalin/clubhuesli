@@ -1351,6 +1351,16 @@ export const api = {
     },
 
     /**
+     * Loads the helper assignments the logged-in person (or a minor child with `childId`) signed up for.
+     *
+     * @param {{from?: string, to?: string, childId?: string}} [query] The period and the child.
+     * @returns {Promise<Array<object>>} The assignments with `date`, `startTime`, `endTime`, `label` and `eventLabel`.
+     */
+    async myCalendarAssignments(query = {}) {
+        return (await request('me/helper-assignments', { query })).assignments;
+    },
+
+    /**
      * Loads the minor children the logged-in person may answer for.
      *
      * @returns {Promise<Array<{id: string, displayName: string}>>} The children.
