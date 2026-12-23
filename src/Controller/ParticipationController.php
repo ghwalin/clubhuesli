@@ -64,13 +64,14 @@ final class ParticipationController
     }
 
     /**
-     * Lists the coming events of the teams the person plays in, with the own answer: `GET /api/me/events`.
+     * Lists the coming events of the teams the person plays in or coaches, with the own answer: `GET /api/me/events`.
      *
      * @param Request $request Request with the optional filters `from` (default: today) and `to` (`YYYY-MM-DD`), and
      *                         `childId` for the events of a minor child.
      *
      * @return Response The events, each with `myStatus` (offen, angemeldet, abgemeldet), the own reason and comment,
-     *                  `registeredCount`, `cancelledCount`, `openCount`, `canRespond` and `canRegister`.
+     *                  `registeredCount`, `cancelledCount`, `openCount` (players), `coachRegisteredCount`, `coachCount`,
+     *                  `canRespond` and `canRegister`.
      *
      * @throws HttpException       When the person may not act for the child.
      * @throws ValidationException When a date is invalid.
@@ -169,6 +170,7 @@ final class ParticipationController
         $names[$groupId] ??= $this->groupDao->find($groupId)?->getName();
         $answer = $this->service->answerOf($event, $personId);
         $counts = $this->service->counts($event);
+        $coaches = $this->service->coachCounts($event);
 
         return $event->toArray() + [
             'teamName'        => $names[$groupId],
@@ -177,13 +179,15 @@ final class ParticipationController
             'registeredCount' => $counts['registered'],
             'cancelledCount'  => $counts['cancelled'],
             'openCount'       => $counts['open'],
+            'coachRegisteredCount' => $coaches['registered'],
+            'coachCount'      => array_sum($coaches),
             'canRespond'      => $this->service->isOpen($event),
             'canRegister'     => $this->service->isOpen($event) && !$this->service->isDeadlinePassed($event),
         ];
     }
 
     /**
-     * Registers or cancels a player for an event, the logged-in one or a minor child: `PUT /api/events/{id}/participation`.
+     * Registers or cancels a player or coach for an event, the logged-in one or a minor child: `PUT /api/events/{id}/participation`.
      *
      * @param Request               $request    Request with `status` (`angemeldet` or `abgemeldet`), and for a cancellation
      *                                          `reason` (`sick`, `injured`, `school_work`, `vacation`, `other`) and
@@ -192,7 +196,7 @@ final class ParticipationController
      *
      * @return Response The answer.
      *
-     * @throws HttpException       When the event does not exist, the person does not play in the team, or the event is closed.
+     * @throws HttpException       When the event does not exist, the person neither plays in nor coaches the team, or the event is closed.
      * @throws ValidationException When a value is invalid.
      */
     public function respond(Request $request, array $parameters): Response
@@ -248,13 +252,13 @@ final class ParticipationController
     }
 
     /**
-     * Lists the answers of all players of the team: `GET /api/events/{id}/participations`. Only for the coaches of the team,
+     * Lists the answers of the players and coaches of the team: `GET /api/events/{id}/participations`. Only for the coaches of the team,
      * because the reasons (illness, injury) are sensitive.
      *
      * @param Request               $request    The request.
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
-     * @return Response The players with their answer (`offen` when they did not answer) and the counts.
+     * @return Response Players and coaches with their answer (`open` when they did not answer), counted separately.
      *
      * @throws HttpException When the event does not exist or the person is not a coach of the team.
      */
@@ -274,24 +278,45 @@ final class ParticipationController
             }
         }
 
-        $players = [];
+        [$players, $counts] = $this->answerList($this->service->answersOfTeam($event));
+        [$coaches, $coachCounts] = $this->answerList($this->service->answersOfCoaches($event));
+
+        return Response::ok([
+            'event'       => $event->toArray(),
+            'players'     => $players,
+            'counts'      => $counts,
+            'coaches'     => $coaches,
+            'coachCounts' => $coachCounts,
+        ]);
+    }
+
+    /**
+     * Describes answers with the names of the persons, ordered by name.
+     *
+     * @param array<int, array{personId: string, answer: Participation|null}> $rows The answers.
+     *
+     * @return array{array<int, array<string, mixed>>, array<string, int>} The persons and the numbers by status.
+     */
+    private function answerList(array $rows): array
+    {
+        $persons = [];
         $counts  = [Participation::REGISTERED => 0, Participation::CANCELLED => 0, Participation::OPEN => 0];
-        foreach ($this->service->answersOfTeam($event) as $row) {
+        foreach ($rows as $row) {
             $person = $this->personDao->find($row['personId']);
             $answer = $row['answer'];
             $status = $answer?->status ?? Participation::OPEN;
             ++$counts[$status];
-            $players[] = [
+            $persons[] = [
                 'personId'    => $row['personId'],
                 'displayName' => $person?->getDisplayName() ?? $row['personId'],
                 'status'      => $status,
-                // Only set when somebody else answered for the player, that is a guardian.
+                // Only set when somebody else answered for the person, that is a guardian.
                 'answeredBy'  => $this->otherAnswerer($answer),
             ] + ($answer?->toArray() ?? []);
         }
-        usort($players, static fn (array $a, array $b): int => strcmp($a['displayName'], $b['displayName']));
+        usort($persons, static fn (array $a, array $b): int => strcmp($a['displayName'], $b['displayName']));
 
-        return Response::ok(['event' => $event->toArray(), 'players' => $players, 'counts' => $counts]);
+        return [$persons, $counts];
     }
 
     /**

@@ -288,6 +288,8 @@ CREATE TABLE IF NOT EXISTS club_group
     name       VARCHAR(100)                            NOT NULL UNIQUE,
     group_type ENUM ('TEAM','FUNCTIONARY','OTHER')     NOT NULL,
     status     ENUM ('ACTIVE','INACTIVE')              NOT NULL DEFAULT 'ACTIVE',
+    reminder_days VARCHAR(60) NOT NULL DEFAULT '10,5' COMMENT 'teams: days before an event, empty = no reminders',
+    reminder_changed_on DATE NULL,
     created_at TIMESTAMP                               NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP                               NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE = InnoDB;
@@ -354,6 +356,7 @@ CREATE TABLE IF NOT EXISTS team_event
     deadline          DATETIME NULL COMMENT 'local time (Europe/Zurich); registration deadline',
     series_id         BINARY(16) NULL COMMENT 'links the trainings of a weekly series',
     status            ENUM ('planned','cancelled') NOT NULL DEFAULT 'planned',
+    reminder          TINYINT(1)                  NOT NULL DEFAULT 0 COMMENT 'events of a group only: remind the members',
     created_by        BINARY(16) NULL,
     created_at        TIMESTAMP                   NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at        TIMESTAMP                   NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -673,6 +676,7 @@ CREATE TABLE IF NOT EXISTS mail_queue
     recipient  VARCHAR(255) NOT NULL,
     subject    VARCHAR(255) NOT NULL,
     body       TEXT         NOT NULL,
+    html       MEDIUMTEXT NULL COMMENT 'formatted text, body is its plain alternative',
     status     VARCHAR(10)  NOT NULL DEFAULT 'pending' COMMENT 'pending, sent, failed',
     attempts   INT UNSIGNED NOT NULL DEFAULT 0,
     last_error VARCHAR(250) NULL,
@@ -683,4 +687,19 @@ CREATE TABLE IF NOT EXISTS mail_queue
     INDEX idx_mail_queue_group_mail (group_mail_id),
     CONSTRAINT fk_mail_queue_callout FOREIGN KEY (callout_id) REFERENCES helper_callout (id) ON DELETE CASCADE,
     CONSTRAINT fk_mail_queue_group_mail FOREIGN KEY (group_mail_id) REFERENCES group_mail (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS event_notification
+(
+    event_id        BINARY(16)        NOT NULL,
+    person_id       BINARY(16)        NOT NULL,
+    kind            ENUM ('REMINDER') NOT NULL,
+    days_before     SMALLINT UNSIGNED NOT NULL,
+    event_start     DATETIME          NOT NULL COMMENT 'start when sent; a moved event is reminded of again',
+    sent_at         DATETIME          NOT NULL,
+    rsvp_token_hash CHAR(64)          NULL COMMENT 'SHA-256 of the token of the answer links',
+    PRIMARY KEY (event_id, person_id, kind, days_before, event_start),
+    UNIQUE KEY uq_event_notification_token (rsvp_token_hash),
+    CONSTRAINT fk_event_notification_event FOREIGN KEY (event_id) REFERENCES team_event (id) ON DELETE CASCADE,
+    CONSTRAINT fk_event_notification_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;

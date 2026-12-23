@@ -18,9 +18,10 @@ use DateTimeZone;
 /**
  * The rules of registration and cancellation: who may answer when, what a late
  * cancellation is, what happens when an event moves and how an absence for a
- * period applies to the events of a player.
+ * period applies to the events of a player or coach.
  *
- * Players who did not answer are «offen»; there is no stored row for them.
+ * Players and coaches of a team answer for its trainings and matches; they are counted separately. Who did not answer
+ * is «offen»; there is no stored row for that.
  */
 final class ParticipationService
 {
@@ -100,8 +101,34 @@ final class ParticipationService
     }
 
     /**
-     * Tells whether a person may answer for an event: a player of the team for a training or match, a member of the
-     * group (or of a child group) for an event of a group.
+     * Returns everybody who answers for an event: the participants and, for a training or match, the coaches.
+     *
+     * @param TeamEvent $event The event.
+     *
+     * @return array<int, string> Ids of the persons, each once.
+     */
+    public function recipientIds(TeamEvent $event): array
+    {
+        return [...$this->participantIds($event), ...$this->coachIds($event)];
+    }
+
+    /**
+     * Tells whether a person has registered or cancelled for an event, or is absent on its day.
+     *
+     * @param TeamEvent $event    The event.
+     * @param string    $personId Id of the person.
+     *
+     * @return bool True when no answer is missing.
+     */
+    public function hasAnswered(TeamEvent $event, string $personId): bool
+    {
+        return $this->answerOf($event, $personId) !== null
+            || $this->participationDao->findAbsence($personId, (string) $event->getDate()) !== null;
+    }
+
+    /**
+     * Tells whether a person may answer for an event: a player or coach of the team for a training or match, a member
+     * of the group (or of a child group) for an event of a group.
      *
      * @param TeamEvent $event    The event.
      * @param string    $personId Id of the person.
@@ -112,14 +139,14 @@ final class ParticipationService
     {
         $groups = $event->getKind() === EventKind::EVENT
             ? $this->reader->memberGroupIds($personId)
-            : $this->reader->playedTeamIds($personId);
+            : $this->teamIdsOf($personId);
 
         return in_array(strtolower((string) $event->getTeamId()), array_map('strtolower', $groups), true);
     }
 
     /**
      * Returns the events of a period that are for a person: trainings and matches of the teams the person plays
-     * in, and the events of every group the person belongs to.
+     * in or coaches, and the events of every group the person belongs to.
      *
      * @param string      $personId Id of the person.
      * @param string|null $from     First day `YYYY-MM-DD`.
@@ -130,7 +157,7 @@ final class ParticipationService
     public function eventsOf(string $personId, ?string $from, ?string $to): array
     {
         $events = [];
-        foreach ($this->reader->playedTeamIds($personId) as $teamId) {
+        foreach ($this->teamIdsOf($personId) as $teamId) {
             foreach ($this->eventDao->findByTeam($teamId, $from, $to) as $event) {
                 $events[(string) $event->getId()] = $event;
             }
@@ -265,7 +292,7 @@ final class ParticipationService
     }
 
     /**
-     * Applies the stored absences to new events: players who are absent on that day are cancelled.
+     * Applies the stored absences to new events: players and coaches who are absent on that day are cancelled.
      *
      * @param array<int, TeamEvent>  $events New events of one team.
      * @param DateTimeImmutable|null $now    The moment; defaults to now.
@@ -273,7 +300,7 @@ final class ParticipationService
     public function applyAbsences(array $events, ?DateTimeImmutable $now = null): void
     {
         foreach ($events as $event) {
-            foreach ($this->participantIds($event) as $personId) {
+            foreach ([...$this->participantIds($event), ...$this->coachIds($event)] as $personId) {
                 $absence = $this->participationDao->findAbsence($personId, (string) $event->getDate());
                 if ($absence !== null && $this->isOpen($event, $now)) {
                     $this->store($event, $personId, Participation::CANCELLED, $absence['reason'], $absence['comment'], false, $absence['createdBy'] ?? $personId);
@@ -327,8 +354,30 @@ final class ParticipationService
      */
     public function counts(TeamEvent $event): array
     {
+        return self::tally($this->answersOfTeam($event));
+    }
+
+    /**
+     * Counts the coaches of the team by their answer, separately from the players.
+     *
+     * @param TeamEvent $event The event.
+     *
+     * @return array{registered: int, cancelled: int, open: int} The numbers.
+     */
+    public function coachCounts(TeamEvent $event): array
+    {
+        return self::tally($this->answersOfCoaches($event));
+    }
+
+    /**
+     * @param array<int, array{personId: string, answer: Participation|null}> $rows Answers.
+     *
+     * @return array{registered: int, cancelled: int, open: int} The numbers by answer.
+     */
+    private static function tally(array $rows): array
+    {
         $counts = ['registered' => 0, 'cancelled' => 0, 'open' => 0];
-        foreach ($this->answersOfTeam($event) as $row) {
+        foreach ($rows as $row) {
             $status = $row['answer']?->status ?? Participation::OPEN;
             if ($status === Participation::REGISTERED) {
                 ++$counts['registered'];
@@ -351,16 +400,63 @@ final class ParticipationService
      */
     public function answersOfTeam(TeamEvent $event): array
     {
+        return $this->answersOf($event, $this->participantIds($event));
+    }
+
+    /**
+     * Returns the answers of the coaches of the team (including «offen»). An event of a group has no coaches of its own,
+     * and who also plays in the team counts as player only.
+     *
+     * @param TeamEvent $event The event.
+     *
+     * @return array<int, array{personId: string, answer: Participation|null}> One entry per current coach.
+     */
+    public function answersOfCoaches(TeamEvent $event): array
+    {
+        return $this->answersOf($event, $this->coachIds($event));
+    }
+
+    /**
+     * @param TeamEvent $event The event.
+     *
+     * @return array<int, string> Ids of the coaches of a training or match who do not play in the team.
+     */
+    private function coachIds(TeamEvent $event): array
+    {
+        if ($event->getKind() === EventKind::EVENT) {
+            return [];
+        }
+
+        return array_values(array_diff($this->reader->currentCoachIds((string) $event->getTeamId()), $this->participantIds($event)));
+    }
+
+    /**
+     * @param string $personId Id of the person.
+     *
+     * @return array<int, string> Teams the person plays in or coaches.
+     */
+    private function teamIdsOf(string $personId): array
+    {
+        return array_values(array_unique([...$this->reader->playedTeamIds($personId), ...$this->reader->coachedTeamIds($personId)]));
+    }
+
+    /**
+     * @param TeamEvent          $event     The event.
+     * @param array<int, string> $personIds The persons.
+     *
+     * @return array<int, array{personId: string, answer: Participation|null}> One entry per person.
+     */
+    private function answersOf(TeamEvent $event, array $personIds): array
+    {
         $byPerson = [];
         foreach ($this->participationDao->findByEvent((string) $event->getId()) as $answer) {
             $byPerson[strtolower($answer->personId)] = $answer;
         }
-        $rows = [];
-        foreach ($this->participantIds($event) as $personId) {
-            $rows[] = ['personId' => $personId, 'answer' => $byPerson[strtolower($personId)] ?? null];
-        }
 
-        return $rows;
+        return array_map(
+            static fn (string $personId): array => ['personId' => $personId, 'answer' => $byPerson[strtolower($personId)] ?? null],
+            $personIds
+        );
     }
 
     /**

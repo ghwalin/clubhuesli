@@ -28,6 +28,12 @@ class TeamEvent
     /** @var string|null Id (UUID), null as long as the event is not stored. */
     private ?string $id = null;
 
+    /** @var bool Whether members are reminded (events of a group only). */
+    private bool $reminder = false;
+
+    /** @var string|null When the event was stored. */
+    private ?string $createdAt = null;
+
     /** @var string|null Id of the team (UUID). */
     private ?string $teamId = null;
 
@@ -307,6 +313,36 @@ class TeamEvent
     }
 
     /**
+     * Tells whether members are reminded of an event of a group. Trainings and matches follow the setting of the team.
+     *
+     * @return bool True when the reminder is switched on.
+     */
+    public function hasReminder(): bool
+    {
+        return $this->reminder;
+    }
+
+    /**
+     * Returns when the event was stored.
+     *
+     * @return string|null `YYYY-MM-DD HH:MM:SS`, null as long as the event is not stored.
+     */
+    public function getCreatedAt(): ?string
+    {
+        return $this->createdAt;
+    }
+
+    /**
+     * Sets when the event was stored; done by the data access.
+     *
+     * @param string|null $createdAt `YYYY-MM-DD HH:MM:SS`.
+     */
+    public function setCreatedAt(?string $createdAt): void
+    {
+        $this->createdAt = $createdAt;
+    }
+
+    /**
      * Returns the start as a point in time (local time).
      *
      * @return DateTimeImmutable|null The start, or null when date or time are missing or invalid.
@@ -408,6 +444,9 @@ class TeamEvent
         if (array_key_exists('maxParticipants', $data)) {
             $this->rawMax          = $text($data['maxParticipants']);
             $this->maxParticipants = $this->rawMax !== null && ctype_digit($this->rawMax) ? (int) $this->rawMax : null;
+        }
+        if (array_key_exists('reminder', $data)) {
+            $this->reminder = in_array($data['reminder'], [true, 1, '1', 'true'], true);
         }
         if (array_key_exists('deadline', $data)) {
             $value          = $text($data['deadline']);
@@ -519,6 +558,7 @@ class TeamEvent
             'seriesId'        => $this->seriesId,
             'status'          => $this->status,
             'past'            => $this->isPast(),
+            'reminder'        => $this->reminder,
         ];
     }
 
@@ -548,6 +588,9 @@ class TeamEvent
         $event->seriesId        = $row['series_id'] === null ? null : (string) $row['series_id'];
         $event->status          = (string) $row['status'];
         $event->createdBy       = $row['created_by'] === null ? null : (string) $row['created_by'];
+
+        $event->reminder        = (bool) ($row['reminder'] ?? false);
+        $event->createdAt       = isset($row['created_at']) ? (string) $row['created_at'] : null;
 
         return $event;
     }

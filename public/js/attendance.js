@@ -1,5 +1,5 @@
 /**
- * «Meine Termine»: the coming trainings and matches of the teams a player plays in, with
+ * «Meine Termine»: the coming trainings and matches of the teams a person plays in or coaches, with
  * the buttons to register and to cancel (with a reason), and the cancellation for a period.
  * Guardians switch between their own events and those of their minor children. The calendar also shows the helper
  * assignments the shown person signed up for.
@@ -339,6 +339,9 @@ export async function renderMyEvents(ctx, focusId = null) {
             item(event.registeredCount, '\u{1F44D}', 'angemeldet'),
             item(event.openCount, '\u2753', 'offen'),
             item(event.cancelledCount, '\u{1F44E}', 'abgemeldet'),
+            event.coachCount > 0
+                ? `<span title="Coaches angemeldet">· ${event.coachRegisteredCount} ${event.coachRegisteredCount === 1 ? 'Coach' : 'Coaches'}</span>`
+                : '',
         ].join(' ');
     }
 

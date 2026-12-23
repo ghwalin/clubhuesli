@@ -58,6 +58,7 @@ final class InMemoryTeamEventDao extends TeamEventDao
     {
         $id = $event->getId() ?? Uuid::generate();
         $event->setId($id);
+        $event->setCreatedAt($event->getCreatedAt() ?? date('Y-m-d H:i:s'));
         $this->events[strtolower($id)] = $event;
 
         return $id;

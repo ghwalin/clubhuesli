@@ -11,6 +11,7 @@ import { renderMyEvents } from './attendance.js';
 import { FLOWS, renderInvitationPage, renderInvitationPanel } from './invitation.js';
 import { renderRegistration } from './register.js';
 import { renderRecoveryRequest, renderRecoveryReset } from './recovery.js';
+import { renderRsvp } from './rsvp.js';
 import { renderProfile } from './profile.js';
 import { renderAuditLog } from './audit.js';
 import { renderGroupMails } from './group-mails.js';
@@ -46,6 +47,9 @@ let registrationToken = null;
 
 /** @type {string|null} Token of the «Zugang vergessen» link the page was opened with; kept in memory only. */
 let recoveryToken = null;
+
+/** @type {{token: string, answer: string}|null} Answer link of a reminder the page was opened with; kept in memory only. */
+let rsvpLink = null;
 
 /**
  * Tells whether the logged-in account may read and write person master data (admin, Geschäftsstelle).
@@ -135,7 +139,7 @@ function landingHash() {
 function loginTarget() {
     const remembered = state.returnTo;
     state.returnTo = null;
-    if (remembered !== null && /^#\/[a-z-]+(\/[^/]+)?$/.test(remembered) && !/^#\/(login|register|registration|invitation|forgot-access|access)/.test(remembered)) {
+    if (remembered !== null && /^#\/[a-z-]+(\/[^/]+)?$/.test(remembered) && !/^#\/(login|register|registration|invitation|forgot-access|access|rsvp)/.test(remembered)) {
         return remembered;
     }
     return /^#\/my-events\/[^/]+$/.test(window.location.hash) ? window.location.hash : landingHash();
@@ -1226,6 +1230,14 @@ async function route() {
         await renderRegistration(viewContext);
         return;
     }
+    // The answer link of a reminder works signed in or not.
+    if (rsvpLink !== null && window.location.hash !== '#/rsvp') {
+        rsvpLink = null;
+    }
+    if (rsvpLink !== null) {
+        await renderRsvp(viewContext, rsvpLink.token, rsvpLink.answer);
+        return;
+    }
     // Leaving the page of the reset link drops its token as well.
     if (recoveryToken !== null && window.location.hash !== '#/access') {
         recoveryToken = null;
@@ -1414,6 +1426,10 @@ async function start() {
     if (params.has('registration')) {
         registrationToken = params.get('registration');
         window.history.replaceState(null, '', window.location.pathname + '#/registration');
+    }
+    if (params.has('rsvp')) {
+        rsvpLink = { token: params.get('rsvp'), answer: params.get('answer') ?? '' };
+        window.history.replaceState(null, '', window.location.pathname + '#/rsvp');
     }
     if (params.has('access')) {
         recoveryToken = params.get('access');

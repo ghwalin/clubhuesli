@@ -144,6 +144,41 @@ class GroupDao
     }
 
     /**
+     * Returns when a team reminds of its trainings and matches.
+     *
+     * @param string $id Id of the team (UUID).
+     *
+     * @return array{days: array<int, int>, changedOn: string|null} Days before an event (empty: no reminders) and the day
+     *         the setting was changed (null: never).
+     */
+    public function reminderSetting(string $id): array
+    {
+        $statement = $this->connection()->prepare('SELECT reminder_days, reminder_changed_on FROM club_group WHERE id = UNHEX(:id)');
+        $statement->execute(['id' => Uuid::toHex($id)]);
+        $row  = $statement->fetch();
+        $days = $row === false ? '' : (string) $row['reminder_days'];
+
+        return [
+            'days'      => $days === '' ? [] : array_map('intval', explode(',', $days)),
+            'changedOn' => $row === false ? null : $row['reminder_changed_on'],
+        ];
+    }
+
+    /**
+     * Stores when a team reminds of its trainings and matches.
+     *
+     * @param string             $id    Id of the team (UUID).
+     * @param array<int, int>    $days  Days before an event; empty switches the reminders off.
+     * @param string             $today Day of the change `YYYY-MM-DD`.
+     */
+    public function saveReminderSetting(string $id, array $days, string $today): void
+    {
+        $this->connection()
+            ->prepare('UPDATE club_group SET reminder_days = :days, reminder_changed_on = :today WHERE id = UNHEX(:id)')
+            ->execute(['days' => implode(',', $days), 'today' => $today, 'id' => Uuid::toHex($id)]);
+    }
+
+    /**
      * Returns all parent/child links.
      *
      * @return array<int, array{0: string, 1: string}> Pairs of parent id and child id (UUIDs).
