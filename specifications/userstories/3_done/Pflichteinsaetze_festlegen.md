@@ -16,7 +16,7 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-- Epic: [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
+- Epic: [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
 - Diese Story beantwortet die offene Frage «Abgleich mit Anzahl Pflichteinsätze der Teammitglieder» aus `../../models/helpers.md` und die Zurückstellung «Anzahl Helfereinsätze pro Saison» aus `../../models/people.md` und `../../sprints/sprint1.md`.
 - Die Anzahl wird **pro Saison und Team** festgelegt und gilt für alle Spielerinnen dieses Teams. Ein NLB-Team hat z. B. 3 Pflichteinsätze pro Saison, ein Jun-D-Team 1.
 - Die Anzahl kann **pro Spielerin überschrieben** werden (z. B. Verletzung, Auslandaufenthalt, Doppellizenz). Die Überschreibung hat **Vorrang** vor der Teamvorgabe; 0 bedeutet Befreiung.

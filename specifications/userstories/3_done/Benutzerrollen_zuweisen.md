@@ -18,7 +18,7 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-Die Berechtigungen hängen an der Rolle (siehe `Clubadmin.md`): Admin, Coach, Geschäftsstelle und Helferkoordinatorin. **Spielerin ist keine Rolle:** Sie ergibt sich aus der Teammitgliedschaft (`membership.role = 'PLAYER'`) in der aktuellen Saison. **Eltern, Freunde, Partner und Geschwister sind keine Rolle:** Für die Helfereinsätze sind sie einfach Benutzer (Basiszugang); ob jemand für ein Kind handeln darf, ergibt sich aus der Erziehungsberechtigung, nicht aus einer Rolle. Helfereinsätze dürfen alle Benutzer zu Gunsten **jeder** Spielerin leisten. Coach-Rechte gelten nur für das eigene Team. Die Helferkoordinatorin plant die Helfereinsätze (Epic [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md)); ihre Rechte gelten clubweit und brauchen keinen Team- oder Personenbezug. Die Geschäftsstelle hat bei den Helfereinsätzen keine besonderen Rechte und wird wie ein normaler Benutzer behandelt. Ohne eine saubere Zuweisung bleiben die Rechte unklar oder zu weit gefasst. Das Backend wertet die Rollen bei jeder Anfrage aus (siehe [Story] Benutzer_authentifizieren).
+Die Berechtigungen hängen an der Rolle (siehe `Clubadmin.md`): Admin, Coach, Geschäftsstelle und Helferkoordinatorin. **Spielerin ist keine Rolle:** Sie ergibt sich aus der Teammitgliedschaft (`membership.role = 'PLAYER'`) in der aktuellen Saison. **Eltern, Freunde, Partner und Geschwister sind keine Rolle:** Für die Helfereinsätze sind sie einfach Benutzer (Basiszugang); ob jemand für ein Kind handeln darf, ergibt sich aus der Erziehungsberechtigung, nicht aus einer Rolle. Helfereinsätze dürfen alle Benutzer zu Gunsten **jeder** Spielerin leisten. Coach-Rechte gelten nur für das eigene Team. Die Helferkoordinatorin plant die Helfereinsätze (Epic [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md)); ihre Rechte gelten clubweit und brauchen keinen Team- oder Personenbezug. Die Geschäftsstelle hat bei den Helfereinsätzen keine besonderen Rechte und wird wie ein normaler Benutzer behandelt. Ohne eine saubere Zuweisung bleiben die Rechte unklar oder zu weit gefasst. Das Backend wertet die Rollen bei jeder Anfrage aus (siehe [Story] Benutzer_authentifizieren).
 
 **Jede natürliche Person ist ein potenzieller Benutzer, und eine Person kann mehrere Rollen haben.** Die Rollen stehen in der Tabelle `person_role` (eine Zeile pro Person und Rolle). Das **Konto** entsteht mit dem Passwort (Einladungslink) oder der Microsoft-Verknüpfung, nicht erst mit einer Rolle: Ein Konto **ohne** Rolle kann sich anmelden, bearbeitet die eigenen Personalien und sieht seine Gruppenzuordnungen nur lesend (Basiszugang, siehe [Story] Benutzer_authentifizieren, Szenario 12). Die Rollen steuern alles darüber hinaus. Im Personenformular gibt es für Admins den Tab **«Rollen»**; die Geschäftsstelle sieht ihn nicht. **Nur Admins sehen und ändern Rollen.**
 
@@ -34,7 +34,7 @@ Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erf
   - [Story] Eigenes_Profil_bearbeiten
   - [Story] Mitglied_einem_Team_zuordnen
   - [Story] Teammitglieder_verwalten
-  - [Epic] [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md) (Rolle Helferkoordinatorin)
+  - [Epic] [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md) (Rolle Helferkoordinatorin)
 
 ## ✅ Akzeptanzkriterien
 

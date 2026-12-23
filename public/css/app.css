@@ -977,3 +977,28 @@ button.cal__day {
 .table--aligned {
     table-layout: fixed;
 }
+
+/* Editor of the group mails */
+.editor__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.editor {
+    min-height: 10rem;
+    padding: 0.45rem 0.55rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: #ffffff;
+    overflow-wrap: anywhere;
+}
+
+.editor:focus {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+}
+
+.editor--read {
+    min-height: 0;
+}

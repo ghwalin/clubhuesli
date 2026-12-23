@@ -13,6 +13,7 @@ import { renderRegistration } from './register.js';
 import { renderRecoveryRequest, renderRecoveryReset } from './recovery.js';
 import { renderProfile } from './profile.js';
 import { renderAuditLog } from './audit.js';
+import { renderGroupMails } from './group-mails.js';
 import { renderLicenses } from './licenses.js';
 import { Pager } from './pager.js';
 import './icons.js';
@@ -85,6 +86,15 @@ function isHelperManager() {
  */
 function isCoach() {
     return (state.user?.roles ?? []).includes('coach');
+}
+
+/**
+ * Tells whether the logged-in person may write group mails.
+ *
+ * @returns {boolean} True for admin, Geschäftsstelle, Helferkoordinatorin and coaches.
+ */
+function maySendGroupMails() {
+    return isManager() || isHelperManager() || isCoach();
 }
 
 /**
@@ -268,6 +278,7 @@ function renderTopbar() {
     document.getElementById('nav-seasons').hidden = !manager;
     document.getElementById('nav-licenses').hidden = !manager;
     document.getElementById('nav-audit').hidden = !(loggedIn && isAdmin());
+    document.getElementById('nav-mails').hidden = !(loggedIn && maySendGroupMails());
     // A coach sees the persons of the own teams.
     document.getElementById('nav-persons').hidden = !(manager || (loggedIn && isCoach()));
     document.getElementById('nav-persons').textContent = manager ? 'Personen' : 'Meine Personen';
@@ -1264,6 +1275,10 @@ async function route() {
     }
     if (segments[0] === 'my-events') {
         await renderMyEvents(viewContext, segments[1] ?? null);
+        return;
+    }
+    if (segments[0] === 'group-mails' && maySendGroupMails()) {
+        await renderGroupMails(viewContext, segments[1] ?? null);
         return;
     }
     if (segments[0] === 'helper' && segments[1] === 'assignment-types' && isHelperManager()) {

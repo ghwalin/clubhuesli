@@ -20,14 +20,14 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-- Epic: [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
+- Epic: [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
 - Grundlage: `../../models/helpers.md`; die Einsätze entstehen in [Anlass erfassen und Einsätze generieren](../3_done/Anlass_erfassen_und_Einsaetze_generieren.md), die Anmeldung in [Für einen Einsatz anmelden](Fuer_Einsatz_anmelden.md)
 - **Vorgegeben** = Anzahl der generierten Einsätze (Soll). **Angemeldet / abgedeckt** = Einsätze mit zugewiesenem Helfer (Ist). **Offen** = Soll − Ist.
 - Diese Ansicht ist der Einstieg in die Anmeldung: Was offen ist, ist anmeldbar.
 - Entscheid Sichtbarkeit: Jeder angemeldete Benutzer sieht **alle künftigen Anlässe, die nicht mit einem eigenen Spiel oder Training kollidieren**. Die Kollision folgt der Regel der [Ausschreibung](../3_done/Helfereinsaetze_ausschreiben.md): Spiele und Trainings aller eigenen Teams (bei Eltern auch der Kinder), Teilnahmestatus «Zusage» oder «keine Antwort»; eine «Absage» ist keine Kollision; geprüft wird nur das Datum. Helferkoordinatorin und Admin sehen immer alle Anlässe; die Geschäftsstelle wird wie ein normaler Benutzer behandelt.
 - Entscheid Namen: **Nur Helferkoordinatorin und Admin** sehen die **Namen** der Helfer. Alle anderen sehen ihre **eigenen Einsätze** und pro Einsatz nur «offen» oder «abgedeckt».
 - Entscheid Druck: Die Koordinatorin und der Admin haben pro Anlass eine **Druckansicht**; ein Datei-Export (CSV, PDF) ist nicht im Umfang.
-- Der Einsatz-Status (offen / angemeldet / geleistet / nicht erschienen) und die Regeln 11–16 stehen im [Epic](../2_doing/Helfereinsaetze_verwalten.md).
+- Der Einsatz-Status (offen / angemeldet / geleistet / nicht erschienen) und die Regeln 11–16 stehen im [Epic](Helfereinsaetze_verwalten.md).
 - Die Statistik bezieht sich auf den **Anlass** (Soll/Ist der Einsätze). Der Stand pro Spielerin (Pflichteinsätze) ist Thema von [Pflichteinsätze festlegen](Pflichteinsaetze_festlegen.md).
 
 ## ✅ Akzeptanzkriterien

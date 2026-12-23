@@ -2,7 +2,7 @@
 
 Helfereinsätze werden pro **Anlass** geplant. Ein Anlass entsteht aus einer **Anlassart** (Vorlage), besteht aus 1..n **Schichten** und enthält die konkreten **Einsätze**, die je eine Person übernimmt. Die Vorlage der einzelnen Aufgabe ist die **Einsatzart**.
 
-Die Stories dazu liegen im Epic [Helfereinsätze verwalten](../userstories/2_doing/Helfereinsaetze_verwalten.md).
+Die Stories dazu liegen im Epic [Helfereinsätze verwalten](../userstories/3_done/Helfereinsaetze_verwalten.md).
 
 **Begriffsabgrenzung:** Der «Anlass» in diesem Modell ist ein **Helferanlass**. Der «Anlass» in `teamplan.md` ist ein Spiel oder Training eines Teams. Die beiden sind nicht dasselbe; im Code tragen die Klassen dieses Modells deshalb das Präfix `Helper`.
 

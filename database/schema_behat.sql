@@ -23,6 +23,8 @@ USE clubhuesli_behat;
 -- Start from scratch: drop every table (children before parents).
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS mail_queue;
+DROP TABLE IF EXISTS group_mail_attachment;
+DROP TABLE IF EXISTS group_mail;
 DROP TABLE IF EXISTS helper_callout_recipient;
 DROP TABLE IF EXISTS helper_callout;
 DROP TABLE IF EXISTS helper_quota_override;
@@ -676,11 +678,44 @@ CREATE TABLE helper_callout_recipient
     CONSTRAINT fk_helper_recipient_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 
+-- ---------------------------------------------------------------------------
+-- Group mails
+-- ---------------------------------------------------------------------------
+CREATE TABLE group_mail
+(
+    id          BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
+    group_id    BINARY(16) NULL,
+    group_name  VARCHAR(100) NOT NULL COMMENT 'kept when the group is deleted',
+    sent_by     BINARY(16) NULL,
+    sender_name VARCHAR(200) NOT NULL,
+    reply_to    VARCHAR(190) NULL,
+    subject     VARCHAR(150) NOT NULL,
+    body_html   MEDIUMTEXT   NOT NULL,
+    sent_at     DATETIME     NOT NULL,
+    INDEX idx_group_mail_sent (sent_at),
+    INDEX idx_group_mail_sender (sent_by),
+    CONSTRAINT fk_group_mail_group FOREIGN KEY (group_id) REFERENCES club_group (id) ON DELETE SET NULL,
+    CONSTRAINT fk_group_mail_sender FOREIGN KEY (sent_by) REFERENCES person (id) ON DELETE SET NULL
+) ENGINE = InnoDB;
+
+CREATE TABLE group_mail_attachment
+(
+    id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    group_mail_id BINARY(16)   NOT NULL,
+    name          VARCHAR(150) NOT NULL,
+    mime          VARCHAR(100) NOT NULL,
+    size          INT UNSIGNED NOT NULL,
+    content       MEDIUMBLOB   NOT NULL,
+    INDEX idx_group_mail_attachment (group_mail_id),
+    CONSTRAINT fk_group_mail_attachment FOREIGN KEY (group_mail_id) REFERENCES group_mail (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
 -- Outgoing mails (callouts); bin/send_mails.php sends them in packages (config `mail_batch_size`)
 CREATE TABLE mail_queue
 (
     id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     callout_id BINARY(16) NULL,
+    group_mail_id BINARY(16) NULL,
     recipient  VARCHAR(255) NOT NULL,
     subject    VARCHAR(255) NOT NULL,
     body       TEXT         NOT NULL,
@@ -691,5 +726,7 @@ CREATE TABLE mail_queue
     sent_at    DATETIME NULL,
     INDEX idx_mail_queue_pending (status, id),
     INDEX idx_mail_queue_callout (callout_id),
-    CONSTRAINT fk_mail_queue_callout FOREIGN KEY (callout_id) REFERENCES helper_callout (id) ON DELETE CASCADE
+    INDEX idx_mail_queue_group_mail (group_mail_id),
+    CONSTRAINT fk_mail_queue_callout FOREIGN KEY (callout_id) REFERENCES helper_callout (id) ON DELETE CASCADE,
+    CONSTRAINT fk_mail_queue_group_mail FOREIGN KEY (group_mail_id) REFERENCES group_mail (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;

@@ -2,11 +2,11 @@
 name: Mitgliederliste und Datenblätter als PDF
 about: Mitgliederliste einer Gruppe und Datenblätter der Spielerinnen eines Teams als PDF exportieren
 title: "[Story] Mitgliederliste_und_Datenblaetter_als_PDF"
-labels: ["user-story", "needs-refinement"]
+labels: ["user-story"]
 assignees: []
 ---
 
-> **Status:** Umgesetzt (`GET /api/groups/{id}/members.pdf`, `GET /api/groups/{id}/datasheets.pdf`), Tests in `tests/unit/GroupPdfExportTest.php`. Abnahme offen.
+> **Status:** Umgesetzt (`GET /api/groups/{id}/members.pdf`, `GET /api/groups/{id}/datasheets.pdf`), Tests in `tests/unit/GroupPdfExportTest.php`. Abgenommen am 23.12.2026.
 
 ## 📖 User Story
 
@@ -16,7 +16,7 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-- Die **Mitgliederliste** exportieren Admin und Geschäftsstelle für jede Gruppe, ein Coach nur für die Teams, die er in der aktuellen Saison coacht (wie die Mitgliederanzeige, siehe [Gruppenmitglieder anzeigen](../3_done/Gruppenmitglieder_anzeigen.md)).
+- Die **Mitgliederliste** exportieren Admin und Geschäftsstelle für jede Gruppe, ein Coach nur für die Teams, die er in der aktuellen Saison coacht (wie die Mitgliederanzeige, siehe [Gruppenmitglieder anzeigen](Gruppenmitglieder_anzeigen.md)).
 - Die **Datenblätter** erstellen nur Admin und Geschäftsstelle; sie enthalten J+S- und Lizenznummer und bei Minderjährigen die Daten der Erziehungsberechtigten.
 - Die PDF-Dateien entstehen im Backend ohne externe Bibliothek (`src/Pdf/SimplePdf.php`).
 
@@ -68,7 +68,7 @@ assignees: []
 ## ☑️ Definition of Done
 
 - [x] Code implementiert
-- [ ] Code reviewed
+- [x] Code reviewed
 - [x] Alle Akzeptanzkriterien erfüllt
 - [x] Unit-Tests geschrieben und grün
-- [ ] Vom Product Owner abgenommen
+- [x] Vom Product Owner abgenommen

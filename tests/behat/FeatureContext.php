@@ -56,6 +56,7 @@ final class FeatureContext implements Context
 {
     use AuditSteps;
     use CalendarSteps;
+    use GroupMailSteps;
     use HelperSteps;
     use RegistrationSteps;
     use RecoverySteps;
@@ -1700,7 +1701,8 @@ final class FeatureContext implements Context
             $this->calendarFeedDao,
             $this->auditLogDao,
             $this->authChallengeDao,
-            $this->refreshTokenDao
+            $this->refreshTokenDao,
+            $this->groupMailDao
         );
     }
 

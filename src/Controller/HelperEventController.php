@@ -16,6 +16,7 @@ use Clubhuesli\Http\HttpException;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Response;
 use Clubhuesli\Http\Session;
+use Clubhuesli\Service\GuardianshipService;
 use Clubhuesli\Model\HelperAssignment;
 use Clubhuesli\Model\HelperEvent;
 use Clubhuesli\Model\EventKind;
@@ -210,7 +211,7 @@ final class HelperEventController
 
     /**
      * Cancels an event: `POST /api/helper/events/{id}/cancel`. The event stays with its registrations; the registered helpers
-     * and the persons with a credit get a mail unless the body says `notify: false`.
+     * and the persons with a credit (for minors also their guardians) get a mail unless the body says `notify: false`.
      *
      * @param Request               $request    The request (body `notify`, default true).
      * @param array<string, string> $parameters Route parameters with the key `id`.
@@ -517,8 +518,12 @@ final class HelperEventController
         $this->mailParticipants(
             $event->getShifts(),
             "Anlass abgesagt: {$event->getLabel()} am {$event->getDate()}",
-            static fn (HelperShift $shift, HelperAssignment $assignment, bool $credit): string => "Der Anlass {$event->getLabel()} am {$event->getDate()} wurde abgesagt. "
-                . ($credit ? 'Der Einsatz, für den du die Gutschrift erhältst, entfällt.' : 'Dein Einsatz entfällt.') . "\n"
+            static fn (HelperShift $shift, HelperAssignment $assignment, bool $credit, ?string $child): string => "Der Anlass {$event->getLabel()} am {$event->getDate()} wurde abgesagt. "
+                . match (true) {
+                    $child === null => $credit ? 'Der Einsatz, für den du die Gutschrift erhältst, entfällt.' : 'Dein Einsatz entfällt.',
+                    $credit         => "Der Einsatz, für den {$child} die Gutschrift erhält, entfällt.",
+                    default         => "Der Einsatz von {$child} entfällt.",
+                } . "\n"
         );
     }
 
@@ -533,8 +538,12 @@ final class HelperEventController
         $this->mailParticipants(
             $removed,
             "Schicht entfällt: {$event->getLabel()} am {$event->getDate()}",
-            static fn (HelperShift $shift, HelperAssignment $assignment, bool $credit): string => "Beim Anlass {$event->getLabel()} am {$event->getDate()} entfällt die Schicht {$shift->getNumber()} ({$shift->getStartTime()}–{$shift->getEndTime()}). "
-                . ($credit ? "Der Einsatz «{$assignment->getLabel()}», für den du die Gutschrift erhältst, entfällt." : "Dein Einsatz «{$assignment->getLabel()}» entfällt.")
+            static fn (HelperShift $shift, HelperAssignment $assignment, bool $credit, ?string $child): string => "Beim Anlass {$event->getLabel()} am {$event->getDate()} entfällt die Schicht {$shift->getNumber()} ({$shift->getStartTime()}–{$shift->getEndTime()}). "
+                . match (true) {
+                    $child === null => $credit ? "Der Einsatz «{$assignment->getLabel()}», für den du die Gutschrift erhältst, entfällt." : "Dein Einsatz «{$assignment->getLabel()}» entfällt.",
+                    $credit         => "Der Einsatz «{$assignment->getLabel()}», für den {$child} die Gutschrift erhält, entfällt.",
+                    default         => "Der Einsatz «{$assignment->getLabel()}» von {$child} entfällt.",
+                }
                 . " Du kannst dich im Clubhüsli unter «Helfereinsätze» für einen anderen offenen Einsatz anmelden.\n"
         );
     }
@@ -544,30 +553,45 @@ final class HelperEventController
      *
      * @param array<int, HelperShift> $shifts  The shifts.
      * @param string                  $subject Subject of the mails.
-     * @param callable                $body    Builds the text: (shift, assignment, true for the person with the credit).
+     * @param callable                $body    Builds the text: (shift, assignment, true for the person with the credit, name of
+     *                                         the child when the mail goes to a guardian, else null).
      */
     private function mailParticipants(array $shifts, string $subject, callable $body): void
     {
         if ($this->persons === null || $this->queue === null) {
             return;
         }
-        $mails = [];
+        $guardianship = new GuardianshipService($this->persons);
+        $mails        = [];
+        $add          = static function (?string $email, string $text) use (&$mails, $subject): void {
+            if ($email === null || $email === '') {
+                return;
+            }
+            $key = strtolower($email);
+            if (!isset($mails[$key])) {
+                $mails[$key] = ['to' => $email, 'subject' => $subject, 'body' => $text];
+            } elseif (!str_contains($mails[$key]['body'], $text)) {
+                $mails[$key]['body'] .= "\n" . $text;
+            }
+        };
         foreach ($shifts as $shift) {
             foreach ($shift->getAssignments() as $assignment) {
                 if (!$assignment->hasHelper()) {
                     continue;
                 }
-                foreach ([[$assignment->getHelperId(), false], [$assignment->getCreditedPersonId(), true]] as [$personId, $credit]) {
-                    $email = $personId === null ? null : $this->persons->find($personId)?->getEmail();
-                    if ($email === null || $email === '') {
+                $helperId = $assignment->getHelperId();
+                foreach ([[$helperId, false], [$assignment->getCreditedPersonId(), true]] as [$personId, $credit]) {
+                    $person = $personId === null ? null : $this->persons->find($personId);
+                    if ($person === null) {
                         continue;
                     }
-                    $key  = strtolower($email);
-                    $text = $body($shift, $assignment, $credit);
-                    if (!isset($mails[$key])) {
-                        $mails[$key] = ['to' => $email, 'subject' => $subject, 'body' => $text];
-                    } elseif (!str_contains($mails[$key]['body'], $text)) {
-                        $mails[$key]['body'] .= "\n" . $text;
+                    $add($person->getEmail(), $body($shift, $assignment, $credit, null));
+                    // A player who helps for the own credit is one assignment: the guardians read about it once.
+                    if ($credit && $personId === $helperId) {
+                        continue;
+                    }
+                    foreach ($guardianship->guardiansOfMinor($personId) as $guardian) {
+                        $add($guardian->getEmail(), $body($shift, $assignment, $credit, $person->getDisplayName()));
                     }
                 }
             }

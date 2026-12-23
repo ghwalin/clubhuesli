@@ -15,14 +15,18 @@ final class PhpMailTransport implements MailTransport
     /**
      * {@inheritDoc}
      */
-    public function send(string $to, string $subject, string $body): void
+    public function send(string $to, string $subject, string $body, ?MailOptions $options = null): void
     {
         if (preg_match('/[\r\n]/', $to . $subject) === 1) {
             throw new RuntimeException('Ungültige Zeichen in Adresse oder Betreff');
         }
-        $from    = (string) Config::get('mail_from', '');
-        $headers = ($from !== '' ? "From: {$from}\r\n" : '') . "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8";
-        if (!mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers)) {
+        $message = MimeMessage::build((string) Config::get('mail_from', ''), $body, $options);
+        // Without extras the body is handed over as plain text, as it is.
+        $content = $options === null ? $body : $message['body'];
+        $headers = $options === null
+            ? array_values(array_filter($message['headers'], static fn (string $line): bool => !str_starts_with($line, 'Content-Transfer-Encoding')))
+            : $message['headers'];
+        if (!mail($to, MimeMessage::word($subject), $content, implode("\r\n", $headers))) {
             throw new RuntimeException('Der Mailserver hat die Nachricht nicht angenommen');
         }
     }

@@ -16,7 +16,7 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-- Epic: [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
+- Epic: [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
 - Grundlage: `../../models/helpers.md` (Einsatz: Helfer, Gutschrift, Bemerkung)
 - Jeder **Benutzer mit Konto** darf Helfereinsätze melden (Basiszugang); es braucht dafür keine Rolle. Eltern, Freunde, Partner und Geschwister melden Helfereinsätze **zu Gunsten einer beliebigen Spielerin**. Die **Spielerin** ergibt sich aus der Teammitgliedschaft der aktuellen Saison. Die **Geschäftsstelle** hat hier keine besonderen Rechte — die Gutschrift ist nicht auf die eigenen Kinder beschränkt (z. B. hilft ein Elternteil für eine Familie aus, die an diesem Tag nicht kann).
 - Laut Entscheid in `../../sprints/sprint2.md` meldet sich jede Person **nur in eigenem Namen** an; es gibt kein «Für ein Kind handeln» bei Helfereinsätzen. Die **Gutschrift** darf aber einer Spielerin zugewiesen werden.
@@ -172,7 +172,7 @@ assignees: []
 
 - Tausch eines Einsatzes direkt mit einer anderen Person
 - Warteliste für bereits besetzte Einsätze
-- Anwesenheitskontrolle nach dem Anlass (siehe [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md))
+- Anwesenheitskontrolle nach dem Anlass (siehe [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md))
 - Erinnerung vor dem Einsatz
 
 ## ❓ Offene Fragen

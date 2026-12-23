@@ -975,6 +975,69 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Opens the page of the group mails through the menu.
+     */
+    #[When('I visit the group mail page')]
+    public function iOpenTheGroupMails(): void
+    {
+        $this->getSession()->executeScript("window.location.hash = '#/group-mails'");
+        if (!$this->getSession()->wait(5000, "document.querySelector('#mail-group option[value]:not([value=\"\"])') !== null")) {
+            throw new RuntimeException('The form for group mails did not appear');
+        }
+    }
+
+    /**
+     * Writes a mail with bold text, a list and an attachment and sends it.
+     *
+     * @param string $subject Subject.
+     * @param string $group   Name of the group.
+     */
+    #[When('I write the group mail :subject to :group')]
+    public function iWriteTheGroupMail(string $subject, string $group): void
+    {
+        $page = $this->getSession()->getPage();
+        $page->selectFieldOption('mail-group', $group);
+        if (!$this->getSession()->wait(5000, "!document.getElementById('mail-send').disabled")) {
+            throw new RuntimeException('There are no recipients');
+        }
+        $page->fillField('mail-subject', $subject);
+        // Type through the toolbar, as a person does, and attach a file built in the browser.
+        $this->getSession()->executeScript(<<<'JS'
+            const editor = document.getElementById('mail-text');
+            editor.focus();
+            document.querySelector('[data-command="bold"]').click();
+            document.execCommand('insertText', false, 'Wichtig');
+            const files = new DataTransfer();
+            files.items.add(new File(['Programm'], 'programm.txt', { type: 'text/plain' }));
+            document.getElementById('mail-files').files = files.files;
+            window.confirm = () => true;
+            JS);
+        $page->pressButton('mail-send');
+    }
+
+    /**
+     * Opens one entry of the log.
+     *
+     * @param string $subject Subject of the mail.
+     */
+    #[When('I open the logged mail :subject')]
+    public function iOpenTheLoggedMail(string $subject): void
+    {
+        $this->getSession()->getPage()->pressButton($subject);
+    }
+
+    /**
+     * Checks that the formatting of the editor arrived.
+     */
+    #[Then('the logged mail has bold text')]
+    public function theLoggedMailHasBoldText(): void
+    {
+        if (!$this->getSession()->wait(5000, "document.querySelector('#mail-detail strong') !== null")) {
+            throw new RuntimeException('No bold text in the logged mail');
+        }
+    }
+
+    /**
      * Checks that the list has one navigation only: a view that is built twice has two.
      */
     #[Then('there is exactly one pager')]

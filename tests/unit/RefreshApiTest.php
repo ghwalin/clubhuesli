@@ -219,6 +219,8 @@ final class RefreshApiTest extends TestCase
             new Session($this->userDao, new Jwt(self::SECRET)),
             auditLogDao: $this->audit,
             registrationDao: new InMemoryRegistrationDao(),
+            // Without it the notifications about changed credentials would be queued in the real database.
+            mailQueueDao: new \Clubhuesli\Tests\Fake\InMemoryMailQueueDao(),
             refreshTokenDao: $this->tokens
         );
     }

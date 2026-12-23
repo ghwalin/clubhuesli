@@ -1,6 +1,6 @@
 # Sprint 4: Änderungen am Datenmodell
 
-Gegenüber [Sprint 3](sprint3.md) (Tabellen `team_event`, `participation`, `absence`) kommen die Helfereinsätze dazu. Grundlage sind `models/helpers.md` und die Stories des Epics [Helfereinsätze verwalten](../userstories/2_doing/Helfereinsaetze_verwalten.md). Alle Tabellen tragen das Präfix `helper_`, damit sie nicht mit dem «Anlass» des Teamplans (`team_event`) verwechselt werden.
+Gegenüber [Sprint 3](sprint3.md) (Tabellen `team_event`, `participation`, `absence`) kommen die Helfereinsätze dazu. Grundlage sind `models/helpers.md` und die Stories des Epics [Helfereinsätze verwalten](../userstories/3_done/Helfereinsaetze_verwalten.md). Alle Tabellen tragen das Präfix `helper_`, damit sie nicht mit dem «Anlass» des Teamplans (`team_event`) verwechselt werden.
 
 Dieses Dokument beschreibt den **Entwurf** für die Umsetzung; die Migration für bestehende Datenbanken kommt als `database/migrate_helpers.sql` mit dem Sprint.
 

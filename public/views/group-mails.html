@@ -1,0 +1,53 @@
+<section class="card">
+    <h1>Gruppen-Mails</h1>
+    <p class="hint">Die Mail geht an die aktuellen Mitglieder der Gruppe (inkl. Untergruppen), bei Minderjährigen auch an die
+        Erziehungsberechtigten. Antworten gehen an dich.</p>
+    <form id="mail-form" novalidate>
+        <div class="field">
+            <label for="mail-group">Gruppe <span class="required">*</span></label>
+            <select id="mail-group"></select>
+        </div>
+        <div id="mail-preview" hidden>
+            <p id="mail-preview-summary" aria-live="polite"></p>
+            <details>
+                <summary>Empfänger anzeigen</summary>
+                <ul class="list" id="mail-recipients"></ul>
+            </details>
+            <p class="form-error" id="mail-unreachable" hidden></p>
+        </div>
+        <div class="field">
+            <label for="mail-subject">Betreff <span class="required">*</span></label>
+            <input type="text" id="mail-subject" maxlength="150">
+        </div>
+        <div class="field">
+            <span class="field-label" id="mail-text-label">Text <span class="required">*</span></span>
+            <div class="editor__toolbar" role="toolbar" aria-label="Formatierung">
+                <button type="button" class="button button--small" data-command="bold"><strong>Fett</strong></button>
+                <button type="button" class="button button--small" data-command="insertUnorderedList">• Liste</button>
+                <button type="button" class="button button--small" data-command="insertOrderedList">1. Liste</button>
+                <button type="button" class="button button--small" data-command="createLink">Link</button>
+            </div>
+            <div class="editor" id="mail-text" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="mail-text-label"></div>
+        </div>
+        <div class="field">
+            <label for="mail-files">Anhänge (zusammen höchstens 5 MB)</label>
+            <input type="file" id="mail-files" multiple>
+        </div>
+        <p class="form-error" id="mail-error" hidden></p>
+        <div class="actions">
+            <button type="submit" class="button button--primary" id="mail-send" disabled>Senden</button>
+        </div>
+    </form>
+</section>
+
+<section class="card">
+    <h2>Protokoll</h2>
+    <p class="hint" id="mail-log-empty" hidden>Noch keine Mails versendet.</p>
+    <table class="table" id="mail-log" hidden>
+        <thead>
+            <tr><th>Datum</th><th>Von</th><th>Gruppe</th><th>Betreff</th><th>Zustellung</th></tr>
+        </thead>
+        <tbody id="mail-log-rows"></tbody>
+    </table>
+    <article id="mail-detail" hidden></article>
+</section>

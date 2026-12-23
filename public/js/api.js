@@ -211,6 +211,55 @@ async function request(path, options = {}, retried = false) {
 
 export const api = {
     /**
+     * Loads the groups the logged-in person may write to.
+     *
+     * @returns {Promise<Array<{id: string, name: string}>>} The groups.
+     */
+    async groupMailGroups() {
+        return (await request('group-mails/groups')).groups;
+    },
+
+    /**
+     * Loads who would receive a mail to a group.
+     *
+     * @param {string} groupId Id of the group.
+     * @returns {Promise<{recipients: Array<{names: Array<string>}>, unreachable: Array<string>}>} The preview.
+     */
+    groupMailRecipients(groupId) {
+        return request(`groups/${groupId}/mail/recipients`);
+    },
+
+    /**
+     * Queues a mail to a group.
+     *
+     * @param {string} groupId Id of the group.
+     * @param {{subject: string, html: string, attachments: Array<{name: string, type: string, content: string}>}} mail The mail.
+     * @returns {Promise<{recipients: number}>} The number of recipients.
+     */
+    sendGroupMail(groupId, mail) {
+        return request(`groups/${groupId}/mail`, { method: 'POST', body: mail });
+    },
+
+    /**
+     * Loads the log of the group mails.
+     *
+     * @returns {Promise<Array<object>>} The mails with their delivery status.
+     */
+    async groupMails() {
+        return (await request('group-mails')).mails;
+    },
+
+    /**
+     * Loads one entry of the log with its text.
+     *
+     * @param {string} id Id of the mail.
+     * @returns {Promise<object>} The mail.
+     */
+    async groupMail(id) {
+        return (await request(`group-mails/${id}`)).mail;
+    },
+
+    /**
      * Downloads a PDF export of a group.
      *
      * @param {string} groupId Id of the group.

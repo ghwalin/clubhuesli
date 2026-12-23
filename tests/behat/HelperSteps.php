@@ -58,6 +58,8 @@ trait HelperSteps
     {
         $this->helperPdo     = $pdo;
         $this->mailQueueDao = $pdo !== null ? new \Clubhuesli\Dao\MailQueueDao($pdo) : new \Clubhuesli\Tests\Fake\InMemoryMailQueueDao();
+        $this->groupMailDao = $pdo !== null ? new \Clubhuesli\Dao\GroupMailDao($pdo) : new \Clubhuesli\Tests\Fake\InMemoryGroupMailDao();
+        $this->deliveredMails = null;
         $this->helperQuotaDao = $pdo !== null ? new \Clubhuesli\Dao\HelperQuotaDao($pdo) : new \Clubhuesli\Tests\Fake\InMemoryHelperQuotaDao();
         $this->helperCalloutDao = $pdo !== null ? new \Clubhuesli\Dao\HelperCalloutDao($pdo) : new \Clubhuesli\Tests\Fake\InMemoryHelperCalloutDao();
         $this->helperTypeDao = $pdo !== null ? new HelperAssignmentTypeDao($pdo) : new InMemoryHelperAssignmentTypeDao();

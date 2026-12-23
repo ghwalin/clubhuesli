@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Tests\Fake;
 
+use Clubhuesli\Mail\MailOptions;
 use Clubhuesli\Mail\MailTransport;
 use RuntimeException;
 
@@ -21,11 +22,11 @@ final class RecordingMailTransport implements MailTransport
     /**
      * {@inheritDoc}
      */
-    public function send(string $to, string $subject, string $body): void
+    public function send(string $to, string $subject, string $body, ?MailOptions $options = null): void
     {
         if ($this->failing) {
             throw new RuntimeException('Mailserver nicht erreichbar');
         }
-        $this->sent[] = ['to' => $to, 'subject' => $subject, 'body' => $body];
+        $this->sent[] = ['to' => $to, 'subject' => $subject, 'body' => $body] + ($options === null ? [] : ['options' => $options]);
     }
 }

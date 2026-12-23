@@ -1,6 +1,6 @@
 <?php
 /**
- * Sends the queued mails of the callouts (Ausschreibungen) in packages. Run it from cron, e.g. every 5 minutes:
+ * Sends the queued mails (callouts, group mails and notifications) in packages. Run it from cron, e.g. every 5 minutes:
  *
  *   *\/5 * * * * php /var/www/html/clubhuesli/bin/send_mails.php
  *
@@ -13,11 +13,12 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/bootstrap.php';
 
 use Clubhuesli\Config;
+use Clubhuesli\Dao\GroupMailDao;
 use Clubhuesli\Dao\MailQueueDao;
 use Clubhuesli\Mail\MailTransportFactory;
 use Clubhuesli\Service\MailQueueSender;
 
 $size   = max(1, (int) Config::get('mail_batch_size', 30));
-$result = (new MailQueueSender(new MailQueueDao(), MailTransportFactory::create()))->run($size);
+$result = (new MailQueueSender(new MailQueueDao(), MailTransportFactory::create(), new GroupMailDao()))->run($size);
 fwrite(STDOUT, sprintf("Gesendet: %d, fehlgeschlagen (nächster Versuch beim nächsten Lauf): %d\n", $result['sent'], $result['failed']));
 exit($result['failed'] > 0 ? 1 : 0);

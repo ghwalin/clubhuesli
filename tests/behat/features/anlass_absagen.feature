@@ -35,6 +35,19 @@ Funktionalität: Anlass absagen
     Und liegen 1 Absage-Mail an "hans.helfer@example.org" mit dem Text «Heimspiel NLB» in der Warteschlange
     Und liegen 1 Absage-Mail an "anna.muster@example.org" mit dem Text «die Gutschrift erhältst» in der Warteschlange
 
+  Szenario: Grundregel 10 – Eltern minderjähriger Spielerinnen werden mitinformiert
+    Angenommen ich bin mit der Rolle Admin angemeldet
+    Und "Mia Muster" ist minderjährige Spielerin im Team "U17B"
+    Und die Person "Maria Muster" ist erfasst und 45 Jahre alt
+    Und die Person "Paul Muster" ist erfasst und 45 Jahre alt
+    Und ich "Maria Muster" als erziehungsberechtigt mit "Mia Muster" verknüpfe
+    Und ich "Paul Muster" als erziehungsberechtigt mit "Anna Muster" verknüpfe
+    Und "Mia Muster" ist für den Einsatz "Kuchenbuffet" im Anlass "Heimspiel NLB" angemeldet
+    Und ich bin mit der Rolle Helferkoordinatorin angemeldet
+    Wenn ich den Anlass "Heimspiel NLB" absage
+    Dann liegen 1 Absage-Mail an "maria.muster@example.org" mit dem Text «Der Einsatz von Mia Muster entfällt» in der Warteschlange
+    Und liegen 0 Absage-Mails an "paul.muster@example.org" mit dem Text «entfällt» in der Warteschlange
+
   Szenario: Szenario 17 – Die Mail lässt sich abwählen
     Wenn ich den Anlass "Heimspiel NLB" ohne Mail absage
     Dann wird gespeichert

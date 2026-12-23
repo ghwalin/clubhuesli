@@ -20,7 +20,7 @@ assignees: []
 
 Heute entstehen Konten nur, wenn jemand mit dem Recht «Personen erfassen» (Admin, Geschäftsstelle, Coach) die Person erfasst; sie aktiviert ihr Konto dann über den Einladungslink ([Konto per Einladung aktivieren](Konto_per_Einladung_aktivieren.md)). Für Helfer, die nirgends Mitglied sind, ist dieser Umweg zu aufwendig. Sie sollen sich selbst registrieren können, und zwar mit möglichst wenig Angaben und mit eingeschränkten Rechten.
 
-- Epic: [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md)
+- Epic: [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md)
 - Verwandte Stories:
   - [Für Einsatz anmelden](Fuer_Einsatz_anmelden.md) (Anmeldung, Gutschrift, Gruppenvoraussetzung, Mindestalter und Vertretung gelten unverändert)
   - [Konto per Einladung aktivieren](Konto_per_Einladung_aktivieren.md) (Passwort setzen, Passkey-Angebot)

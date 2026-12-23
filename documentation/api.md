@@ -21,6 +21,11 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | GET     | `/api/me/children`           | Minderjährige Kinder, für die die Person handeln darf (`id`, `displayName`) |
 | GET     | `/api/me/events`, `/api/me/events/{id}` | Eigene Termine mit Antwort (Filter `from`, `to`); mit `childId` die Termine eines minderjährigen Kindes, sonst `403` |
 | GET     | `/api/me/helper-assignments` | Zugesagte Helfereinsätze für den Kalender (`from`, `to`); mit `childId` die eines minderjährigen Kindes, sonst `403` |
+| GET     | `/api/group-mails/groups` | Gruppen, an die die Person schreiben darf (Admin, Geschäftsstelle, Helferkoordinatorin: alle aktiven; Coach: eigene Teams) |
+| GET     | `/api/groups/{id}/mail/recipients` | Vorschau: Namen je Adresse und Mitglieder ohne Adresse |
+| POST    | `/api/groups/{id}/mail` | Gruppen-Mail vormerken: `subject`, `html` (fett, Listen, Links), `attachments` (`name`, `type`, `content` Base64; zusammen höchstens 5 MB) |
+| GET     | `/api/group-mails` | Protokoll mit Zustellstatus (Admin und Geschäftsstelle: alle; sonst nur eigene) |
+| GET     | `/api/group-mails/{id}` | Ein Protokolleintrag mit Text und Namen der Anhänge |
 | PUT     | `/api/events/{id}/participation` | An- oder abmelden (`status` `attending`/`absent`, `reason`, `comment`); mit `childId` für ein minderjähriges Kind, sonst `403` |
 | POST    | `/api/me/absences`           | Für einen Zeitraum abmelden (`from`, `to`, `reason`, `comment`), auch für später erfasste Termine; mit `childId` für ein minderjähriges Kind, sonst `403` |
 | GET     | `/api/events/{id}/participations` | Antworten des Teams (Coaches); `answeredBy` nennt die erziehungsberechtigte Person, die geantwortet hat |

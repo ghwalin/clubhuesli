@@ -63,7 +63,7 @@ Bezeichner und Kommentare in English
 - E-Mail mit den offenen Einsätzen eines Anlasses versenden (mehrfach)
 - Name und Kontaktangaben der angemeldeten Helfer sowie deren Vertretungen sehen
 
-Die Rechte des Admins umfassen die der Helferkoordinatorin; die Geschäftsstelle hat bei den Helfereinsätzen keine besonderen Rechte. Siehe Epic `userstories/2_doing/Helfereinsaetze_verwalten.md`.
+Die Rechte des Admins umfassen die der Helferkoordinatorin; die Geschäftsstelle hat bei den Helfereinsätzen keine besonderen Rechte. Siehe Epic `userstories/3_done/Helfereinsaetze_verwalten.md`.
 
 ## Kommunikation
 - E-Mail an Gruppen versenden

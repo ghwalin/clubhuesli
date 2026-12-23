@@ -29,7 +29,7 @@ final class SmtpMailTransport implements MailTransport
     /**
      * {@inheritDoc}
      */
-    public function send(string $to, string $subject, string $body): void
+    public function send(string $to, string $subject, string $body, ?MailOptions $options = null): void
     {
         if (preg_match('/[\r\n<>]/', $to . $subject) === 1) {
             throw new RuntimeException('Ungültige Zeichen in Adresse oder Betreff');
@@ -70,7 +70,7 @@ final class SmtpMailTransport implements MailTransport
             $this->command("MAIL FROM:<{$from}>", 250);
             $this->command("RCPT TO:<{$to}>", 250);
             $this->command('DATA', 354);
-            $this->write($this->message($from, $to, $subject, $body) . "\r\n.");
+            $this->write($this->message($from, $to, $subject, $body, $options) . "\r\n.");
             $this->expect(250);
             $this->command('QUIT', 221, false);
         } finally {
@@ -80,28 +80,27 @@ final class SmtpMailTransport implements MailTransport
     }
 
     /**
-     * Builds headers and body of the mail, dot-stuffed for the DATA command.
+     * Builds headers and body of the mail; every part is base64 encoded, so no line needs dot-stuffing.
      *
-     * @param string $from    Sender.
-     * @param string $to      Recipient.
-     * @param string $subject Subject.
-     * @param string $body    Plain-text body.
+     * @param string           $from    Sender.
+     * @param string           $to      Recipient.
+     * @param string           $subject Subject.
+     * @param string           $body    Plain-text body.
+     * @param MailOptions|null $options Extras of the mail.
      *
      * @return string The message.
      */
-    private function message(string $from, string $to, string $subject, string $body): string
+    private function message(string $from, string $to, string $subject, string $body, ?MailOptions $options): string
     {
+        $message = MimeMessage::build($from, $body, $options);
         $headers = [
-            "From: {$from}",
             "To: {$to}",
-            'Subject: =?UTF-8?B?' . base64_encode($subject) . '?=',
+            'Subject: ' . MimeMessage::word($subject),
             'Date: ' . gmdate('D, d M Y H:i:s') . ' +0000',
-            'MIME-Version: 1.0',
-            'Content-Type: text/plain; charset=UTF-8',
-            'Content-Transfer-Encoding: base64',
+            ...$message['headers'],
         ];
 
-        return implode("\r\n", $headers) . "\r\n\r\n" . chunk_split(base64_encode($body), 76, "\r\n");
+        return implode("\r\n", $headers) . "\r\n\r\n" . $message['body'];
     }
 
     /**

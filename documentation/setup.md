@@ -89,3 +89,12 @@ Bestehende Datenbanken (vor dieser Änderung) einmal umstellen, **nach einem Bac
 Die Mitgliederart (`person.member_type`) ist entfallen. Bestehende Datenbanken einmal anpassen:
 `mysql -u root -p clubhuesli < database/migrate_remove_member_type.sql`. Die Standardgruppen
 (optional): `mysql -u root -p clubhuesli < database/seed_groups.sql`.
+
+## Gruppen-Mails
+
+* Bestehende Datenbank anpassen: `database/migrations/2026-12-23_group_mail.sql` ausführen. Ohne diese Anpassung lässt sich
+  **keine** Mail mehr vormerken, auch keine Einladung oder Ausschreibung.
+* `bin/send_mails.php` muss regelmässig laufen; pro Lauf werden `mail_batch_size` Mails versendet.
+* Anhänge sind höchstens 5 MB gross: `post_max_size` in PHP muss mindestens 8 MB sein (Standard).
+* Zum Bereinigen des Textes braucht PHP die Erweiterung `dom` (Paket `php-xml`).
+

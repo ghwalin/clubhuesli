@@ -16,7 +16,7 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-- Epic: [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
+- Epic: [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
 - Grundlage: `../../models/helpers.md` (Anlassart: Bezeichnung, Einsätze mit Einsatzart und Anzahl)
 - Eine **Anlassart** ist die Vorlage eines ganzen Anlasses: «Heimspiel NLB» braucht z. B. 1× Spielsekretär, 2× Kuchenbuffet und 1× Garderobendienst. Die einzelnen Aufgaben stammen aus [Einsatzarten definieren](Einsatzarten_definieren.md).
 - Die Vorlage wird beim Erfassen eines Anlasses **kopiert** (siehe [Anlass erfassen und Einsätze generieren](../3_done/Anlass_erfassen_und_Einsaetze_generieren.md)).

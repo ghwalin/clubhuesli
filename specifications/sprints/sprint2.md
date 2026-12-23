@@ -57,6 +57,6 @@ Browser-Szenarien: `tests/behat/ui/einladung.feature`, `basiszugang.feature`, `l
 * Welche Felder gehören zu den «eigenen Personalien» (Geburtsdatum, AHV-/J+S-Nummer, Personennummer, Notiz sind heute nur für Admin und Geschäftsstelle)
 * Rest-Risiko der Namensfrage: Eine **eindeutige, bekannte** Adresse geht weiterhin direkt zum Passwort — das Fehlen der Namensfrage verrät damit, dass die Adresse genau einem Konto gehört. Soll der Name künftig immer verlangt werden?
 * Umfang der Trainer-Berechtigung beim Erfassen von Personen (alle Personen oder nur Teammitglieder der eigenen Teams)
-* Rollen Spielerin und Eltern/Helfer (mit Spielerinnenbezug) sowie Helferkoordinatorin (ohne Bezug, siehe Epic [Helfereinsätze verwalten](../userstories/2_doing/Helfereinsaetze_verwalten.md)); die Rolle **Coach** kommt mit diesem Sprint
+* Rollen Spielerin und Eltern/Helfer (mit Spielerinnenbezug) sowie Helferkoordinatorin (ohne Bezug, siehe Epic [Helfereinsätze verwalten](../userstories/3_done/Helfereinsaetze_verwalten.md)); die Rolle **Coach** kommt mit diesem Sprint
 * Welche Daten ein Coach über das Erfassen von Personen hinaus sehen und ändern darf (nur eigene Teams)
 * Prüfung «darf Person A für Person B handeln?»

@@ -3,7 +3,7 @@
 4.1.2027 - 17.1.2027
 
 ## User Stories
-* [Helfereinsaetze_verwalten](../userstories/2_doing/Helfereinsaetze_verwalten.md) *(Epic)*
+* [Helfereinsaetze_verwalten](../userstories/3_done/Helfereinsaetze_verwalten.md) *(Epic)*
   * Grundregeln 1–16: Rollen, Kopieren der Einsätze, Gruppen (ODER) als harter Block, Mindestalter als Warnung, Mehrfachanmeldung mit Warnung, Anmeldung bis Schichtende, Status der Einsätze, Absage von Anlässen
 * [Einsatzarten_definieren](../userstories/3_done/Einsatzarten_definieren.md)
   * Vorlage einer Aufgabe: Startoffset, Dauer, Beschreibung (Text, max. 500 Zeichen) und Info-URL, Mindestalter, mehrere Gruppen (ODER)

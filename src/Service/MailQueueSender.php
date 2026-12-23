@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Service;
 
+use Clubhuesli\Dao\GroupMailDao;
 use Clubhuesli\Dao\MailQueueDao;
+use Clubhuesli\Mail\MailOptions;
 use Clubhuesli\Mail\MailTransport;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -20,9 +23,13 @@ final class MailQueueSender
     /**
      * @param MailQueueDao  $queue     The queue.
      * @param MailTransport $transport Sends the mails.
+     * @param GroupMailDao|null $groupMails HTML, attachments and sender of the group mails.
      */
-    public function __construct(private readonly MailQueueDao $queue, private readonly MailTransport $transport)
-    {
+    public function __construct(
+        private readonly MailQueueDao $queue,
+        private readonly MailTransport $transport,
+        private readonly ?GroupMailDao $groupMails = null,
+    ) {
     }
 
     /**
@@ -35,9 +42,15 @@ final class MailQueueSender
     public function run(int $packageSize): array
     {
         $result = ['sent' => 0, 'failed' => 0];
+        /** @var array<string, MailOptions> $options The extras per group mail; attachments are loaded once per run. */
+        $options = [];
         foreach ($this->queue->nextPackage($packageSize) as $mail) {
             try {
-                $this->transport->send($mail['to'], $mail['subject'], $mail['body']);
+                $id = $mail['groupMailId'] ?? null;
+                if ($id !== null) {
+                    $options[$id] ??= $this->optionsOf($id);
+                }
+                $this->transport->send($mail['to'], $mail['subject'], $mail['body'], $id === null ? null : $options[$id]);
                 $this->queue->markSent($mail['id']);
                 $result['sent']++;
             } catch (Throwable $exception) {
@@ -47,5 +60,27 @@ final class MailQueueSender
         }
 
         return $result;
+    }
+
+    /**
+     * @param string $groupMailId Id of the group mail.
+     *
+     * @return MailOptions Sender name, answer address, HTML and attachments.
+     *
+     * @throws RuntimeException When the group mail cannot be loaded.
+     */
+    private function optionsOf(string $groupMailId): MailOptions
+    {
+        $mail = $this->groupMails?->find($groupMailId);
+        if ($mail === null) {
+            throw new RuntimeException('Die Gruppen-Mail wurde nicht gefunden');
+        }
+
+        return new MailOptions(
+            $mail['senderName'] . ' (Clubhüsli)',
+            $mail['replyTo'],
+            $mail['html'],
+            $this->groupMails->attachmentsOf($groupMailId)
+        );
     }
 }

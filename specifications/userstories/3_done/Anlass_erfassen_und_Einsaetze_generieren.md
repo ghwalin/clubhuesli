@@ -16,7 +16,7 @@ assignees: []
 
 ## 🧭 Kontext & Hintergrund
 
-- Epic: [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
+- Epic: [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md) (Grundregeln siehe dort)
 - Grundlage: `../../models/helpers.md` (Anlass, Einsatz); die Anlassart stammt aus [Anlassarten definieren](../3_done/Anlassarten_definieren.md)
 - Diese Story beantwortet die offene Frage «Anlässe mit mehreren Schichten (Tagesrunde, Trophy, …)» aus `../../models/helpers.md`: Ein Anlass hat **1..n Schichten**; bei mehr als einer Schicht wird der Einsatzbestand der Anlassart **pro Schicht** kopiert, und jede Schicht hat eine eigene Start- und Endzeit.
 - Die Einsätze sind **Kopien**, keine Verweise: Änderungen an Anlassart oder Einsatzart wirken nicht auf einen bereits erfassten Anlass zurück (Grundregel 2). Nur so bleibt nachvollziehbar, was an einem Anlass tatsächlich gefordert war.
@@ -167,7 +167,7 @@ assignees: []
 | Helfer         | Verknüpfung | ❌      | natürliche Person; leer = offener Einsatz (siehe [Anmeldung](../3_done/Fuer_Einsatz_anmelden.md)) | Peter Muster |
 | Gutschrift     | Verknüpfung | ❌      | Teammitglied, dem der Einsatz angerechnet wird                                | Anna Muster     |
 | Vertretung     | Text        | ❌      | Name der Vertretung; bei Voraussetzungen Bestätigung durch den Helfer (siehe [Anmeldung](../3_done/Fuer_Einsatz_anmelden.md)) | Peter Muster sen. |
-| Status         | Enum        | ✅      | offen / angemeldet / geleistet / nicht erschienen (siehe [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md)) | angemeldet |
+| Status         | Enum        | ✅      | offen / angemeldet / geleistet / nicht erschienen (siehe [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md)) | angemeldet |
 | Bemerkung      | Text        | ❌      | Freitext                                                                      | –               |
 
 ## 🛠️ Technische Hinweise

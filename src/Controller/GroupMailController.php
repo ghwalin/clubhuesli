@@ -1,0 +1,287 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Clubhuesli\Controller;
+
+use Clubhuesli\Dao\GroupDao;
+use Clubhuesli\Dao\GroupMailDao;
+use Clubhuesli\Dao\MailQueueDao;
+use Clubhuesli\Dao\PersonDao;
+use Clubhuesli\Http\HttpException;
+use Clubhuesli\Http\Request;
+use Clubhuesli\Http\Response;
+use Clubhuesli\Http\Session;
+use Clubhuesli\Mail\HtmlSanitizer;
+use Clubhuesli\Model\Group;
+use Clubhuesli\Model\Role;
+use Clubhuesli\Model\User;
+use Clubhuesli\Service\GroupMailService;
+use Clubhuesli\Service\MembershipReader;
+use Clubhuesli\Validation\ValidationException;
+use DateTimeImmutable;
+use DateTimeZone;
+
+/**
+ * Mails to groups. Admin, office and helper coordinator may write to every group, a coach to the teams coached in the
+ * current season. Admin and office see the whole log, everybody else the own mails.
+ */
+final class GroupMailController
+{
+    /** Largest size of all attachments together. */
+    public const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+
+    /** Largest number of attachments. */
+    public const MAX_ATTACHMENTS = 10;
+
+    /** Longest subject. */
+    private const MAX_SUBJECT = 150;
+
+    /** Longest text (plain version). */
+    private const MAX_TEXT = 20000;
+
+    /**
+     * @param GroupDao         $groupDao  Groups.
+     * @param PersonDao        $personDao Persons (answer address of the sender).
+     * @param MembershipReader $reader    Coached teams.
+     * @param GroupMailService $service   Recipients.
+     * @param GroupMailDao     $mails     Sent mails.
+     * @param MailQueueDao     $queue     Queue of the outgoing mails.
+     * @param Session          $session   Session of the current request.
+     * @param HtmlSanitizer    $sanitizer Cleans the text.
+     */
+    public function __construct(
+        private readonly GroupDao $groupDao,
+        private readonly PersonDao $personDao,
+        private readonly MembershipReader $reader,
+        private readonly GroupMailService $service,
+        private readonly GroupMailDao $mails,
+        private readonly MailQueueDao $queue,
+        private readonly Session $session,
+        private readonly HtmlSanitizer $sanitizer = new HtmlSanitizer(),
+    ) {
+    }
+
+    /**
+     * Lists the groups the person may write to: `GET /api/group-mails/groups`.
+     *
+     * @return Response The active groups with id and name, ordered by name.
+     */
+    public function groups(): Response
+    {
+        $user    = $this->requireSender();
+        $allowed = $this->allowedGroupIds($user);
+        $groups  = [];
+        foreach ($this->groupDao->findAll() as $group) {
+            if ($group->getStatus()->value !== 'ACTIVE' || ($allowed !== null && !in_array(strtolower((string) $group->getId()), $allowed, true))) {
+                continue;
+            }
+            $groups[] = ['id' => $group->getId(), 'name' => $group->getName()];
+        }
+        usort($groups, static fn (array $a, array $b): int => strnatcasecmp((string) $a['name'], (string) $b['name']));
+
+        return Response::ok(['groups' => $groups]);
+    }
+
+    /**
+     * Shows who would receive a mail: `GET /api/groups/{id}/mail/recipients`. The addresses are not disclosed.
+     *
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response The names per address and the members without an address.
+     */
+    public function preview(array $parameters): Response
+    {
+        $group  = $this->groupFor($this->requireSender(), (string) $parameters['id']);
+        $result = $this->service->recipientsOf((string) $group->getId());
+
+        return Response::ok([
+            'recipients'  => array_map(static fn (array $recipient): array => ['names' => $recipient['names']], $result['recipients']),
+            'unreachable' => $result['unreachable'],
+        ]);
+    }
+
+    /**
+     * Queues a mail to a group: `POST /api/groups/{id}/mail`.
+     *
+     * @param Request               $request    Request with `subject`, `html` and `attachments` (`name`, `type`, `content` as base64).
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response 201 with the number of recipients.
+     *
+     * @throws ValidationException When subject, text, attachments or recipients are missing or too large.
+     */
+    public function send(Request $request, array $parameters): Response
+    {
+        $user  = $this->requireSender();
+        $group = $this->groupFor($user, (string) $parameters['id']);
+        $body  = $request->getBody();
+
+        $subject = is_string($body['subject'] ?? null) ? trim((string) preg_replace('/\s+/u', ' ', $body['subject'])) : '';
+        if ($subject === '' || mb_strlen($subject) > self::MAX_SUBJECT) {
+            throw new ValidationException('subject', 'Bitte einen Betreff mit höchstens ' . self::MAX_SUBJECT . ' Zeichen eingeben');
+        }
+        $content = $this->sanitizer->clean(is_string($body['html'] ?? null) ? $body['html'] : '');
+        if ($content['text'] === '' || mb_strlen($content['text']) > self::MAX_TEXT) {
+            throw new ValidationException('html', 'Bitte einen Text mit höchstens ' . self::MAX_TEXT . ' Zeichen eingeben');
+        }
+        $attachments = $this->attachments($body['attachments'] ?? []);
+        $recipients  = $this->service->recipientsOf((string) $group->getId())['recipients'];
+        if ($recipients === []) {
+            throw new ValidationException('groupId', 'Diese Gruppe hat keine Empfänger mit E-Mail-Adresse');
+        }
+
+        $personId = (string) $user->getPersonId();
+        $id       = $this->mails->save([
+            'groupId'    => (string) $group->getId(),
+            'groupName'  => (string) $group->getName(),
+            'senderId'   => $personId,
+            'senderName' => $user->getDisplayName(),
+            'replyTo'    => $this->personDao->find($personId)?->getMailAddress() ?? $user->getEmail(),
+            'subject'    => $subject,
+            'html'       => $content['html'],
+            'sentAt'     => (new DateTimeImmutable('now', new DateTimeZone('Europe/Zurich')))->format('Y-m-d H:i:s'),
+        ], $attachments);
+        $this->queue->enqueue(array_map(
+            static fn (array $recipient): array => ['to' => $recipient['address'], 'subject' => $subject, 'body' => $content['text']],
+            $recipients
+        ), null, $id);
+
+        return Response::created(['id' => $id, 'recipients' => count($recipients)]);
+    }
+
+    /**
+     * The log: `GET /api/group-mails`.
+     *
+     * @return Response The mails with their delivery status, the newest first.
+     */
+    public function index(): Response
+    {
+        $user  = $this->requireSender();
+        $mails = $this->mails->findAll($this->seesAll($user) ? null : (string) $user->getPersonId());
+        $status = $this->queue->statusByGroupMail(array_column($mails, 'id'));
+
+        return Response::ok(['mails' => array_map(static fn (array $mail): array => [
+            'id'         => $mail['id'],
+            'sentAt'     => $mail['sentAt'],
+            'senderName' => $mail['senderName'],
+            'groupName'  => $mail['groupName'],
+            'subject'    => $mail['subject'],
+            'delivery'   => $status[$mail['id']],
+        ], $mails)]);
+    }
+
+    /**
+     * One entry of the log with its text: `GET /api/group-mails/{id}`.
+     *
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response The mail.
+     *
+     * @throws HttpException When the mail does not exist or belongs to somebody else.
+     */
+    public function show(array $parameters): Response
+    {
+        $user = $this->requireSender();
+        $mail = $this->mails->find((string) $parameters['id']);
+        if ($mail === null) {
+            throw HttpException::notFound('Mail nicht gefunden');
+        }
+        if (!$this->seesAll($user) && $mail['senderId'] !== (string) $user->getPersonId()) {
+            throw HttpException::forbidden();
+        }
+
+        return Response::ok(['mail' => [
+            'id'          => $mail['id'],
+            'sentAt'      => $mail['sentAt'],
+            'senderName'  => $mail['senderName'],
+            'groupName'   => $mail['groupName'],
+            'subject'     => $mail['subject'],
+            'html'        => $mail['html'],
+            'attachments' => $this->mails->attachmentNamesOf($mail['id']),
+            'delivery'    => $this->queue->statusByGroupMail([$mail['id']])[$mail['id']],
+        ]]);
+    }
+
+    /**
+     * @param mixed $input The attachments of the request.
+     *
+     * @return array<int, array{name: string, type: string, content: string}> The files with their raw content.
+     *
+     * @throws ValidationException When a file is invalid or all together are too large.
+     */
+    private function attachments(mixed $input): array
+    {
+        if (!is_array($input) || count($input) > self::MAX_ATTACHMENTS) {
+            throw new ValidationException('attachments', 'Höchstens ' . self::MAX_ATTACHMENTS . ' Anhänge');
+        }
+        $files = [];
+        $size  = 0;
+        foreach ($input as $item) {
+            $name    = is_array($item) && is_string($item['name'] ?? null) ? trim(basename(str_replace('\\', '/', $item['name']))) : '';
+            $content = is_array($item) && is_string($item['content'] ?? null) ? base64_decode($item['content'], true) : false;
+            if ($name === '' || mb_strlen($name) > 150 || $content === false || $content === '') {
+                throw new ValidationException('attachments', 'Ein Anhang ist leer oder ungültig');
+            }
+            $size += strlen($content);
+            if ($size > self::MAX_ATTACHMENT_BYTES) {
+                throw new ValidationException('attachments', 'Die Anhänge dürfen zusammen höchstens 5 MB gross sein');
+            }
+            $type    = is_string($item['type'] ?? null) && preg_match('#^[\w.+-]{1,50}/[\w.+-]{1,49}$#', $item['type']) === 1
+                ? $item['type'] : 'application/octet-stream';
+            $files[] = ['name' => $name, 'type' => $type, 'content' => $content];
+        }
+
+        return $files;
+    }
+
+    /**
+     * @return User The logged-in person, when it may write to some group.
+     *
+     * @throws HttpException Without the right to write to any group.
+     */
+    private function requireSender(): User
+    {
+        return $this->session->requireRole([Role::ADMIN, Role::OFFICE, Role::HELPER_COORDINATOR, Role::COACH]);
+    }
+
+    /**
+     * @param User $user The person.
+     *
+     * @return array<int, string>|null Ids (lower case) of the groups the person may write to; null for every group.
+     */
+    private function allowedGroupIds(User $user): ?array
+    {
+        return $user->hasAnyRole([Role::ADMIN, Role::OFFICE, Role::HELPER_COORDINATOR])
+            ? null
+            : array_map('strtolower', $this->reader->coachedTeamIds((string) $user->getPersonId()));
+    }
+
+    /**
+     * @param User   $user    The person.
+     * @param string $groupId Id of the group.
+     *
+     * @return Group The group, when the person may write to it.
+     *
+     * @throws HttpException When it is forbidden or the group does not exist.
+     */
+    private function groupFor(User $user, string $groupId): Group
+    {
+        $allowed = $this->allowedGroupIds($user);
+        if ($allowed !== null && !in_array(strtolower($groupId), $allowed, true)) {
+            throw HttpException::forbidden();
+        }
+
+        return $this->groupDao->find($groupId) ?? throw HttpException::notFound('Gruppe nicht gefunden');
+    }
+
+    /**
+     * @param User $user The person.
+     *
+     * @return bool Whether the person sees the mails of everybody.
+     */
+    private function seesAll(User $user): bool
+    {
+        return $user->hasAnyRole([Role::ADMIN, Role::OFFICE]);
+    }
+}

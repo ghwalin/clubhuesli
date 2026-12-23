@@ -11,7 +11,7 @@ use Clubhuesli\Dao\MailQueueDao;
  */
 final class InMemoryMailQueueDao extends MailQueueDao
 {
-    /** @var array<int, array{id: int, calloutId: string|null, to: string, subject: string, body: string, status: string, attempts: int}> Rows. */
+    /** @var array<int, array{id: int, calloutId: string|null, groupMailId: string|null, to: string, subject: string, body: string, status: string, attempts: int}> Rows. */
     private array $rows = [];
 
     /** @var int Last used id. */
@@ -24,11 +24,11 @@ final class InMemoryMailQueueDao extends MailQueueDao
     /**
      * {@inheritDoc}
      */
-    public function enqueue(array $mails, ?string $calloutId = null): void
+    public function enqueue(array $mails, ?string $calloutId = null, ?string $groupMailId = null): void
     {
         foreach ($mails as $mail) {
             $id              = ++$this->lastId;
-            $this->rows[$id] = ['id' => $id, 'calloutId' => $calloutId] + $mail + ['status' => self::PENDING, 'attempts' => 0];
+            $this->rows[$id] = ['id' => $id, 'calloutId' => $calloutId, 'groupMailId' => $groupMailId] + $mail + ['status' => self::PENDING, 'attempts' => 0];
         }
     }
 
@@ -40,7 +40,7 @@ final class InMemoryMailQueueDao extends MailQueueDao
         $package = [];
         foreach ($this->rows as $row) {
             if ($row['status'] === self::PENDING && count($package) < max(1, $limit)) {
-                $package[] = ['id' => $row['id'], 'to' => $row['to'], 'subject' => $row['subject'], 'body' => $row['body']];
+                $package[] = ['id' => $row['id'], 'to' => $row['to'], 'subject' => $row['subject'], 'body' => $row['body'], 'groupMailId' => $row['groupMailId']];
             }
         }
 
@@ -76,6 +76,24 @@ final class InMemoryMailQueueDao extends MailQueueDao
         foreach ($this->rows as $row) {
             if ($row['calloutId'] !== null && isset($result[$row['calloutId']])) {
                 $result[$row['calloutId']][$row['status']]++;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function statusByGroupMail(array $groupMailIds): array
+    {
+        $result = [];
+        foreach ($groupMailIds as $id) {
+            $result[$id] = [self::PENDING => 0, self::SENT => 0, self::FAILED => 0];
+        }
+        foreach ($this->rows as $row) {
+            if ($row['groupMailId'] !== null && isset($result[$row['groupMailId']])) {
+                $result[$row['groupMailId']][$row['status']]++;
             }
         }
 

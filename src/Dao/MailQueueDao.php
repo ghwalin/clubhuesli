@@ -8,7 +8,7 @@ use Clubhuesli\Uuid;
 use PDO;
 
 /**
- * Queue of the outgoing mails (callouts). `bin/send_mails.php` takes them in packages; a mail that fails is tried again
+ * Queue of the outgoing mails. `bin/send_mails.php` takes them in packages; a mail that fails is tried again
  * until it reaches the maximum number of attempts.
  */
 class MailQueueDao
@@ -48,16 +48,22 @@ class MailQueueDao
      *
      * @param array<int, array{to: string, subject: string, body: string}> $mails     The mails.
      * @param string|null                                                   $calloutId Id of the callout they belong to.
+     * @param string|null                                                   $groupMailId Id of the group mail they belong to; it holds
+     *                                                                                 the HTML, the attachments and the sender.
      */
-    public function enqueue(array $mails, ?string $calloutId = null): void
+    public function enqueue(array $mails, ?string $calloutId = null, ?string $groupMailId = null): void
     {
         $insert = $this->connection()->prepare(
-            'INSERT INTO mail_queue (callout_id, recipient, subject, body) VALUES (' . ($calloutId === null ? 'NULL' : 'UNHEX(:callout)') . ', :recipient, :subject, :body)'
+            'INSERT INTO mail_queue (callout_id, group_mail_id, recipient, subject, body) VALUES (' . ($calloutId === null ? 'NULL' : 'UNHEX(:callout)')
+            . ', ' . ($groupMailId === null ? 'NULL' : 'UNHEX(:groupMail)') . ', :recipient, :subject, :body)'
         );
         foreach ($mails as $mail) {
             $values = ['recipient' => $mail['to'], 'subject' => $mail['subject'], 'body' => $mail['body']];
             if ($calloutId !== null) {
                 $values['callout'] = Uuid::toHex($calloutId);
+            }
+            if ($groupMailId !== null) {
+                $values['groupMail'] = Uuid::toHex($groupMailId);
             }
             $insert->execute($values);
         }
@@ -68,17 +74,18 @@ class MailQueueDao
      *
      * @param int $limit Maximum number of mails.
      *
-     * @return array<int, array{id: int, to: string, subject: string, body: string}> The mails.
+     * @return array<int, array{id: int, to: string, subject: string, body: string, groupMailId: string|null}> The mails.
      */
     public function nextPackage(int $limit): array
     {
-        $statement = $this->connection()->prepare('SELECT id, recipient, subject, body FROM mail_queue WHERE status = :status ORDER BY id LIMIT :limit');
+        $statement = $this->connection()->prepare('SELECT id, group_mail_id, recipient, subject, body FROM mail_queue WHERE status = :status ORDER BY id LIMIT :limit');
         $statement->bindValue('status', self::PENDING);
         $statement->bindValue('limit', max(1, $limit), PDO::PARAM_INT);
         $statement->execute();
 
         return array_map(static fn (array $row): array => [
             'id' => (int) $row['id'], 'to' => $row['recipient'], 'subject' => $row['subject'], 'body' => $row['body'],
+            'groupMailId' => $row['group_mail_id'] === null ? null : Uuid::fromBinary($row['group_mail_id']),
         ], $statement->fetchAll());
     }
 
@@ -127,6 +134,32 @@ class MailQueueDao
         $statement->execute(array_map(static fn (string $id): string => Uuid::toHex($id), $calloutIds));
         foreach ($statement->fetchAll() as $row) {
             $result[Uuid::fromBinary($row['callout_id'])][$row['status']] = (int) $row['number'];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Counts the mails of group mails by status.
+     *
+     * @param array<int, string> $groupMailIds Ids of the group mails.
+     *
+     * @return array<string, array{pending: int, sent: int, failed: int}> Counts per group mail id.
+     */
+    public function statusByGroupMail(array $groupMailIds): array
+    {
+        $result = [];
+        foreach ($groupMailIds as $id) {
+            $result[$id] = [self::PENDING => 0, self::SENT => 0, self::FAILED => 0];
+        }
+        if ($groupMailIds === []) {
+            return $result;
+        }
+        $marks     = implode(',', array_fill(0, count($groupMailIds), 'UNHEX(?)'));
+        $statement = $this->connection()->prepare("SELECT group_mail_id, status, COUNT(*) AS number FROM mail_queue WHERE group_mail_id IN ({$marks}) GROUP BY group_mail_id, status");
+        $statement->execute(array_map(static fn (string $id): string => Uuid::toHex($id), $groupMailIds));
+        foreach ($statement->fetchAll() as $row) {
+            $result[Uuid::fromBinary($row['group_mail_id'])][$row['status']] = (int) $row['number'];
         }
 
         return $result;

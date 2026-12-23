@@ -41,6 +41,20 @@ final class GuardianshipService
     }
 
     /**
+     * Returns the guardians who are informed together with a person: those of a minor, nobody for an adult.
+     *
+     * @param string $personId Id of the person.
+     *
+     * @return array<int, NaturalPerson> The guardians, possibly none.
+     */
+    public function guardiansOfMinor(string $personId): array
+    {
+        $person = $this->personDao->find($personId);
+
+        return $person instanceof NaturalPerson && $person->isMinor() ? $this->personDao->findGuardiansOf($personId) : [];
+    }
+
+    /**
      * Tells whether a guardian may act for a person.
      *
      * @param string $guardianId Id of the guardian.

@@ -15,4 +15,5 @@ Anforderungen: `specifications/Clubadmin.md`
 * [Architektur, Projektstruktur und Rollen](documentation/architecture.md)
 * [API](documentation/api.md)
 * [Import aus Admidio](documentation/admidio-import.md)
+* [Abgleich mit swiss unihockey](documentation/swiss-unihockey-abgleich.md)
 * [Entra ID / OAuth](documentation/entra-id-oauth.md)

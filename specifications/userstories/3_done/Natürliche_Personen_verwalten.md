@@ -8,7 +8,7 @@ assignees: []
 
 > **Status:** Umgesetzt und getestet in `tests/behat/features/natuerliche_personen.feature` und `personen_austritt.feature`. Die Szenarien 3a und 3b (Helfer) gehören zu [Für Einsatz anmelden](Fuer_Einsatz_anmelden.md); Szenario 13 (Einladungslink beim Erfassen) und der Trainer als Erfasser sind in [Konto per Einladung aktivieren](Konto_per_Einladung_aktivieren.md) umgesetzt.
 >
-> Die früher zurückgestellten Szenarien 3a und 3b (Helfer: Geburtsdatum und Mindestalter) sind neu formuliert: Das Geburtsdatum ist für Helfer **nicht** Pflicht, und ein zu junger Helfer wird nicht abgewiesen, sondern erfasst eine Vertretung. Die Prüfung selbst gehört zu [Für einen Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md) (Epic [Helfereinsätze verwalten](../2_doing/Helfereinsaetze_verwalten.md)).
+> Die früher zurückgestellten Szenarien 3a und 3b (Helfer: Geburtsdatum und Mindestalter) sind neu formuliert: Das Geburtsdatum ist für Helfer **nicht** Pflicht, und ein zu junger Helfer wird nicht abgewiesen, sondern erfasst eine Vertretung. Die Prüfung selbst gehört zu [Für einen Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md) (Epic [Helfereinsätze verwalten](Helfereinsaetze_verwalten.md)).
 
 ## 📖 User Story
 

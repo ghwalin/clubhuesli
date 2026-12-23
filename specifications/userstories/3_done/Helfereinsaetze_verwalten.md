@@ -6,7 +6,7 @@ labels: ["epic"]
 assignees: []
 ---
 
-> **Status (Sprint 4):** Weitgehend umgesetzt: sechs der sieben Sub-Stories sind erledigt, bei «Helfereinsätze ausschreiben» fehlen noch die Szenarien 4c, 12c und 18. Alle Fragen sind geklärt.
+> **Status:** Umgesetzt (Stand 23.12.2026): alle sieben Sub-Stories sind erledigt, alle Fragen sind geklärt.
 
 ## 📖 EPIC: Helfereinsätze verwalten
 
@@ -20,7 +20,7 @@ assignees: []
 - Angrenzend: `../../models/teamplan.md` (Spiele und Trainings der Teams — Grundlage der Konfliktprüfung), `../../models/groups.md` (Gruppen als Voraussetzung, Teams), `../../models/season.md` (Pflichteinsätze pro Saison), `../../models/people.md` (Geburtsdatum, Erziehungsberechtigte)
 - Heute werden Helfereinsätze ausserhalb der Applikation koordiniert (Listen, E-Mail, Chat). Niemand hat den Überblick, welche Einsätze noch offen sind und wer seine Pflichteinsätze schon geleistet hat.
 - Dieses Epic löst die offene Frage «Anlässe mit mehreren Schichten (Tagesrunde, Trophy, …)» und «Abgleich mit Anzahl Pflichteinsätze der Teammitglieder» aus `../../models/helpers.md`.
-- Dieses Epic löst die zurückgestellten Szenarien **3a** und **3b** aus [Natürliche_Personen_verwalten](../3_done/Natürliche_Personen_verwalten.md) (Helfer ohne Geburtsdatum, Mindestalter) ab — siehe «Abhängigkeiten».
+- Dieses Epic löst die zurückgestellten Szenarien **3a** und **3b** aus [Natürliche_Personen_verwalten](Natürliche_Personen_verwalten.md) (Helfer ohne Geburtsdatum, Mindestalter) ab — siehe «Abhängigkeiten».
 
 ## 🧩 Begriffe
 
@@ -45,7 +45,7 @@ assignees: []
 7. Ein Helfer meldet sich **nur in eigenem Namen** an (Entscheid aus `../../sprints/sprint2.md`). Die **Gutschrift** kann zu Gunsten **jeder** Spielerin erfolgen, nicht nur des eigenen Kindes.
 8. Die Anzahl **Pflichteinsätze** wird **pro Saison und Team** festgelegt und gilt für alle Spielerinnen des Teams. Sie kann **pro Spielerin überschrieben** werden (0 = Befreiung); die Überschreibung hat Vorrang.
 9. **Jeder angemeldete Benutzer** sieht pro Anlass die offenen und die abgedeckten Einsätze.
-10. Bei **Spielerinnen** sind in der Kommunikation immer auch deren **Erziehungsberechtigte** eingeschlossen.
+10. Bei **Spielerinnen** sind in der Kommunikation immer auch deren **Erziehungsberechtigte** eingeschlossen. Bei Absage eines Anlasses und beim Wegfall einer Schicht sind das die Erziehungsberechtigten **minderjähriger** Personen (Entscheid 23.12.2026).
 11. Eine Person kann sich für **mehrere Einsätze** anmelden, auch für überlappende oder gleichzeitige Schichten. Bei Überlappung erscheint eine **Warnung**, keine Sperre.
 12. Es gibt **keinen Anmeldeschluss**: Die Anmeldung ist bis zum **Ende der Schicht** möglich. Selbst zurückziehen kann sich der Helfer bis **10 Tage vor Schichtbeginn**; danach muss er die Koordinatorin kontaktieren. Die Koordinatorin darf Einträge jederzeit einfügen, ändern und löschen.
 13. Ein Einsatz hat den Status **offen**, **angemeldet**, **geleistet** oder **nicht erschienen**. Er zählt erst als **geleistet**, wenn der Anlass vorbei ist: Angemeldete Einsätze eines vergangenen Anlasses gelten **nach 7 Tagen automatisch als geleistet**, solange die Koordinatorin sie nicht auf «nicht erschienen» setzt. Die Pflichteinsatz-Bilanz zählt nur **geleistete** Einsätze; angemeldete werden als «geplant» separat angezeigt.
@@ -54,30 +54,30 @@ assignees: []
 16. Die **Gutschrift** kann der Helfer bis zum Anlass selbst ändern; danach nur die Koordinatorin, mit Protokoll (Datum, Person).
 ## 🧩 Zugehörige User Stories
 
-- [x] [Einsatzarten definieren](../3_done/Einsatzarten_definieren.md) — Vorlagen für die einzelnen Aufgaben inkl. Voraussetzungen
-- [x] [Anlassarten definieren](../3_done/Anlassarten_definieren.md) — welche Einsatzarten in welcher Anzahl zu einer Anlassart gehören
-- [x] [Anlass erfassen und Einsätze generieren](../3_done/Anlass_erfassen_und_Einsaetze_generieren.md) — Anlass, Schichten und das Kopieren der Einsätze
-- [x] [Für einen Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md) — Anmeldung, Gruppenvoraussetzung, Mindestalter und Vertretung
-- [x] [Einsätze pro Anlass anzeigen](../3_done/Einsaetze_pro_Anlass_anzeigen.md) — offene/abgedeckte Einsätze und die Statistik
-- [x] [Pflichteinsätze festlegen](../3_done/Pflichteinsaetze_festlegen.md) — Anzahl pro Saison und Team, Überschreibung pro Spielerin, Stand pro Spielerin
-- [x] [Helfereinsätze ausschreiben](../3_done/Helfereinsaetze_ausschreiben.md) — E-Mail pro Anlass an Spielerinnen mit offenen Pflichteinsätzen, optional an weitere Empfängergruppen (Spielerinnen mit genügend Einsätzen, Coaches, sonstige Helfer)
+- [x] [Einsatzarten definieren](Einsatzarten_definieren.md) — Vorlagen für die einzelnen Aufgaben inkl. Voraussetzungen
+- [x] [Anlassarten definieren](Anlassarten_definieren.md) — welche Einsatzarten in welcher Anzahl zu einer Anlassart gehören
+- [x] [Anlass erfassen und Einsätze generieren](Anlass_erfassen_und_Einsaetze_generieren.md) — Anlass, Schichten und das Kopieren der Einsätze
+- [x] [Für einen Einsatz anmelden](Fuer_Einsatz_anmelden.md) — Anmeldung, Gruppenvoraussetzung, Mindestalter und Vertretung
+- [x] [Einsätze pro Anlass anzeigen](Einsaetze_pro_Anlass_anzeigen.md) — offene/abgedeckte Einsätze und die Statistik
+- [x] [Pflichteinsätze festlegen](Pflichteinsaetze_festlegen.md) — Anzahl pro Saison und Team, Überschreibung pro Spielerin, Stand pro Spielerin
+- [x] [Helfereinsätze ausschreiben](Helfereinsaetze_ausschreiben.md) — E-Mail pro Anlass an Spielerinnen mit offenen Pflichteinsätzen, optional an weitere Empfängergruppen (Spielerinnen mit genügend Einsätzen, Coaches, sonstige Helfer)
 
 ## ✅ Epic ist abgeschlossen, wenn
 
 - [x] alle zugehörigen User Stories erledigt sind
-- [ ] die Grundregeln 1–16 in allen Stories eingehalten werden
+- [x] die Grundregeln 1–16 in allen Stories eingehalten werden
 - [x] die Szenarien 3a und 3b von «Natürliche Personen verwalten» abgelöst und angepasst sind
-- [ ] die offenen Fragen «mehrere Schichten» und «Abgleich Pflichteinsätze» in `../../models/helpers.md` nachgeführt sind
+- [x] die offenen Fragen «mehrere Schichten» und «Abgleich Pflichteinsätze» in `../../models/helpers.md` nachgeführt sind
 
 ## 🔗 Abhängigkeiten
 
 | Abhängigkeit | Woher | Bemerkung |
 |---|---|---|
-| Rolle **Helferkoordinatorin** | neu | In `../../Clubadmin.md` (Berechtigungen) und in [Benutzerrollen_zuweisen](../3_done/Benutzerrollen_zuweisen.md) (Szenario 4a, Enum `helper_coordinator`) beschrieben, noch nicht umgesetzt |
-| **Spielerin** (aus der Teammitgliedschaft der Saison) | [Mitglied_einem_Team_zuordnen](../3_done/Mitglied_einem_Team_zuordnen.md) | Keine Rolle; umgesetzt. Eltern und Freunde brauchen keine Rolle, nur ein Konto (Basiszugang inkl. Helfereinsätze) |
-| Spiele und Trainings pro Team | [Trainings_erstellen](../3_done/Trainings_erstellen.md), [Matches_aus_Verbandsspielplan_importieren](../1_open/Matches_aus_Verbandsspielplan_importieren.md) | Grundlage der Konfliktprüfung in «Helfereinsätze ausschreiben» |
-| E-Mail-Versand | offen | Laut `../../sprints/sprint1.md` ist bisher nur die **Empfängerliste** umgesetzt, der Versand folgt mit einer eigenen Story |
-| Geburtsdatum / Erziehungsberechtigte | [Natürliche_Personen_verwalten](../3_done/Natürliche_Personen_verwalten.md) | Umgesetzt |
+| Rolle **Helferkoordinatorin** | neu | In `../../Clubadmin.md` (Berechtigungen) und in [Benutzerrollen_zuweisen](Benutzerrollen_zuweisen.md) (Szenario 4a, Enum `helper_coordinator`) beschrieben; umgesetzt |
+| **Spielerin** (aus der Teammitgliedschaft der Saison) | [Mitglied_einem_Team_zuordnen](Mitglied_einem_Team_zuordnen.md) | Keine Rolle; umgesetzt. Eltern und Freunde brauchen keine Rolle, nur ein Konto (Basiszugang inkl. Helfereinsätze) |
+| Spiele und Trainings pro Team | [Trainings_erstellen](Trainings_erstellen.md), [Matches_aus_Verbandsspielplan_importieren](../1_open/Matches_aus_Verbandsspielplan_importieren.md) | Grundlage der Konfliktprüfung in «Helfereinsätze ausschreiben» |
+| E-Mail-Versand | [Helfereinsätze ausschreiben](Helfereinsaetze_ausschreiben.md) | Umgesetzt: die Mails werden vorgemerkt und per Cron versendet (`bin/send_mails.php`) |
+| Geburtsdatum / Erziehungsberechtigte | [Natürliche_Personen_verwalten](Natürliche_Personen_verwalten.md) | Umgesetzt |
 
 ## 🛠️ Nötige Modelländerungen in `../../models/helpers.md`
 

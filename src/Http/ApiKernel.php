@@ -61,6 +61,9 @@ use Clubhuesli\Service\InvitationService;
 use Clubhuesli\Service\RecoveryService;
 use Clubhuesli\Service\RegistrationService;
 use Clubhuesli\Service\MembershipReader;
+use Clubhuesli\Controller\GroupMailController;
+use Clubhuesli\Dao\GroupMailDao;
+use Clubhuesli\Service\GroupMailService;
 use Clubhuesli\Service\ParticipationService;
 use Clubhuesli\Validation\ValidationException;
 use PDOException;
@@ -106,6 +109,7 @@ final class ApiKernel
      * @param HelperEventDao|null $helperEventDao Data access for the helper events with shifts and assignments.
      * @param CalendarFeedDao|null $calendarFeedDao Data access for the links of the calendar subscriptions.
      * @param AuditLogDao|null $auditLogDao Data access for the audit log (sign-ins and role changes).
+     * @param GroupMailDao|null $groupMailDao Data access for the group mails.
      */
     public function __construct(
         ?PersonDao $personDao = null,
@@ -132,6 +136,7 @@ final class ApiKernel
         ?AuditLogDao $auditLogDao = null,
         ?\Clubhuesli\Dao\AuthChallengeDao $authChallengeDao = null,
         ?\Clubhuesli\Dao\RefreshTokenDao $refreshTokenDao = null,
+        ?GroupMailDao $groupMailDao = null,
     ) {
         $auditLogDao = $auditLogDao ?? new AuditLogDao();
         $personDao     = $personDao ?? new PersonDao();
@@ -265,6 +270,16 @@ final class ApiKernel
             $groupDao
         );
 
+        $groupMails = new GroupMailController(
+            $groupDao,
+            $personDao,
+            $reader,
+            new GroupMailService($reader, $personDao, new GuardianshipService($personDao)),
+            $groupMailDao ?? new GroupMailDao(),
+            $mailQueueDao,
+            $session
+        );
+
         $calendarFeed = new CalendarFeedController(
             $calendarFeedDao ?? new CalendarFeedDao(),
             new CalendarFeedService($participation, $groupDao, $helperEventDao, new IcsBuilder(), new GuardianshipService($personDao)),
@@ -272,6 +287,12 @@ final class ApiKernel
         );
 
         $this->router = new Router();
+
+        $this->router->add('GET', '/group-mails/groups', static fn (): Response => $groupMails->groups());
+        $this->router->add('GET', '/group-mails', static fn (): Response => $groupMails->index());
+        $this->router->add('GET', '/group-mails/{id}', static fn (Request $r, array $p): Response => $groupMails->show($p));
+        $this->router->add('GET', '/groups/{id}/mail/recipients', static fn (Request $r, array $p): Response => $groupMails->preview($p));
+        $this->router->add('POST', '/groups/{id}/mail', static fn (Request $r, array $p): Response => $groupMails->send($r, $p));
 
         $this->router->add('GET', '/calendar/{file}', static fn (Request $r, array $p): Response => $calendarFeed->feed($r, $p));
         $this->router->add('GET', '/me/calendar', static fn (): Response => $calendarFeed->show());
