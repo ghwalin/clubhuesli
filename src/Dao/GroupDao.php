@@ -9,7 +9,7 @@ use Clubhuesli\Uuid;
 use PDO;
 
 /**
- * Database access for groups and their hierarchy. Groups cannot be deleted.
+ * Database access for groups and their hierarchy.
  */
 class GroupDao
 {
@@ -118,6 +118,29 @@ class GroupDao
         }
 
         return (string) $group->getId();
+    }
+
+    /**
+     * Deletes a group together with its hierarchy links and helper quotas. The
+     * foreign keys refuse a group that is still referenced elsewhere.
+     *
+     * @param string $id Id of the group (UUID).
+     */
+    public function delete(string $id): void
+    {
+        $connection = $this->connection();
+        $hex        = Uuid::toHex($id);
+        $connection->beginTransaction();
+        try {
+            $connection->prepare('DELETE FROM group_hierarchy WHERE parent_id = UNHEX(:parent) OR child_id = UNHEX(:child)')
+                ->execute(['parent' => $hex, 'child' => $hex]);
+            $connection->prepare('DELETE FROM helper_quota WHERE group_id = UNHEX(:id)')->execute(['id' => $hex]);
+            $connection->prepare('DELETE FROM club_group WHERE id = UNHEX(:id)')->execute(['id' => $hex]);
+            $connection->commit();
+        } catch (\Throwable $exception) {
+            $connection->rollBack();
+            throw $exception;
+        }
     }
 
     /**

@@ -436,6 +436,20 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Sets a stored group to inactive.
+     *
+     * @param string $name Name of the group.
+     */
+    #[Given('the group :name is inactive')]
+    public function theGroupIsInactive(string $name): void
+    {
+        $dao   = new \Clubhuesli\Dao\GroupDao();
+        $group = $dao->findByName($name) ?? throw new RuntimeException("Group «{$name}» is not stored");
+        $group->setStatus('INACTIVE');
+        $dao->save($group);
+    }
+
+    /**
      * Makes a group a child group through the API.
      *
      * @param string $child  Child group.

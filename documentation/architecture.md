@@ -39,8 +39,8 @@ Primärschlüssel (`ON DELETE CASCADE`).
 Gruppen und Zuordnungen: `club_group` (die Tabelle heisst so, weil `group` in SQL reserviert
 ist), `group_hierarchy` (n:n, Zyklenfreiheit prüft die Applikation), `membership` (Person,
 Gruppe, Saison, Rolle, Funktion, Shirtnummer, Austrittsdatum). Die Zugehörigkeit zu Obergruppen
-wird aus den Untergruppen abgeleitet und nicht gespeichert. Gruppen werden nie gelöscht, nur
-deaktiviert.
+wird aus den Untergruppen abgeleitet und nicht gespeichert. Gruppen werden deaktiviert;
+gelöscht werden kann nur eine inaktive Gruppe, die nie verwendet wurde.
 
 ## Rollen
 admin (alles) · office/Geschäftsstelle (Personen, Gruppen, Zuordnung; bei den Helfereinsätzen wie ein normaler Benutzer) · coach (Termine + An-/Abmeldungen seiner Teams) · helper_coordinator/Helferkoordinatorin (verwaltet die Helfereinsätze clubweit, ohne Team- oder Personenbezug; der Admin hat dieselben Rechte, `Role::mayManageHelpers()`) · communication (E-Mail an Gruppen, noch nicht umgesetzt).

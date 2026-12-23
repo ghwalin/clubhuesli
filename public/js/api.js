@@ -1171,6 +1171,16 @@ export const api = {
     },
 
     /**
+     * Deletes an inactive group that nothing depends on.
+     *
+     * @param {string} id Id of the group.
+     * @returns {Promise<void>}
+     */
+    async deleteGroup(id) {
+        await request(`groups/${id}`, { method: 'DELETE' });
+    },
+
+    /**
      * Makes a group a child of another one.
      *
      * @param {number} parentId Id of the parent group.

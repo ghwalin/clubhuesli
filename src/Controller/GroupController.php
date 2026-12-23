@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Clubhuesli\Controller;
 
 use Clubhuesli\Dao\GroupDao;
+use Clubhuesli\Dao\HelperAssignmentTypeDao;
+use Clubhuesli\Dao\HelperEventDao;
 use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\SeasonDao;
+use Clubhuesli\Dao\TeamEventDao;
 use Clubhuesli\Http\HttpException;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Response;
@@ -21,19 +24,22 @@ use Clubhuesli\Validation\ValidationException;
 use DateTimeImmutable;
 
 /**
- * REST endpoints for groups, their hierarchy and their members. Groups cannot
- * be deleted, only deactivated. Only the roles admin and office may use them; a
+ * REST endpoints for groups, their hierarchy and their members. Groups are
+ * deactivated; only an inactive group that was never used can be deleted. Only the roles admin and office may use them; a
  * coach may only read the teams it coaches in the current season (list, details
  * and members).
  */
 final class GroupController
 {
     /**
-     * @param GroupDao         $groupDao      Data access for groups.
-     * @param SeasonDao        $seasonDao     Data access for seasons.
-     * @param MembershipDao    $membershipDao Data access for memberships.
-     * @param MembershipReader $reader        Read service for members.
-     * @param Session          $session       Session of the current request.
+     * @param GroupDao                $groupDao          Data access for groups.
+     * @param SeasonDao               $seasonDao         Data access for seasons.
+     * @param MembershipDao           $membershipDao     Data access for memberships.
+     * @param MembershipReader        $reader            Read service for members.
+     * @param Session                 $session           Session of the current request.
+     * @param TeamEventDao            $eventDao          Data access for the events of groups.
+     * @param HelperAssignmentTypeDao $assignmentTypeDao Data access for the types of helper assignments.
+     * @param HelperEventDao          $helperEventDao    Data access for the helper events with their assignments.
      */
     public function __construct(
         private readonly GroupDao $groupDao,
@@ -41,6 +47,9 @@ final class GroupController
         private readonly MembershipDao $membershipDao,
         private readonly MembershipReader $reader,
         private readonly Session $session,
+        private readonly TeamEventDao $eventDao,
+        private readonly HelperAssignmentTypeDao $assignmentTypeDao,
+        private readonly HelperEventDao $helperEventDao,
     ) {
     }
 
@@ -165,6 +174,29 @@ final class GroupController
         $this->groupDao->save($group);
 
         return Response::ok(['group' => $this->serialiseWithLinks($group)]);
+    }
+
+    /**
+     * Deletes an inactive group that nothing depends on: `DELETE /api/groups/{id}`.
+     *
+     * The links to parent groups and the helper quotas of the group are deleted with it.
+     *
+     * @param Request               $request    The request.
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response An empty response.
+     *
+     * @throws HttpException       When the group does not exist.
+     * @throws ValidationException When the group is active or still in use.
+     */
+    public function destroy(Request $request, array $parameters): Response
+    {
+        $this->requireManager();
+        $group = $this->load((string) $parameters['id']);
+        $this->assertCanBeDeleted($group);
+        $this->groupDao->delete((string) $group->getId());
+
+        return Response::noContent();
     }
 
     /**
@@ -331,6 +363,47 @@ final class GroupController
             $child = $this->groupDao->find($childId);
             if ($child !== null && $child->isActive()) {
                 throw new ValidationException('status', 'Die Gruppe hat noch aktive Untergruppen');
+            }
+        }
+    }
+
+    /**
+     * Checks that a group can be deleted: inactive, without a membership in any
+     * season, without child groups (their members belong to the groups above
+     * through it) and not used by events or helper assignments.
+     *
+     * @param Group $group The group to delete.
+     *
+     * @throws ValidationException When the group is active or still in use.
+     */
+    private function assertCanBeDeleted(Group $group): void
+    {
+        $groupId = (string) $group->getId();
+
+        if ($group->isActive()) {
+            throw new ValidationException('status', 'Nur inaktive Gruppen können gelöscht werden');
+        }
+        if ($this->membershipDao->findByGroups([$groupId]) !== []) {
+            throw new ValidationException('status', 'Die Gruppe hat Mitgliedschaften und kann nicht gelöscht werden');
+        }
+        if ($this->reader->hierarchy()->childrenOf($groupId) !== []) {
+            throw new ValidationException('status', 'Die Gruppe hat noch Untergruppen. Bitte zuerst die Zuordnung aufheben.');
+        }
+        if ($this->eventDao->findByTeam($groupId) !== []) {
+            throw new ValidationException('status', 'Die Gruppe hat Termine und kann nicht gelöscht werden');
+        }
+        foreach ($this->assignmentTypeDao->findAll() as $type) {
+            if (in_array($groupId, $type->getGroupIds(), true)) {
+                throw new ValidationException('status', 'Die Gruppe ist Voraussetzung einer Einsatzart');
+            }
+        }
+        foreach ($this->helperEventDao->findAll() as $event) {
+            foreach ($event->getShifts() as $shift) {
+                foreach ($shift->getAssignments() as $assignment) {
+                    if (in_array($groupId, $assignment->getGroupIds(), true)) {
+                        throw new ValidationException('status', 'Die Gruppe ist Voraussetzung von Helfereinsätzen');
+                    }
+                }
             }
         }
     }

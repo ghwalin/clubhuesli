@@ -12,7 +12,8 @@ Die Zugehörigkeit zu einer Gruppe erfolgt pro Saison (z.B. Spielerin in Gruppe 
 - Untergruppen
 
 ### Regeln
-- Gruppen werden **nicht gelöscht**, nur deaktiviert und bei Bedarf wieder aktiviert.
+- Gruppen werden deaktiviert und bei Bedarf wieder aktiviert.
+- **Löschen** ist nur für inaktive Gruppen möglich, an denen nichts hängt: keine Mitgliedschaft (auch keine frühere Saison), keine Untergruppen, keine Termine, nicht Voraussetzung von Einsatzarten oder Helfereinsätzen. Die Zuordnung zu Obergruppen und das Pflichteinsatz-Kontingent werden mitgelöscht.
 - Deaktivieren ist nur möglich, wenn **keine aktiven Mitgliedschaften** mehr vorhanden sind und **alle Untergruppen inaktiv** sind.
 - Aktive Mitgliedschaft: Saison ist die aktuelle oder eine künftige und «Ausgetreten» ist leer oder noch nicht erreicht.
 - Einer inaktiven Gruppe können keine neuen Personen zugeordnet und keine neuen Hierarchiebeziehungen erstellt werden.

@@ -1818,6 +1818,19 @@ final class FeatureContext implements Context
     }
 
     /**
+     * Checks that no group with this name is stored.
+     *
+     * @param string $name Name of the group.
+     */
+    #[Then('/^gibt es die Gruppe "([^"]*)" nicht mehr$/')]
+    public function theGroupIsGone(string $name): void
+    {
+        if ($this->groupDao->findByName($name) !== null) {
+            throw new RuntimeException("Gruppe «{$name}» ist noch erfasst");
+        }
+    }
+
+    /**
      * Stores a membership that the scenario needs.
      *
      * @param string $person Display name of the person.

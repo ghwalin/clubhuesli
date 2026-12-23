@@ -184,7 +184,6 @@ final class ApiKernel
         $persons     = new PersonController($personDao, $session, $invitations, $reader, $membershipDao, $groupDao, $personNotificationDao, $registrationDao, $userDao);
         $accounts    = new AccountController($personDao, $userDao, $session, $reader, $auditLogDao);
         $seasons     = new SeasonController($seasonDao, $membershipDao, $session);
-        $groups      = new GroupController($groupDao, $seasonDao, $membershipDao, $reader, $session);
         $groupExport = new GroupExportController($groupDao, $seasonDao, $personDao, $reader, $session);
         $eventDao      = $eventDao ?? new TeamEventDao();
         $participationDao = $participationDao ?? new ParticipationDao();
@@ -198,6 +197,16 @@ final class ApiKernel
         $helperEventTypeDao = $helperEventTypeDao ?? new HelperEventTypeDao();
         $eventTypes      = new HelperEventTypeController($helperEventTypeDao, $helperAssignmentTypeDao, $session);
         $helperEventDao  = $helperEventDao ?? new HelperEventDao();
+        $groups          = new GroupController(
+            $groupDao,
+            $seasonDao,
+            $membershipDao,
+            $reader,
+            $session,
+            $eventDao,
+            $helperAssignmentTypeDao,
+            $helperEventDao
+        );
         $helperSignup    = new HelperSignupController(
             $helperEventDao,
             $personDao,
@@ -435,6 +444,7 @@ final class ApiKernel
         $this->router->add('POST', '/groups', static fn (Request $r): Response => $groups->store($r));
         $this->router->add('GET', '/groups/{id}', static fn (Request $r, array $p): Response => $groups->show($r, $p));
         $this->router->add('PUT', '/groups/{id}', static fn (Request $r, array $p): Response => $groups->update($r, $p));
+        $this->router->add('DELETE', '/groups/{id}', static fn (Request $r, array $p): Response => $groups->destroy($r, $p));
         $this->router->add('GET', '/groups/{id}/members', static fn (Request $r, array $p): Response => $groups->members($r, $p));
         $this->router->add('GET', '/groups/{id}/members.pdf', static fn (Request $r, array $p): Response => $groupExport->memberList($r, $p));
         $this->router->add('GET', '/groups/{id}/datasheets.pdf', static fn (Request $r, array $p): Response => $groupExport->dataSheets($r, $p));

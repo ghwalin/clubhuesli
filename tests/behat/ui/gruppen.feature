@@ -42,3 +42,12 @@ Feature: Gruppen im Browser
     And the tree shows "Webmaster" below "Funktionäre"
     And the tree shows "Webmaster" below "Vorstand"
     And the tree shows "Förderverein" as a root group
+
+  Scenario: Gruppe löschen – Szenario 6: Inaktive Gruppe nach Rückfrage löschen
+    Given the group "Alt" of type "OTHER" exists
+    And the group "Alt" is inactive
+    When I open the group "Alt"
+    And I press "Gruppe löschen"
+    And I confirm with "Ja, löschen"
+    Then I should eventually see "Gruppe gelöscht."
+    And I should not see "Alt"

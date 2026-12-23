@@ -442,6 +442,8 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
         document.getElementById('group-type').value = state.group.groupType;
         document.getElementById('group-status').value = state.group.status;
         document.getElementById('datasheet-pdf').hidden = !isTeam() || readOnly;
+        // Follows the stored status, not the one chosen in the form.
+        document.getElementById('group-delete').hidden = readOnly || state.group.status !== 'INACTIVE';
         renderHierarchy();
         updateAssignForm();
     }
@@ -463,6 +465,25 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
             showError(error, 'group-error', ctx, 'Speichern fehlgeschlagen');
             document.getElementById('group-status').value = state.group.status;
         }
+    });
+
+    document.getElementById('group-delete').addEventListener('click', (event) => {
+        confirmInline(
+            event.currentTarget.closest('.actions'),
+            `Gruppe <strong>${ctx.escapeHtml(state.group.name)}</strong> endgültig löschen?`,
+            'Ja, löschen',
+            async () => {
+                clearErrors();
+                ctx.setMessage('group-error', null);
+                try {
+                    await api.deleteGroup(id);
+                    ctx.showToast('Gruppe gelöscht.');
+                    ctx.navigate('#/groups');
+                } catch (error) {
+                    showError(error, 'group-error', ctx, 'Löschen fehlgeschlagen');
+                }
+            },
+        );
     });
 
     /* --------------------------- hierarchy --------------------------- */

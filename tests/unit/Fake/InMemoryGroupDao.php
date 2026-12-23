@@ -67,6 +67,18 @@ final class InMemoryGroupDao extends GroupDao
     /**
      * {@inheritDoc}
      */
+    public function delete(string $id): void
+    {
+        unset($this->groups[$id]);
+        $this->links = array_values(array_filter(
+            $this->links,
+            static fn (array $link): bool => $link[0] !== $id && $link[1] !== $id
+        ));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function findLinks(): array
     {
         return $this->links;

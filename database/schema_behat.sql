@@ -323,8 +323,8 @@ CREATE TABLE season
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------------
--- Group (`group` is a reserved word in SQL). Groups are never deleted, only
--- set to INACTIVE.
+-- Group (`group` is a reserved word in SQL). Groups are set to
+-- INACTIVE; only an inactive group that was never used can be deleted.
 -- ---------------------------------------------------------------------------
 CREATE TABLE club_group
 (

@@ -59,7 +59,9 @@ final class GroupApiTest extends TestCase
             auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(),
             registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao(),
             authChallengeDao: new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao(),
-            refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao()
+            refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao(),
+            helperAssignmentTypeDao: new \Clubhuesli\Tests\Fake\InMemoryHelperAssignmentTypeDao(),
+            helperEventDao: new \Clubhuesli\Tests\Fake\InMemoryHelperEventDao()
         );
 
         $this->previousSeason = $this->createSeason('Vorjahr', '-465 days', '-101 days');
@@ -179,13 +181,46 @@ final class GroupApiTest extends TestCase
     }
 
     /**
-     * There is no route to delete a group.
+     * Only an inactive group can be deleted; its link to a parent group goes with it.
      */
-    public function testGroupsCannotBeDeleted(): void
+    public function testDeleteInactiveUnusedGroup(): void
     {
-        $id = $this->createGroup('Test', 'OTHER');
+        $parent = $this->createGroup('Liga', 'OTHER');
+        $id     = $this->createGroup('Alt', 'OTHER');
+        $this->send('POST', "/groups/{$parent}/children", ['childId' => $id]);
 
-        self::assertSame(405, $this->send('DELETE', "/groups/{$id}")->getStatus());
+        self::assertSame(422, $this->send('DELETE', "/groups/{$id}")->getStatus());
+
+        $this->deactivate($id, 'Alt', 'OTHER');
+        self::assertSame(204, $this->send('DELETE', "/groups/{$id}")->getStatus());
+        self::assertSame(404, $this->send('GET', "/groups/{$id}")->getStatus());
+        self::assertSame([], $this->send('GET', "/groups/{$parent}")->getData()['group']['childIds']);
+    }
+
+    /**
+     * A group with child groups or events stays.
+     */
+    public function testUsedGroupIsNotDeleted(): void
+    {
+        $parent = $this->createGroup('Liga', 'OTHER');
+        $child  = $this->createGroup('Alt', 'OTHER');
+        $this->send('POST', "/groups/{$parent}/children", ['childId' => $child]);
+        $this->deactivate($child, 'Alt', 'OTHER');
+        $this->deactivate($parent, 'Liga', 'OTHER');
+        self::assertSame(422, $this->send('DELETE', "/groups/{$parent}")->getStatus());
+
+        $team = $this->createGroup('U12', 'TEAM');
+        $event = $this->send('POST', "/groups/{$team}/events", [
+            'kind' => 'training', 'date' => (new DateTimeImmutable('+7 days'))->format('Y-m-d'),
+            'startTime' => '18:00', 'endTime' => '19:00',
+            'location' => 'Halle', 'title' => 'Training',
+        ]);
+        self::assertSame(201, $event->getStatus(), (string) json_encode($event->getData(), JSON_UNESCAPED_UNICODE));
+        $this->deactivate($team, 'U12', 'TEAM');
+
+        $response = $this->send('DELETE', "/groups/{$team}");
+        self::assertSame(422, $response->getStatus());
+        self::assertSame('Die Gruppe hat Termine und kann nicht gelöscht werden', $response->getData()['error']);
     }
 
     /**

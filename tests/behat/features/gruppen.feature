@@ -170,12 +170,35 @@ Funktionalität: Gruppen verwalten
     Wenn ich "Peter Muster" der Gruppe "U12" für die Saison "Aktuell" zuordne
     Dann wird gespeichert
 
-  Szenario: Gruppe deaktivieren – Szenario 6: Kein Löschen, auch nicht für die Geschäftsstelle
+  Szenario: Gruppe löschen – Szenario 6: Die Geschäftsstelle löscht eine inaktive, unbenutzte Gruppe
     Angenommen ich bin mit der Rolle Geschäftsstelle angemeldet
-    Und die Gruppe "U12" der Art OTHER ist erfasst
+    Und die Gruppe "Liga" der Art OTHER ist erfasst
+    Und die Gruppe "Alt" der Art OTHER ist erfasst
+    Und die Gruppe "Alt" ist Untergruppe von "Liga"
+    Und ich die Gruppe "Alt" auf inaktiv setze
+    Wenn ich die Gruppe "Alt" löschen will
+    Dann wird gespeichert
+    Und gibt es die Gruppe "Alt" nicht mehr
+
+  Szenario: Gruppe löschen – Szenario 7: Aktive Gruppen werden nicht gelöscht
+    Angenommen die Gruppe "U12" der Art OTHER ist erfasst
     Wenn ich die Gruppe "U12" löschen will
-    Dann wird die Anfrage abgewiesen
+    Dann wird nicht gespeichert und ich sehe die Meldung "Nur inaktive Gruppen können gelöscht werden"
     Und ist die Gruppe "U12" aktiv
+
+  Szenario: Gruppe löschen – Szenario 8: Gruppen mit früheren Mitgliedschaften werden nicht gelöscht
+    Angenommen die Gruppe "U12" der Art OTHER ist erfasst
+    Und die Person ist erfasst:
+      | personType | NATURAL        |
+      | firstName  | Anna           |
+      | lastName   | Muster         |
+      | email      | anna@muster.ch |
+    Und "Anna Muster" ist in der Saison "Aktuell" der Gruppe "U12" zugeordnet
+    Und ich bei "Anna Muster" in der Gruppe "U12" und der Saison "Aktuell" das Austrittsdatum gestern erfasse
+    Und ich die Gruppe "U12" auf inaktiv setze
+    Wenn ich die Gruppe "U12" löschen will
+    Dann wird nicht gespeichert und ich sehe die Meldung "Die Gruppe hat Mitgliedschaften und kann nicht gelöscht werden"
+    Und ist die Gruppe "U12" inaktiv
 
   # --- Ober- und Untergruppen zuordnen ------------------------------------
 

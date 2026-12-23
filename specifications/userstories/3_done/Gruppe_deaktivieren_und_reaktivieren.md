@@ -17,7 +17,7 @@ assignees: []
 ## 🧭 Kontext & Hintergrund
 
 - Epic: Gruppen verwalten (Grundregeln siehe dort)
-- **Gruppen können vorerst nicht gelöscht werden**, nur deaktiviert.
+- Gruppen werden deaktiviert. Löschen geht nur für inaktive Gruppen, die nie verwendet wurden (Szenario 6–8).
 - **Aktive Mitgliedschaft:** Saison ist die aktuelle oder eine künftige und «Ausgetreten» ist leer oder noch nicht erreicht.
 - Mitgliedschaften früherer Saisons müssen nachvollziehbar bleiben.
 
@@ -43,12 +43,20 @@ assignees: []
     - **Gegeben** die Gruppe «U12» ist inaktiv
     - **Wenn** ich sie auf «aktiv» setze
     - **Dann** können ihr wieder Personen zugeordnet und neue Verknüpfungen erstellt werden
-- [x] **Szenario 6:** Kein Löschen
-    - **Gegeben** ich bin als Admin oder Geschäftsstelle angemeldet
-    - **Wenn** ich die Gruppenverwaltung öffne
-    - **Dann** gibt es keine Funktion zum Löschen einer Gruppe
+- [x] **Szenario 6:** Inaktive, unbenutzte Gruppe löschen
+    - **Gegeben** die Gruppe «Alt» ist inaktiv und hat keine Mitgliedschaften und keine Untergruppen
+    - **Wenn** ich als Admin oder Geschäftsstelle auf «Gruppe löschen» klicke und bestätige
+    - **Dann** ist die Gruppe gelöscht, samt ihrer Zuordnung zu Obergruppen
+- [x] **Szenario 7:** Aktive Gruppen werden nicht gelöscht
+    - **Gegeben** die Gruppe «U12» ist aktiv
+    - **Wenn** ich sie löschen will
+    - **Dann** wird mit der Meldung «Nur inaktive Gruppen können gelöscht werden» abgelehnt
+- [x] **Szenario 8:** Verwendete Gruppen werden nicht gelöscht
+    - **Gegeben** die Gruppe «U12» ist inaktiv und hat Mitgliedschaften (auch frühere), Untergruppen, Termine oder ist Voraussetzung von Einsatzarten oder Helfereinsätzen
+    - **Wenn** ich sie löschen will
+    - **Dann** wird mit einer Meldung abgelehnt, die den Grund nennt
 
 ## 🚫 Nicht im Umfang (Out of Scope)
 
-- Gruppen löschen
+- Gruppen mit Historie löschen
 - Automatisches Deaktivieren von Untergruppen beim Deaktivieren einer Obergruppe (Untergruppen müssen zuerst einzeln deaktiviert werden)
