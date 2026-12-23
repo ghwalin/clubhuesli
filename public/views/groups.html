@@ -4,9 +4,14 @@
     </header>
 
     <div class="toolbar">
-        <label class="switch">
-            <input type="checkbox" id="group-show-inactive"> Inaktive Gruppen anzeigen
-        </label>
+        <div class="field field--inline">
+            <label for="group-activity">Anzeigen</label>
+            <select id="group-activity">
+                <option value="active">Aktive</option>
+                <option value="inactive">Inaktive</option>
+                <option value="all">Alle</option>
+            </select>
+        </div>
         <div class="field field--inline">
             <label for="group-view">Ansicht</label>
             <select id="group-view">

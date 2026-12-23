@@ -35,7 +35,7 @@ Feature: Rollen im Personenformular
     And I press "Rollen speichern"
     Then I should eventually see "Rollen gespeichert."
     When I go to "/#/persons"
-    And I check "person-show-inactive"
+    And I select "Alle" from "person-activity"
     Then I should eventually see "Berta Beispiel"
     When I select "Geschäftsstelle" from "person-filter-role"
     Then I should eventually see "Anna Muster"

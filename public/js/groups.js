@@ -246,9 +246,10 @@ export async function renderGroupList(ctx, readOnly = false) {
 
     /** Applies filters and sort order and renders the table or the tree. */
     function renderList() {
-        const all = document.getElementById('group-show-inactive').checked
+        const activity = document.getElementById('group-activity').value;
+        const all = activity === 'all'
             ? groups
-            : groups.filter((group) => group.status === 'ACTIVE');
+            : groups.filter((group) => (group.status === 'ACTIVE') === (activity === 'active'));
         const isTree = document.getElementById('group-view').value === 'tree';
         table.hidden = isTree;
         pager.nav.hidden = true;
@@ -312,7 +313,7 @@ export async function renderGroupList(ctx, readOnly = false) {
         input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', restart);
     });
     document.getElementById('group-view').addEventListener('change', restart);
-    document.getElementById('group-show-inactive').addEventListener('change', restart);
+    document.getElementById('group-activity').addEventListener('change', restart);
 
     /**
      * Loads the groups and renders them in the chosen view.
@@ -392,7 +393,8 @@ function groupTree(groups, filter, ctx) {
         return `<li${matches(group) ? '' : ' style="opacity:.5"'}>${label}${inner}</li>`;
     };
 
-    const roots = groups.filter((group) => group.parentIds.length === 0).sort(byName);
+    // A group whose parents are filtered out stands at the top, otherwise it would be missing in the tree.
+    const roots = groups.filter((group) => !group.parentIds.some((id) => byId.has(id))).sort(byName);
     return `<ul class="tree">${roots.map((group) => node(group, new Set([group.id]))).join('')}</ul>`;
 }
 

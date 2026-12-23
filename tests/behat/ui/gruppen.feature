@@ -36,7 +36,7 @@ Feature: Gruppen im Browser
     And the group "Webmaster" is a subgroup of "Funktionäre"
     And the group "Webmaster" is a subgroup of "Vorstand"
     When I go to "/#/groups"
-    And I should eventually see "Inaktive Gruppen anzeigen"
+    And I should eventually see "Funktionäre"
     And I select "Baum" from "Ansicht"
     Then I should eventually see "Förderverein"
     And the tree shows "Webmaster" below "Funktionäre"

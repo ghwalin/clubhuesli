@@ -435,8 +435,8 @@ async function renderPersonList() {
      */
     function renderRows() {
         const filters = currentFilters();
-        const showInactive = document.getElementById('person-show-inactive').checked;
-        const pool = showInactive ? persons : persons.filter((person) => person.active);
+        const activity = document.getElementById('person-activity').value;
+        const pool = activity === 'all' ? persons : persons.filter((person) => person.active === (activity === 'active'));
         const visible = pool.filter((person) => Object.entries(filters).every(([key, needle]) => {
             if (needle === '') {
                 return true;
@@ -481,7 +481,7 @@ async function renderPersonList() {
         pager.reset();
         renderRows();
     };
-    document.getElementById('person-show-inactive').addEventListener('change', restart);
+    document.getElementById('person-activity').addEventListener('change', restart);
     table.querySelectorAll('[data-filter]').forEach((input) => {
         input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', restart);
     });

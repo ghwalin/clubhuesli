@@ -6,9 +6,16 @@
         </div>
     </header>
 
-    <label class="switch">
-        <input type="checkbox" id="person-show-inactive"> Inaktive Personen anzeigen
-    </label>
+    <div class="toolbar">
+        <div class="field field--inline">
+            <label for="person-activity">Anzeigen</label>
+            <select id="person-activity">
+                <option value="active">Aktive</option>
+                <option value="inactive">Inaktive</option>
+                <option value="all">Alle</option>
+            </select>
+        </div>
+    </div>
 
     <p class="form-error" id="person-list-error" hidden></p>
 
