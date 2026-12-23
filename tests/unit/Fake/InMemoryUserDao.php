@@ -97,6 +97,25 @@ final class InMemoryUserDao extends UserDao implements AccountFixture
     }
 
     /**
+     * Takes over the accounts of an earlier DAO, as a database keeps them when another user logs in.
+     * An account with the same address and name as one of this DAO is replaced, because the login
+     * could not tell the two apart.
+     *
+     * @param self $previous The DAO used so far.
+     */
+    public function takeOver(self $previous): void
+    {
+        foreach ($previous->users as $id => $account) {
+            foreach ($this->findByEmail((string) $account->getEmail()) as $own) {
+                if ($account->hasName((string) $own->getFirstName(), (string) $own->getLastName())) {
+                    continue 2;
+                }
+            }
+            $this->users[$id] = $account;
+        }
+    }
+
+    /**
      * Removes an account without any checks (test setup).
      *
      * @param string $id Id of the account.

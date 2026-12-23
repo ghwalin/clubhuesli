@@ -238,7 +238,12 @@ final class FeatureContext implements Context
             return new MysqlUserDao(self::testDatabase(), $this->personDao, $email, $password, $role, $firstName, $lastName);
         }
 
-        return new InMemoryUserDao($email, $password, $role, $firstName, $lastName);
+        $userDao = new InMemoryUserDao($email, $password, $role, $firstName, $lastName);
+        if (isset($this->userDao) && $this->userDao instanceof InMemoryUserDao) {
+            $userDao->takeOver($this->userDao);
+        }
+
+        return $userDao;
     }
 
     /**
@@ -289,6 +294,7 @@ final class FeatureContext implements Context
             $this->participationDao = new \Clubhuesli\Tests\Fake\InMemoryParticipationDao();
             $this->resetHelperData(null);
         }
+        unset($this->userDao); // a new scenario starts without accounts
         $userDao             = $this->newUserDao();
         $this->userDao       = $userDao;
         $this->kernel        = $this->buildKernel($userDao, new Session($userDao));

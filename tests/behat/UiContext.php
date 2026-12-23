@@ -97,6 +97,12 @@ final class UiContext extends MinkContext
     #[BeforeScenario]
     public function resetDatabase(BeforeScenarioScope $scope): void
     {
+        // Resetting the browser session only drops the cookies, and a change of the hash does not load the page
+        // again: without a blank page the application could keep the sign-in of the previous scenario.
+        if ($this->getSession()->isStarted()) {
+            $this->getSession()->visit('about:blank');
+        }
+
         $name = (string) Config::get('db.name', '');
         if (!str_ends_with($name, '_behat')) {
             throw new RuntimeException("Refusing to reset database «{$name}»: its name must end in _behat");
