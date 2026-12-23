@@ -28,6 +28,16 @@ Feature: An- und Abmeldung im Browser
     When I cancel the period of the next 30 days
     Then I should eventually see "Mia Muster ist abgemeldet für 1 Termin(e)."
 
+  Scenario: Nach dem Login ist die Blätterleiste nur einmal vorhanden
+    Given the team "Juniorinnen" has a match "Liga 1" in 6 days
+    And the team "Juniorinnen" has a match "Liga 2" in 7 days
+    And the team "Juniorinnen" has a match "Liga 3" in 8 days
+    And the team "Juniorinnen" has a match "Liga 4" in 9 days
+    And the team "Juniorinnen" has a match "Liga 5" in 10 days
+    And I am logged in with "eltern@example.org" and "geheimes-pw-1234"
+    Then I should eventually see "Seite 1 von 1"
+    And there is exactly one pager
+
   Scenario: Der Coach sieht, dass ein Elternteil geantwortet hat
     Given a coach account "cora@example.org" with the password "geheimes-pw-1234" exists
     And the coach is assigned to the team "Juniorinnen" in the season "Aktuell"

@@ -940,6 +940,20 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Checks that the list has one navigation only: a view that is built twice has two.
+     */
+    #[Then('there is exactly one pager')]
+    public function thereIsExactlyOnePager(): void
+    {
+        // Give a second rendering the time to finish.
+        $this->getSession()->wait(1000, 'false');
+        $count = (int) $this->getSession()->evaluateScript("return document.querySelectorAll('.pager').length");
+        if ($count !== 1) {
+            throw new RuntimeException("Expected one pager, found {$count}");
+        }
+    }
+
+    /**
      * Fills in the cancellation for a period, from today, and sends it.
      *
      * @param int $days Length of the period.

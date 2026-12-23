@@ -347,8 +347,7 @@ async function renderLogin() {
             state.user = await api.passkeyLogin(await usePasskey(options));
             await ensureMeta();
             renderTopbar();
-            navigate(loginTarget());
-            await route();
+            await openPage(loginTarget());
         } catch (error) {
             setMessage('login-error', error instanceof ApiError
                 ? error.message
@@ -389,8 +388,7 @@ async function renderLogin() {
             dialog.close();
             await ensureMeta();
             renderTopbar();
-            navigate(loginTarget());
-            await route();
+            await openPage(loginTarget());
         } catch (error) {
             dialogError(error instanceof ApiError ? error.message : 'Anmeldung fehlgeschlagen');
         }
@@ -1140,6 +1138,19 @@ function navigate(hash, silent = false) {
 }
 
 /**
+ * Changes the address and renders the page once. Setting the hash would render it a second time through
+ * `hashchange`; two renderings at the same time build parts of the page twice (e.g. the paging).
+ *
+ * @param {string} hash Address of the page, e.g. `#/my-events`.
+ * @returns {Promise<void>}
+ */
+async function openPage(hash) {
+    navigate(hash, true);
+    markActiveNav();
+    await route();
+}
+
+/**
  * Renders the view belonging to the current hash.
  *
  * @returns {Promise<void>}
@@ -1157,8 +1168,7 @@ async function route() {
                 state.meta = null;
                 await ensureMeta();
                 renderTopbar();
-                navigate(landingHash());
-                await route();
+                await openPage(landingHash());
             },
             onUsed: async () => {
                 invitationToken = null;
@@ -1183,8 +1193,7 @@ async function route() {
                 state.meta = null;
                 await ensureMeta();
                 renderTopbar();
-                navigate(landingHash());
-                await route();
+                await openPage(landingHash());
             },
             onUsed: async () => {
                 registrationToken = null;
@@ -1244,8 +1253,7 @@ async function route() {
                 state.user = null;
                 state.returnTo = null;
                 renderTopbar();
-                navigate('#/login');
-                void route();
+                void openPage('#/login');
             },
         });
         return;
@@ -1360,8 +1368,7 @@ async function start() {
         state.user = null;
         state.returnTo = null;
         renderTopbar();
-        navigate('#/login');
-        await route();
+        await openPage('#/login');
     });
 
     // The sign-in ended (refresh token expired or revoked, or signed out in another tab): back to the login page,
@@ -1373,8 +1380,7 @@ async function start() {
         state.returnTo = window.location.hash;
         state.user = null;
         renderTopbar();
-        navigate('#/login');
-        void route();
+        void openPage('#/login');
     });
 
     window.addEventListener('hashchange', () => {
