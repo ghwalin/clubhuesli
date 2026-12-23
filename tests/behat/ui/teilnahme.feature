@@ -47,6 +47,17 @@ Feature: An- und Abmeldung im Browser
     Then I should eventually see "Helfer"
     And the calendar marks a day with a helper assignment
 
+  Scenario: Der Coach meldet sich unter «Meine Termine» an und wird separat gezählt
+    Given a coach account "cora@example.org" with the password "geheimes-pw-1234" exists
+    And the coach is assigned to the team "Juniorinnen" in the season "Aktuell"
+    And I am logged in with "cora@example.org" and "geheimes-pw-1234"
+    And I should eventually see "1 Gruppe"
+    When I go to "/#/my-events"
+    Then I should eventually see "gegen BC Gegner"
+    When I press "Dabei"
+    Then I should eventually see "Du bist angemeldet."
+    And I should eventually see "1 Coach"
+
   Scenario: Der Coach sieht, dass ein Elternteil geantwortet hat
     Given a coach account "cora@example.org" with the password "geheimes-pw-1234" exists
     And the coach is assigned to the team "Juniorinnen" in the season "Aktuell"
@@ -62,3 +73,23 @@ Feature: An- und Abmeldung im Browser
     And I should eventually see "Teilnahme"
     And I press "Teilnahme"
     Then I should eventually see "Antwort von Elternteil Peter Muster"
+
+  Scenario: Antwort über den Link der Erinnerung ohne Anmeldung
+    Given the team "Juniorinnen" has a match "Liga 9" in 10 days
+    When the reminder job runs
+    And I follow the link "Ich komme nicht" of the reminder to "kind@example.org"
+    Then I should eventually see "Antwort von Mia Muster"
+    When I select "Krank" from "reason"
+    And I press "Antwort senden"
+    Then I should eventually see "Gespeichert: Du bist abgemeldet."
+
+  Scenario: Der Coach stellt die Erinnerungen des Teams ein
+    Given a coach account "cora@example.org" with the password "geheimes-pw-1234" exists
+    And the coach is assigned to the team "Juniorinnen" in the season "Aktuell"
+    And I am logged in with "cora@example.org" and "geheimes-pw-1234"
+    And I should eventually see "1 Gruppe"
+    When I open the calendar of the team "Juniorinnen"
+    Then I should eventually see "Erinnerungen per Mail"
+    When I fill in "reminder-days" with "3, 7"
+    And I press "Erinnerungen speichern"
+    Then I should eventually see "Erinnerungen gespeichert."

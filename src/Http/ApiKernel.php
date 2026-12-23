@@ -26,6 +26,8 @@ use Clubhuesli\Controller\PersonController;
 use Clubhuesli\Controller\ProfileController;
 use Clubhuesli\Controller\RecoveryController;
 use Clubhuesli\Controller\RegistrationController;
+use Clubhuesli\Controller\RsvpController;
+use Clubhuesli\Dao\EventNotificationDao;
 use Clubhuesli\Controller\SeasonController;
 use Clubhuesli\Dao\AccountTokenDao;
 use Clubhuesli\Dao\AuditLogDao;
@@ -110,6 +112,7 @@ final class ApiKernel
      * @param CalendarFeedDao|null $calendarFeedDao Data access for the links of the calendar subscriptions.
      * @param AuditLogDao|null $auditLogDao Data access for the audit log (sign-ins and role changes).
      * @param GroupMailDao|null $groupMailDao Data access for the group mails.
+     * @param EventNotificationDao|null $eventNotificationDao Log of the reminders about events.
      */
     public function __construct(
         ?PersonDao $personDao = null,
@@ -137,6 +140,7 @@ final class ApiKernel
         ?\Clubhuesli\Dao\AuthChallengeDao $authChallengeDao = null,
         ?\Clubhuesli\Dao\RefreshTokenDao $refreshTokenDao = null,
         ?GroupMailDao $groupMailDao = null,
+        ?EventNotificationDao $eventNotificationDao = null,
     ) {
         $auditLogDao = $auditLogDao ?? new AuditLogDao();
         $personDao     = $personDao ?? new PersonDao();
@@ -286,7 +290,14 @@ final class ApiKernel
             $session
         );
 
+        $rsvp = new RsvpController($eventNotificationDao ?? new EventNotificationDao(), $eventDao, $groupDao, $personDao, $participation);
+
         $this->router = new Router();
+
+        $this->router->add('POST', '/rsvp/check', static fn (Request $r): Response => $rsvp->check($r));
+        $this->router->add('POST', '/rsvp', static fn (Request $r): Response => $rsvp->respond($r));
+        $this->router->add('GET', '/teams/{id}/reminders', static fn (Request $r, array $p): Response => $events->reminders($p));
+        $this->router->add('PUT', '/teams/{id}/reminders', static fn (Request $r, array $p): Response => $events->updateReminders($r, $p));
 
         $this->router->add('GET', '/group-mails/groups', static fn (): Response => $groupMails->groups());
         $this->router->add('GET', '/group-mails', static fn (): Response => $groupMails->index());

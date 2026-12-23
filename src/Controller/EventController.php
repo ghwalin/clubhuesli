@@ -108,6 +108,55 @@ final class EventController
     }
 
     /**
+     * Returns when a team reminds of its events: `GET /api/teams/{id}/reminders`. Only for its coaches.
+     *
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response `{"days": [10, 5]}`; empty when nobody is reminded.
+     *
+     * @throws HttpException When the team does not exist or the person is not a coach of it.
+     */
+    public function reminders(array $parameters): Response
+    {
+        $team = $this->loadTeam((string) $parameters['id']);
+        $this->requireCoachOf((string) $team->getId());
+
+        return Response::ok(['days' => $this->groupDao->reminderSetting((string) $team->getId())['days']]);
+    }
+
+    /**
+     * Sets when a team reminds of its events: `PUT /api/teams/{id}/reminders`. Only for its coaches.
+     *
+     * @param Request               $request    Request with `days`: text like `10, 5`; empty switches the reminders off.
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response The stored days.
+     *
+     * @throws HttpException       When the team does not exist or the person is not a coach of it.
+     * @throws ValidationException When the days are not valid.
+     */
+    public function updateReminders(Request $request, array $parameters): Response
+    {
+        $team = $this->loadTeam((string) $parameters['id']);
+        $this->requireCoachOf((string) $team->getId());
+
+        $value = $request->getBody()['days'] ?? null;
+        $parts = is_string($value) ? preg_split('/[\s,;]+/', $value, -1, PREG_SPLIT_NO_EMPTY) : null;
+        $valid = $parts !== null && count($parts) <= 5;
+        foreach ($parts ?? [] as $part) {
+            $valid = $valid && ctype_digit($part) && (int) $part >= 1 && (int) $part <= 60;
+        }
+        if (!$valid) {
+            throw new ValidationException('days', 'Bitte höchstens 5 Zahlen zwischen 1 und 60 erfassen, z. B. «10, 5»');
+        }
+        $days = array_values(array_unique(array_map('intval', $parts)));
+        rsort($days);
+        $this->groupDao->saveReminderSetting((string) $team->getId(), $days, $this->participation->now()->format('Y-m-d'));
+
+        return Response::ok(['days' => $days]);
+    }
+
+    /**
      * Creates a training (possibly a weekly or fortnightly series) or a match: `POST /api/teams/{id}/events`.
      *
      * @param Request               $request    Request with `art` (`training` or `match`), `date`, `startTime`, `endTime`,

@@ -90,8 +90,9 @@ Funktionalität: Termine für beliebige Gruppen erstellen
     Angenommen ich bin als "Carla Coach" ohne Rolle angemeldet
     Wenn ich meine Termine öffne
     Dann zeigt mein Terminkalender:
-      | title              | kind    |
-      | Vereinsversammlung | event  |
+      | title              | kind     |
+      | Techniktraining    | training |
+      | Vereinsversammlung | event    |
 
   Szenario: Szenario 4 – Die Obergruppe sieht die Termine der Untergruppe nicht
     Angenommen in der Gruppe "U12" gibt es einen Termin "Team-Abend" in 6 Tagen

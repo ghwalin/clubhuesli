@@ -40,7 +40,7 @@ final class InMemoryMailQueueDao extends MailQueueDao
         $package = [];
         foreach ($this->rows as $row) {
             if ($row['status'] === self::PENDING && count($package) < max(1, $limit)) {
-                $package[] = ['id' => $row['id'], 'to' => $row['to'], 'subject' => $row['subject'], 'body' => $row['body'], 'groupMailId' => $row['groupMailId']];
+                $package[] = ['id' => $row['id'], 'to' => $row['to'], 'subject' => $row['subject'], 'body' => $row['body'], 'html' => $row['html'] ?? null, 'groupMailId' => $row['groupMailId']];
             }
         }
 

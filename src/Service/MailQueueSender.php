@@ -50,7 +50,11 @@ final class MailQueueSender
                 if ($id !== null) {
                     $options[$id] ??= $this->optionsOf($id);
                 }
-                $this->transport->send($mail['to'], $mail['subject'], $mail['body'], $id === null ? null : $options[$id]);
+                $this->transport->send($mail['to'], $mail['subject'], $mail['body'], match (true) {
+                    $id !== null                  => $options[$id],
+                    ($mail['html'] ?? null) !== null => new MailOptions(html: $mail['html']),
+                    default                       => null,
+                });
                 $this->queue->markSent($mail['id']);
                 $result['sent']++;
             } catch (Throwable $exception) {

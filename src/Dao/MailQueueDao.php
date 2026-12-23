@@ -46,7 +46,7 @@ class MailQueueDao
     /**
      * Queues mails.
      *
-     * @param array<int, array{to: string, subject: string, body: string}> $mails     The mails.
+     * @param array<int, array{to: string, subject: string, body: string, html?: string}> $mails The mails.
      * @param string|null                                                   $calloutId Id of the callout they belong to.
      * @param string|null                                                   $groupMailId Id of the group mail they belong to; it holds
      *                                                                                 the HTML, the attachments and the sender.
@@ -54,11 +54,11 @@ class MailQueueDao
     public function enqueue(array $mails, ?string $calloutId = null, ?string $groupMailId = null): void
     {
         $insert = $this->connection()->prepare(
-            'INSERT INTO mail_queue (callout_id, group_mail_id, recipient, subject, body) VALUES (' . ($calloutId === null ? 'NULL' : 'UNHEX(:callout)')
-            . ', ' . ($groupMailId === null ? 'NULL' : 'UNHEX(:groupMail)') . ', :recipient, :subject, :body)'
+            'INSERT INTO mail_queue (callout_id, group_mail_id, recipient, subject, body, html) VALUES (' . ($calloutId === null ? 'NULL' : 'UNHEX(:callout)')
+            . ', ' . ($groupMailId === null ? 'NULL' : 'UNHEX(:groupMail)') . ', :recipient, :subject, :body, :html)'
         );
         foreach ($mails as $mail) {
-            $values = ['recipient' => $mail['to'], 'subject' => $mail['subject'], 'body' => $mail['body']];
+            $values = ['recipient' => $mail['to'], 'subject' => $mail['subject'], 'body' => $mail['body'], 'html' => $mail['html'] ?? null];
             if ($calloutId !== null) {
                 $values['callout'] = Uuid::toHex($calloutId);
             }
@@ -78,13 +78,13 @@ class MailQueueDao
      */
     public function nextPackage(int $limit): array
     {
-        $statement = $this->connection()->prepare('SELECT id, group_mail_id, recipient, subject, body FROM mail_queue WHERE status = :status ORDER BY id LIMIT :limit');
+        $statement = $this->connection()->prepare('SELECT id, group_mail_id, recipient, subject, body, html FROM mail_queue WHERE status = :status ORDER BY id LIMIT :limit');
         $statement->bindValue('status', self::PENDING);
         $statement->bindValue('limit', max(1, $limit), PDO::PARAM_INT);
         $statement->execute();
 
         return array_map(static fn (array $row): array => [
-            'id' => (int) $row['id'], 'to' => $row['recipient'], 'subject' => $row['subject'], 'body' => $row['body'],
+            'id' => (int) $row['id'], 'to' => $row['recipient'], 'subject' => $row['subject'], 'body' => $row['body'], 'html' => $row['html'],
             'groupMailId' => $row['group_mail_id'] === null ? null : Uuid::fromBinary($row['group_mail_id']),
         ], $statement->fetchAll());
     }

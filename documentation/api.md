@@ -27,8 +27,11 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | GET     | `/api/group-mails` | Protokoll mit Zustellstatus (Admin und Geschäftsstelle: alle; sonst nur eigene) |
 | GET     | `/api/group-mails/{id}` | Ein Protokolleintrag mit Text und Namen der Anhänge |
 | PUT     | `/api/events/{id}/participation` | An- oder abmelden (`status` `attending`/`absent`, `reason`, `comment`); mit `childId` für ein minderjähriges Kind, sonst `403` |
+| POST    | `/api/rsvp/check`            | Ohne Anmeldung: Termin, Name und Antwort zum `token` eines Erinnerungs-Links; `404` ungültig, `410` abgelaufen, abgesagt oder verschoben |
+| POST    | `/api/rsvp`                  | Ohne Anmeldung: über den Link antworten (`token`, `status`, `reason`, `comment`), Regeln wie in der App, nur bis zum Anmeldeschluss |
+| GET, PUT | `/api/teams/{id}/reminders` | Erinnerungszeitpunkte des Teams (Coaches): `days`, beim Ändern Text wie `10, 5`; leer = keine Erinnerungen |
 | POST    | `/api/me/absences`           | Für einen Zeitraum abmelden (`from`, `to`, `reason`, `comment`), auch für später erfasste Termine; mit `childId` für ein minderjähriges Kind, sonst `403` |
-| GET     | `/api/events/{id}/participations` | Antworten des Teams (Coaches); `answeredBy` nennt die erziehungsberechtigte Person, die geantwortet hat |
+| GET     | `/api/events/{id}/participations` | Antworten des Teams (Coaches): `players` und `coaches`, getrennt gezählt; `answeredBy` nennt die erziehungsberechtigte Person, die geantwortet hat |
 | PUT     | `/api/me/email`              | Eigene E-Mail-Adresse ändern (`email`, `currentPassword`) |
 | PUT     | `/api/me/password`           | Eigenes Passwort ändern (`currentPassword`, `newPassword`, `newPasswordRepeat`); beendet die anderen Sitzungen |
 | POST    | `/api/me/passkeys/options`   | Passkey anlegen: Challenge und Optionen (`currentPassword`; ohne Passwort genügt eine Anmeldung mit Passkey oder Chilis-Konto vor höchstens 5 Minuten) |

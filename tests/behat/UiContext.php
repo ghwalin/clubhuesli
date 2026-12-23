@@ -41,7 +41,7 @@ final class UiContext extends MinkContext
         'helper_assignment_log', 'helper_assignment_group', 'helper_assignment', 'helper_shift',
         'helper_event_game', 'helper_event', 'helper_event_type_position', 'helper_event_type',
         'helper_assignment_type_group', 'helper_assignment_type',
-        'participation', 'team_event', 'membership', 'group_hierarchy', 'club_group', 'guardianship', 'team_member',
+        'event_notification', 'participation', 'team_event', 'membership', 'group_hierarchy', 'club_group', 'guardianship', 'team_member',
         'natural_person', 'legal_person', 'person_role', 'passkey', 'account_token', 'registration', 'recovery_request', 'person', 'season',
     ];
 
@@ -158,6 +158,42 @@ final class UiContext extends MinkContext
         // The top bar can be wider than the headless window and the page scrolled: click through the script instead of the position.
         $this->getSession()->evaluateScript("document.getElementById('logout-button').click()");
         $this->iShouldEventuallySee('Chilis-Konto');
+    }
+
+    /**
+     * Runs the reminder job against the test schema.
+     */
+    #[When('the reminder job runs')]
+    public function theReminderJobRuns(): void
+    {
+        $groups  = new \Clubhuesli\Dao\GroupDao();
+        $persons = new \Clubhuesli\Dao\PersonDao();
+        $events  = new \Clubhuesli\Dao\TeamEventDao();
+        $reader  = new \Clubhuesli\Service\MembershipReader($groups, new \Clubhuesli\Dao\SeasonDao(), new \Clubhuesli\Dao\MembershipDao(), $persons);
+        (new \Clubhuesli\Service\EventReminderService(
+            $events,
+            $groups,
+            $persons,
+            new \Clubhuesli\Service\ParticipationService(new \Clubhuesli\Dao\ParticipationDao(), $events, $reader),
+            new \Clubhuesli\Dao\EventNotificationDao(),
+            new \Clubhuesli\Dao\MailQueueDao(),
+            new \Clubhuesli\Service\GuardianshipService($persons)
+        ))->run(new \DateTimeImmutable('now', new \DateTimeZone('Europe/Zurich')));
+    }
+
+    /**
+     * Follows the answer link of the newest reminder to an address.
+     */
+    #[When('I follow the link :label of the reminder to :email')]
+    public function iFollowTheReminderLink(string $label, string $email): void
+    {
+        $statement = Database::connection()->prepare('SELECT body FROM mail_queue WHERE recipient = :email ORDER BY id DESC LIMIT 1');
+        $statement->execute(['email' => $email]);
+        $answer = $label === 'Ich komme' ? 'attending' : 'absent';
+        if (preg_match('/\?rsvp=[0-9a-f]{64}&answer=' . $answer . '/', (string) $statement->fetchColumn(), $match) !== 1) {
+            throw new RuntimeException("No reminder with a link for {$email}");
+        }
+        $this->visit('/' . $match[0]);
     }
 
     /**

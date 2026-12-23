@@ -21,6 +21,22 @@
     </table>
 </section>
 
+<section class="card" id="reminder-card" hidden>
+    <h2>Erinnerungen per Mail</h2>
+    <form id="reminder-form" novalidate>
+        <div class="field">
+            <label for="reminder-days">Tage vor dem Termin</label>
+            <input type="text" id="reminder-days" name="days" inputmode="numeric" placeholder="10, 5">
+            <p class="hint">Wer noch nicht geantwortet hat, wird an diesen Tagen erinnert. Leer: keine Erinnerungen.</p>
+            <p class="field-error" data-error-for="days"></p>
+        </div>
+        <p class="form-error" id="reminder-error" hidden></p>
+        <div class="actions">
+            <button type="submit" class="button">Erinnerungen speichern</button>
+        </div>
+    </form>
+</section>
+
 <section class="card" id="event-card">
     <h2 id="event-form-title">Termin erstellen</h2>
     <form id="event-form" novalidate>
@@ -107,6 +123,10 @@
                     <option value="folgende">diesen und alle folgenden der Serie</option>
                 </select>
                 <p class="hint">Bei «alle folgenden» verschiebt sich auch das Datum der späteren Termine um dieselbe Anzahl Tage.</p>
+            </div>
+            <div class="field" id="event-reminder-field" hidden>
+                <label for="event-reminder"><input type="checkbox" id="event-reminder" name="reminder"> Mitglieder erinnern</label>
+                <p class="hint">Wer noch nicht geantwortet hat, erhält 10 und 5 Tage vorher eine E-Mail.</p>
             </div>
             <div class="field">
                 <label for="event-description">Beschreibung</label>

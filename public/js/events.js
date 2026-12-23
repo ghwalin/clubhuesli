@@ -70,6 +70,27 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
     document.getElementById('event-card').hidden = !canEdit;
     document.getElementById('events-actions-head').hidden = !canEdit;
 
+    // The coaches of a team set when it reminds; who coaches another team only gets no form.
+    if (canEdit && !group) {
+        const reminderForm = document.getElementById('reminder-form');
+        const reminderDays = document.getElementById('reminder-days');
+        api.reminders(teamId).then((days) => {
+            reminderDays.value = days.join(', ');
+            document.getElementById('reminder-card').hidden = false;
+        }).catch(() => {});
+        reminderForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            ctx.setMessage('reminder-error', null);
+            reminderForm.querySelector('[data-error-for="days"]').textContent = '';
+            try {
+                reminderDays.value = (await api.updateReminders(teamId, reminderDays.value)).join(', ');
+                ctx.showToast('Erinnerungen gespeichert.');
+            } catch (error) {
+                showError(error, 'reminder-error', ctx, 'Speichern fehlgeschlagen');
+            }
+        });
+    }
+
     /** Shows the fields that depend on the kind and on the repetition. */
     function updateForm() {
         const match = kindSelect.value === 'match';
@@ -81,6 +102,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
         document.getElementById('event-repeat-until-field').hidden = match || !creating || repeatSelect.value === 'keine';
         document.getElementById('event-scope-field').hidden = creating || !document.getElementById('event-scope').dataset.series;
         document.getElementById('event-title-required').hidden = kindSelect.value !== 'event';
+        document.getElementById('event-reminder-field').hidden = kindSelect.value !== 'event';
     }
     kindSelect.addEventListener('change', updateForm);
     repeatSelect.addEventListener('change', updateForm);
@@ -121,6 +143,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
         document.getElementById('event-deadline').value = (event.deadline ?? '').replace(' ', 'T');
         document.getElementById('event-deadline').dataset.initial = (event.deadline ?? '').replace(' ', 'T');
         document.getElementById('event-description').value = event.description ?? '';
+        document.getElementById('event-reminder').checked = event.reminder;
         if (event.seriesId) {
             document.getElementById('event-scope').dataset.series = '1';
         }
@@ -249,7 +272,8 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
         const box = document.createElement('div');
         box.className = 'confirm';
         box.dataset.answersBox = '1';
-        const items = result.players.map((player) => {
+        const summary = (counts) => `${counts.attending} angemeldet, ${counts.absent} abgemeldet, ${counts.open} offen`;
+        const item = (player) => {
             const details = [
                 player.reasonLabel,
                 player.comment,
@@ -257,9 +281,13 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
                 player.answeredBy ? `Antwort von Elternteil ${player.answeredBy}` : null,
             ].filter(Boolean).map((value) => ctx.escapeHtml(value)).join(', ');
             return `<li>${ctx.escapeHtml(player.displayName)}: ${label[player.status]}${details ? ` (${details})` : ''}</li>`;
-        }).join('');
-        box.innerHTML = `<p><strong>${result.counts.attending} angemeldet, ${result.counts.absent} abgemeldet,
-            ${result.counts.open} offen</strong></p><ul class="list">${items || '<li class="hint">Keine Spielerinnen im Team.</li>'}</ul>
+        };
+        // Coaches are listed and counted separately; an event of a group has none.
+        const coaches = result.coaches.length === 0 ? ''
+            : `<p><strong>Coaches: ${summary(result.coachCounts)}</strong></p><ul class="list">${result.coaches.map(item).join('')}</ul>`;
+        box.innerHTML = `<p><strong>${result.coaches.length > 0 ? 'Spielerinnen: ' : ''}${summary(result.counts)}</strong></p>
+            <ul class="list">${result.players.map(item).join('') || '<li class="hint">Keine Spielerinnen im Team.</li>'}</ul>
+            ${coaches}
             <button type="button" class="button" data-close>Schliessen</button>`;
         anchor.insertAdjacentElement('afterend', box);
         box.querySelector('[data-close]').addEventListener('click', () => box.remove());
@@ -299,6 +327,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
             deadline: value('event-deadline'),
             opponent: match ? value('event-opponent') : null,
             home: match ? (value('event-home') === '' ? null : value('event-home') === '1') : null,
+            reminder: kindSelect.value === 'event' && document.getElementById('event-reminder').checked,
         };
         try {
             if (idField.value) {

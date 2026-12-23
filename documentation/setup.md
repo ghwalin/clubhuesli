@@ -90,6 +90,14 @@ Die Mitgliederart (`person.member_type`) ist entfallen. Bestehende Datenbanken e
 `mysql -u root -p clubhuesli < database/migrate_remove_member_type.sql`. Die Standardgruppen
 (optional): `mysql -u root -p clubhuesli < database/seed_groups.sql`.
 
+## Terminerinnerungen
+
+* Bestehende Datenbank anpassen: `database/migrations/2026-12-23_event_reminders.sql` ausführen. Ohne diese Anpassung lassen
+  sich weder Termine laden noch Mails vormerken.
+* `bin/remind_events.php` per Cron stündlich tagsüber ausführen (z. B. `0 7-20 * * *`), dazu `bin/send_mails.php`.
+* `app.url` muss die von aussen erreichbare Adresse sein, sonst funktionieren die Antwort-Links nicht.
+* Beim ersten Lauf werden alle fälligen Erinnerungen der nächsten Tage auf einmal verschickt.
+
 ## Gruppen-Mails
 
 * Bestehende Datenbank anpassen: `database/migrations/2026-12-23_group_mail.sql` ausführen. Ohne diese Anpassung lässt sich

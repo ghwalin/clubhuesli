@@ -57,6 +57,11 @@ final class FeatureContext implements Context
     use AuditSteps;
     use CalendarSteps;
     use GroupMailSteps;
+    use ReminderSteps;
+
+    /** @var \Clubhuesli\Dao\EventNotificationDao Log of the reminders. */
+    private \Clubhuesli\Dao\EventNotificationDao $eventNotificationDao;
+
     use HelperSteps;
     use RegistrationSteps;
     use RecoverySteps;
@@ -275,6 +280,7 @@ final class FeatureContext implements Context
             $this->groupDao         = new GroupDao($pdo);
             $this->membershipDao    = new MembershipDao($pdo);
             $this->eventDao         = new TeamEventDao($pdo);
+            $this->eventNotificationDao = new \Clubhuesli\Dao\EventNotificationDao($pdo);
             $this->participationDao = new ParticipationDao($pdo);
             $this->resetHelperData($pdo);
         } else {
@@ -292,6 +298,7 @@ final class FeatureContext implements Context
             $this->groupDao         = new InMemoryGroupDao();
             $this->membershipDao    = new InMemoryMembershipDao();
             $this->eventDao         = new \Clubhuesli\Tests\Fake\InMemoryTeamEventDao();
+            $this->eventNotificationDao = new \Clubhuesli\Tests\Fake\InMemoryEventNotificationDao();
             $this->participationDao = new \Clubhuesli\Tests\Fake\InMemoryParticipationDao();
             $this->resetHelperData(null);
         }
@@ -1702,7 +1709,8 @@ final class FeatureContext implements Context
             $this->auditLogDao,
             $this->authChallengeDao,
             $this->refreshTokenDao,
-            $this->groupMailDao
+            $this->groupMailDao,
+            $this->eventNotificationDao
         );
     }
 
@@ -4326,6 +4334,33 @@ final class FeatureContext implements Context
     public function iOpenMyEvents(): void
     {
         $this->response = $this->kernel->handle(Request::create('GET', '/me/events'));
+    }
+
+    /**
+     * Checks the separate numbers of players and coaches of an event.
+     */
+    #[Then('/^zählt der Termin "([^"]*)" (\d+) Spielerinnen und (\d+) von (\d+) Coaches als angemeldet$/')]
+    public function theEventCounts(string $title, string $players, string $coaches, string $total): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/me/events/' . $this->eventIdOf($title)));
+        $event          = $this->responseData()['event'];
+        $actual         = [$event['registeredCount'], $event['coachRegisteredCount'], $event['coachCount']];
+        if ($actual !== [(int) $players, (int) $coaches, (int) $total]) {
+            throw new RuntimeException('Gezählt (Spielerinnen, Coaches angemeldet, Coaches): ' . implode(', ', $actual));
+        }
+    }
+
+    /**
+     * Checks that the participation lists coaches and players separately.
+     */
+    #[Then('/^listet die Teilnahme die Coaches "([^"]*)" und die Spielerinnen "([^"]*)"$/')]
+    public function theParticipationLists(string $coaches, string $players): void
+    {
+        $data   = $this->responseData();
+        $actual = [implode(', ', array_column($data['coaches'], 'displayName')), implode(', ', array_column($data['players'], 'displayName'))];
+        if ($actual !== [$coaches, $players]) {
+            throw new RuntimeException('Teilnahme: ' . implode(' | ', $actual));
+        }
     }
 
     /**

@@ -27,9 +27,10 @@ Funktionalität: An- und Abmeldung für Trainings und Matches
       | Techniktraining | training | open     | ja         |
       | Cup-Spiel       | match    | open     | ja         |
 
-  Szenario: Szenario 1 – Wer in keinem Team spielt, sieht keine Termine
+  Szenario: Szenario 1 – Wer in keinem Team spielt und keines coacht, sieht keine Termine
     Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
-    Und ich bin als "Carla Coach" ohne Rolle angemeldet
+    Und "Nora Niemand" ist als Person ohne Team erfasst
+    Und ich bin als "Nora Niemand" ohne Rolle angemeldet
     Wenn ich meine Termine öffne
     Dann zeigt mein Terminkalender keine Termine
 
@@ -418,6 +419,46 @@ Funktionalität: An- und Abmeldung für Trainings und Matches
       | Mia Muster    | absent | vacation | Maria Muster |
       | Paula Spieler | open   |          |              |
       | Pia Spieler   | open   |          |              |
+
+  Szenario: Coaches – Szenario 1 und 2: Der Coach sieht die Termine und antwortet
+    Angenommen im Team "U12" gibt es ein Match "Cup" in 10 Tagen
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Wenn ich meine Termine öffne
+    Dann zeigt mein Terminkalender:
+      | title | myStatus | canRespond |
+      | Cup   | open     | ja         |
+    Wenn ich mich für den Termin "Cup" anmelde
+    Dann wird gespeichert
+    Wenn ich mich für den Termin "Cup" ohne Grund abmelde
+    Dann wird nicht gespeichert
+    Und wird das Feld "reason" markiert
+
+  Szenario: Coaches – Szenario 3: Separat gezählt und gelistet
+    Angenommen im Team "U12" gibt es ein Match "Cup" in 10 Tagen
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Und ich mich für den Termin "Cup" anmelde
+    Dann zählt der Termin "Cup" 0 Spielerinnen und 1 von 1 Coaches als angemeldet
+    Wenn ich versuche, die Teilnahme zum Termin "Cup" zu öffnen
+    Dann listet die Teilnahme die Coaches "Carla Coach" und die Spielerinnen "Paula Spieler, Pia Spieler"
+
+  Szenario: Coaches – Szenario 4: Abmeldung für einen Zeitraum gilt auch für später erfasste Termine
+    Angenommen im Team "U12" gibt es ein Match "Cup" in 10 Tagen
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Wenn ich mich vom in 1 Tagen bis in 30 Tagen mit dem Grund "vacation" abmelde
+    Dann wird gespeichert
+    Wenn ich im Team "U12" ein Training erstelle mit:
+      | title     | Nachgereicht |
+      | date      | in 12 Tagen  |
+      | location  | Turnhalle    |
+      | startTime | 18:00        |
+      | endTime   | 19:30        |
+    Dann wird gespeichert
+    Und zählt der Termin "Cup" 0 Spielerinnen und 0 von 1 Coaches als angemeldet
+    Wenn ich meine Termine öffne
+    Dann zeigt mein Terminkalender:
+      | title        | myStatus |
+      | Cup          | absent   |
+      | Nachgereicht | absent   |
 
   Szenario: Kalender – Zugesagte Helfereinsätze der Person und ihrer Kinder
     Angenommen "Mia Muster" ist minderjährige Spielerin im Team "U12"

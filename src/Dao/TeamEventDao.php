@@ -17,7 +17,7 @@ class TeamEventDao
     /** Columns of an event; the ids come back as hex text. */
     private const SELECT = 'SELECT HEX(id) AS id, HEX(team_id) AS team_id, kind, title, event_date, start_time, end_time,'
         . ' location, description, opponent, home, max_participants, deadline, HEX(series_id) AS series_id, status,'
-        . ' HEX(created_by) AS created_by FROM team_event';
+        . ' HEX(created_by) AS created_by, reminder, created_at FROM team_event';
 
     /** @var PDO|null The connection used by this DAO; resolved on first use. */
     private ?PDO $connection;
@@ -145,15 +145,16 @@ class TeamEventDao
             'deadline' => $event->getDeadline(),
             'series'   => $event->getSeriesId() === null ? null : Uuid::toHex($event->getSeriesId()),
             'status'   => $event->getStatus(),
+            'reminder' => (int) $event->hasReminder(),
         ];
         if ($event->getId() === null) {
             $id = Uuid::generate();
             $this->connection()
                 ->prepare(
                     'INSERT INTO team_event (id, team_id, kind, title, event_date, start_time, end_time, location,'
-                    . ' description, opponent, home, max_participants, deadline, series_id, status, created_by)'
+                    . ' description, opponent, home, max_participants, deadline, series_id, status, reminder, created_by)'
                     . ' VALUES (UNHEX(:id), UNHEX(:team), :kind, :title, :date, :start, :end, :location, :descr,'
-                    . ' :opponent, :home, :max, :deadline, UNHEX(:series), :status, UNHEX(:creator))'
+                    . ' :opponent, :home, :max, :deadline, UNHEX(:series), :status, :reminder, UNHEX(:creator))'
                 )
                 ->execute($values + [
                     'id'      => Uuid::toHex($id),
@@ -166,7 +167,7 @@ class TeamEventDao
                     'UPDATE team_event SET team_id = UNHEX(:team), kind = :kind, title = :title, event_date = :date,'
                     . ' start_time = :start, end_time = :end, location = :location, description = :descr,'
                     . ' opponent = :opponent, home = :home, max_participants = :max, deadline = :deadline,'
-                    . ' series_id = UNHEX(:series), status = :status WHERE id = UNHEX(:id)'
+                    . ' series_id = UNHEX(:series), status = :status, reminder = :reminder WHERE id = UNHEX(:id)'
                 )
                 ->execute($values + ['id' => Uuid::toHex((string) $event->getId())]);
         }

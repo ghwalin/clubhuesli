@@ -230,6 +230,43 @@ export const api = {
     },
 
     /**
+     * Tells what the answer link of a reminder is for.
+     *
+     * @param {string} token Token of the link.
+     * @returns {Promise<{name: string, teamName: string, event: object, myStatus: string}>}
+     */
+    async checkRsvp(token) {
+        return request('rsvp/check', { method: 'POST', body: { token } });
+    },
+
+    /**
+     * Answers an event with the link of a reminder.
+     *
+     * @param {{token: string, status: string, reason?: string, comment?: string}} answer The answer.
+     * @returns {Promise<{myStatus: string}>}
+     */
+    async answerRsvp(answer) {
+        return request('rsvp', { method: 'POST', body: answer });
+    },
+
+    /**
+     * @param {string} teamId Id of the team.
+     * @returns {Promise<number[]>} Days before an event on which the team reminds.
+     */
+    async reminders(teamId) {
+        return (await request(`teams/${teamId}/reminders`)).days;
+    },
+
+    /**
+     * @param {string} teamId Id of the team.
+     * @param {string} days Text like «10, 5»; empty switches the reminders off.
+     * @returns {Promise<number[]>} The stored days.
+     */
+    async updateReminders(teamId, days) {
+        return (await request(`teams/${teamId}/reminders`, { method: 'PUT', body: { days } })).days;
+    },
+
+    /**
      * Queues a mail to a group.
      *
      * @param {string} groupId Id of the group.

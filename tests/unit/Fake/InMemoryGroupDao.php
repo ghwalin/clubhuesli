@@ -19,6 +19,25 @@ final class InMemoryGroupDao extends GroupDao
     /** @var array<int, array{0: string, 1: string}> Parent/child links. */
     private array $links = [];
 
+    /** @var array<string, array{days: array<int, int>, changedOn: string|null}> Reminder settings, keyed by group id. */
+    private array $reminders = [];
+
+    /**
+     * {@inheritDoc}
+     */
+    public function reminderSetting(string $id): array
+    {
+        return $this->reminders[strtolower($id)] ?? ['days' => [10, 5], 'changedOn' => null];
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function saveReminderSetting(string $id, array $days, string $today): void
+    {
+        $this->reminders[strtolower($id)] = ['days' => $days, 'changedOn' => $today];
+    }
+
     /**
      * {@inheritDoc}
      */
