@@ -1,0 +1,230 @@
+<h1 class="page-title">Teamkasse</h1>
+
+<div class="toolbar">
+    <div class="field field--inline" id="cash-team-field" hidden>
+        <label for="cash-team">Team</label>
+        <select id="cash-team"></select>
+    </div>
+</div>
+<p class="form-error" id="cash-error" hidden></p>
+<p class="hint" id="cash-none" hidden>Du hast zurzeit keine Teamkasse.</p>
+
+<div id="cash-content" hidden>
+    <p id="cash-summary"></p>
+    <p class="hint" id="cash-payment-info" hidden></p>
+
+    <fieldset id="cash-overview" hidden>
+        <legend>Offene Beträge</legend>
+        <div class="actions"><button type="button" class="button" id="cash-remind-all">Alle erinnern</button></div>
+        <table class="table">
+            <thead>
+                <tr><th>Person</th><th><button type="button" class="table__sort" id="cash-sort">Offen</button></th><th></th></tr>
+            </thead>
+            <tbody id="cash-account-rows"></tbody>
+        </table>
+    </fieldset>
+
+    <fieldset id="cash-fine-card" hidden>
+        <legend>Strafe vergeben</legend>
+        <form id="cash-fine-form" novalidate>
+            <div class="field">
+                <label for="fine-persons">Personen <span class="required">*</span> (mehrere mit Ctrl/Cmd)</label>
+                <select id="fine-persons" name="personIds" multiple size="6"></select>
+                <p class="field-error" data-error-for="personIds"></p>
+            </div>
+            <div class="grid">
+                <div class="field">
+                    <label for="fine-type">Strafe</label>
+                    <select id="fine-type" name="fineTypeId"></select>
+                    <p class="field-error" data-error-for="fineTypeId"></p>
+                </div>
+                <div class="field" data-free>
+                    <label for="fine-reason">Grund <span class="required">*</span></label>
+                    <input type="text" id="fine-reason" name="reason" maxlength="100">
+                    <p class="field-error" data-error-for="reason"></p>
+                </div>
+                <div class="field" data-free>
+                    <label for="fine-amount">Betrag (CHF) <span class="required">*</span></label>
+                    <input type="number" id="fine-amount" name="amount" min="0.05" step="0.05">
+                    <p class="field-error" data-error-for="amount"></p>
+                </div>
+                <div class="field">
+                    <label for="fine-date">Datum</label>
+                    <input type="date" id="fine-date" name="date">
+                    <p class="field-error" data-error-for="date"></p>
+                </div>
+                <div class="field">
+                    <label for="fine-event">Training / Match</label>
+                    <select id="fine-event" name="eventId"></select>
+                    <p class="field-error" data-error-for="eventId"></p>
+                </div>
+                <div class="field">
+                    <label for="fine-comment">Kommentar</label>
+                    <input type="text" id="fine-comment" name="comment" maxlength="250">
+                    <p class="field-error" data-error-for="comment"></p>
+                </div>
+            </div>
+            <div class="actions"><button type="submit" class="button button--primary">Strafe vergeben</button></div>
+        </form>
+    </fieldset>
+
+    <fieldset id="cash-payment-card" hidden>
+        <legend>Zahlung verbuchen</legend>
+        <form id="cash-payment-form" novalidate>
+            <div class="grid">
+                <div class="field">
+                    <label for="payment-person">Person <span class="required">*</span></label>
+                    <select id="payment-person" name="personId"></select>
+                    <p class="field-error" data-error-for="personId"></p>
+                </div>
+                <div class="field">
+                    <label for="payment-amount">Betrag (CHF) <span class="required">*</span></label>
+                    <input type="number" id="payment-amount" name="amount" min="0.05" step="0.05">
+                    <p class="field-error" data-error-for="amount"></p>
+                </div>
+                <div class="field">
+                    <label for="payment-method">Zahlungsart <span class="required">*</span></label>
+                    <select id="payment-method" name="method"></select>
+                    <p class="field-error" data-error-for="method"></p>
+                </div>
+                <div class="field">
+                    <label for="payment-date">Datum</label>
+                    <input type="date" id="payment-date" name="date">
+                    <p class="field-error" data-error-for="date"></p>
+                </div>
+            </div>
+            <div class="actions">
+                <button type="submit" class="button button--primary">Zahlung verbuchen</button>
+                <button type="button" class="button" id="payment-all">Alles bezahlt</button>
+            </div>
+        </form>
+    </fieldset>
+
+    <fieldset id="cash-expense-card" hidden>
+        <legend>Ausgaben</legend>
+        <table class="table" id="cash-expense-table">
+            <thead><tr><th>Datum</th><th>Zweck</th><th>Betrag</th></tr></thead>
+            <tbody id="cash-expense-rows"></tbody>
+        </table>
+        <p class="hint" id="cash-expense-empty" hidden>Noch keine Ausgaben.</p>
+        <form id="cash-expense-form" novalidate hidden>
+            <div class="grid">
+                <div class="field">
+                    <label for="expense-purpose">Zweck <span class="required">*</span></label>
+                    <input type="text" id="expense-purpose" name="purpose" maxlength="100">
+                    <p class="field-error" data-error-for="purpose"></p>
+                </div>
+                <div class="field">
+                    <label for="expense-amount">Betrag (CHF) <span class="required">*</span></label>
+                    <input type="number" id="expense-amount" name="amount" min="0.05" step="0.05">
+                    <p class="field-error" data-error-for="amount"></p>
+                </div>
+                <div class="field">
+                    <label for="expense-method">Zahlungsart <span class="required">*</span></label>
+                    <select id="expense-method" name="method"></select>
+                    <p class="field-error" data-error-for="method"></p>
+                </div>
+                <div class="field">
+                    <label for="expense-date">Datum</label>
+                    <input type="date" id="expense-date" name="date">
+                    <p class="field-error" data-error-for="date"></p>
+                </div>
+                <div class="field">
+                    <label for="expense-comment">Kommentar</label>
+                    <input type="text" id="expense-comment" name="comment" maxlength="250">
+                    <p class="field-error" data-error-for="comment"></p>
+                </div>
+            </div>
+            <div class="actions"><button type="submit" class="button button--primary">Ausgabe erfassen</button></div>
+        </form>
+    </fieldset>
+
+    <fieldset id="cash-history-card">
+        <legend id="cash-history-title">Mein Konto</legend>
+        <div class="grid" id="cash-filters" hidden>
+            <div class="field">
+                <label for="filter-kind">Art</label>
+                <select id="filter-kind">
+                    <option value="">Alle</option><option value="fine">Strafen</option>
+                    <option value="payment">Zahlungen</option><option value="expense">Ausgaben</option>
+                </select>
+            </div>
+            <div class="field"><label for="filter-person">Person</label><select id="filter-person"></select></div>
+            <div class="field"><label for="filter-reason">Strafe</label><select id="filter-reason"></select></div>
+            <div class="field"><label for="filter-from">Von</label><input type="date" id="filter-from"></div>
+            <div class="field"><label for="filter-to">Bis</label><input type="date" id="filter-to"></div>
+        </div>
+        <table class="table" id="cash-history-table">
+            <thead><tr><th>Datum</th><th>Person</th><th>Art</th><th>Grund</th><th>Betrag</th><th></th></tr></thead>
+            <tbody id="cash-history-rows"></tbody>
+        </table>
+        <p class="hint" id="cash-history-empty" hidden>Keine Einträge.</p>
+    </fieldset>
+
+    <fieldset id="cash-catalog-card" hidden>
+        <legend>Strafenkatalog</legend>
+        <table class="table">
+            <thead><tr><th>Strafe</th><th>Betrag</th><th></th></tr></thead>
+            <tbody id="cash-catalog-rows"></tbody>
+        </table>
+        <form id="cash-type-form" novalidate hidden>
+            <div class="grid">
+                <div class="field">
+                    <label for="type-label">Bezeichnung <span class="required">*</span></label>
+                    <input type="text" id="type-label" name="label" maxlength="100">
+                    <p class="field-error" data-error-for="label"></p>
+                </div>
+                <div class="field">
+                    <label for="type-amount">Betrag (CHF) <span class="required">*</span></label>
+                    <input type="number" id="type-amount" name="amount" min="0.05" step="0.05">
+                    <p class="field-error" data-error-for="amount"></p>
+                </div>
+            </div>
+            <div class="actions">
+                <button type="submit" class="button button--primary" id="type-submit">Strafe in den Katalog aufnehmen</button>
+                <button type="button" class="button" id="type-cancel" hidden>Abbrechen</button>
+            </div>
+        </form>
+    </fieldset>
+
+    <fieldset id="cash-takeover-card" hidden>
+        <legend>Stand aus SpielerPlus übernehmen</legend>
+        <p class="hint">Offene Beträge je Person erfassen, ein Guthaben mit Minus. Es werden keine Mails verschickt.
+            Zum Korrigieren den Übertrag in den Buchungen stornieren und neu erfassen.</p>
+        <form id="cash-takeover-form" novalidate>
+            <div class="grid">
+                <div class="field">
+                    <label for="takeover-date">Stichtag <span class="required">*</span></label>
+                    <input type="date" id="takeover-date" name="date">
+                    <p class="field-error" data-error-for="date"></p>
+                </div>
+                <div class="field">
+                    <label for="takeover-balance">Kassenstand (CHF) <span class="required">*</span></label>
+                    <input type="number" id="takeover-balance" name="balance" step="0.05">
+                    <p class="field-error" data-error-for="balance"></p>
+                </div>
+            </div>
+            <div class="grid" id="takeover-accounts"></div>
+            <p class="field-error" data-error-for="accounts"></p>
+            <div class="actions"><button type="submit" class="button button--primary">Stand übernehmen</button></div>
+        </form>
+    </fieldset>
+
+    <fieldset id="cash-settings-card" hidden>
+        <legend>Zahlungsinfos</legend>
+        <form id="cash-settings-form" novalidate>
+            <div class="field">
+                <label for="payment-info">IBAN, TWINT-Nummer der Kasse</label>
+                <textarea id="payment-info" name="paymentInfo" rows="3" maxlength="500"></textarea>
+                <p class="field-error" data-error-for="paymentInfo"></p>
+            </div>
+            <div class="actions"><button type="submit" class="button button--primary">Zahlungsinfos speichern</button></div>
+        </form>
+    </fieldset>
+
+    <fieldset id="cash-role-card" hidden>
+        <legend>Rolle Kassenwart/in</legend>
+        <p class="hint">Die Rolle gilt für die laufende Saison.</p>
+        <div id="cash-roles"></div>
+    </fieldset>
+</div>

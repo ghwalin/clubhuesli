@@ -56,6 +56,7 @@ final class FeatureContext implements Context
 {
     use AuditSteps;
     use CalendarSteps;
+    use CashSteps;
     use GroupMailSteps;
     use ReminderSteps;
 
@@ -283,6 +284,7 @@ final class FeatureContext implements Context
             $this->eventNotificationDao = new \Clubhuesli\Dao\EventNotificationDao($pdo);
             $this->participationDao = new ParticipationDao($pdo);
             $this->resetHelperData($pdo);
+            $this->cashDao          = new \Clubhuesli\Dao\CashDao($pdo);
         } else {
             $this->personDao        = new InMemoryPersonDao();
             $this->passkeyDao       = new InMemoryPasskeyDao();
@@ -301,6 +303,7 @@ final class FeatureContext implements Context
             $this->eventNotificationDao = new \Clubhuesli\Tests\Fake\InMemoryEventNotificationDao();
             $this->participationDao = new \Clubhuesli\Tests\Fake\InMemoryParticipationDao();
             $this->resetHelperData(null);
+            $this->cashDao          = new \Clubhuesli\Tests\Fake\InMemoryCashDao();
         }
         unset($this->userDao); // a new scenario starts without accounts
         $userDao             = $this->newUserDao();
@@ -1721,7 +1724,8 @@ final class FeatureContext implements Context
             $this->authChallengeDao,
             $this->refreshTokenDao,
             $this->groupMailDao,
-            $this->eventNotificationDao
+            $this->eventNotificationDao,
+            $this->cashDao
         );
     }
 

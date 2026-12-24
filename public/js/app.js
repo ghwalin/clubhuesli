@@ -8,6 +8,7 @@ import { api, ApiError } from './api.js';
 import { renderPersonRoles } from './roles.js';
 import { renderTeamEvents } from './events.js';
 import { renderMyEvents } from './attendance.js';
+import { renderTeamCash } from './cash.js';
 import { FLOWS, renderInvitationPage, renderInvitationPanel } from './invitation.js';
 import { renderRegistration } from './register.js';
 import { renderRecoveryRequest, renderRecoveryReset } from './recovery.js';
@@ -271,10 +272,10 @@ function renderTopbar() {
     // A person without a role has no management links: the own pages are the menu, the account area holds the e-mail and the logout.
     const basic = loggedIn && (state.user.roles ?? []).length === 0;
     nav.hidden = !loggedIn || !(manager || canCapture() || isHelperManager() || basic);
-    ['nav-my-events', 'nav-my-signup', 'nav-my-profile'].forEach((id) => {
+    ['nav-my-events', 'nav-my-signup', 'nav-my-cash', 'nav-my-profile'].forEach((id) => {
         document.getElementById(id).hidden = !basic;
     });
-    ['events-link', 'helper-signup-link', 'profile-link'].forEach((id) => {
+    ['events-link', 'helper-signup-link', 'cash-link', 'profile-link'].forEach((id) => {
         document.getElementById(id).hidden = basic;
     });
     document.getElementById('brand-link').setAttribute('href', loggedIn ? landingHash() : '#/login');
@@ -1287,6 +1288,10 @@ async function route() {
     }
     if (segments[0] === 'my-assignments') {
         await renderHelperSignup(viewContext);
+        return;
+    }
+    if (segments[0] === 'cash') {
+        await renderTeamCash(viewContext, segments[1] ?? null);
         return;
     }
     if (segments[0] === 'my-events') {

@@ -703,3 +703,112 @@ CREATE TABLE IF NOT EXISTS event_notification
     CONSTRAINT fk_event_notification_event FOREIGN KEY (event_id) REFERENCES team_event (id) ON DELETE CASCADE,
     CONSTRAINT fk_event_notification_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- Team cash (sprint 5): treasurers, catalogue of fines, fines, payments and
+-- expenses. Amounts are CHF. Entries of a deleted person are kept (person NULL),
+-- so that the balance does not change.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS team_treasurer
+(
+    team_id   BINARY(16)   NOT NULL,
+    season_id INT UNSIGNED NOT NULL,
+    person_id BINARY(16)   NOT NULL,
+    PRIMARY KEY (team_id, season_id, person_id),
+    CONSTRAINT fk_team_treasurer_team FOREIGN KEY (team_id) REFERENCES club_group (id) ON DELETE CASCADE,
+    CONSTRAINT fk_team_treasurer_season FOREIGN KEY (season_id) REFERENCES season (id) ON DELETE CASCADE,
+    CONSTRAINT fk_team_treasurer_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS team_cash
+(
+    team_id      BINARY(16)   PRIMARY KEY,
+    payment_info VARCHAR(500) NULL,
+    opening_balance DECIMAL(8, 2) NOT NULL DEFAULT 0 COMMENT 'balance taken over from SpielerPlus',
+    opening_date    DATE         NULL,
+    CONSTRAINT fk_team_cash_team FOREIGN KEY (team_id) REFERENCES club_group (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS fine_type
+(
+    id      BINARY(16)                 PRIMARY KEY COMMENT 'UUIDv7',
+    team_id BINARY(16)                 NOT NULL,
+    label   VARCHAR(100)               NOT NULL,
+    amount  DECIMAL(8, 2)              NOT NULL,
+    status  ENUM ('active','inactive') NOT NULL DEFAULT 'active',
+    UNIQUE KEY uq_fine_type (team_id, label),
+    CONSTRAINT fk_fine_type_team FOREIGN KEY (team_id) REFERENCES club_group (id) ON DELETE CASCADE,
+    CONSTRAINT chk_fine_type_amount CHECK (amount > 0)
+) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS fine
+(
+    id           BINARY(16)    PRIMARY KEY COMMENT 'UUIDv7',
+    team_id      BINARY(16)    NOT NULL,
+    person_id    BINARY(16)    NULL COMMENT 'NULL = person deleted',
+    fine_type_id BINARY(16)    NULL COMMENT 'NULL = free fine',
+    reason       VARCHAR(100)  NOT NULL,
+    amount       DECIMAL(8, 2) NOT NULL,
+    fine_date    DATE          NOT NULL,
+    event_id     BINARY(16)    NULL,
+    comment      VARCHAR(250)  NULL,
+    carried_over TINYINT(1)    NOT NULL DEFAULT 0 COMMENT 'open amount taken over from SpielerPlus',
+    created_by   BINARY(16)    NULL,
+    created_at   TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_fine_team (team_id, fine_date),
+    INDEX idx_fine_person (person_id),
+    cancelled_by  BINARY(16)    NULL,
+    cancelled_at  DATETIME      NULL COMMENT 'UTC',
+    cancel_reason VARCHAR(250)  NULL,
+    CONSTRAINT fk_fine_canceller FOREIGN KEY (cancelled_by) REFERENCES person (id) ON DELETE SET NULL,
+    CONSTRAINT fk_fine_team FOREIGN KEY (team_id) REFERENCES club_group (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_fine_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE SET NULL,
+    CONSTRAINT fk_fine_fine_type FOREIGN KEY (fine_type_id) REFERENCES fine_type (id) ON DELETE SET NULL,
+    CONSTRAINT fk_fine_event FOREIGN KEY (event_id) REFERENCES team_event (id) ON DELETE SET NULL,
+    CONSTRAINT fk_fine_creator FOREIGN KEY (created_by) REFERENCES person (id) ON DELETE SET NULL,
+    CONSTRAINT chk_fine_amount CHECK (amount > 0)
+) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS fine_payment
+(
+    id         BINARY(16)                            PRIMARY KEY COMMENT 'UUIDv7',
+    team_id    BINARY(16)                            NOT NULL,
+    person_id  BINARY(16)                            NULL COMMENT 'NULL = person deleted',
+    amount     DECIMAL(8, 2)                         NOT NULL,
+    paid_on    DATE                                  NOT NULL,
+    method     ENUM ('cash','twint','bank_transfer') NULL COMMENT 'NULL = carried over',
+    carried_over TINYINT(1)                          NOT NULL DEFAULT 0 COMMENT 'credit taken over, not in the balance',
+    created_by BINARY(16)                            NULL,
+    created_at TIMESTAMP                             NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_fine_payment_team (team_id, paid_on),
+    INDEX idx_fine_payment_person (person_id),
+    cancelled_by  BINARY(16)    NULL,
+    cancelled_at  DATETIME      NULL COMMENT 'UTC',
+    cancel_reason VARCHAR(250)  NULL,
+    CONSTRAINT fk_fine_payment_canceller FOREIGN KEY (cancelled_by) REFERENCES person (id) ON DELETE SET NULL,
+    CONSTRAINT fk_fine_payment_team FOREIGN KEY (team_id) REFERENCES club_group (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_fine_payment_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE SET NULL,
+    CONSTRAINT fk_fine_payment_creator FOREIGN KEY (created_by) REFERENCES person (id) ON DELETE SET NULL,
+    CONSTRAINT chk_fine_payment_amount CHECK (amount > 0)
+) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS cash_expense
+(
+    id         BINARY(16)                            PRIMARY KEY COMMENT 'UUIDv7',
+    team_id    BINARY(16)                            NOT NULL,
+    purpose    VARCHAR(100)                          NOT NULL,
+    amount     DECIMAL(8, 2)                         NOT NULL,
+    spent_on   DATE                                  NOT NULL,
+    method     ENUM ('cash','twint','bank_transfer') NOT NULL,
+    comment    VARCHAR(250)                          NULL,
+    created_by BINARY(16)                            NULL,
+    created_at TIMESTAMP                             NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_cash_expense_team (team_id, spent_on),
+    cancelled_by  BINARY(16)    NULL,
+    cancelled_at  DATETIME      NULL COMMENT 'UTC',
+    cancel_reason VARCHAR(250)  NULL,
+    CONSTRAINT fk_cash_expense_canceller FOREIGN KEY (cancelled_by) REFERENCES person (id) ON DELETE SET NULL,
+    CONSTRAINT fk_cash_expense_team FOREIGN KEY (team_id) REFERENCES club_group (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_cash_expense_creator FOREIGN KEY (created_by) REFERENCES person (id) ON DELETE SET NULL,
+    CONSTRAINT chk_cash_expense_amount CHECK (amount > 0)
+) ENGINE = InnoDB;

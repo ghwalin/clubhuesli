@@ -106,3 +106,10 @@ Die Mitgliederart (`person.member_type`) ist entfallen. Bestehende Datenbanken e
 * Anhänge sind höchstens 5 MB gross: `post_max_size` in PHP muss mindestens 8 MB sein (Standard).
 * Zum Bereinigen des Textes braucht PHP die Erweiterung `dom` (Paket `php-xml`).
 
+
+## Teamkasse
+
+* Bestehende Datenbank anpassen (als DB-Administrator): `mysql -u root -p < database/migrations/2026-12-24_team_cash.sql`.
+  Danach `mysql -u root -p < database/migrations/2026-12-24_team_cash_cancel.sql` (Stornieren und Übernahme).
+  Ohne diese Anpassungen lassen sich die Teamkasse nicht öffnen und Personen und Gruppen nicht löschen.
+* Die Mails zu Strafen laufen über die Mail-Warteschlange (`bin/send_mails.php`, `app.url` für den Link).

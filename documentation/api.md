@@ -92,6 +92,17 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | POST    | `/api/helper/assignments/{id}/signup` | Anmelden (`creditedPersonId`, `substituteName`, `substitutePhone`, `ageConfirmed`, `substituteConfirmed`, `confirmOverlap`, `remark`; Helferkoordinatorin/Admin zusätzlich `helperId`). Gruppen hart (`403`), Mindestalter und Überlappung brauchen Bestätigung (`422`), besetzt/abgesagt/Schicht vorbei `409` |
 | PUT     | `/api/helper/assignments/{id}/signup` | Gutschrift oder Bemerkung ändern: der Helfer bis Anlassbeginn, danach nur Helferkoordinatorin/Admin (mit Protokoll) |
 | DELETE  | `/api/helper/assignments/{id}/signup` | Anmeldung zurückziehen: Helfer bis 10 Tage vor Schichtbeginn (sonst `409`), Helferkoordinatorin/Admin jederzeit |
+| GET     | `/api/me/cash`               | Teams, deren Teamkasse die Person öffnen darf (eigene Teams, Teams mit eigenen Buchungen, Teams der minderjährigen Kinder) |
+| GET     | `/api/teams/{id}/cash`       | Teamkasse, soweit sichtbar: `accounts` (eigenes Konto und Kinder; Kassenwart/in alle), `paymentInfo`; Mitglieder zusätzlich `balance`, `catalog`, `expenses`; Coach `members`; Kassenwart/in `openTotal`, `members`, `events`, `deletedPersons`. `403` für Fremde |
+| PUT, DELETE | `/api/teams/{id}/cash/treasurers/{personId}` | Rolle Kassenwart/in für die laufende Saison geben oder entziehen; Coaches des Teams |
+| PUT     | `/api/teams/{id}/cash/settings` | `paymentInfo` (≤ 500 Zeichen); Kassenwart/in |
+| POST, PUT | `/api/teams/{id}/cash/fine-types[/{typeId}]` | Strafenkatalog (`label`, `amount`, `status` `active`/`inactive`); Kassenwart/in |
+| POST    | `/api/teams/{id}/cash/fines` | Strafe an `personIds`: `fineTypeId` oder `reason` und `amount`; optional `date`, `eventId`, `comment`. Mail an die Betroffenen und Erziehungsberechtigte Minderjähriger; Kassenwart/in |
+| POST    | `/api/teams/{id}/cash/payments` | Zahlung (`personId`, `method` `cash`/`twint`/`bank_transfer`, `amount` oder `all: true`, optional `date`); Kassenwart/in |
+| POST    | `/api/teams/{id}/cash/expenses` | Ausgabe (`purpose`, `amount`, `method`, optional `date`, `comment`); Kassenwart/in |
+| POST    | `/api/teams/{id}/cash/{fines\|payments\|expenses}/{entryId}/cancel` | Eintrag stornieren (`reason`); er bleibt sichtbar und zählt nicht mehr. Mail an die Betroffenen (nicht bei Ausgaben und Überträgen); Kassenwart/in |
+| POST    | `/api/teams/{id}/cash/reminders` | Zahlungserinnerung (`personIds` oder `all: true`); Antwort `reminded`, `unreachable`; Kassenwart/in |
+| POST    | `/api/teams/{id}/cash/takeover` | Stand aus SpielerPlus (`date`, `balance`, `accounts` mit `personId` und `amount`, negativ = Guthaben); keine Mails; Kassenwart/in |
 | POST    | `/api/persons`               | Person erfassen                                 |
 | GET     | `/api/persons/{id}`          | Person inkl. Erziehungsberechtigte und Kinder   |
 | PUT     | `/api/persons/{id}`          | Person ändern                                   |

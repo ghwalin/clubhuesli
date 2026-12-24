@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Controller;
 
+use Clubhuesli\Dao\CashDao;
 use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\HelperAssignmentTypeDao;
 use Clubhuesli\Dao\HelperEventDao;
@@ -50,6 +51,7 @@ final class GroupController
         private readonly TeamEventDao $eventDao,
         private readonly HelperAssignmentTypeDao $assignmentTypeDao,
         private readonly HelperEventDao $helperEventDao,
+        private readonly CashDao $cashDao,
     ) {
     }
 
@@ -391,6 +393,9 @@ final class GroupController
         }
         if ($this->eventDao->findByTeam($groupId) !== []) {
             throw new ValidationException('status', 'Die Gruppe hat Termine und kann nicht gelöscht werden');
+        }
+        if ($this->cashDao->hasEntries($groupId)) {
+            throw new ValidationException('status', 'Die Gruppe hat Buchungen in der Teamkasse und kann nicht gelöscht werden');
         }
         foreach ($this->assignmentTypeDao->findAll() as $type) {
             if (in_array($groupId, $type->getGroupIds(), true)) {

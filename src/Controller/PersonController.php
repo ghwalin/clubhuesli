@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Controller;
 
+use Clubhuesli\Dao\CashDao;
 use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\PersonDao;
@@ -68,6 +69,7 @@ final class PersonController
         private readonly ?PersonNotificationDao $notifications = null,
         private readonly ?RegistrationDao $registrations = null,
         private readonly ?UserDao $accounts = null,
+        private readonly ?CashDao $cash = null,
     ) {
     }
 
@@ -292,6 +294,8 @@ final class PersonController
         $id = (string) $parameters['id'];
         $this->loadPerson($id);
 
+        // The entries in the team cash stay, without the person and its comments.
+        $this->cash?->forgetPerson(strtolower($id));
         $this->personDao->delete($id);
 
         return Response::noContent();

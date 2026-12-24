@@ -9,6 +9,9 @@ use Clubhuesli\Controller\AccountController;
 use Clubhuesli\Controller\AuditLogController;
 use Clubhuesli\Controller\AuthController;
 use Clubhuesli\Controller\CalendarFeedController;
+use Clubhuesli\Controller\CashController;
+use Clubhuesli\Dao\CashDao;
+use Clubhuesli\Service\CashService;
 use Clubhuesli\Controller\EventController;
 use Clubhuesli\Controller\GroupController;
 use Clubhuesli\Controller\GroupExportController;
@@ -141,7 +144,9 @@ final class ApiKernel
         ?\Clubhuesli\Dao\RefreshTokenDao $refreshTokenDao = null,
         ?GroupMailDao $groupMailDao = null,
         ?EventNotificationDao $eventNotificationDao = null,
+        ?CashDao $cashDao = null,
     ) {
+        $cashDao = $cashDao ?? new CashDao();
         $auditLogDao = $auditLogDao ?? new AuditLogDao();
         $personDao     = $personDao ?? new PersonDao();
         $userDao       = $userDao ?? new UserDao();
@@ -191,7 +196,7 @@ final class ApiKernel
             $passkeyDao,
             $notifier
         );
-        $persons     = new PersonController($personDao, $session, $invitations, $reader, $membershipDao, $groupDao, $personNotificationDao, $registrationDao, $userDao);
+        $persons     = new PersonController($personDao, $session, $invitations, $reader, $membershipDao, $groupDao, $personNotificationDao, $registrationDao, $userDao, $cashDao);
         $accounts    = new AccountController($personDao, $userDao, $session, $reader, $auditLogDao);
         $seasons     = new SeasonController($seasonDao, $membershipDao, $session);
         $groupExport = new GroupExportController($groupDao, $seasonDao, $personDao, $reader, $session);
@@ -215,7 +220,8 @@ final class ApiKernel
             $session,
             $eventDao,
             $helperAssignmentTypeDao,
-            $helperEventDao
+            $helperEventDao,
+            $cashDao
         );
         $helperSignup    = new HelperSignupController(
             $helperEventDao,
@@ -295,7 +301,29 @@ final class ApiKernel
 
         $rsvp = new RsvpController($eventNotificationDao ?? new EventNotificationDao(), $eventDao, $groupDao, $personDao, $participation);
 
+        $cash = new CashController(
+            new CashService($cashDao, $reader, $personDao, new GuardianshipService($personDao), $eventDao, $mailQueueDao),
+            $groupDao,
+            $session
+        );
+
         $this->router = new Router();
+
+        foreach (['fines', 'payments', 'expenses'] as $kind) {
+            $this->router->add('POST', "/teams/{id}/cash/{$kind}/{entryId}/cancel", static fn (Request $r, array $p): Response => $cash->cancel($r, $p, $kind));
+        }
+        $this->router->add('POST', '/teams/{id}/cash/reminders', static fn (Request $r, array $p): Response => $cash->remind($r, $p));
+        $this->router->add('POST', '/teams/{id}/cash/takeover', static fn (Request $r, array $p): Response => $cash->takeOver($r, $p));
+        $this->router->add('GET', '/me/cash', static fn (): Response => $cash->teams());
+        $this->router->add('GET', '/teams/{id}/cash', static fn (Request $r, array $p): Response => $cash->show($p));
+        $this->router->add('PUT', '/teams/{id}/cash/treasurers/{personId}', static fn (Request $r, array $p): Response => $cash->treasurer($p, true));
+        $this->router->add('DELETE', '/teams/{id}/cash/treasurers/{personId}', static fn (Request $r, array $p): Response => $cash->treasurer($p, false));
+        $this->router->add('PUT', '/teams/{id}/cash/settings', static fn (Request $r, array $p): Response => $cash->settings($r, $p));
+        $this->router->add('POST', '/teams/{id}/cash/fine-types', static fn (Request $r, array $p): Response => $cash->fineType($r, $p));
+        $this->router->add('PUT', '/teams/{id}/cash/fine-types/{typeId}', static fn (Request $r, array $p): Response => $cash->fineType($r, $p));
+        $this->router->add('POST', '/teams/{id}/cash/fines', static fn (Request $r, array $p): Response => $cash->fine($r, $p));
+        $this->router->add('POST', '/teams/{id}/cash/payments', static fn (Request $r, array $p): Response => $cash->payment($r, $p));
+        $this->router->add('POST', '/teams/{id}/cash/expenses', static fn (Request $r, array $p): Response => $cash->expense($r, $p));
 
         $this->router->add('POST', '/rsvp/check', static fn (Request $r): Response => $rsvp->check($r));
         $this->router->add('POST', '/rsvp', static fn (Request $r): Response => $rsvp->respond($r));

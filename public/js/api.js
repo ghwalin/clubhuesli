@@ -1504,6 +1504,63 @@ export const api = {
         return request(`events/${id}/participations`);
     },
 
+    /* ----------------------------- team cash ----------------------------- */
+
+    /**
+     * Lists the teams whose cash the logged-in person may open.
+     *
+     * @returns {Promise<Array<{id: string, name: string}>>} The teams.
+     */
+    async myCashTeams() {
+        return (await request('me/cash')).teams;
+    },
+
+    /**
+     * Reads the cash of a team, as far as the person may see it.
+     *
+     * @param {string} teamId Id of the team.
+     * @returns {Promise<object>} The accounts and, depending on the role, balance, catalogue and expenses.
+     */
+    teamCash(teamId) {
+        return request(`teams/${teamId}/cash`);
+    },
+
+    /**
+     * Gives or takes the role of the treasurer.
+     *
+     * @param {string} teamId Id of the team.
+     * @param {string} personId Id of the member.
+     * @param {boolean} treasurer True to give the role.
+     * @returns {Promise<void>}
+     */
+    setTreasurer(teamId, personId, treasurer) {
+        return request(`teams/${teamId}/cash/treasurers/${personId}`, { method: treasurer ? 'PUT' : 'DELETE' });
+    },
+
+    /**
+     * Writes to the cash of a team (treasurers only).
+     *
+     * @param {string} teamId Id of the team.
+     * @param {'settings'|'fine-types'|'fines'|'payments'|'expenses'|string} what Part of the cash, e.g. `fine-types/{id}`.
+     * @param {object} body The data.
+     * @returns {Promise<void>}
+     */
+    writeCash(teamId, what, body) {
+        const method = what === 'settings' || what.startsWith('fine-types/') ? 'PUT' : 'POST';
+        return request(`teams/${teamId}/cash/${what}`, { method, body });
+    },
+
+    /**
+     * Reminds persons with an open amount (treasurers only).
+     *
+     * @param {string} teamId Id of the team.
+     * @param {{personIds?: Array<string>, all?: boolean}} body Whom to remind.
+     * @returns {Promise<{reminded: number, unreachable: Array<string>}>} The result.
+     */
+    remindCash(teamId, body) {
+        return request(`teams/${teamId}/cash/reminders`, { method: 'POST', body });
+    },
+
     /* --------------------------- memberships --------------------------- */
 
     /**

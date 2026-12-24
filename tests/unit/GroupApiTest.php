@@ -61,7 +61,8 @@ final class GroupApiTest extends TestCase
             authChallengeDao: new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao(),
             refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao(),
             helperAssignmentTypeDao: new \Clubhuesli\Tests\Fake\InMemoryHelperAssignmentTypeDao(),
-            helperEventDao: new \Clubhuesli\Tests\Fake\InMemoryHelperEventDao()
+            helperEventDao: new \Clubhuesli\Tests\Fake\InMemoryHelperEventDao(),
+            cashDao: new \Clubhuesli\Tests\Fake\InMemoryCashDao()
         );
 
         $this->previousSeason = $this->createSeason('Vorjahr', '-465 days', '-101 days');

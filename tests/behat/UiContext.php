@@ -37,6 +37,7 @@ final class UiContext extends MinkContext
 
     /** Tables in the order in which they can be emptied without breaking foreign keys. */
     private const TABLES = [
+        'cash_expense', 'fine_payment', 'fine', 'fine_type', 'team_cash', 'team_treasurer',
         'mail_queue', 'helper_callout_recipient', 'helper_callout', 'helper_quota_override', 'helper_quota',
         'helper_assignment_log', 'helper_assignment_group', 'helper_assignment', 'helper_shift',
         'helper_event_game', 'helper_event', 'helper_event_type_position', 'helper_event_type',
@@ -931,6 +932,54 @@ final class UiContext extends MinkContext
         $user->setRoles([\Clubhuesli\Model\Role::COACH]);
         $users->save($user);
         $this->coachPersonId = (string) $id;
+    }
+
+    #[When('I give myself the role of the treasurer')]
+    public function iGiveMyselfTheTreasurerRole(): void
+    {
+        $this->getSession()->getPage()->find('css', '[data-treasurer]')?->click();
+    }
+
+    #[When('I fine the first member with :label')]
+    public function iFineTheFirstMember(string $label): void
+    {
+        $page = $this->getSession()->getPage();
+        $this->getSession()->executeScript("document.querySelector('#fine-persons option').selected = true");
+        $page->selectFieldOption('fine-type', "{$label} (CHF 5.00)");
+        $this->pressButton('Strafe vergeben');
+    }
+
+    #[When('I take over the balance :balance with :amount open for the first member')]
+    public function iTakeOverTheBalance(string $balance, string $amount): void
+    {
+        $page = $this->getSession()->getPage();
+        $this->getSession()->executeScript("document.getElementById('takeover-date').value = new Date().toISOString().slice(0, 10)");
+        $page->fillField('takeover-balance', $balance);
+        $page->find('css', '#takeover-accounts [data-person]')?->setValue($amount);
+        $this->pressButton('Stand übernehmen');
+    }
+
+    #[When('I cancel the first entry because :reason')]
+    public function iCancelTheFirstEntry(string $reason): void
+    {
+        $text = json_encode($reason, JSON_THROW_ON_ERROR);
+        $this->getSession()->executeScript("window.prompt = () => {$text}");
+        $this->getSession()->getPage()->find('css', '#cash-history-rows [data-cancel]')?->click();
+    }
+
+    #[When('I remind the first person')]
+    public function iRemindTheFirstPerson(): void
+    {
+        $this->getSession()->getPage()->find('css', '[data-remind]')?->click();
+    }
+
+    #[When('I book everything as paid')]
+    public function iBookEverythingAsPaid(): void
+    {
+        $page = $this->getSession()->getPage();
+        $page->find('css', '[data-pay]')?->click();
+        $page->selectFieldOption('payment-method', 'TWINT');
+        $this->pressButton('Alles bezahlt');
     }
 
     /**

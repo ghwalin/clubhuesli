@@ -36,7 +36,7 @@ final class PersonApiTest extends TestCase
         $session         = new Session($userDao);
         $session->login($userDao->getUser());
 
-        $this->kernel = new ApiKernel($this->personDao, $userDao, $session, accountTokenDao: new InMemoryAccountTokenDao(), personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(), registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao(), auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), authChallengeDao: new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao(), refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao());
+        $this->kernel = new ApiKernel($this->personDao, $userDao, $session, cashDao: new \Clubhuesli\Tests\Fake\InMemoryCashDao(), accountTokenDao: new InMemoryAccountTokenDao(), personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(), registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao(), auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), authChallengeDao: new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao(), refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao());
     }
 
     /**
