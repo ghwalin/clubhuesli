@@ -57,6 +57,7 @@ final class FeatureContext implements Context
     use AuditSteps;
     use CalendarSteps;
     use CashSteps;
+    use SeasonChangeSteps;
     use GroupMailSteps;
     use ReminderSteps;
 

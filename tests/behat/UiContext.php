@@ -949,6 +949,25 @@ final class UiContext extends MinkContext
         $this->pressButton('Strafe vergeben');
     }
 
+    #[Given('the next season :name exists')]
+    public function theNextSeasonExists(string $name): void
+    {
+        $this->api('POST', '/seasons', [
+            'name'      => $name,
+            'startDate' => (new \DateTimeImmutable('+201 days'))->format('Y-m-d'),
+            'endDate'   => (new \DateTimeImmutable('+565 days'))->format('Y-m-d'),
+        ]);
+    }
+
+    #[When('I switch the first entry to the group :group')]
+    public function iSwitchTheFirstEntry(string $group): void
+    {
+        $page = $this->getSession()->getPage();
+        $page->find('css', '#change-rows [data-action="switch"]')?->click();
+        $page->selectFieldOption('switch-group', $group);
+        $this->pressButton('Wechsel speichern');
+    }
+
     #[When('I take over the balance :balance with :amount open for the first member')]
     public function iTakeOverTheBalance(string $balance, string $amount): void
     {

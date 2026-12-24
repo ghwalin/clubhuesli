@@ -32,6 +32,7 @@ use Clubhuesli\Controller\RegistrationController;
 use Clubhuesli\Controller\RsvpController;
 use Clubhuesli\Dao\EventNotificationDao;
 use Clubhuesli\Controller\SeasonController;
+use Clubhuesli\Controller\SeasonChangeController;
 use Clubhuesli\Dao\AccountTokenDao;
 use Clubhuesli\Dao\AuditLogDao;
 use Clubhuesli\Dao\CalendarFeedDao;
@@ -307,7 +308,14 @@ final class ApiKernel
             $session
         );
 
+        $seasonChange = new SeasonChangeController($groupDao, $seasonDao, $membershipDao, $personDao, $reader, $session);
+
         $this->router = new Router();
+
+        $this->router->add('GET', '/season-change', static fn (Request $r): Response => $seasonChange->index($r));
+        $this->router->add('POST', '/season-change/{id}/take-over', static fn (Request $r, array $p): Response => $seasonChange->takeOver($r, $p));
+        $this->router->add('POST', '/season-change/{id}/exit', static fn (Request $r, array $p): Response => $seasonChange->leave($r, $p));
+        $this->router->add('POST', '/season-change/{id}/switch', static fn (Request $r, array $p): Response => $seasonChange->move($r, $p));
 
         foreach (['fines', 'payments', 'expenses'] as $kind) {
             $this->router->add('POST', "/teams/{id}/cash/{$kind}/{entryId}/cancel", static fn (Request $r, array $p): Response => $cash->cancel($r, $p, $kind));

@@ -92,6 +92,10 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | POST    | `/api/helper/assignments/{id}/signup` | Anmelden (`creditedPersonId`, `substituteName`, `substitutePhone`, `ageConfirmed`, `substituteConfirmed`, `confirmOverlap`, `remark`; Helferkoordinatorin/Admin zusätzlich `helperId`). Gruppen hart (`403`), Mindestalter und Überlappung brauchen Bestätigung (`422`), besetzt/abgesagt/Schicht vorbei `409` |
 | PUT     | `/api/helper/assignments/{id}/signup` | Gutschrift oder Bemerkung ändern: der Helfer bis Anlassbeginn, danach nur Helferkoordinatorin/Admin (mit Protokoll) |
 | DELETE  | `/api/helper/assignments/{id}/signup` | Anmeldung zurückziehen: Helfer bis 10 Tage vor Schichtbeginn (sonst `409`), Helferkoordinatorin/Admin jederzeit |
+| GET     | `/api/season-change`         | Zuordnungen der alten Saison ohne Austritt, die in der neuen fehlen (`from`, `to`; Standard: laufende und folgende Saison); Admin/Geschäftsstelle |
+| POST    | `/api/season-change/{id}/take-over` | Gleiche Gruppe, Rolle, Funktion und Rückennummer in `toSeasonId` zuordnen; `409`, wenn inzwischen bearbeitet |
+| POST    | `/api/season-change/{id}/switch` | Andere Gruppe zuordnen (`toSeasonId`, `groupId`, `role`, `shirtNumber`) und die alte Zuordnung beenden |
+| POST    | `/api/season-change/{id}/exit` | Austritt per Ende der alten Saison (`toSeasonId`) |
 | GET     | `/api/me/cash`               | Teams, deren Teamkasse die Person öffnen darf (eigene Teams, Teams mit eigenen Buchungen, Teams der minderjährigen Kinder) |
 | GET     | `/api/teams/{id}/cash`       | Teamkasse, soweit sichtbar: `accounts` (eigenes Konto und Kinder; Kassenwart/in alle), `paymentInfo`; Mitglieder zusätzlich `balance`, `catalog`, `expenses`; Coach `members`; Kassenwart/in `openTotal`, `members`, `events`, `deletedPersons`. `403` für Fremde |
 | PUT, DELETE | `/api/teams/{id}/cash/treasurers/{personId}` | Rolle Kassenwart/in für die laufende Saison geben oder entziehen; Coaches des Teams |

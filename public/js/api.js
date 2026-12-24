@@ -1504,6 +1504,28 @@ export const api = {
         return request(`events/${id}/participations`);
     },
 
+    /**
+     * Lists the memberships that are still missing in the new season.
+     *
+     * @param {{from?: string, to?: string}} query Ids of the seasons; default: current and following one.
+     * @returns {Promise<object>} Seasons, chosen ids, rows and the active groups.
+     */
+    seasonChange(query = {}) {
+        return request('season-change', { query });
+    },
+
+    /**
+     * Decides one row of the change of season.
+     *
+     * @param {number|string} membershipId Id of the old membership.
+     * @param {'take-over'|'exit'|'switch'} action What to do.
+     * @param {object} body `toSeasonId` and for `switch` the new group.
+     * @returns {Promise<void>}
+     */
+    decideSeasonChange(membershipId, action, body) {
+        return request(`season-change/${membershipId}/${action}`, { method: 'POST', body });
+    },
+
     /* ----------------------------- team cash ----------------------------- */
 
     /**

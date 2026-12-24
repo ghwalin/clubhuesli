@@ -1,0 +1,28 @@
+<section class="card">
+    <header class="card__header">
+        <h1>Saisonwechsel</h1>
+    </header>
+    <p class="hint">
+        Alle Zuordnungen der alten Saison ohne Austritt, die in der neuen Saison noch fehlen. «Übernehmen» ordnet dieselbe
+        Gruppe in der neuen Saison zu, «Wechseln» eine andere, «Austritt» erfasst den Austritt per Ende der alten Saison.
+    </p>
+    <p class="form-error" id="change-error" hidden></p>
+
+    <div class="grid">
+        <div class="field"><label for="change-from">Alte Saison</label><select id="change-from"></select></div>
+        <div class="field"><label for="change-to">Neue Saison</label><select id="change-to"></select></div>
+        <div class="field"><label for="change-group">Gruppe</label><select id="change-group"></select></div>
+        <div class="field"><label for="change-search">Name</label><input type="search" id="change-search"></div>
+    </div>
+
+    <p class="hint" id="change-no-season" hidden>Es ist keine neue Saison erfasst. <a href="#/seasons">Zu den Saisons</a></p>
+    <p class="hint" id="change-done" hidden>Alle Zuordnungen sind bearbeitet.</p>
+    <p id="change-count" hidden></p>
+
+    <table class="table" id="change-table" hidden>
+        <thead>
+            <tr><th>Person</th><th>Gruppe</th><th>Rolle</th><th>Funktion</th><th>Nr.</th><th class="table__actions">Aktionen</th></tr>
+        </thead>
+        <tbody id="change-rows"></tbody>
+    </table>
+</section>

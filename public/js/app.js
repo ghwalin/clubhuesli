@@ -9,6 +9,7 @@ import { renderPersonRoles } from './roles.js';
 import { renderTeamEvents } from './events.js';
 import { renderMyEvents } from './attendance.js';
 import { renderTeamCash } from './cash.js';
+import { renderSeasonChange } from './season-change.js';
 import { FLOWS, renderInvitationPage, renderInvitationPanel } from './invitation.js';
 import { renderRegistration } from './register.js';
 import { renderRecoveryRequest, renderRecoveryReset } from './recovery.js';
@@ -281,6 +282,7 @@ function renderTopbar() {
     document.getElementById('brand-link').setAttribute('href', loggedIn ? landingHash() : '#/login');
     document.getElementById('nav-helper').hidden = !(loggedIn && isHelperManager());
     document.getElementById('nav-seasons').hidden = !manager;
+    document.getElementById('nav-season-change').hidden = !manager;
     document.getElementById('nav-licenses').hidden = !manager;
     document.getElementById('nav-audit').hidden = !(loggedIn && isAdmin());
     document.getElementById('nav-mails').hidden = !(loggedIn && maySendGroupMails());
@@ -1343,6 +1345,10 @@ async function route() {
     }
     if (segments[0] === 'seasons') {
         await renderSeasons(viewContext);
+        return;
+    }
+    if (segments[0] === 'season-change' && isManager()) {
+        await renderSeasonChange(viewContext);
         return;
     }
     if (segments[0] === 'audit' && isAdmin()) {
