@@ -6,6 +6,7 @@ namespace Clubhuesli\Service;
 
 use Clubhuesli\Dao\GroupMailDao;
 use Clubhuesli\Dao\MailQueueDao;
+use Clubhuesli\Mail\MailAuthException;
 use Clubhuesli\Mail\MailOptions;
 use Clubhuesli\Mail\MailTransport;
 use RuntimeException;
@@ -38,6 +39,8 @@ final class MailQueueSender
      * @param int $packageSize Maximum number of mails of this run.
      *
      * @return array{sent: int, failed: int} Mails sent and mails that failed (they are tried again until the maximum number of attempts).
+     *
+     * @throws MailAuthException When the login to the mail server fails; the run stops and no attempt is counted.
      */
     public function run(int $packageSize): array
     {
@@ -57,6 +60,8 @@ final class MailQueueSender
                 });
                 $this->queue->markSent($mail['id']);
                 $result['sent']++;
+            } catch (MailAuthException $exception) {
+                throw $exception;
             } catch (Throwable $exception) {
                 $this->queue->markFailed($mail['id'], $exception->getMessage(), self::MAX_ATTEMPTS);
                 $result['failed']++;

@@ -38,6 +38,11 @@ return [
     // Sending mail via SMTP (optional; without 'host' the mail system of the server is used).
     // Locally: python3 bin/smtp_sink.py accepts mails without delivering them (stored in var/mails/).
     // 'smtp' => ['host' => '127.0.0.1', 'port' => 1025, 'encryption' => 'none', 'user' => '', 'pass' => ''],
+    // Exchange Online: login with OAuth2 instead of a password (see documentation/setup.md «Mailversand»).
+    // 'smtp' => [
+    //     'host' => 'smtp.office365.com', 'port' => 587, 'encryption' => 'starttls', 'user' => 'info@example.org',
+    //     'auth' => 'xoauth2', 'tenant_id' => '', 'client_id' => '', 'client_secret' => '',
+    // ],
     'debug'     => false,
     'mail_from' => 'club@example.org',
     // Callout mails: bin/send_mails.php (cron) sends at most this many per run (default 30)

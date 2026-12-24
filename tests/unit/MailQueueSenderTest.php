@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Tests;
 
+use Clubhuesli\Mail\MailAuthException;
+use Clubhuesli\Mail\MailOptions;
+use Clubhuesli\Mail\MailTransport;
 use Clubhuesli\Service\MailQueueSender;
 use Clubhuesli\Tests\Fake\InMemoryMailQueueDao;
 use Clubhuesli\Tests\Fake\RecordingMailTransport;
@@ -49,6 +52,25 @@ final class MailQueueSenderTest extends TestCase
         $sender->run(100);
 
         $this->assertCount(70, $this->transport->sent);
+    }
+
+    public function testAFailedLoginStopsTheRunAndCostsNoAttempt(): void
+    {
+        $locked = new class implements MailTransport {
+            public function send(string $to, string $subject, string $body, ?MailOptions $options = null): void
+            {
+                throw new MailAuthException('abgelaufen');
+            }
+        };
+        for ($run = 0; $run <= MailQueueSender::MAX_ATTEMPTS; $run++) {
+            try {
+                (new MailQueueSender($this->queue, $locked))->run(30);
+                $this->fail('Der Lauf muss abbrechen');
+            } catch (MailAuthException) {
+            }
+        }
+
+        $this->assertSame(['pending' => 70, 'sent' => 0, 'failed' => 0], $this->queue->statusByCallout(['c1'])['c1']);
     }
 
     public function testFailedMailsStayQueuedUntilTheMaximumNumberOfAttempts(): void

@@ -107,6 +107,59 @@ Die Mitgliederart (`person.member_type`) ist entfallen. Bestehende Datenbanken e
 * Zum Bereinigen des Textes braucht PHP die Erweiterung `dom` (Paket `php-xml`).
 
 
+## Mailversand mit Exchange Online (OAuth2)
+
+Für ein Microsoft-365-Postfach (im Beispiel `info@chilis.ch`). Die Schritte 1 bis 4 führt ein Administrator des
+Microsoft-Mandanten aus.
+
+1. **App registrieren** (Entra Admin Center → App-Registrierungen → Neue Registrierung, nur dieser Mandant), z. B.
+   «Clubhüsli Mailversand». Nicht die App der Microsoft-Anmeldung mitverwenden. Mandanten-ID und Anwendungs-ID
+   (Client-ID) notieren.
+2. **Berechtigung:** API-Berechtigungen → Berechtigung hinzufügen → «Von meiner Organisation verwendete APIs» →
+   *Office 365 Exchange Online* → Anwendungsberechtigungen → `SMTP.SendAsApp`, danach die Administratorzustimmung
+   erteilen. Unter «Zertifikate & Geheimnisse» ein Client-Secret erzeugen, den **Wert** notieren und das Ablaufdatum
+   im Kalender vormerken.
+3. **Postfachzugriff** (PowerShell). Die Objekt-ID stammt aus **Unternehmensanwendungen** → App → Übersicht, *nicht*
+   aus der App-Registrierung; sonst schlägt die Anmeldung fehl.
+
+   ```powershell
+   Install-Module -Name ExchangeOnlineManagement
+   Connect-ExchangeOnline -Organization <Mandanten-ID>
+   New-ServicePrincipal -AppId <Client-ID> -ObjectId <Objekt-ID der Unternehmensanwendung>
+   Get-ServicePrincipal | fl
+   Add-MailboxPermission -Identity "info@chilis.ch" -User <Identity aus Get-ServicePrincipal> -AccessRights FullAccess
+   ```
+
+   Lehnt der Server das Senden mit `SendAsDenied` ab, zusätzlich:
+   `Add-RecipientPermission -Identity "info@chilis.ch" -Trustee <Identity aus Get-ServicePrincipal> -AccessRights SendAs`
+4. **SMTP AUTH für das Postfach aktivieren** (Admin Center → Benutzer → Mail → E-Mail-Apps verwalten →
+   «Authentifiziertes SMTP»), oder: `Set-CASMailbox -Identity "info@chilis.ch" -SmtpClientAuthenticationDisabled $false`
+5. **`config/config.php`** (nicht versionieren, für andere Benutzer des Servers nicht lesbar):
+
+   ```php
+   'mail_from' => 'info@chilis.ch',
+   'smtp' => [
+       'host' => 'smtp.office365.com', 'port' => 587, 'encryption' => 'starttls', 'user' => 'info@chilis.ch',
+       'auth' => 'xoauth2', 'tenant_id' => '…', 'client_id' => '…', 'client_secret' => '…',
+   ],
+   'app' => ['url' => 'https://…'],
+   ```
+
+   Die PHP-Erweiterung `curl` muss installiert sein.
+6. **Cron** für den Versand, mit einer Adresse für Fehlermeldungen (der Server braucht dafür ein eigenes Mailsystem;
+   diese Meldung kann nicht über das gestörte Postfach gehen):
+
+   ```
+   MAILTO=admin@example.org
+   */5 * * * * php /var/www/html/clubhuesli/bin/send_mails.php > /dev/null
+   ```
+7. **DNS:** SPF, DKIM und DMARC der Domain prüfen.
+8. **Prüfen:** eine Gruppen-Mail an sich selbst senden und `php bin/send_mails.php` von Hand aufrufen.
+
+**Verhalten bei Fehlern:** Lehnt Microsoft die Anmeldung ab (z. B. abgelaufenes Secret), bricht der Lauf mit Code 2
+ab, ohne einen Versuch zu zählen; die Mails bleiben in der Warteschlange. `535 5.7.3` deutet meist auf Schritt 3 oder
+4 hin. Exchange Online erlaubt pro Postfach 30 Mails pro Minute und 10'000 Empfänger pro Tag.
+
 ## Teamkasse
 
 * Bestehende Datenbank anpassen (als DB-Administrator): `mysql -u root -p < database/migrations/2026-12-24_team_cash.sql`.
