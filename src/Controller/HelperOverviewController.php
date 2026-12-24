@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Controller;
 
+use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\HelperEventDao;
 use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Http\HttpException;
@@ -20,8 +21,10 @@ use Clubhuesli\Model\PersonType;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Model\TeamEvent;
 use Clubhuesli\Model\User;
+use Clubhuesli\Service\HelperQuotaService;
 use Clubhuesli\Service\HelperSignupService;
 use Clubhuesli\Service\HelperStatistics;
+use Clubhuesli\Service\MembershipReader;
 use Clubhuesli\Service\ParticipationService;
 
 /**
@@ -32,6 +35,9 @@ use Clubhuesli\Service\ParticipationService;
  */
 final class HelperOverviewController
 {
+    /** Name of the group of the active members. */
+    private const ACTIVE_MEMBER_GROUP = 'Aktivmitglied';
+
     /**
      * @param HelperEventDao       $events        Data access for helper events.
      * @param PersonDao            $personDao     Data access for persons.
@@ -39,6 +45,9 @@ final class HelperOverviewController
      * @param ParticipationService $participation Answers to trainings and matches (for the collision).
      * @param HelperStatistics     $statistics    The numbers of an event.
      * @param Session              $session       Session of the current request.
+     * @param HelperQuotaService   $quota         The mandatory assignments of the players.
+     * @param MembershipReader     $reader        Current memberships.
+     * @param GroupDao             $groupDao      Data access for groups.
      */
     public function __construct(
         private readonly HelperEventDao $events,
@@ -47,6 +56,9 @@ final class HelperOverviewController
         private readonly ParticipationService $participation,
         private readonly HelperStatistics $statistics,
         private readonly Session $session,
+        private readonly HelperQuotaService $quota,
+        private readonly MembershipReader $reader,
+        private readonly GroupDao $groupDao,
     ) {
     }
 
@@ -149,9 +161,12 @@ final class HelperOverviewController
     }
 
     /**
-     * Lists the contact data of all members: `GET /api/helper/members` (managers only).
+     * Lists the contact data of members: `GET /api/helper/members` (managers only).
      *
-     * Query: `search`. Only name, e-mail address, phone and age are delivered (the age matters for some assignments);
+     * By default only the players with mandatory assignments in the current season are listed, with
+     * `includeActive=1` also all members of the group «Aktivmitglied» (including its child groups).
+     *
+     * Query: `search`, `includeActive=1`. Only name, e-mail address, phone and age are delivered (the age matters for some assignments);
      * address, birth date, person number, AHV and J+S number, note and consent never leave this endpoint.
      *
      * @param Request $request The request.
@@ -161,9 +176,10 @@ final class HelperOverviewController
     public function members(Request $request): Response
     {
         $this->requireManager();
+        $shown   = $this->shownMemberIds($request->getQueryParam('includeActive') === '1');
         $members = [];
         foreach ($this->personDao->findAll($request->getQueryParam('search'), PersonType::NATURAL) as $person) {
-            if (!$person instanceof NaturalPerson) {
+            if (!$person instanceof NaturalPerson || !isset($shown[strtolower((string) $person->getId())])) {
                 continue;
             }
             $members[] = [
@@ -176,6 +192,39 @@ final class HelperOverviewController
         }
 
         return Response::ok(['members' => $members]);
+    }
+
+    /**
+     * Returns the persons of the member list in the current season.
+     *
+     * @param bool $includeActive Whether to add all active members.
+     *
+     * @return array<string, true> Ids of the persons as keys.
+     */
+    private function shownMemberIds(bool $includeActive): array
+    {
+        $season = $this->reader->currentSeason($this->service->now());
+        if ($season === null) {
+            return [];
+        }
+        $ids = [];
+        foreach ($this->quota->standOf((int) $season->getId(), $this->service->now())['players'] as $player) {
+            if ($player['required'] > 0) {
+                $ids[strtolower($player['personId'])] = true;
+            }
+        }
+        if (!$includeActive) {
+            return $ids;
+        }
+        foreach ($this->groupDao->findAll() as $group) {
+            if ($group->getName() === self::ACTIVE_MEMBER_GROUP) {
+                foreach ($this->reader->currentMemberIds((string) $group->getId(), $this->service->now()) as $id) {
+                    $ids[strtolower($id)] = true;
+                }
+            }
+        }
+
+        return $ids;
     }
 
     /**

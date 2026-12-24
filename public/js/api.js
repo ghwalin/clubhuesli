@@ -1112,13 +1112,21 @@ export const api = {
     },
 
     /**
-     * Lists name, e-mail, phone and age of all members (helper coordinator, admin).
+     * Lists name, e-mail, phone and age of the players with mandatory assignments (helper coordinator, admin).
      *
      * @param {string} search Optional search text.
+     * @param {boolean} includeActive Whether to add all active members.
      * @returns {Promise<Array<{id: string, displayName: string, email: string|null, phone: string|null, age: number|null}>>} The members.
      */
-    async helperMembers(search = '') {
-        return (await request(`helper/members${search === '' ? '' : `?search=${encodeURIComponent(search)}`}`)).members;
+    async helperMembers(search = '', includeActive = false) {
+        const query = new URLSearchParams();
+        if (search !== '') {
+            query.set('search', search);
+        }
+        if (includeActive) {
+            query.set('includeActive', '1');
+        }
+        return (await request(`helper/members${query.size === 0 ? '' : `?${query}`}`)).members;
     },
 
     /**

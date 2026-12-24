@@ -215,8 +215,12 @@ Funktionalität: Rollen zuweisen
   Szenario: Szenario 4a – Die Helferkoordinatorin sieht Name, E-Mail, Telefon und Alter aller Mitglieder
     Angenommen das Mitglied "Lia Muster" ist 15 Jahre alt und hat Telefon, Adresse und Notiz erfasst
     Und das Mitglied "Peter Muster" ist 45 Jahre alt und hat Telefon, Adresse und Notiz erfasst
+    Und die aktuelle Saison "Aktuell" ist erfasst
+    Und die Gruppe "Aktivmitglied" der Art OTHER ist erfasst
+    Und "Lia Muster" ist in der Saison "Aktuell" der Gruppe "Aktivmitglied" zugeordnet
+    Und "Peter Muster" ist in der Saison "Aktuell" der Gruppe "Aktivmitglied" zugeordnet
     Und ich bin mit der Rolle Helferkoordinatorin angemeldet
-    Wenn ich die Mitglieder der Helferkoordination abrufe
+    Wenn ich die Mitglieder der Helferkoordination mit allen Aktivmitgliedern abrufe
     Dann zeigt die Mitgliederliste "Lia Muster" mit der E-Mail-Adresse "lia.muster@example.org", dem Telefon "079 123 45 67" und dem Alter 15
     Und zeigt die Mitgliederliste "Peter Muster" mit der E-Mail-Adresse "peter.muster@example.org", dem Telefon "079 123 45 67" und dem Alter 45
     Und enthält die Mitgliederliste nur Name, E-Mail, Telefon und Alter
@@ -224,8 +228,12 @@ Funktionalität: Rollen zuweisen
   Szenario: Szenario 4a – Die Mitgliederliste lässt sich durchsuchen
     Angenommen das Mitglied "Lia Muster" ist 15 Jahre alt und hat Telefon, Adresse und Notiz erfasst
     Und das Mitglied "Peter Meier" ist 45 Jahre alt und hat Telefon, Adresse und Notiz erfasst
+    Und die aktuelle Saison "Aktuell" ist erfasst
+    Und die Gruppe "Aktivmitglied" der Art OTHER ist erfasst
+    Und "Lia Muster" ist in der Saison "Aktuell" der Gruppe "Aktivmitglied" zugeordnet
+    Und "Peter Meier" ist in der Saison "Aktuell" der Gruppe "Aktivmitglied" zugeordnet
     Und ich bin mit der Rolle Helferkoordinatorin angemeldet
-    Wenn ich die Mitglieder der Helferkoordination abrufe mit der Suche "Meier"
+    Wenn ich die Mitglieder der Helferkoordination mit allen Aktivmitgliedern abrufe mit der Suche "Meier"
     Dann enthält die Mitgliederliste 1 Eintrag
 
   Szenario: Szenario 4a – Die Geschäftsstelle und Coaches sehen die Mitgliederliste der Helferkoordination nicht

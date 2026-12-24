@@ -260,7 +260,10 @@ final class ApiKernel
             new HelperSignupService($reader, $membershipDao, $groupDao, $personDao),
             $participation,
             new HelperStatistics(),
-            $session
+            $session,
+            new HelperQuotaService($helperQuotaDao, $helperEventDao, $groupDao, $membershipDao, $personDao),
+            $reader,
+            $groupDao
         );
         $helperEvents    = new HelperEventController(
             $helperEventDao,

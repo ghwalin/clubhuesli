@@ -2724,6 +2724,18 @@ trait HelperSteps
     }
 
     /**
+     * Reads the member list of the helper coordination including all active members.
+     *
+     * @param string $search Optional search text.
+     */
+    #[When('/^ich die Mitglieder der Helferkoordination mit allen Aktivmitgliedern abrufe(?: mit der Suche "([^"]*)")?$/')]
+    public function iFetchAllHelperMembers(string $search = ''): void
+    {
+        $query          = ['includeActive' => '1'] + ($search === '' ? [] : ['search' => $search]);
+        $this->response = $this->kernel->handle(Request::create('GET', '/helper/members', [], $query));
+    }
+
+    /**
      * Checks one entry of the member list.
      *
      * @param string $name  Display name.

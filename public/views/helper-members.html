@@ -10,12 +10,13 @@
     <header class="card__header">
         <h1>Mitglieder</h1>
     </header>
-    <p class="hint">Name, E-Mail, Telefon und Alter aller Mitglieder, für Rückfragen und altersabhängige Einsätze.</p>
+    <p class="hint">Name, E-Mail, Telefon und Alter der Teammitglieder mit Pflichteinsätzen in der laufenden Saison, für Rückfragen und altersabhängige Einsätze.</p>
     <p class="form-error" id="members-error" hidden></p>
     <div class="field">
         <label for="members-search">Suche</label>
         <input type="search" id="members-search" autocomplete="off">
     </div>
+    <label class="switch"><input type="checkbox" id="members-include-active"> Alle Aktivmitglieder anzeigen</label>
     <table class="table">
         <thead>
             <tr><th>Name</th><th>E-Mail</th><th>Telefon</th><th>Alter</th></tr>

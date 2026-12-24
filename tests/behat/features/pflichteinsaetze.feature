@@ -171,3 +171,20 @@ Funktionalität: Pflichteinsätze festlegen
     Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
     Wenn ich den Stand der Saison "Aktuell" öffne
     Dann wird die Anfrage abgewiesen
+
+  Szenario: Mitgliederliste – Standard: nur Teammitglieder mit Pflichteinsätzen
+    Angenommen ich für das Team "NLB" in der Saison "Aktuell" "3" Pflichteinsätze erfasse
+    Und ich für "Anna Muster" in der Saison "Aktuell" 0 Pflichteinsätze überschreibe
+    Wenn ich die Mitglieder der Helferkoordination abrufe
+    Dann enthält die Mitgliederliste 1 Eintrag
+
+  Szenario: Mitgliederliste – Zusätzlich alle Aktivmitglieder
+    Angenommen ich für das Team "NLB" in der Saison "Aktuell" "3" Pflichteinsätze erfasse
+    Und ich bin mit der Rolle Admin angemeldet
+    Und die Gruppe "Aktivmitglied" der Art OTHER ist erfasst
+    Und "Carla Coach" ist in der Saison "Aktuell" der Gruppe "Aktivmitglied" zugeordnet
+    Und ich bin mit der Rolle Helferkoordinatorin angemeldet
+    Wenn ich die Mitglieder der Helferkoordination abrufe
+    Dann enthält die Mitgliederliste 2 Einträge
+    Wenn ich die Mitglieder der Helferkoordination mit allen Aktivmitgliedern abrufe
+    Dann enthält die Mitgliederliste 3 Einträge

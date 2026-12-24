@@ -63,7 +63,7 @@ Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erf
     - **Wenn** ich im Tab «Rollen» nach diesen Rollen suche,
     - **Dann** gibt es sie nicht: Die Spielerin ergibt sich aus der Teammitgliedschaft, Eltern und Freunde sind Benutzer mit Basiszugang. Dieser umfasst Helfereinsätze anzeigen und anmelden; die **Gutschrift** ist nicht eingeschränkt, Einsätze können zu Gunsten **jeder** Spielerin geleistet werden (siehe [Für einen Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md)). Wer für ein Kind handeln darf, ergibt sich aus der Erziehungsberechtigung.
 
-- [x] **Szenario 4a:** Helferkoordinatorin zuweisen *(Sprint 4; die Sicht auf die Mitgliederdaten ist der Tab «Mitglieder» unter Helfereinsätze, `GET /helper/members`)*
+- [x] **Szenario 4a:** Helferkoordinatorin zuweisen *(Sprint 4; die Sicht auf die Mitgliederdaten ist der Tab «Mitglieder» unter Helfereinsätze, `GET /helper/members`; angezeigt werden die Teammitglieder mit Pflichteinsätzen, per Checkbox auch alle Aktivmitglieder)*
     - **Gegeben** ich weise einer Person die Rolle «Helferkoordinatorin» zu,
     - **Wenn** ich speichere, ohne ein Team oder eine Spielerin auszuwählen,
     - **Dann** wird die Rolle gespeichert — sie braucht keinen Bezug — und die Person darf Einsatzarten, Anlassarten, Anlässe und Pflichteinsätze pflegen sowie Ausschreibungen versenden. Mehrere Personen können die Rolle gleichzeitig haben; die Geschäftsstelle hat diese Rechte nicht,

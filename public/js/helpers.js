@@ -994,7 +994,10 @@ export async function renderHelperMembers(ctx) {
     const refresh = async () => {
         ctx.setMessage('members-error', null);
         try {
-            const members = await api.helperMembers(document.getElementById('members-search').value.trim());
+            const members = await api.helperMembers(
+                document.getElementById('members-search').value.trim(),
+                document.getElementById('members-include-active').checked,
+            );
             rows.innerHTML = pager.slice(members).map((member) => `<tr><td>${ctx.escapeHtml(member.displayName)}</td>`
                 + `<td>${ctx.escapeHtml(member.email ?? '')}</td><td>${ctx.escapeHtml(member.phone ?? '')}</td><td>${member.age ?? ''}</td></tr>`).join('');
         } catch (error) {
@@ -1002,6 +1005,10 @@ export async function renderHelperMembers(ctx) {
         }
     };
     document.getElementById('members-search').addEventListener('input', () => {
+        pager.reset();
+        void refresh();
+    });
+    document.getElementById('members-include-active').addEventListener('change', () => {
         pager.reset();
         void refresh();
     });
