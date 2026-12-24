@@ -12,7 +12,7 @@ Feature: Eigenes Profil im Browser
     Then I should eventually see "Passwort geändert"
     When I log out
     And I am logged in with "admin@example.org" and "neues-pw-123"
-    Then I should see "Abmelden"
+    Then I should eventually be logged in
 
   Scenario: Falsches aktuelles Passwort zeigt eine Meldung am Feld
     Given I am logged in as admin
@@ -34,7 +34,7 @@ Feature: Eigenes Profil im Browser
     Then I should eventually see "neu@example.org"
     When I log out
     And I am logged in with "neu@example.org" and "geheimes-pw-1234"
-    Then I should see "Abmelden"
+    Then I should eventually be logged in
 
   Scenario: Passkey anlegen und damit anmelden
     Given a virtual passkey device is available
@@ -48,7 +48,7 @@ Feature: Eigenes Profil im Browser
     And I should see "Test-Gerät"
     When I log out
     And I press "Passkey"
-    Then I should eventually see "Abmelden"
+    Then I should eventually be logged in
 
   Scenario: Passkey entfernen
     Given a virtual passkey device is available

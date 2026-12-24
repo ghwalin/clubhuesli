@@ -24,7 +24,7 @@ Feature: Konto per Einladung im Browser
     And I should not see "(Basiszugang)"
     When I log out
     And I am logged in with "nina@neu.example.org" and "geheimes-pw-4321"
-    Then I should see "Abmelden"
+    Then I should eventually be logged in
 
   Scenario: Szenario 3 – Abweichende Wiederholung wird am Feld gemeldet
     Given I am logged in as admin

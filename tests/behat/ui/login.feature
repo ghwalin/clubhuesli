@@ -11,7 +11,7 @@ Feature: Login in the browser
     And I fill in "login-last-name" with "Example"
     And I fill in "login-password" with "geheimes-pw-1234"
     And I press "Anmelden"
-    Then I should eventually see "Abmelden"
+    Then I should eventually be logged in
 
   Scenario: A wrong password is refused
     Given I am on the login page

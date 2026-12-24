@@ -269,7 +269,7 @@ final class UiContext extends MinkContext
         $this->fillField('login-last-name', (string) $name['last_name']);
         $this->fillField('login-password', $password);
         $this->pressButton('Anmelden');
-        $this->iShouldEventuallySee('Abmelden');
+        $this->iShouldBeLoggedIn();
     }
 
     /**
@@ -1242,6 +1242,15 @@ final class UiContext extends MinkContext
     {
         if ($this->navigationEntryVisible($text)) {
             throw new RuntimeException("Die Navigation bietet «{$text}» unerwartet an");
+        }
+    }
+
+    /** The user menu is only shown to a logged-in account; its entries are folded away. */
+    #[Then('I should eventually be logged in')]
+    public function iShouldBeLoggedIn(): void
+    {
+        if (!$this->getSession()->wait(5000, "document.getElementById('topbar-user')?.hidden === false")) {
+            throw new RuntimeException('Nobody is logged in');
         }
     }
 

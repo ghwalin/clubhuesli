@@ -92,6 +92,101 @@ a {
     flex-wrap: wrap;
 }
 
+/* Submenus of the top bar. */
+.topbar__menu {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.topbar__toggle {
+    border: 0;
+    background: none;
+    color: #fff;
+    font: inherit;
+    padding: 0.25rem 0.4rem;
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+
+.topbar__toggle:hover {
+    background: var(--color-chrome-hover);
+}
+
+.topbar__submenu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 100%;
+    padding: 0.25rem;
+    background: var(--color-chrome);
+    border: 1px solid rgb(255 255 255 / 35%);
+    border-radius: var(--radius);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
+    white-space: nowrap;
+}
+
+.topbar__submenu a {
+    display: block;
+}
+
+.topbar__menu--open .topbar__submenu {
+    display: block;
+}
+
+@media (hover: hover) {
+    .topbar__menu:hover .topbar__submenu {
+        display: block;
+    }
+}
+
+/* User menu at the right: the entries of the account stand below the e-mail address. */
+.topbar__menu--account .topbar__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.topbar__menu--account .topbar__submenu {
+    left: auto;
+    right: 0;
+    min-width: max(100%, 12rem);
+}
+
+.topbar__menu--account .button {
+    display: flex;
+    width: 100%;
+    justify-content: flex-start;
+    border-color: transparent;
+}
+
+.topbar__menu--account .button[hidden] {
+    display: none;
+}
+
+.topbar__menu--account a[aria-current="page"] {
+    background: var(--color-chrome-hover);
+}
+
+.topbar__menu--current > a,
+.topbar__menu--current > .topbar__toggle {
+    box-shadow: inset 0 -3px 0 var(--color-chrome-accent);
+}
+
+/* Without submenu: the entries stand side by side. */
+.topbar__menu--flat {
+    display: contents;
+}
+
+.topbar__menu--flat .topbar__toggle {
+    display: none;
+}
+
+.topbar__menu--flat .topbar__submenu {
+    display: contents;
+}
+
 #current-user {
     max-width: 18rem;
     overflow: hidden;

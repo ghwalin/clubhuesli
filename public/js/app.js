@@ -298,7 +298,37 @@ function renderTopbar() {
     if (loggedIn) {
         label.textContent = basic ? state.user.email : `${state.user.email} (${state.user.roleLabel || 'Basiszugang'})`;
     }
+    // Admin and Geschäftsstelle get submenus; everybody else sees the entries side by side.
+    document.querySelectorAll('#topbar-nav .topbar__menu').forEach((menu) => menu.classList.toggle('topbar__menu--flat', !manager));
     markActiveNav();
+}
+
+/**
+ * Opens or closes a submenu of the top bar.
+ *
+ * @param {Element|null} open The menu to open, or null to close all.
+ */
+function openMenu(open) {
+    document.querySelectorAll('.topbar__menu').forEach((menu) => {
+        menu.classList.toggle('topbar__menu--open', menu === open);
+        menu.querySelector('.topbar__toggle').setAttribute('aria-expanded', String(menu === open));
+    });
+}
+
+/**
+ * Makes the submenus usable by click, touch and keyboard (with a mouse they also open on hover).
+ */
+function setUpMenus() {
+    document.addEventListener('click', (event) => {
+        const menu = event.target.closest('.topbar__toggle')?.closest('.topbar__menu') ?? null;
+        openMenu(menu?.classList.contains('topbar__menu--open') ? null : menu);
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            openMenu(null);
+        }
+    });
+    window.addEventListener('hashchange', () => openMenu(null));
 }
 
 /**
@@ -308,7 +338,7 @@ function renderTopbar() {
 function markActiveNav() {
     const hash = window.location.hash;
     let best = null;
-    document.querySelectorAll('#topbar-nav a').forEach((link) => {
+    document.querySelectorAll('#topbar-nav a, #menu-account a').forEach((link) => {
         link.removeAttribute('aria-current');
         const target = link.getAttribute('href');
         const matches = !link.hidden && (hash === target || hash.startsWith(`${target}/`));
@@ -317,6 +347,10 @@ function markActiveNav() {
         }
     });
     best?.setAttribute('aria-current', 'page');
+    // The entry above stays marked while a page of its submenu is open.
+    document.querySelectorAll('.topbar__menu').forEach((menu) => {
+        menu.classList.toggle('topbar__menu--current', best !== null && menu.querySelector('.topbar__submenu').contains(best));
+    });
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1405,6 +1439,7 @@ async function route() {
  * @returns {Promise<void>}
  */
 async function start() {
+    setUpMenus();
     document.getElementById('logout-button').addEventListener('click', async () => {
         await api.logout();
         state.user = null;

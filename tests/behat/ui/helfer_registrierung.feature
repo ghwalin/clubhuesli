@@ -25,7 +25,7 @@ Feature: Helfer selbst registrieren
     And I press "Passwort speichern und anmelden"
     Then I should eventually see "Passkey einrichten"
     When I press "Später einrichten"
-    Then I should eventually see "Abmelden"
+    Then I should eventually be logged in
     And I should eventually see "Meine Termine"
     And the navigation does not offer "Personen"
     And the navigation does not offer "Gruppen"

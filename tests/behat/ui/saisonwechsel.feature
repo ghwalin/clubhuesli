@@ -8,8 +8,9 @@ Feature: Saisonwechsel im Browser
     And the player "Mia Muster" is assigned to the team "Juniorinnen" in the season "Aktuell"
     And the next season "Neu" exists
     And I am logged in as admin
-    Then I should eventually see "Saisonwechsel"
-    When I go to "/#/season-change"
+    Then I should eventually see "Saisons"
+    When I press "Untermenü Saisons"
+    And I follow "Saisonwechsel"
     Then I should eventually see "1 Eintrag"
     When I switch the first entry to the group "Damen"
     Then I should eventually see "Alle Zuordnungen sind bearbeitet."

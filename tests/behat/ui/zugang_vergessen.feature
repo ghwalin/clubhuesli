@@ -19,7 +19,7 @@ Feature: Zugang vergessen
     And I press "Passwort speichern"
     Then I should eventually see "Das neue Passwort ist gespeichert"
     When I am logged in with "peter@example.org" and "neues-passwort-1234"
-    Then I should eventually see "Abmelden"
+    Then I should eventually be logged in
 
   Scenario: Eine unbekannte Adresse bekommt dieselbe Antwort
     Given I am on the login page

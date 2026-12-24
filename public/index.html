@@ -12,12 +12,21 @@
         <a class="topbar__brand" href="#/persons" id="brand-link" title="Clubhüsli"><img src="img/clubhuesli.svg" alt="Clubhüsli" width="32" height="32"></a>
         <nav class="topbar__nav" id="topbar-nav" aria-label="Hauptmenü" hidden>
             <a href="#/persons" id="nav-persons">Personen</a>
-            <a href="#/groups" id="nav-groups">Gruppen</a>
-            <a href="#/seasons" id="nav-seasons">Saisons</a>
-            <a href="#/season-change" id="nav-season-change" hidden>Saisonwechsel</a>
-            <a href="#/group-mails" id="nav-mails" hidden>Gruppen-Mails</a>
+            <div class="topbar__menu" id="menu-groups">
+                <a href="#/groups" id="nav-groups">Gruppen</a>
+                <button type="button" class="topbar__toggle" aria-expanded="false" aria-label="Untermenü Gruppen" title="Untermenü Gruppen">▾</button>
+                <div class="topbar__submenu">
+                    <a href="#/group-mails" id="nav-mails" hidden>Gruppen-Mails</a>
+                </div>
+            </div>
+            <div class="topbar__menu" id="menu-seasons">
+                <a href="#/seasons" id="nav-seasons">Saisons</a>
+                <button type="button" class="topbar__toggle" aria-expanded="false" aria-label="Untermenü Saisons" title="Untermenü Saisons">▾</button>
+                <div class="topbar__submenu">
+                    <a href="#/season-change" id="nav-season-change" hidden>Saisonwechsel</a>
+                </div>
+            </div>
             <a href="#/licenses" id="nav-licenses" hidden>Lizenzen</a>
-            <a href="#/audit" id="nav-audit" hidden>Protokoll</a>
             <a href="#/helper/events" id="nav-helper" hidden>Helfereinsätze</a>
             <a href="#/persons/new" id="nav-capture" hidden>Person erfassen</a>
             <a href="#/my-events" id="nav-my-events" hidden>Meine Termine</a>
@@ -26,12 +35,20 @@
             <a href="#/profile" id="nav-my-profile" hidden>Mein Profil</a>
         </nav>
         <div class="topbar__user" id="topbar-user" hidden>
-            <span id="current-user"></span>
-            <a class="button button--ghost" href="#/my-events" id="events-link">Meine Termine</a>
-            <a class="button button--ghost" href="#/my-assignments" id="helper-signup-link">Einsätze</a>
-            <a class="button button--ghost" href="#/cash" id="cash-link">Teamkasse</a>
-            <a class="button button--ghost" href="#/profile" id="profile-link">Mein Profil</a>
-            <button type="button" class="button button--ghost" id="logout-button">Abmelden</button>
+            <div class="topbar__menu topbar__menu--account" id="menu-account">
+                <button type="button" class="topbar__toggle" aria-expanded="false" title="Benutzermenü" data-no-icon>
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                    <span id="current-user"></span> ▾
+                </button>
+                <div class="topbar__submenu">
+                    <a class="button button--ghost" href="#/my-events" id="events-link">Meine Termine</a>
+                    <a class="button button--ghost" href="#/my-assignments" id="helper-signup-link">Einsätze</a>
+                    <a class="button button--ghost" href="#/cash" id="cash-link">Teamkasse</a>
+                    <a class="button button--ghost" href="#/profile" id="profile-link">Mein Profil</a>
+                    <a class="button button--ghost" href="#/audit" id="nav-audit" hidden>Protokoll</a>
+                    <button type="button" class="button button--ghost" id="logout-button">Abmelden</button>
+                </div>
+            </div>
         </div>
     </header>
 
