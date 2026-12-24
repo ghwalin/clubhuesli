@@ -240,6 +240,15 @@ class TeamMember extends NaturalPerson
     }
 
     /**
+     * Forgets that an application was marked as done, because a new one is needed.
+     */
+    public function reopenLicenseApplication(): void
+    {
+        $this->licenseAppliedAt = null;
+        $this->licenseAppliedBy = null;
+    }
+
+    /**
      * Copies the history of the licence (who, when, application done) from the stored player.
      *
      * @param self $other The stored player.

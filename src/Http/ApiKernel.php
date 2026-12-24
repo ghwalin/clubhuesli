@@ -350,6 +350,11 @@ final class ApiKernel
             '/persons/{id}/license/applied',
             static fn (Request $r, array $p): Response => $licenses->markApplied($r, $p)
         );
+        $this->router->add(
+            'POST',
+            '/persons/{id}/license/granted',
+            static fn (Request $r, array $p): Response => $licenses->markGranted($r, $p)
+        );
         $this->router->add('GET', '/persons', static fn (Request $r): Response => $persons->index($r));
         $this->router->add('POST', '/persons', static fn (Request $r): Response => $persons->store($r));
         $this->router->add('GET', '/persons/{id}', static fn (Request $r, array $p): Response => $persons->show($r, $p));

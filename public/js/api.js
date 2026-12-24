@@ -561,6 +561,16 @@ export const api = {
     },
 
     /**
+     * Records that a licence has been granted; the player then has an active licence.
+     *
+     * @param {string} id Id of the person.
+     * @returns {Promise<object>} The row of the player.
+     */
+    async markLicenseGranted(id) {
+        return (await request(`persons/${id}/license/granted`, { method: 'POST' })).license;
+    },
+
+    /**
      * Resets the access of a person (admin): removes passkeys and password and issues a new invitation link.
      *
      * @param {string} id Id of the person.

@@ -89,17 +89,23 @@ Die Story braucht den **E-Mail-Versand** (Sprint 3 stellt Benachrichtigungen zur
     - **Und** «Keine Lizenz» und «nicht angegeben» erscheinen nicht in der offenen Liste,
     - **Und** Coaches sehen diese Ansicht nicht.
 
+- [x] **Szenario 11:** Lizenz erteilt
+    - **Gegeben** eine Lizenz ist als «beantragt» markiert,
+    - **Wenn** Admin oder Geschäftsstelle bei «Bereits beantragt» auf «Lizenz erteilt» klickt,
+    - **Dann** hat die Spielerin den Status «Lizenz aktiv» und erscheint nicht mehr in der Ansicht.
+    - «Lizenz aktiv» lässt sich auch beim Bearbeiten einer Person wählen; wird danach wieder eine antragspflichtige Lizenz gewählt, ist sie erneut offen.
+
 ## 🗂️ Datenanforderungen / Attribute
 
 **Erweiterung Person (nur Spielerinnen)**
 
 | Attribut | Typ | Pflicht | Validierung / Regeln | Beispiel |
 |---|---|---|---|---|
-| `lizenz` | Enum (`neue_lizenz`, `transfer`, `doppelte_spielberechtigung`, `keine_lizenz`), NULL erlaubt | beim Erfassen einer Spielerin ja | keine Vorauswahl, kein Standardwert; bei bestehenden Spielerinnen leer («nicht angegeben»); Änderung nach dem Erfassen nur durch Admin und Geschäftsstelle | Transfer |
+| `lizenz` | Enum (`neue_lizenz`, `transfer`, `doppelte_spielberechtigung`, `keine_lizenz`, `lizenz_aktiv`), NULL erlaubt | beim Erfassen einer Spielerin ja | keine Vorauswahl, kein Standardwert; bei bestehenden Spielerinnen leer («nicht angegeben»); Änderung nach dem Erfassen nur durch Admin und Geschäftsstelle | Transfer |
 | `lizenz_beantragt_am` | DateTime | nein | gesetzt, wenn als «beantragt» markiert (Szenario 10); leer = offen | 2026-12-15 10:30 |
 | `lizenz_bearbeitet_von` | UUID | nein | Person, die als «beantragt» markiert hat | – |
 
-Anzeige: «Neue Lizenz», «Transfer», «Doppelte Spielberechtigung», «Keine Lizenz», «nicht angegeben».
+Anzeige: «Neue Lizenz», «Transfer», «Doppelte Spielberechtigung», «Keine Lizenz», «Lizenz aktiv» (nicht beim Erfassen), «nicht angegeben».
 
 **Empfänger:** Alle Personen mit der Rolle Geschäftsstelle (`person_role.role = 'office'`), an ihre E-Mail-Adresse bzw. Kontakt-E-Mail. Es gibt keine Sammeladresse und keine eigene Einstellung.
 

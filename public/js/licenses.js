@@ -1,6 +1,6 @@
 /**
  * «Offene Lizenzen»: admin and Geschäftsstelle see the players whose licence still has to be applied for
- * at the association and mark them as «beantragt».
+ * at the association, mark them as «beantragt» and later as granted.
  */
 
 import { api, ApiError } from './api.js';
@@ -41,18 +41,28 @@ export async function renderLicenses(ctx) {
                     <td class="table__actions"><button type="button" class="button button--small button--primary" data-applied="${row.id}">Beantragt</button></td>
                 </tr>`).join('');
             document.getElementById('license-done-rows').innerHTML = done.length === 0
-                ? '<tr><td colspan="5" class="hint">Noch nichts beantragt.</td></tr>'
+                ? '<tr><td colspan="6" class="hint">Noch nichts beantragt.</td></tr>'
                 : donePager.slice(done).map((row) => `<tr>
                     <td><a href="#/persons/${row.id}">${ctx.escapeHtml(row.displayName)}</a></td>
                     <td>${ctx.escapeHtml(row.teams.join(', ') || '–')}</td>
                     <td>${ctx.escapeHtml(row.licenseTypeLabel)}</td>
                     <td>${day(row.appliedAt)}</td>
                     <td>${ctx.escapeHtml(row.appliedBy ?? '–')}</td>
+                    <td class="table__actions"><button type="button" class="button button--small button--primary" data-granted="${row.id}">Lizenz erteilt</button></td>
                 </tr>`).join('');
             document.querySelectorAll('[data-applied]').forEach((button) => button.addEventListener('click', async () => {
                 try {
                     await api.markLicenseApplied(button.dataset.applied);
                     ctx.showToast('Als beantragt markiert.');
+                    await load();
+                } catch (error) {
+                    ctx.setMessage('license-error', error instanceof ApiError ? error.message : 'Speichern fehlgeschlagen');
+                }
+            }));
+            document.querySelectorAll('[data-granted]').forEach((button) => button.addEventListener('click', async () => {
+                try {
+                    await api.markLicenseGranted(button.dataset.granted);
+                    ctx.showToast('Lizenz ist aktiv.');
                     await load();
                 } catch (error) {
                     ctx.setMessage('license-error', error instanceof ApiError ? error.message : 'Speichern fehlgeschlagen');

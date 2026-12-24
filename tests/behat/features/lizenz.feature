@@ -264,3 +264,34 @@ Funktionalität: Geschäftsstelle über neue Personen informieren und Lizenz erf
     Dann erhalte ich keinen Zugriff (403 Forbidden)
     Wenn ich die Lizenz von "Carla Coach" als beantragt markiere
     Dann erhalte ich keinen Zugriff (403 Forbidden)
+
+  Szenario: Szenario 11 – Eine erteilte Lizenz wird aktiv und verschwindet aus der Ansicht
+    Angenommen ich die Person mit folgenden Daten erfasse:
+      | personType  | NATURAL       |
+      | teamMember  | true          |
+      | teamRole    | PLAYER        |
+      | firstName   | Lea           |
+      | lastName    | Meier         |
+      | birthDate   | vor 10 Jahren |
+      | email       | lea@meier.ch  |
+      | licenseType | transfer      |
+    Wenn ich die Lizenz von "Lea Meier" als erteilt markiere
+    Dann wird nicht gespeichert und ich sehe die Meldung "Für diese Person ist keine Lizenz beantragt"
+    Wenn ich die Lizenz von "Lea Meier" als beantragt markiere
+    Und ich die Lizenz von "Lea Meier" als erteilt markiere
+    Dann wird gespeichert
+    Und hat "Lea Meier" die Lizenz "active"
+    Wenn ich die Offenen Lizenzen abrufe
+    Dann zeigen die Lizenzen genau: ""
+    Wenn ich die Beantragten Lizenzen abrufe
+    Dann zeigen die Lizenzen genau: ""
+    Wenn ich bei "Lea Meier" folgende Daten speichere:
+      | personType  | NATURAL       |
+      | teamMember  | true          |
+      | firstName   | Lea           |
+      | lastName    | Meier         |
+      | birthDate   | vor 10 Jahren |
+      | email       | lea@meier.ch  |
+      | licenseType | new_license   |
+    Und ich die Offenen Lizenzen abrufe
+    Dann zeigen die Lizenzen genau: "Lea Meier"

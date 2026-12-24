@@ -9,6 +9,7 @@ use Clubhuesli\Http\HttpException;
 use Clubhuesli\Http\Request;
 use Clubhuesli\Http\Response;
 use Clubhuesli\Http\Session;
+use Clubhuesli\Model\License;
 use Clubhuesli\Model\NaturalPerson;
 use Clubhuesli\Model\PersonType;
 use Clubhuesli\Model\Role;
@@ -18,7 +19,7 @@ use Clubhuesli\Validation\ValidationException;
 
 /**
  * The view «Offene Lizenzen» of admin and office: players whose licence the office still has to apply for,
- * and the mark «beantragt». Coaches have no access.
+ * the mark «beantragt» and the grant of the licence. Coaches have no access.
  */
 final class LicenseController
 {
@@ -86,6 +87,35 @@ final class LicenseController
             throw new ValidationException('licenseType', 'Für diese Person ist kein Lizenzantrag nötig');
         }
         $person->markLicenseApplied((string) $user->getId());
+        $this->personDao->save($person);
+
+        return Response::ok(['license' => $this->row($person)]);
+    }
+
+    /**
+     * Records that the association has granted the licence: `POST /api/persons/{id}/license/granted`. The licence of
+     * the player becomes «Lizenz aktiv», so it leaves the view.
+     *
+     * @param Request               $request    The request.
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response The row of the player.
+     *
+     * @throws HttpException       When the person does not exist or the role does not fit.
+     * @throws ValidationException When the licence of the player has not been applied for.
+     */
+    public function markGranted(Request $request, array $parameters): Response
+    {
+        $user   = $this->session->requireRole([Role::ADMIN, Role::OFFICE]);
+        $person = $this->personDao->find((string) $parameters['id']);
+        if ($person === null) {
+            throw HttpException::notFound('Person nicht gefunden');
+        }
+        if (!$person instanceof TeamMember || $person->getLicense()?->needsApplication() !== true || $person->isLicenseOpen()) {
+            throw new ValidationException('licenseType', 'Für diese Person ist keine Lizenz beantragt');
+        }
+        $person->setLicense(License::ACTIVE);
+        $person->stateLicenseBy((string) $user->getId());
         $this->personDao->save($person);
 
         return Response::ok(['license' => $this->row($person)]);

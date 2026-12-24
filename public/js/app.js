@@ -657,6 +657,10 @@ async function renderPersonForm(target) {
         document.getElementById('team-role-field').hidden = !(isTeamMember && isNew && isManager());
         document.getElementById('license-field').hidden = !(isTeamMember && (isNew ? roleChosen === 'PLAYER' : isManager()));
         document.getElementById('license-required').hidden = !isNew;
+        // A licence can only be active for a stored person, not while capturing.
+        const activeOption = document.querySelector('#licenseType option[value="active"]');
+        activeOption.hidden = isNew;
+        activeOption.disabled = isNew;
         const age = ageFromBirthDate(birthDateInput.value);
         const isMinor = age !== null && age < ageOfMajority;
         const hasGuardians = guardians.ids().length > 0;

@@ -566,6 +566,17 @@ final class FeatureContext implements Context
     }
 
     /**
+     * Records that the licence of a player has been granted.
+     *
+     * @param string $name Display name.
+     */
+    #[When('/^ich die Lizenz von "([^"]*)" als erteilt markiere$/')]
+    public function iMarkTheLicenseAsGranted(string $name): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/persons/' . $this->idOf($name) . '/license/granted'));
+    }
+
+    /**
      * Logs in several times in a row (for the lock after failed attempts); the last response counts.
      *
      * @param string $times    Number of attempts.

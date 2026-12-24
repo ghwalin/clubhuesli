@@ -276,7 +276,7 @@ CREATE TABLE team_member
     js_number            VARCHAR(30) NULL,
     license_number       VARCHAR(30) NULL COMMENT 'licence number of swiss unihockey; optional',
     photo_consent        TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'minors only, default no',
-    license_type         ENUM ('new_license','transfer','double_eligibility','no_license') NULL COMMENT 'licence of a player; NULL = not stated',
+    license_type         ENUM ('new_license','transfer','double_eligibility','no_license','active') NULL COMMENT 'licence of a player; NULL = not stated',
     license_stated_by    BINARY(16) NULL COMMENT 'person who stated the licence when capturing',
     license_stated_at    DATETIME NULL,
     license_applied_at   DATETIME NULL COMMENT 'set when the office marked the application as done; NULL = open',

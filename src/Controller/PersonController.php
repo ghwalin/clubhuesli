@@ -17,6 +17,7 @@ use Clubhuesli\Http\Session;
 use Clubhuesli\Model\AbstractPerson;
 use Clubhuesli\Model\LegalPerson;
 use Clubhuesli\Model\Membership;
+use Clubhuesli\Model\License;
 use Clubhuesli\Model\NaturalPerson;
 use Clubhuesli\Model\PersonType;
 use Clubhuesli\Model\Role;
@@ -258,6 +259,10 @@ final class PersonController
                 $person->setLicense($existing->getLicense());
             } elseif ($person->getLicense() !== null && $person->getLicense() !== $existing->getLicense()) {
                 $person->stateLicenseBy((string) $user->getId());
+                // After an active licence a new one has to be applied for again.
+                if ($existing->getLicense() === License::ACTIVE && $person->getLicense()->needsApplication()) {
+                    $person->reopenLicenseApplication();
+                }
             }
         }
 
@@ -563,6 +568,9 @@ final class PersonController
         }
         if ($role === 'PLAYER' && $person->getLicense() === null) {
             throw new ValidationException('licenseType', 'Bitte eine Lizenz wählen');
+        }
+        if ($person->getLicense() === License::ACTIVE && !$user->mayManagePersons()) {
+            throw new ValidationException('licenseType', 'Bitte eine gültige Lizenz wählen');
         }
         if ($person->getLicense() !== null) {
             $person->stateLicenseBy((string) $user->getId());
