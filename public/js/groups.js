@@ -138,6 +138,8 @@ export async function renderSeasons(ctx) {
     const form = document.getElementById('season-form');
     const idField = document.getElementById('season-id');
     const cancel = document.getElementById('season-cancel');
+    const table = document.getElementById('season-rows').closest('table');
+    const pager = new Pager(table, () => void refresh(), 'Saisons');
 
     /** Resets the form to «new season». */
     function resetForm() {
@@ -160,7 +162,7 @@ export async function renderSeasons(ctx) {
             const seasons = await api.seasons();
             rows.innerHTML = seasons.length === 0
                 ? '<tr><td colspan="4" class="hint">Noch keine Saison erfasst.</td></tr>'
-                : seasons.map((season) => `
+                : pager.slice(seasons).map((season) => `
                     <tr data-id="${season.id}">
                         <td>${ctx.escapeHtml(season.name)} ${season.isCurrent ? '<span class="badge">aktuell</span>' : ''}</td>
                         <td>${ctx.formatDate(season.startDate)}</td>
