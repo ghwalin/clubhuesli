@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (Sprint 3):** Umgesetzt und getestet in `tests/behat/features/teams.feature`. Szenario 5: Ein Coach sieht unter «Meine Teams» nur die Teams, die er in der aktuellen Saison coacht (nicht ausgetreten), und deren Mitgliederlisten (nur lesend, auch andere Saisons und Ehemalige); fremde Teams liefern 403. API: `GET /groups`, `/groups/{id}`, `/groups/{id}/members` und `GET /seasons` sind für die Rolle Coach lesend freigegeben. Offen: die Kontaktdaten in der Teamliste (siehe Nicht-funktionale Anforderungen).
+> **Status (Sprint 3):** Umgesetzt und getestet in `tests/behat/features/teams.feature`. Szenario 5: Ein Coach sieht unter «Meine Teams» nur die Teams, die er in der aktuellen Saison coacht (nicht ausgetreten), und deren Mitgliederlisten (Zuordnungen nur lesend, auch andere Saisons und Ehemalige); fremde Teams liefern 403. API: `GET /groups`, `/groups/{id}`, `/groups/{id}/members` und `GET /seasons` sind für die Rolle Coach lesend freigegeben. Ergänzung 25.12.2026: In der Mitgliederliste öffnet ein Coach Personen seiner Teams (aktuelle Saison) über den Namen oder «Bearbeiten»; die Liste «Meine Personen» entfällt, nach dem Login landet ein Coach auf dem [Dashboard](Dashboard.md). Offen: die Kontaktdaten in der Teamliste (siehe Nicht-funktionale Anforderungen).
 
 ## 📖 User Story
 

@@ -24,7 +24,7 @@ final class CashService
     public const METHODS = ['cash', 'twint', 'bank_transfer'];
 
     /** Reason of the entries taken over from SpielerPlus. */
-    public const CARRIED_OVER = 'Übertrag SpielerPlus';
+    public const CARRIED_OVER = 'Anfangsbestand';
 
     /** Highest amount of a single entry in cents (CHF 100'000). */
     private const MAX_CENTS = 10_000_000;
@@ -387,7 +387,7 @@ final class CashService
                 throw new ValidationException('accounts', 'Bitte nur Personen dieser Teamkasse erfassen');
             }
             if (isset($taken[$person]) || isset($amounts[$person])) {
-                throw new ValidationException('accounts', "Für {$this->nameOf($person)} gibt es schon einen Übertrag. Bitte zuerst stornieren.");
+                throw new ValidationException('accounts', "Für {$this->nameOf($person)} gibt es schon einen Anfangsbestand. Bitte zuerst stornieren.");
             }
             $amounts[$person] = $cents;
         }

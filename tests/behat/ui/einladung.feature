@@ -126,6 +126,26 @@ Feature: Konto per Einladung im Browser
     When I press "Später einrichten"
     Then I should eventually see "Meine Termine"
 
+  Scenario: Ein Trainer landet auf dem Dashboard und bearbeitet Personen seines Teams
+    Given the current season "Aktuell" exists
+    And the group "Damen 1" of type TEAM exists
+    And a coach account "cora@example.org" with the password "geheimes-pw-1234" exists
+    And the coach is assigned to the team "Damen 1" in the season "Aktuell"
+    And I am logged in with "cora@example.org" and "geheimes-pw-1234"
+    Then I should eventually see "Meine nächsten Termine"
+    And the navigation does not offer "Meine Personen"
+    When I follow "Meine Teams"
+    And I follow "Öffnen"
+    Then I should eventually see "Bearbeiten"
+    When I follow "Bearbeiten"
+    Then I should eventually see "Zurück zum Team"
+    And I should not see "AHV-Nummer"
+    And I should not see "Löschen"
+    When I fill in "phone" with "079 123 45 67"
+    And I press "Speichern"
+    Then I should eventually see "Gespeichert."
+    And I should eventually see "Mitglieder"
+
   Scenario: Szenario 14 – Einladung per E-Mail senden, der Link bleibt sichtbar
     Given I am logged in as admin
     When I open the form for a new person

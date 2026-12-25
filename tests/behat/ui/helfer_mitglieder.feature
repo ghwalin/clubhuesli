@@ -7,6 +7,8 @@ Feature: Mitglieder für die Helferkoordination
     And the group "Aktivmitglied" of type "OTHER" exists
     And the person "Mia Muster" is assigned to the group "Aktivmitglied" in the season "Aktuell"
     And I am logged in with "helfer@example.org" and "geheimes-pw-1234"
+    Then I should eventually see "Nächste Anlässe"
+    When I follow "Alle Anlässe"
     Then I should eventually see "Neuer Anlass"
 
   Scenario: Szenario 4a – Die Mitgliederliste zeigt nur die Kontaktangaben

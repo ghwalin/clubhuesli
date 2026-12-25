@@ -81,6 +81,237 @@ function assignmentTime(assignment) {
 }
 
 /**
+ * Describes an event in a few words.
+ *
+ * @param {object} event The event.
+ * @returns {string} The text (not escaped).
+ */
+function eventName(event) {
+    return event.kind === 'match'
+        ? `Match ${event.home ? 'zuhause' : 'auswärts'} gegen ${event.opponent ?? ''}`
+        : (event.title || (event.kind === 'event' ? 'Anlass' : 'Training'));
+}
+
+/**
+ * Describes the own answer in words.
+ *
+ * @param {Context} ctx Application helpers.
+ * @param {object} event The event.
+ * @returns {string} The HTML.
+ */
+function statusText(ctx, event) {
+    if (event.status === 'cancelled') {
+        return '<span class="badge badge--minor">abgesagt</span>';
+    }
+    if (event.myStatus === 'attending') {
+        return '<span class="badge">angemeldet</span>';
+    }
+    if (event.myStatus === 'absent') {
+        const reason = event.myAnswer?.reasonLabel ? ` (${ctx.escapeHtml(event.myAnswer.reasonLabel)})` : '';
+        const late = event.myAnswer?.shortNotice ? ' <span class="badge badge--minor">kurzfristig</span>' : '';
+        return `<span class="badge badge--minor">abgemeldet</span>${reason}${late}`;
+    }
+    return 'offen';
+}
+
+/**
+ * Shows how many players are registered (thumbs up), have not answered (question mark) and
+ * cancelled (thumbs down).
+ *
+ * @param {object} event The event.
+ * @returns {string} The HTML.
+ */
+function countsText(event) {
+    const item = (count, symbol, label) =>
+        `<span title="${label}" aria-label="${count} ${label}">${count}\u202f${symbol}</span>`;
+    return [
+        item(event.registeredCount, '\u{1F44D}', 'angemeldet'),
+        item(event.openCount, '\u2753', 'offen'),
+        item(event.cancelledCount, '\u{1F44E}', 'abgemeldet'),
+        event.coachCount > 0
+            ? `<span title="Coaches angemeldet">· ${event.coachRegisteredCount} ${event.coachRegisteredCount === 1 ? 'Coach' : 'Coaches'}</span>`
+            : '',
+    ].join(' ');
+}
+
+/**
+ * Renders one event as a compact line with its buttons.
+ *
+ * @param {Context} ctx Application helpers.
+ * @param {object} event The event.
+ * @returns {string} The HTML.
+ */
+function row(ctx, event) {
+    // The button that matches the own answer is highlighted; with no answer («offen») none is.
+    const yesClass = event.myStatus === 'attending' ? ' button--primary' : '';
+    const noClass = event.myStatus === 'absent' ? ' button--danger' : '';
+    const buttons = !event.canRespond ? '' : `
+        ${event.canRegister ? `<button type="button" class="button button--small${yesClass}" data-yes="${event.id}"
+            aria-pressed="${event.myStatus === 'attending'}">Dabei</button>` : ''}
+        <button type="button" class="button button--small${noClass}" data-no="${event.id}"
+            aria-pressed="${event.myStatus === 'absent'}">Nicht dabei</button>`;
+    const late = event.canRespond && !event.canRegister
+        ? '<span class="hint">Anmeldeschluss vorbei: nur noch Abmeldung (kurzfristig)</span>'
+        : '';
+
+    // On the dashboard the list mixes the dates of the person and of its children.
+    const subject = event.subjectId === undefined ? '' : ` data-subject="${ctx.escapeHtml(event.subjectId)}"`;
+    const whose = event.subjectLabel ? `<span class="badge">${ctx.escapeHtml(event.subjectLabel)}</span> ` : '';
+
+    return `<li class="event-list__item" data-event="${event.id}"${subject}>
+        <div class="event-list__line">
+            <span class="event-list__when">${ctx.formatDate(event.date)}, ${ctx.escapeHtml(event.startTime)}–${ctx.escapeHtml(event.endTime)}</span>
+            <span class="event-list__what">${whose}${event.kind === 'event' ? '<span class="badge badge--minor">Anlass</span> ' : ''}${ctx.escapeHtml(eventName(event))}
+                <span class="hint">${ctx.escapeHtml(event.location ?? '')}, ${ctx.escapeHtml(event.teamName ?? '')}</span></span>
+            <span>${statusText(ctx, event)}</span>
+            <span class="event-list__counts">${countsText(event)}</span>
+            <span class="actions">${buttons}</span>
+        </div>
+        ${late}
+        <div data-form></div>
+    </li>`;
+}
+
+/**
+ * Shows the form for the reason of a cancellation inside an event.
+ *
+ * @param {Context} ctx Application helpers.
+ * @param {Element} item The line of the event.
+ * @param {string} eventId Id of the event.
+ * @param {AnswerOptions} options Who answers and what happens afterwards.
+ */
+function openCancelForm(ctx, item, eventId, options) {
+    const holder = item.querySelector('[data-form]');
+    holder.innerHTML = `<form novalidate>
+        <div class="grid">
+            <div class="field">
+                <label>Grund <span class="required">*</span></label>
+                <select name="reason">${reasonOptions(ctx)}</select>
+                <p class="field-error" data-error-for="reason"></p>
+            </div>
+            <div class="field">
+                <label>Kommentar</label>
+                <input type="text" name="comment" maxlength="250">
+                <p class="field-error" data-error-for="comment"></p>
+            </div>
+        </div>
+        <p class="form-error" data-form-error hidden></p>
+        <div class="actions">
+            <button type="submit" class="button button--primary">Abmelden</button>
+            <button type="button" class="button" data-close>Abbrechen</button>
+        </div>
+    </form>`;
+    const form = holder.querySelector('form');
+    form.querySelector('[data-close]').addEventListener('click', () => { holder.innerHTML = ''; });
+    form.addEventListener('submit', async (submitEvent) => {
+        submitEvent.preventDefault();
+        const message = form.querySelector('[data-form-error]');
+        message.hidden = true;
+        try {
+            await api.respondToEvent(eventId, {
+                status: 'absent',
+                reason: form.elements.reason.value,
+                comment: form.elements.comment.value,
+                ...forChild(options.subject),
+            });
+            ctx.showToast(options.confirmation('abgemeldet', options.subject));
+            await options.onAnswered();
+        } catch (error) {
+            form.querySelectorAll('[data-error-for]').forEach((element) => { element.textContent = ''; });
+            let shown = false;
+            if (error instanceof ApiError) {
+                error.errors.forEach((item) => {
+                    const element = form.querySelector(`[data-error-for="${item.field}"]`);
+                    if (element) {
+                        element.textContent = item.message;
+                        shown = true;
+                    }
+                });
+            }
+            if (!shown) {
+                message.textContent = error instanceof ApiError ? error.message : 'Abmelden fehlgeschlagen';
+                message.hidden = false;
+            }
+        }
+    });
+}
+
+/**
+ * Returns the query or body parameter that names a child.
+ *
+ * @param {string} id Id of the child, or empty.
+ * @returns {{childId?: string}} The parameter.
+ */
+function forChild(id) {
+    return id === '' ? {} : { childId: id };
+}
+
+/**
+ * @typedef {object} AnswerOptions
+ * @property {string} subject Id of the child the answers are for, or empty for the own ones.
+ * @property {string} messageId Id of the element for errors.
+ * @property {(what: string, subject: string) => string} confirmation Text shown after «angemeldet» or «abgemeldet».
+ * @property {() => Promise<void>} onAnswered Reloads what shows the answers.
+ */
+
+/**
+ * Puts a list of events into an element and wires the buttons «Dabei» and «Nicht dabei».
+ *
+ * @param {Context} ctx Application helpers.
+ * @param {HTMLElement} container The element.
+ * @param {Array<object>} list The events.
+ * @param {string} empty Text for an empty list.
+ * @param {AnswerOptions} options Who answers and what happens afterwards.
+ */
+export function renderEventList(ctx, container, list, empty, options) {
+    container.innerHTML = list.length === 0
+        ? `<p class="hint">${empty}</p>`
+        : `<ul class="event-list">${list.map((event) => row(ctx, event)).join('')}</ul>`;
+    // An entry may name its own subject; otherwise all answers are for the one of the list.
+    const answersFor = (button) => {
+        const item = button.closest('[data-event]');
+
+        return { item, answer: { ...options, subject: item.dataset.subject ?? options.subject } };
+    };
+    container.querySelectorAll('[data-yes]').forEach((button) => button.addEventListener('click', async () => {
+        const { answer } = answersFor(button);
+        try {
+            await api.respondToEvent(button.dataset.yes, { status: 'attending', ...forChild(answer.subject) });
+            ctx.showToast(answer.confirmation('angemeldet', answer.subject));
+            await answer.onAnswered();
+        } catch (error) {
+            ctx.setMessage(answer.messageId, error instanceof ApiError ? error.message : 'Anmelden fehlgeschlagen');
+        }
+    }));
+    container.querySelectorAll('[data-no]').forEach((button) => button.addEventListener('click', () => {
+        const { item, answer } = answersFor(button);
+        openCancelForm(ctx, item, button.dataset.no, answer);
+    }));
+}
+
+/**
+ * Summarises the open helper assignments per event.
+ *
+ * @param {Context} ctx Application helpers.
+ * @param {Array<object>} events Events as `api.availableHelperAssignments` returns them.
+ * @param {string} listId Id of the list.
+ * @param {string} emptyId Id of the text shown when nothing is open.
+ */
+export function renderOpenAssignments(ctx, events, listId, emptyId) {
+    const open = events
+        .map((event) => ({
+            event,
+            assignments: event.shifts.flatMap((shift) => shift.assignments).filter((assignment) => assignment.state === 'open'),
+        }))
+        .filter((entry) => entry.assignments.length > 0);
+    document.getElementById(emptyId).hidden = open.length > 0;
+    document.getElementById(listId).innerHTML = open.map(({ event, assignments }) => `<li>
+        <strong>${ctx.escapeHtml(event.label)}</strong> (${ctx.escapeHtml(ctx.formatDate(event.date))}):
+        ${assignments.length} offen, z. B. ${ctx.escapeHtml([...new Set(assignments.map((assignment) => assignment.label))].slice(0, 3).join(', '))}
+    </li>`).join('');
+}
+
+/**
  * Shows the helper assignments: the ones the person signed up for, and the open ones of the coming events.
  *
  * @param {Context} ctx Application helpers.
@@ -101,17 +332,7 @@ async function renderHelperAssignments(ctx) {
             <td data-label="Gutschrift">${ctx.escapeHtml(assignment.creditedName ?? '–')}</td>
         </tr>`).join('');
 
-        const open = events
-            .map((event) => ({
-                event,
-                assignments: event.shifts.flatMap((shift) => shift.assignments).filter((assignment) => assignment.state === 'open'),
-            }))
-            .filter((entry) => entry.assignments.length > 0);
-        document.getElementById('open-helper-empty').hidden = open.length > 0;
-        document.getElementById('open-helper-list').innerHTML = open.map(({ event, assignments }) => `<li>
-            <strong>${ctx.escapeHtml(event.label)}</strong> (${ctx.escapeHtml(ctx.formatDate(event.date))}):
-            ${assignments.length} offen, z. B. ${ctx.escapeHtml([...new Set(assignments.map((assignment) => assignment.label))].slice(0, 3).join(', '))}
-        </li>`).join('');
+        renderOpenAssignments(ctx, events, 'open-helper-list', 'open-helper-empty');
     } catch (error) {
         ctx.setMessage('my-helper-error', error instanceof ApiError ? error.message : 'Die Helfereinsätze konnten nicht geladen werden');
     }
@@ -156,14 +377,6 @@ export async function renderMyEvents(ctx, focusId = null) {
     showAbsence();
 
     /**
-     * Returns the query or body parameter that names a child.
-     *
-     * @param {string} id Id of the child, or empty.
-     * @returns {{childId?: string}} The parameter.
-     */
-    const forChild = (id) => (id === '' ? {} : { childId: id });
-
-    /**
      * Returns the text of the confirmation after an answer.
      *
      * @param {string} id Id of the child, or empty.
@@ -173,6 +386,21 @@ export async function renderMyEvents(ctx, focusId = null) {
     const confirmation = (id, what) => (id === ''
         ? `Du bist ${what}.`
         : `${children.find((child) => child.id === id).displayName} ist ${what}.`);
+
+    /**
+     * Puts events into an element; the answers are for the person shown unless another subject is named.
+     *
+     * @param {HTMLElement} container The element.
+     * @param {Array<object>} list The events.
+     * @param {string} empty Text for an empty list.
+     * @param {string} [subject] Id of the child the answers are for, or empty for the own ones.
+     */
+    const renderList = (container, list, empty, subject = childId) => renderEventList(ctx, container, list, empty, {
+        subject,
+        messageId: 'my-events-error',
+        confirmation: (what) => confirmation(subject, what),
+        onAnswered: () => refresh(),
+    });
 
     /** Number of weeks the calendar shows. */
     const WEEKS = 4;
@@ -214,39 +442,6 @@ export async function renderMyEvents(ctx, focusId = null) {
         const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
         start.setDate(start.getDate() - ((start.getDay() + 6) % 7) + page * WEEKS * 7);
         return start;
-    }
-
-    /**
-     * Describes an event in a few words.
-     *
-     * @param {object} event The event.
-     * @returns {string} The text (not escaped).
-     */
-    function eventName(event) {
-        return event.kind === 'match'
-            ? `Match ${event.home ? 'zuhause' : 'auswärts'} gegen ${event.opponent ?? ''}`
-            : (event.title || (event.kind === 'event' ? 'Anlass' : 'Training'));
-    }
-
-    /**
-     * Describes the own answer in words.
-     *
-     * @param {object} event The event.
-     * @returns {string} The HTML.
-     */
-    function statusText(event) {
-        if (event.status === 'cancelled') {
-            return '<span class="badge badge--minor">abgesagt</span>';
-        }
-        if (event.myStatus === 'attending') {
-            return '<span class="badge">angemeldet</span>';
-        }
-        if (event.myStatus === 'absent') {
-            const reason = event.myAnswer?.reasonLabel ? ` (${ctx.escapeHtml(event.myAnswer.reasonLabel)})` : '';
-            const late = event.myAnswer?.shortNotice ? ' <span class="badge badge--minor">kurzfristig</span>' : '';
-            return `<span class="badge badge--minor">abgemeldet</span>${reason}${late}`;
-        }
-        return 'offen';
     }
 
     /**
@@ -322,85 +517,6 @@ export async function renderMyEvents(ctx, focusId = null) {
             selectedDay = selectedDay === button.dataset.day ? null : button.dataset.day;
             renderCalendar();
             renderDayDetail();
-        }));
-    }
-
-    /**
-     * Shows how many players are registered (thumbs up), have not answered (question mark) and
-     * cancelled (thumbs down).
-     *
-     * @param {object} event The event.
-     * @returns {string} The HTML.
-     */
-    function countsText(event) {
-        const item = (count, symbol, label) =>
-            `<span title="${label}" aria-label="${count} ${label}">${count}\u202f${symbol}</span>`;
-        return [
-            item(event.registeredCount, '\u{1F44D}', 'angemeldet'),
-            item(event.openCount, '\u2753', 'offen'),
-            item(event.cancelledCount, '\u{1F44E}', 'abgemeldet'),
-            event.coachCount > 0
-                ? `<span title="Coaches angemeldet">· ${event.coachRegisteredCount} ${event.coachRegisteredCount === 1 ? 'Coach' : 'Coaches'}</span>`
-                : '',
-        ].join(' ');
-    }
-
-    /**
-     * Renders one event as a compact line with its buttons.
-     *
-     * @param {object} event The event.
-     * @returns {string} The HTML.
-     */
-    function row(event) {
-        // The button that matches the own answer is highlighted; with no answer («offen») none is.
-        const yesClass = event.myStatus === 'attending' ? ' button--primary' : '';
-        const noClass = event.myStatus === 'absent' ? ' button--danger' : '';
-        const buttons = !event.canRespond ? '' : `
-            ${event.canRegister ? `<button type="button" class="button button--small${yesClass}" data-yes="${event.id}"
-                aria-pressed="${event.myStatus === 'attending'}">Dabei</button>` : ''}
-            <button type="button" class="button button--small${noClass}" data-no="${event.id}"
-                aria-pressed="${event.myStatus === 'absent'}">Nicht dabei</button>`;
-        const late = event.canRespond && !event.canRegister
-            ? '<span class="hint">Anmeldeschluss vorbei: nur noch Abmeldung (kurzfristig)</span>'
-            : '';
-
-        return `<li class="event-list__item" data-event="${event.id}">
-            <div class="event-list__line">
-                <span class="event-list__when">${ctx.formatDate(event.date)}, ${ctx.escapeHtml(event.startTime)}–${ctx.escapeHtml(event.endTime)}</span>
-                <span class="event-list__what">${event.kind === 'event' ? '<span class="badge badge--minor">Anlass</span> ' : ''}${ctx.escapeHtml(eventName(event))}
-                    <span class="hint">${ctx.escapeHtml(event.location ?? '')}, ${ctx.escapeHtml(event.teamName ?? '')}</span></span>
-                <span>${statusText(event)}</span>
-                <span class="event-list__counts">${countsText(event)}</span>
-                <span class="actions">${buttons}</span>
-            </div>
-            ${late}
-            <div data-form></div>
-        </li>`;
-    }
-
-    /**
-     * Puts a list of events into an element and wires the buttons.
-     *
-     * @param {HTMLElement} container The element.
-     * @param {Array<object>} list The events.
-     * @param {string} empty Text for an empty list.
-     * @param {string} [subject] Id of the child the answers are for, or empty for the own ones.
-     */
-    function renderList(container, list, empty, subject = childId) {
-        container.innerHTML = list.length === 0
-            ? `<p class="hint">${empty}</p>`
-            : `<ul class="event-list">${list.map(row).join('')}</ul>`;
-        container.querySelectorAll('[data-yes]').forEach((button) => button.addEventListener('click', async () => {
-            try {
-                await api.respondToEvent(button.dataset.yes, { status: 'attending', ...forChild(subject) });
-                ctx.showToast(confirmation(subject, 'angemeldet'));
-                await refresh();
-            } catch (error) {
-                ctx.setMessage('my-events-error', error instanceof ApiError ? error.message : 'Anmelden fehlgeschlagen');
-            }
-        }));
-        container.querySelectorAll('[data-no]').forEach((button) => button.addEventListener('click', () => {
-            openCancelForm(button.closest('[data-event]'), button.dataset.no, subject);
         }));
     }
 
@@ -504,69 +620,6 @@ export async function renderMyEvents(ctx, focusId = null) {
                 ? 'Keine kommenden Termine. Du siehst die Termine der Teams, in denen du spielst.'
                 : 'Keine kommenden Termine.',
         );
-    }
-
-    /**
-     * Shows the form for the reason of a cancellation inside an event.
-     *
-     * @param {Element} item The line of the event.
-     * @param {string} eventId Id of the event.
-     * @param {string} subject Id of the child, or empty.
-     */
-    function openCancelForm(item, eventId, subject) {
-        const holder = item.querySelector('[data-form]');
-        holder.innerHTML = `<form novalidate>
-            <div class="grid">
-                <div class="field">
-                    <label>Grund <span class="required">*</span></label>
-                    <select name="reason">${reasonOptions(ctx)}</select>
-                    <p class="field-error" data-error-for="reason"></p>
-                </div>
-                <div class="field">
-                    <label>Kommentar</label>
-                    <input type="text" name="comment" maxlength="250">
-                    <p class="field-error" data-error-for="comment"></p>
-                </div>
-            </div>
-            <p class="form-error" data-form-error hidden></p>
-            <div class="actions">
-                <button type="submit" class="button button--primary">Abmelden</button>
-                <button type="button" class="button" data-close>Abbrechen</button>
-            </div>
-        </form>`;
-        const form = holder.querySelector('form');
-        form.querySelector('[data-close]').addEventListener('click', () => { holder.innerHTML = ''; });
-        form.addEventListener('submit', async (submitEvent) => {
-            submitEvent.preventDefault();
-            const message = form.querySelector('[data-form-error]');
-            message.hidden = true;
-            try {
-                await api.respondToEvent(eventId, {
-                    status: 'absent',
-                    reason: form.elements.reason.value,
-                    comment: form.elements.comment.value,
-                    ...forChild(subject),
-                });
-                ctx.showToast(confirmation(subject, 'abgemeldet'));
-                await refresh();
-            } catch (error) {
-                form.querySelectorAll('[data-error-for]').forEach((element) => { element.textContent = ''; });
-                let shown = false;
-                if (error instanceof ApiError) {
-                    error.errors.forEach((item) => {
-                        const element = form.querySelector(`[data-error-for="${item.field}"]`);
-                        if (element) {
-                            element.textContent = item.message;
-                            shown = true;
-                        }
-                    });
-                }
-                if (!shown) {
-                    message.textContent = error instanceof ApiError ? error.message : 'Abmelden fehlgeschlagen';
-                    message.hidden = false;
-                }
-            }
-        });
     }
 
     /**

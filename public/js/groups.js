@@ -409,7 +409,8 @@ function groupTree(groups, filter, ctx) {
  *
  * @param {Context} ctx Application helpers.
  * @param {number} id Id of the group.
- * @param {boolean} [readOnly] True for a coach: only the member list of an own team is shown, nothing can be changed.
+ * @param {boolean} [readOnly] True for a coach: only the member list of an own team is shown; the group and its
+ *     assignments cannot be changed, only the persons can be edited.
  * @returns {Promise<void>}
  */
 export async function renderGroupDetail(ctx, id, readOnly = false) {
@@ -424,13 +425,16 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
             api.group(id),
             readOnly ? [] : api.groups(),
             api.seasons(),
-            readOnly ? [] : api.persons(),
+            // For a coach the list holds only the persons of the own teams: those the coach may edit.
+            api.persons(),
         ]);
     } catch (error) {
         ctx.setMessage('group-error', error instanceof ApiError ? error.message : 'Gruppe konnte nicht geladen werden');
         return;
     }
     const isTeam = () => state.group.groupType === 'TEAM';
+    const editablePersonIds = new Set(state.persons.map((person) => String(person.id)));
+    const mayEdit = (personId) => !readOnly || editablePersonIds.has(String(personId));
 
     document.getElementById('group-type').innerHTML = options(meta.groupTypes, state.group.groupType, ctx);
     document.getElementById('group-status').innerHTML = options(meta.groupStatuses, state.group.status, ctx);
@@ -636,11 +640,12 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
             });
             rows.innerHTML = result.members.length === 0
                 ? '<tr><td colspan="6" class="hint">Keine Mitglieder in dieser Saison.</td></tr>'
-                : memberPager.slice(result.members).map((member) => memberRow(member, ctx, readOnly)).join('');
+                : memberPager.slice(result.members)
+                    .map((member) => memberRow(member, ctx, readOnly, mayEdit(member.personId))).join('');
             previous.innerHTML = result.previousSeasons.length === 0 ? '' : `
                 <h3>Frühere Saisons</h3>
                 <ul class="list">${result.previousSeasons.map((member) =>
-        `<li><a href="#/persons/${member.personId}">${ctx.escapeHtml(member.displayName)}</a>
+        `<li>${personName(member, ctx, mayEdit(member.personId))}
                         <span class="hint">${ctx.escapeHtml(member.seasons.join(', '))}</span></li>`).join('')}</ul>`;
 
             rows.querySelectorAll('[data-edit-membership]').forEach((button) => button.addEventListener('click', () => {
@@ -798,12 +803,11 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
     renderGroup();
     resetAssign();
     if (readOnly) {
-        // A coach reads the member list only.
+        // A coach reads the group and edits only the persons in the member list.
         document.getElementById('group-form').hidden = true;
         ['parent-list', 'assign-form'].forEach((elementId) => {
             document.getElementById(elementId).closest('section').hidden = true;
         });
-        document.querySelectorAll('#app .table__actions').forEach((cell) => { cell.hidden = true; });
         const back = document.querySelector('#app .card__actions a:last-child');
         back.textContent = 'Zu meinen Teams';
     }
@@ -815,10 +819,11 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
  *
  * @param {object} member The member.
  * @param {Context} ctx Application helpers.
- * @param {boolean} [readOnly] True for a coach: no link to the person and no actions.
+ * @param {boolean} [readOnly] True for a coach: the assignment cannot be changed, only the person.
+ * @param {boolean} [editable] Whether the person may be opened and edited.
  * @returns {string} The HTML.
  */
-function memberRow(member, ctx, readOnly = false) {
+function memberRow(member, ctx, readOnly = false, editable = true) {
     const badges = [];
     if (member.former) {
         badges.push('<span class="badge badge--minor">ausgetreten</span>');
@@ -826,19 +831,35 @@ function memberRow(member, ctx, readOnly = false) {
     if (member.derived) {
         badges.push(`<span class="badge">über ${ctx.escapeHtml(member.via.join(', '))}</span>`);
     }
-    const actions = readOnly || member.membershipId === null
-        ? ''
-        : `<button type="button" class="button button--small" data-edit-membership="${member.membershipId}">Bearbeiten</button>
+    let actions = '';
+    if (readOnly) {
+        actions = editable ? `<a class="button button--small" href="#/persons/${member.personId}">Bearbeiten</a>` : '';
+    } else if (member.membershipId !== null) {
+        actions = `<button type="button" class="button button--small" data-edit-membership="${member.membershipId}">Bearbeiten</button>
            <button type="button" class="button button--small button--danger" data-delete-membership="${member.membershipId}">Löschen</button>`;
+    }
 
     return `<tr>
-        <td>${readOnly ? ctx.escapeHtml(member.displayName) : `<a href="#/persons/${member.personId}">${ctx.escapeHtml(member.displayName)}</a>`} ${badges.join(' ')}</td>
+        <td>${personName(member, ctx, editable)} ${badges.join(' ')}</td>
         <td>${member.derived ? '–' : ctx.escapeHtml(member.roleLabel)}</td>
         <td>${ctx.escapeHtml(member.function ?? '–')}</td>
         <td>${member.shirtNumber ?? '–'}</td>
         <td>${member.exitDate ? ctx.formatDate(member.exitDate) : '–'}</td>
-        ${readOnly ? '' : `<td class="table__actions">${actions}</td>`}
+        <td class="table__actions">${actions}</td>
     </tr>`;
+}
+
+/**
+ * Renders the name of a member, linked to the person when it may be opened.
+ *
+ * @param {{personId: string, displayName: string}} member The member.
+ * @param {Context} ctx Application helpers.
+ * @param {boolean} linked Whether the name links to the person.
+ * @returns {string} The HTML.
+ */
+function personName(member, ctx, linked) {
+    const name = ctx.escapeHtml(member.displayName);
+    return linked ? `<a href="#/persons/${member.personId}">${name}</a>` : name;
 }
 
 /* -------------------------------------------------------------------------- */

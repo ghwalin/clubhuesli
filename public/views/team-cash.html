@@ -13,6 +13,18 @@
     <p id="cash-summary"></p>
     <p class="hint" id="cash-payment-info" hidden></p>
 
+    <div class="tabs" role="tablist" id="cash-tabs" hidden>
+        <button type="button" role="tab" class="tabs__tab" id="cash-tab-open" data-tab="open"
+                aria-controls="cash-panel-open">Strafen</button>
+        <button type="button" role="tab" class="tabs__tab" id="cash-tab-bookings" data-tab="bookings"
+                aria-controls="cash-panel-bookings">Buchungen</button>
+        <button type="button" role="tab" class="tabs__tab" id="cash-tab-settings" data-tab="settings"
+                aria-controls="cash-panel-settings">Einstellungen</button>
+        <button type="button" role="tab" class="tabs__tab" id="cash-tab-role" data-tab="role"
+                aria-controls="cash-panel-role">Rolle</button>
+    </div>
+
+    <div id="cash-panel-open" data-panel="open" role="tabpanel" aria-labelledby="cash-tab-open">
     <fieldset id="cash-overview" hidden>
         <legend>Offene Beträge</legend>
         <div class="actions"><button type="button" class="button" id="cash-remind-all">Alle erinnern</button></div>
@@ -68,6 +80,9 @@
         </form>
     </fieldset>
 
+    </div>
+
+    <div id="cash-panel-bookings" data-panel="bookings" role="tabpanel" aria-labelledby="cash-tab-bookings">
     <fieldset id="cash-payment-card" hidden>
         <legend>Zahlung verbuchen</legend>
         <form id="cash-payment-form" novalidate>
@@ -161,6 +176,9 @@
         <p class="hint" id="cash-history-empty" hidden>Keine Einträge.</p>
     </fieldset>
 
+    </div>
+
+    <div id="cash-panel-settings" data-panel="settings" role="tabpanel" aria-labelledby="cash-tab-settings">
     <fieldset id="cash-catalog-card" hidden>
         <legend>Strafenkatalog</legend>
         <table class="table">
@@ -188,9 +206,9 @@
     </fieldset>
 
     <fieldset id="cash-takeover-card" hidden>
-        <legend>Stand aus SpielerPlus übernehmen</legend>
+        <legend>Anfangsbestand übernehmen</legend>
         <p class="hint">Offene Beträge je Person erfassen, ein Guthaben mit Minus. Es werden keine Mails verschickt.
-            Zum Korrigieren den Übertrag in den Buchungen stornieren und neu erfassen.</p>
+            Zum Korrigieren den Anfangsbestand in den Buchungen stornieren und neu erfassen.</p>
         <form id="cash-takeover-form" novalidate>
             <div class="grid">
                 <div class="field">
@@ -206,7 +224,7 @@
             </div>
             <div class="grid" id="takeover-accounts"></div>
             <p class="field-error" data-error-for="accounts"></p>
-            <div class="actions"><button type="submit" class="button button--primary">Stand übernehmen</button></div>
+            <div class="actions"><button type="submit" class="button button--primary">Anfangsbestand übernehmen</button></div>
         </form>
     </fieldset>
 
@@ -222,9 +240,13 @@
         </form>
     </fieldset>
 
+    </div>
+
+    <div id="cash-panel-role" data-panel="role" role="tabpanel" aria-labelledby="cash-tab-role">
     <fieldset id="cash-role-card" hidden>
         <legend>Rolle Kassenwart/in</legend>
         <p class="hint">Die Rolle gilt für die laufende Saison.</p>
         <div id="cash-roles"></div>
     </fieldset>
+    </div>
 </div>

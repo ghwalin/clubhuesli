@@ -5,6 +5,8 @@ title: "[Story] Teamkasse_verwalten"
 labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
+> **Ergänzung 25.12.2026:** Die Kassenwartin sieht die Teamkasse in Reitern: «Strafen» (offene Beträge, Strafe vergeben), «Buchungen» (Zahlung, Ausgaben, alle Buchungen), «Einstellungen» (Strafenkatalog, Übernahme, Zahlungsinfos) und, wer die Rolle vergeben darf, «Rolle». Alle anderen sehen die Teile wie bisher untereinander.
+
 ## 📖 User Story
 
 **Als** Kassenwart/in eines Teams

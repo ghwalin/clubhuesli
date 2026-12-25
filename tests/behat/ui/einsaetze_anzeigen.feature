@@ -7,6 +7,8 @@ Feature: Einsätze pro Anlass anzeigen
     And the helper event "Heimspiel Chilis" of the event type "Heimspiel" in 20 days exists
     And a helper coordinator account "helfer@example.org" with the password "geheimes-pw-1234" exists
     And I am logged in with "helfer@example.org" and "geheimes-pw-1234"
+    Then I should eventually see "Nächste Anlässe"
+    When I follow "Alle Anlässe"
 
   Scenario: Statistik und Druckansicht
     Then I should eventually see "Neuer Anlass"

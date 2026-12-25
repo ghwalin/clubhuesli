@@ -40,8 +40,8 @@ Zweiter Teil der Teamkasse. Er baut auf [Teamkasse verwalten](Teamkasse.md) auf 
     - **Gegeben** ich bin als Kassenwart/in angemeldet und das Team stellt von SpielerPlus um,
     - **Wenn** ich Stichtag, Kassenstand und die offenen Beträge je Person erfasse,
     - **Dann** beginnt der Kassenstand mit diesem Anfangsbestand,
-    - **Und** jeder offene Betrag erscheint als Eintrag «Übertrag SpielerPlus» im Spielerkonto,
-    - **Und** ein Guthaben erscheint als Zahlung «Übertrag SpielerPlus», ohne den Kassenstand zu erhöhen,
+    - **Und** jeder offene Betrag erscheint als Eintrag «Anfangsbestand» im Spielerkonto,
+    - **Und** ein Guthaben erscheint als Zahlung «Anfangsbestand», ohne den Kassenstand zu erhöhen,
     - **Und** dafür werden keine Benachrichtigungen verschickt,
     - **Und** ich kann die Übernahme korrigieren: Überträge stornieren und neu erfassen, Stichtag und Anfangsbestand ändern.
 
@@ -71,7 +71,7 @@ Ergänzungen zu den Tabellen aus [Teamkasse verwalten](Teamkasse.md).
 ## 🛠️ Technische Hinweise
 
 - **Stornieren statt löschen:** Strafen, Zahlungen und Ausgaben werden nie gelöscht.
-- **Übertrag:** Ein offener Betrag aus SpielerPlus ist eine `fine` ohne `fine_type_id` mit dem Grund «Übertrag SpielerPlus».
+- **Übertrag:** Ein offener Betrag aus SpielerPlus ist eine `fine` ohne `fine_type_id` mit dem Grund «Anfangsbestand».
 - **Benachrichtigungen** sind E-Mails über die Warteschlange `mail_queue`. Die Zahlungserinnerung enthält `payment_info`.
 - **Migration:** neues Skript unter `database/migrations/`, `database/schema.sql` und `database/schema_behat.sql` nachführen.
 
@@ -88,7 +88,7 @@ Ergänzungen zu den Tabellen aus [Teamkasse verwalten](Teamkasse.md).
 
 **Entschieden am 24.12.2026**
 
-- [x] Wie werden Guthaben aus SpielerPlus übernommen? → Als Zahlung «Übertrag SpielerPlus», ohne den Kassenstand zu erhöhen.
+- [x] Wie werden Guthaben aus SpielerPlus übernommen? → Als Zahlung «Anfangsbestand», ohne den Kassenstand zu erhöhen.
 - [x] Kann die Übernahme korrigiert werden? → Ja, Überträge stornieren und neu erfassen; Stichtag und Anfangsbestand sind änderbar.
 
 ## 📏 Schätzung & Priorität

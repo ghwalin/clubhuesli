@@ -8,6 +8,7 @@ import { api, ApiError } from './api.js';
 import { renderPersonRoles } from './roles.js';
 import { renderTeamEvents } from './events.js';
 import { renderMyEvents } from './attendance.js';
+import { renderDashboard } from './dashboard.js';
 import { renderTeamCash } from './cash.js';
 import { renderSeasonChange } from './season-change.js';
 import { FLOWS, renderInvitationPage, renderInvitationPanel } from './invitation.js';
@@ -39,6 +40,8 @@ const state = {
     naturalPersons: [],
     /** @type {string|null} Page the person was on when the sign-in ended; the next login returns there. */
     returnTo: null,
+    /** @type {string|null} Team a coach opened last; the person form leads back to it. */
+    lastTeamHash: null,
 };
 
 /** @type {string|null} Token of the invitation link the page was opened with; kept in memory only. */
@@ -113,23 +116,12 @@ function canCapture() {
 }
 
 /**
- * Returns the page a person lands on after the login: the person list for admin and
- * Geschäftsstelle, «Meine Teams» for a coach, the helper events for the helper coordination,
- * «Meine Termine» for a person without a role, the profile for everybody else.
+ * Returns the page a person lands on after the login: the dashboard, for everybody.
  *
  * @returns {string} The hash.
  */
 function landingHash() {
-    if (isManager()) {
-        return '#/persons';
-    }
-    if (isCoach()) {
-        return '#/groups';
-    }
-    if (isHelperManager()) {
-        return '#/helper/events';
-    }
-    return (state.user?.roles ?? []).length === 0 ? '#/my-events' : '#/profile';
+    return '#/dashboard';
 }
 
 /**
@@ -286,9 +278,8 @@ function renderTopbar() {
     document.getElementById('nav-licenses').hidden = !manager;
     document.getElementById('nav-audit').hidden = !(loggedIn && isAdmin());
     document.getElementById('nav-mails').hidden = !(loggedIn && maySendGroupMails());
-    // A coach sees the persons of the own teams.
-    document.getElementById('nav-persons').hidden = !(manager || (loggedIn && isCoach()));
-    document.getElementById('nav-persons').textContent = manager ? 'Personen' : 'Meine Personen';
+    // A coach reaches the persons of the own teams through «Meine Teams».
+    document.getElementById('nav-persons').hidden = !manager;
     // A coach sees the own teams under «Meine Teams».
     const coachOnly = loggedIn && !manager && isCoach();
     document.getElementById('nav-groups').hidden = !(manager || coachOnly);
@@ -363,6 +354,7 @@ function markActiveNav() {
  * @returns {Promise<void>}
  */
 async function renderLogin() {
+    state.lastTeamHash = null;
     await showView('login');
 
     // The Microsoft sign-in comes back with `?login_error=<reason>` when it failed.
@@ -657,6 +649,10 @@ async function renderPersonForm(target) {
         teamMemberBox.checked = true;
         document.getElementById('team-member-field').hidden = true;
         await fillTeamSelect(person === null);
+        // There is no person list for a coach: the form leads back to the team.
+        const back = state.lastTeamHash ?? '#/groups';
+        document.querySelector('#app .card__actions a[href="#/persons"]').textContent = 'Zurück zum Team';
+        document.querySelectorAll('#app a[href="#/persons"]').forEach((link) => link.setAttribute('href', back));
     }
     typeSelect.value = personType;
     typeSelect.disabled = person !== null;
@@ -727,6 +723,13 @@ async function renderPersonForm(target) {
 
         const children = document.querySelector('[data-section="children"]');
         children.hidden = !(isNatural && (person?.children?.length ?? 0) > 0);
+
+        // The sections above must not reveal what only admin and Geschäftsstelle see.
+        if (!isManager()) {
+            document.querySelectorAll('#person-form [data-manager-only]').forEach((element) => {
+                element.hidden = true;
+            });
+        }
     }
 
     form.addEventListener('submit', async (event) => {
@@ -734,7 +737,7 @@ async function renderPersonForm(target) {
         await submitForm();
     });
 
-    setUpDeleteButton(person);
+    setUpDeleteButton(isManager() ? person : null);
 
     if (person && isManager()) {
         await renderPersonGroups(viewContext, person);
@@ -745,7 +748,7 @@ async function renderPersonForm(target) {
     if (showRoles) {
         await renderPersonRoles(viewContext, person);
     }
-    setUpTabs(person !== null, ['groups', 'roles'].includes(target.tab) && (target.tab !== 'roles' || showRoles) ? target.tab : 'personal');
+    setUpTabs(person !== null && isManager(), ['groups', 'roles'].includes(target.tab) && (target.tab !== 'roles' || showRoles) ? target.tab : 'personal');
 
     /**
      * Collects the form, sends it to the API and shows the errors of the
@@ -770,8 +773,13 @@ async function renderPersonForm(target) {
                 : await api.createPerson(payload);
             setMessage('form-error', null);
             if (!isManager()) {
-                // A coach has no access to the stored person: it only gets the invitation link.
-                await showCapturedPerson(saved);
+                if (person) {
+                    navigate(state.lastTeamHash ?? '#/groups');
+                    showToast('Gespeichert.');
+                } else {
+                    // After capturing a coach gets the invitation link.
+                    await showCapturedPerson(saved);
+                }
                 return;
             }
             navigate(`#/persons/${saved.id}`, true);
@@ -819,8 +827,7 @@ async function fillTeamSelect(isNew) {
 }
 
 /**
- * Shows the result of capturing a person to a coach, which may not open the stored
- * person: the invitation link and a button to capture the next person.
+ * Shows the result of capturing a person to a coach: the invitation link and a button to capture the next person.
  *
  * @param {{id: string, displayName: string, invitation: object|null}} saved The stored person.
  * @returns {Promise<void>}
@@ -1322,6 +1329,10 @@ async function route() {
         });
         return;
     }
+    if (segments[0] === 'dashboard') {
+        await renderDashboard(viewContext, state.user.roles ?? []);
+        return;
+    }
     if (segments[0] === 'my-assignments') {
         await renderHelperSignup(viewContext);
         return;
@@ -1370,8 +1381,9 @@ async function route() {
         await renderEventTypes(viewContext);
         return;
     }
-    // Without admin or Geschäftsstelle role only the profile and, for a coach, the form for new persons and the own teams are open.
-    const coachMayOpen = canCapture() && segments[0] === 'persons';
+    // Without admin or Geschäftsstelle role only the profile and, for a coach, the person form (without the list)
+    // and the own teams are open.
+    const coachMayOpen = canCapture() && segments[0] === 'persons' && Boolean(segments[1]);
     const coachReadsTeams = isCoach() && (segments[0] === 'groups' || segments[0] === 'teams');
     if (!isManager() && !coachMayOpen && !coachReadsTeams) {
         navigate(landingHash());
@@ -1407,6 +1419,7 @@ async function route() {
     }
     if (segments[0] === 'groups') {
         if (segments[1]) {
+            state.lastTeamHash = `#/groups/${segments[1]}`;
             await renderGroupDetail(viewContext, segments[1], !isManager());
         } else {
             await renderGroupList(viewContext, !isManager());
@@ -1414,7 +1427,7 @@ async function route() {
         return;
     }
     if (segments[0] !== 'persons') {
-        navigate('#/persons');
+        navigate(landingHash());
         return;
     }
     if (segments[1] === 'new') {

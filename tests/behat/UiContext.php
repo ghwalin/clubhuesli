@@ -303,6 +303,35 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Gives an existing account the role helper coordinator.
+     *
+     * @param string $email E-mail address of the account.
+     */
+    #[Given('the account :email is also a helper coordinator')]
+    public function theAccountIsAlsoACoordinator(string $email): void
+    {
+        $person = (string) (new UserDao())->findByEmail($email)[0]->getPersonId();
+        $this->api('PUT', '/persons/' . $person . '/account', ['roles' => ['helper_coordinator']]);
+    }
+
+    /**
+     * Stores a player whose licence still has to be applied for.
+     *
+     * @param string $name «First Last».
+     * @param string $team Team name.
+     */
+    #[Given('a player :name of the team :team needs a licence')]
+    public function aPlayerNeedsALicence(string $name, string $team): void
+    {
+        [$first, $last] = explode(' ', $name, 2);
+        $this->api('POST', '/persons', [
+            'personType' => 'NATURAL', 'teamMember' => true, 'teamRole' => 'PLAYER', 'licenseType' => 'new_license',
+            'firstName' => $first, 'lastName' => $last, 'email' => 'lizenz@example.org',
+            'birthDate' => (new \DateTimeImmutable('-20 years'))->format('Y-m-d'),
+        ]);
+    }
+
+    /**
      * Stores a natural person through the API.
      *
      * @param string $name  «First Last».
@@ -548,6 +577,45 @@ final class UiContext extends MinkContext
         $this->api('POST', '/memberships', [
             'groupId' => $this->groupId($group), 'personId' => $person['person']['id'], 'seasonId' => $seasonId, 'role' => 'PLAYER',
         ]);
+    }
+
+    /**
+     * Stores an adult player of a team with an account without a role and without a phone number.
+     *
+     * @param string $email    E-mail address (also the login).
+     * @param string $password Password.
+     * @param string $team     Team name.
+     * @param string $season   Season name.
+     */
+    #[Given('a player account :email with the password :password exists for the team :team in the season :season')]
+    public function aPlayerAccountExists(string $email, string $password, string $team, string $season): void
+    {
+        $player = $this->api('POST', '/persons', [
+            'personType' => 'NATURAL', 'teamMember' => true, 'firstName' => 'Peter', 'lastName' => 'Muster',
+            'email' => $email, 'birthDate' => (new \DateTimeImmutable('-20 years'))->format('Y-m-d'),
+        ])['person']['id'];
+        $seasonId = array_column($this->api('GET', '/seasons')['seasons'], 'id', 'name')[$season];
+        $this->api('POST', '/memberships', [
+            'groupId' => $this->groupId($team), 'personId' => $player, 'seasonId' => $seasonId, 'role' => 'PLAYER',
+        ]);
+        $this->api('PUT', '/persons/' . $player . '/account', ['roles' => [], 'password' => $password]);
+    }
+
+    /**
+     * Books a fine of CHF 5.00 for the player (test data, directly in the storage).
+     *
+     * @param string $email E-mail address of the player.
+     * @param string $team  Team name.
+     */
+    #[Given('the player :email has an open fine in the team :team')]
+    public function thePlayerHasAnOpenFine(string $email, string $team): void
+    {
+        // Looked up among the persons: a child has no account.
+        $person = (string) array_column($this->api('GET', '/persons')['persons'], 'id', 'email')[$email];
+        (new \Clubhuesli\Dao\CashDao())->addFine($this->groupId($team), [
+            'id' => \Clubhuesli\Uuid::generate(), 'personId' => $person, 'fineTypeId' => null, 'reason' => 'Zu spät',
+            'amount' => 500, 'date' => date('Y-m-d'), 'eventId' => null, 'comment' => null,
+        ], $person);
     }
 
     /**
@@ -975,7 +1043,7 @@ final class UiContext extends MinkContext
         $this->getSession()->executeScript("document.getElementById('takeover-date').value = new Date().toISOString().slice(0, 10)");
         $page->fillField('takeover-balance', $balance);
         $page->find('css', '#takeover-accounts [data-person]')?->setValue($amount);
-        $this->pressButton('Stand übernehmen');
+        $this->pressButton('Anfangsbestand übernehmen');
     }
 
     #[When('I cancel the first entry because :reason')]

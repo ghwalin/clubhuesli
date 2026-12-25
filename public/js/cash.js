@@ -63,6 +63,23 @@ export async function renderTeamCash(ctx, teamId) {
     /** Id of the catalogue entry that is being changed, or null. */
     let editing = null;
     let descending = true;
+    /** Name of the chosen tab of the treasurer. */
+    let activeTab = 'open';
+
+    /** Only the treasurer has tabs; everybody else sees all parts one below the other. */
+    function showTab() {
+        element('cash-tabs').hidden = !cash.canManage;
+        element('cash-tab-role').hidden = !cash.canAssignTreasurer;
+        if (activeTab === 'role' && !cash.canAssignTreasurer) {
+            activeTab = 'open';
+        }
+        element('cash-content').querySelectorAll('[data-tab]').forEach((tab) => {
+            tab.setAttribute('aria-selected', String(tab.dataset.tab === activeTab));
+        });
+        element('cash-content').querySelectorAll('[data-panel]').forEach((panel) => {
+            panel.hidden = cash.canManage && panel.dataset.panel !== activeTab;
+        });
+    }
 
     element('payment-method').innerHTML = options([['', 'Bitte wählen'], ...Object.entries(METHODS)]);
     element('expense-method').innerHTML = element('payment-method').innerHTML;
@@ -76,7 +93,7 @@ export async function renderTeamCash(ctx, teamId) {
         });
         const addAccount = (account, personId, name) => {
             account.fines.forEach((fine) => add('fine', name, personId, fine, fine.comment ? `${fine.reason} (${fine.comment})` : fine.reason));
-            account.payments.forEach((payment) => add('payment', name, personId, payment, payment.carriedOver ? 'Übertrag SpielerPlus' : METHODS[payment.method]));
+            account.payments.forEach((payment) => add('payment', name, personId, payment, payment.carriedOver ? 'Anfangsbestand' : METHODS[payment.method]));
         };
         cash.accounts.forEach((account) => addAccount(account, account.personId, account.name));
         if (cash.canManage) {
@@ -209,6 +226,7 @@ export async function renderTeamCash(ctx, teamId) {
             <input type="checkbox" data-treasurer="${member.personId}" ${member.treasurer ? 'checked' : ''}> ${ctx.escapeHtml(member.name)}
         </label>`).join('<br>');
         renderHistory();
+        showTab();
         element('cash-content').hidden = false;
     }
 
@@ -331,7 +349,7 @@ export async function renderTeamCash(ctx, teamId) {
         const form = event.target;
         const accounts = [...form.querySelectorAll('[data-person]')]
             .map((input) => ({ personId: input.dataset.person, amount: input.value }));
-        await save(form, () => api.writeCash(current, 'takeover', { ...values(form), accounts }), 'Stand übernommen.');
+        await save(form, () => api.writeCash(current, 'takeover', { ...values(form), accounts }), 'Anfangsbestand übernommen.');
     });
 
     element('cash-history-rows').addEventListener('click', async (event) => {
@@ -384,18 +402,29 @@ export async function renderTeamCash(ctx, teamId) {
         }
         const id = event.target.closest('[data-pay]')?.dataset.pay;
         if (id) {
+            activeTab = 'bookings';
+            showTab();
             element('payment-person').value = id;
             element('payment-amount').focus();
         }
     });
     element('cash-roles').addEventListener('change', async (event) => {
         const box = event.target;
+        // Somebody who becomes treasurer gets the tabs now and stays where the click was.
+        activeTab = 'role';
         const saved = await save(null, () => api.setTreasurer(current, box.dataset.treasurer, box.checked), 'Rolle gespeichert.');
         if (!saved) {
             box.checked = !box.checked;
         }
     });
     element('cash-filters').addEventListener('input', renderHistory);
+    element('cash-tabs').addEventListener('click', (event) => {
+        const tab = event.target.closest('[data-tab]')?.dataset.tab;
+        if (tab) {
+            activeTab = tab;
+            showTab();
+        }
+    });
 
     try {
         await load();

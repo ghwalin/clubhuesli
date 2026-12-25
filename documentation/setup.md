@@ -165,4 +165,6 @@ ab, ohne einen Versuch zu zählen; die Mails bleiben in der Warteschlange. `535 
 * Bestehende Datenbank anpassen (als DB-Administrator): `mysql -u root -p < database/migrations/2026-12-24_team_cash.sql`.
   Danach `mysql -u root -p < database/migrations/2026-12-24_team_cash_cancel.sql` (Stornieren und Übernahme).
   Ohne diese Anpassungen lassen sich die Teamkasse nicht öffnen und Personen und Gruppen nicht löschen.
+  Danach `mysql -u root -p < database/migrations/2026-12-25_team_cash_opening_label.sql` (benennt bereits übernommene
+  Beträge in «Anfangsbestand» um).
 * Die Mails zu Strafen laufen über die Mail-Warteschlange (`bin/send_mails.php`, `app.url` für den Link).

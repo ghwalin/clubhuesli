@@ -28,13 +28,15 @@ Feature: An- und Abmeldung im Browser
     When I cancel the period of the next 30 days
     Then I should eventually see "Mia Muster ist abgemeldet für 1 Termin(e)."
 
-  Scenario: Nach dem Login ist die Blätterleiste nur einmal vorhanden
+  Scenario: In «Meine Termine» ist die Blätterleiste nur einmal vorhanden
     Given the team "Juniorinnen" has a match "Liga 1" in 6 days
     And the team "Juniorinnen" has a match "Liga 2" in 7 days
     And the team "Juniorinnen" has a match "Liga 3" in 8 days
     And the team "Juniorinnen" has a match "Liga 4" in 9 days
     And the team "Juniorinnen" has a match "Liga 5" in 10 days
     And I am logged in with "eltern@example.org" and "geheimes-pw-1234"
+    And I should eventually see "Meine nächsten Termine"
+    And I go to "/#/my-events"
     Then I should eventually see "Seite 1 von 1"
     And there is exactly one pager
 
@@ -44,6 +46,8 @@ Feature: An- und Abmeldung im Browser
     And the helper event "Heimspiel Chilis" of the event type "Heimspiel" in 3 days exists
     And "Mia Muster" signed up for "Kuchenbuffet" of the helper event "Heimspiel Chilis"
     And I am logged in with "eltern@example.org" and "geheimes-pw-1234"
+    And I should eventually see "Meine nächsten Termine"
+    And I go to "/#/my-events"
     Then I should eventually see "Helfer"
     And the calendar marks a day with a helper assignment
 
@@ -51,9 +55,10 @@ Feature: An- und Abmeldung im Browser
     Given a coach account "cora@example.org" with the password "geheimes-pw-1234" exists
     And the coach is assigned to the team "Juniorinnen" in the season "Aktuell"
     And I am logged in with "cora@example.org" and "geheimes-pw-1234"
-    And I should eventually see "1 Gruppe"
+    And I should eventually see "Meine nächsten Termine"
     When I go to "/#/my-events"
-    Then I should eventually see "gegen BC Gegner"
+    Then I should eventually see "Die nächsten Termine"
+    And I should eventually see "gegen BC Gegner"
     When I press "Dabei"
     Then I should eventually see "Du bist angemeldet."
     And I should eventually see "1 Coach"
@@ -68,7 +73,7 @@ Feature: An- und Abmeldung im Browser
     And I should eventually see "Mia Muster ist angemeldet."
     When I log out
     And I am logged in with "cora@example.org" and "geheimes-pw-1234"
-    And I should eventually see "1 Gruppe"
+    And I should eventually see "Meine nächsten Termine"
     And I open the calendar of the team "Juniorinnen"
     And I should eventually see "Teilnahme"
     And I press "Teilnahme"
@@ -87,7 +92,7 @@ Feature: An- und Abmeldung im Browser
     Given a coach account "cora@example.org" with the password "geheimes-pw-1234" exists
     And the coach is assigned to the team "Juniorinnen" in the season "Aktuell"
     And I am logged in with "cora@example.org" and "geheimes-pw-1234"
-    And I should eventually see "1 Gruppe"
+    And I should eventually see "Meine nächsten Termine"
     When I open the calendar of the team "Juniorinnen"
     Then I should eventually see "Erinnerungen per Mail"
     When I fill in "reminder-days" with "3, 7"

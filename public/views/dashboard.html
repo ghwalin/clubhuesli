@@ -1,0 +1,59 @@
+<h1 class="page-title">Dashboard</h1>
+
+<div class="form-error" id="dashboard-profile" hidden>
+    <strong>Bitte Profil vervollständigen.</strong>
+    <span id="dashboard-profile-missing"></span>
+    <a href="#/profile">Zum Profil</a>
+</div>
+
+<fieldset id="dashboard-license-card" hidden>
+    <legend>Lizenzen offen/beantragt</legend>
+    <p class="form-error" id="dashboard-license-error" hidden></p>
+    <p class="hint" id="dashboard-license-empty" hidden>Keine offenen oder beantragten Lizenzen.</p>
+    <table class="table" id="dashboard-license-table" hidden>
+        <thead><tr><th>Name</th><th>Team</th><th>Stand</th><th>Datum</th></tr></thead>
+        <tbody id="dashboard-license-rows"></tbody>
+    </table>
+</fieldset>
+
+<fieldset id="dashboard-anlass-card" hidden>
+    <legend>Nächste Anlässe (2 Wochen)</legend>
+    <p class="form-error" id="dashboard-anlass-error" hidden></p>
+    <p class="hint" id="dashboard-anlass-empty" hidden>In den nächsten 2 Wochen sind keine Anlässe erfasst.</p>
+    <table class="table" id="dashboard-anlass-table" hidden>
+        <thead><tr><th>Datum</th><th>Anlass</th><th>Schichten</th><th>Einsätze</th><th>Status</th></tr></thead>
+        <tbody id="dashboard-anlass-rows"></tbody>
+    </table>
+    <p><a href="#/helper/events">Alle Anlässe</a></p>
+</fieldset>
+
+<fieldset>
+    <legend>Meine nächsten Termine (2 Wochen)</legend>
+    <div id="dashboard-team-events" hidden>
+        <h3>Trainings und Matches</h3>
+        <p class="form-error" id="dashboard-events-error" hidden></p>
+        <div id="dashboard-events"></div>
+    </div>
+    <h3>Meine Helfereinsätze</h3>
+    <p class="form-error" id="dashboard-assignments-error" hidden></p>
+    <p class="hint" id="dashboard-assignments-empty" hidden>Keine Helfereinsätze in den nächsten 2 Wochen.</p>
+    <ul class="event-list" id="dashboard-assignments"></ul>
+    <p><a href="#/my-events">Alle Termine</a></p>
+</fieldset>
+
+<div class="events-grid">
+    <fieldset id="dashboard-helper-card" hidden>
+        <legend>Offene Helfereinsätze (4 Wochen)</legend>
+        <p class="form-error" id="dashboard-helper-error" hidden></p>
+        <p class="hint" id="dashboard-helper-empty" hidden>In den nächsten 4 Wochen sind keine Einsätze offen.</p>
+        <ul id="dashboard-helper-list"></ul>
+        <p><a class="button" href="#/my-assignments">Zu den Einsätzen und zur Anmeldung</a></p>
+    </fieldset>
+
+    <fieldset id="dashboard-cash-card" hidden>
+        <legend>Meine offenen Strafen</legend>
+        <p class="form-error" id="dashboard-cash-error" hidden></p>
+        <p class="hint" id="dashboard-cash-empty" hidden>Du hast keine offenen Strafen.</p>
+        <ul id="dashboard-cash-list"></ul>
+    </fieldset>
+</div>

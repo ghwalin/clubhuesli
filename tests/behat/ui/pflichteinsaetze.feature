@@ -7,6 +7,8 @@ Feature: Pflichteinsätze festlegen
     And the player "Anna Muster" is assigned to the team "NLB" in the season "Aktuell"
     And a helper coordinator account "helfer@example.org" with the password "geheimes-pw-1234" exists
     And I am logged in with "helfer@example.org" and "geheimes-pw-1234"
+    Then I should eventually see "Nächste Anlässe"
+    When I follow "Alle Anlässe"
     Then I should eventually see "Neuer Anlass"
 
   Scenario: Pflichteinsätze festlegen und für eine Spielerin überschreiben

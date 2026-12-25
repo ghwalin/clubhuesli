@@ -42,7 +42,7 @@ Funktionalität: Teamkasse stornieren, erinnern, übernehmen
     Wenn ich im Team "NLB" "Lea Meier" an die offenen Beträge erinnere
     Dann wird nicht gespeichert und ich sehe die Meldung "Es ist nichts offen"
 
-  Szenario: Szenario 3 – Stand übernehmen, ohne Mails, und korrigieren
+  Szenario: Szenario 3 – Anfangsbestand übernehmen, ohne Mails, und korrigieren
     Wenn ich im Team "NLB" den Stand mit Stichtag "2026-12-01", Kassenstand "200" und den Beträgen "Lea Meier=15,Lia Muster=-5" übernehme
     Dann wird gespeichert
     Und ist der Kassenstand der Teamkasse "NLB" "200"
@@ -50,7 +50,7 @@ Funktionalität: Teamkasse stornieren, erinnern, übernehmen
     Und ist in der Teamkasse "NLB" bei "Lia Muster" "-5" offen
     Und ist die Warteschlange leer
     Wenn ich im Team "NLB" den Stand mit Stichtag "2026-12-01", Kassenstand "200" und den Beträgen "Lea Meier=20" übernehme
-    Dann wird nicht gespeichert und ich sehe die Meldung "Für Lea Meier gibt es schon einen Übertrag. Bitte zuerst stornieren."
+    Dann wird nicht gespeichert und ich sehe die Meldung "Für Lea Meier gibt es schon einen Anfangsbestand. Bitte zuerst stornieren."
     Wenn ich im Team "NLB" die Strafe von "Lea Meier" mit dem Grund "Falsch übertragen" storniere
     Und ich im Team "NLB" den Stand mit Stichtag "2026-12-02", Kassenstand "180" und den Beträgen "Lea Meier=20" übernehme
     Dann ist in der Teamkasse "NLB" bei "Lea Meier" "20" offen
