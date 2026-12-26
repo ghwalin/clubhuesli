@@ -20,7 +20,7 @@ assignees: []
 - Grundlage: `../../models/helpers.md` (Anlass, Einsatz); die Anlassart stammt aus [Anlassarten definieren](../3_done/Anlassarten_definieren.md)
 - Diese Story beantwortet die offene Frage «Anlässe mit mehreren Schichten (Tagesrunde, Trophy, …)» aus `../../models/helpers.md`: Ein Anlass hat **1..n Schichten**; bei mehr als einer Schicht wird der Einsatzbestand der Anlassart **pro Schicht** kopiert, und jede Schicht hat eine eigene Start- und Endzeit.
 - Die Einsätze sind **Kopien**, keine Verweise: Änderungen an Anlassart oder Einsatzart wirken nicht auf einen bereits erfassten Anlass zurück (Grundregel 2). Nur so bleibt nachvollziehbar, was an einem Anlass tatsächlich gefordert war.
-- Entscheid: Ein Anlass kann **optional mit einem oder mehreren Spielen** aus dem Teamplan verknüpft werden (ein Spiel gehört zu höchstens einem Helferanlass). Das erleichtert die Erfassung und macht die Konfliktprüfung in [Helfereinsätze ausschreiben](Helfereinsaetze_ausschreiben.md) genauer.
+- Entscheid: Ein Anlass kann **optional mit einem Spiel** aus dem Teamplan verknüpft werden (26.12.2026; das Datenmodell und die API erlauben weiterhin mehrere) (ein Spiel gehört zu höchstens einem Helferanlass). Das erleichtert die Erfassung und macht die Konfliktprüfung in [Helfereinsätze ausschreiben](Helfereinsaetze_ausschreiben.md) genauer.
 - Entscheid: Schichten dürfen sich **überschneiden**. Es gibt **keinen Anmeldeschluss**: Die Anmeldung ist bis zum Ende der jeweiligen Schicht möglich (siehe [Für Einsatz anmelden](../3_done/Fuer_Einsatz_anmelden.md)). Die Koordinatorin kann Einträge jederzeit auch nachträglich einfügen, ändern und löschen.
 - **Achtung Begriff:** Der «Anlass» dieser Story ist der **Helferanlass**. Der «Anlass» aus `../../models/teamplan.md` ist ein Spiel oder Training eines Teams. Die beiden sind nicht dasselbe (siehe Technische Hinweise).
 
@@ -104,8 +104,8 @@ assignees: []
     - **Dann** bleibt er mit seinen Anmeldungen sichtbar, alle Einsätze sind gesperrt, es sind keine Anmeldungen mehr möglich, und die angemeldeten Helfer sowie die Personen mit Gutschrift erhalten eine Mail («Der Anlass X am … wurde abgesagt. Dein Einsatz entfällt.»); die Einsätze zählen weder als geplant noch als geleistet. Die Mail lässt sich im Dialog abwählen (z. B. bei einem Fehlalarm)
 - [x] **Szenario 17a:** Spiel verknüpfen
     - **Gegeben** im Teamplan existiert ein Heimspiel am 14.03.2027, 18:00, Sporthalle Nord
-    - **Wenn** ich beim Erfassen des Anlasses dieses Spiel auswähle
-    - **Dann** werden Datum, Zeit und Ort als Vorschlag übernommen und lassen sich anpassen; ich kann mehrere Spiele verknüpfen (z. B. Turnier); ein Spiel kann nicht zu zwei Helferanlässen gehören
+    - **Wenn** ich den erfassten Anlass bearbeite und dieses Spiel auswähle (die Spielliste erscheint nur beim Bearbeiten, ein Spiel pro Zeile, Radiobuttons)
+    - **Dann** werden Datum, Zeit und Ort als Vorschlag übernommen und lassen sich anpassen; über die Oberfläche verknüpfe ich höchstens ein Spiel oder «Kein Spiel» (Entscheid 26.12.2026); ein Spiel kann nicht zu zwei Helferanlässen gehören
 - [x] **Szenario 17b:** Verknüpftes Spiel wird verschoben oder abgesagt
     - **Gegeben** der Anlass ist mit einem Spiel verknüpft
     - **Wenn** das Spiel verschoben oder abgesagt wird

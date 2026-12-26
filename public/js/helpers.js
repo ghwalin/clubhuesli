@@ -473,7 +473,7 @@ export async function renderHelperEvents(ctx) {
     let assignmentTypes = [];
     let events = [];
     let games = [];
-    /** @type {Set<string>} Ids of the matches that are ticked in the form. */
+    /** @type {Set<string>} Ids of the matches linked to the event in the form. */
     let selectedGames = new Set();
     /** @type {Array<{startTime: string, endTime: string}>} */
     let shifts = [];
@@ -531,23 +531,30 @@ export async function renderHelperEvents(ctx) {
         renderShifts();
     };
 
-    /** Draws the matches that can be linked; those of another event are disabled. */
+    /**
+     * Draws the matches that can be linked, one per line; those of another event are disabled. The list is shown
+     * only while an event is edited. One match is chosen; links the radio buttons cannot show (several matches,
+     * a past match) stay until another choice is made.
+     */
     const renderGames = () => {
+        document.getElementById('helper-event-games-box').hidden = idField.value === '';
         const host = document.getElementById('helper-event-games');
-        host.innerHTML = games.length === 0 ? '<p class="hint">Keine kommenden Spiele im Teamplan.</p>' : games.map((game) => {
+        const single = selectedGames.size === 1 ? [...selectedGames][0] : null;
+        const hidden = selectedGames.size > 1 || (single !== null && !games.some((game) => game.id === single));
+        const option = (value, text, checked, disabled) => `<label class="choice">
+            <input type="radio" name="helper-event-game" value="${value}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
+            <span>${text}</span></label>`;
+        const keep = hidden ? `<p class="hint">Verknüpft: ${selectedGames.size === 1 ? 'ein Spiel, das nicht in der Liste steht' : `${selectedGames.size} Spiele`}.
+            Eine Auswahl ersetzt die bisherige Verknüpfung.</p>` : '';
+        host.innerHTML = keep + option('', 'Kein Spiel', selectedGames.size === 0, false) + games.map((game) => {
             const taken = game.linkedEventId !== null && game.linkedEventId !== idField.value;
             const text = `${game.date} ${game.startTime}, ${game.team}${game.opponent ? ` gegen ${game.opponent}` : ''}${game.location ? `, ${game.location}` : ''}`;
-            return `<label class="switch"><input type="checkbox" value="${game.id}" ${selectedGames.has(game.id) ? 'checked' : ''} ${taken ? 'disabled' : ''}>
-                ${ctx.escapeHtml(text)}${taken ? ` (gehört zu «${ctx.escapeHtml(game.linkedEventLabel ?? '')}»)` : ''}</label>`;
+            return option(game.id, `${ctx.escapeHtml(text)}${taken ? ` (gehört zu «${ctx.escapeHtml(game.linkedEventLabel ?? '')}»)` : ''}`, game.id === single, taken);
         }).join('');
-        host.querySelectorAll('input[type="checkbox"]').forEach((box) => box.addEventListener('change', () => {
-            const first = selectedGames.size === 0 && box.checked;
-            if (box.checked) {
-                selectedGames.add(box.value);
-            } else {
-                selectedGames.delete(box.value);
-            }
-            const game = games.find((candidate) => candidate.id === box.value);
+        host.querySelectorAll('input[type="radio"]').forEach((radio) => radio.addEventListener('change', () => {
+            const first = selectedGames.size === 0;
+            selectedGames = new Set(radio.value === '' ? [] : [radio.value]);
+            const game = games.find((candidate) => candidate.id === radio.value);
             if (first && game) {
                 document.getElementById('helper-event-date').value = game.date;
                 document.getElementById('helper-event-start').value = game.startTime;

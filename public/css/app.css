@@ -485,6 +485,14 @@ input[type="checkbox"] {
     padding: 0;
 }
 
+/* One choice per line: radio button in front of its text. */
+.choice {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-weight: 400;
+}
+
 input:focus,
 select:focus,
 textarea:focus {

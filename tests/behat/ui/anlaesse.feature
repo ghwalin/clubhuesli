@@ -34,10 +34,18 @@ Feature: Anlässe
     And the group "Damen 1" of type "TEAM" exists
     And the team "Damen 1" has a match "Heimspiel Damen" in 20 days
     When I reload the page
-    Then I should eventually see "Sporthalle Nord"
+    Then I should eventually see "Neuer Anlass"
+    And I should not see "Verknüpftes Spiel"
     When I fill in "helper-event-label" with "Heimspiel NLB"
     And I select "Heimturnier" from "helper-event-type"
-    And I check "Damen 1"
+    And I fill in "helper-event-date" with "2027-04-25"
+    And I fill in "helper-event-start" with "09:00"
+    And I fill in "helper-event-end" with "18:00"
+    And I press "Speichern"
+    Then I should eventually see "Anlass gespeichert."
+    When I press "Bearbeiten"
+    Then I should eventually see "Sporthalle Nord"
+    When I choose the match of "Damen 1"
     Then the "helper-event-start" field should contain "18:00"
     And the "helper-event-location" field should contain "Sporthalle Nord"
     When I press "Speichern"
@@ -48,13 +56,17 @@ Feature: Anlässe
     And the group "Damen 1" of type "TEAM" exists
     And the team "Damen 1" has a match "Heimspiel Damen" in 20 days
     When I reload the page
-    Then I should eventually see "Sporthalle Nord"
+    Then I should eventually see "Neuer Anlass"
     When I fill in "helper-event-label" with "Heimspiel NLB"
     And I select "Heimturnier" from "helper-event-type"
     And I fill in "helper-event-date" with "2027-04-25"
     And I fill in "helper-event-start" with "09:00"
     And I fill in "helper-event-end" with "18:00"
-    And I check "Damen 1"
+    And I press "Speichern"
+    Then I should eventually see "Anlass gespeichert."
+    When I press "Bearbeiten"
+    Then I should eventually see "Sporthalle Nord"
+    When I choose the match of "Damen 1"
     And I press "Speichern"
     Then I should eventually see "Anlass gespeichert."
     When the match "Heimspiel Damen" is moved by one day

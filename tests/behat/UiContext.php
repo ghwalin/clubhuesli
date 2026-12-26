@@ -1136,6 +1136,20 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Chooses the radio button of a match in the form of a helper event.
+     */
+    #[When('I choose the match of :team')]
+    public function iChooseTheMatch(string $team): void
+    {
+        $json = json_encode($team, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $script = "(() => { const label = [...document.querySelectorAll('#helper-event-games label')]"
+            . ".find((item) => item.textContent.includes({$json})); label?.click(); return label !== undefined; })()";
+        if ($this->getSession()->evaluateScript($script) !== true) {
+            throw new RuntimeException("No match of «{$team}» is offered");
+        }
+    }
+
+    /**
      * Waits until all parts of the dashboard are filled; before that the links below them still move.
      */
     #[Then('the dashboard has loaded')]
