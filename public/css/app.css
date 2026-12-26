@@ -485,12 +485,22 @@ input[type="checkbox"] {
     padding: 0;
 }
 
-/* One choice per line: radio button in front of its text. */
+/* One choice per line: radio button or checkbox in front of its text. */
 .choice {
     display: flex;
     align-items: baseline;
     gap: 0.5rem;
     font-weight: 400;
+}
+
+/* Long lists of choices: up to three columns, read from top to bottom; one column on narrow screens. */
+.choice-columns {
+    columns: 3 14rem;
+    column-gap: 1.5rem;
+}
+
+.choice-columns > .choice {
+    break-inside: avoid;
 }
 
 input:focus,

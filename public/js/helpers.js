@@ -97,10 +97,10 @@ export async function renderAssignmentTypes(ctx) {
         const offered = groups.filter((group) => group.status === 'ACTIVE' || selected.includes(group.id));
         host.innerHTML = offered.length === 0
             ? '<p class="hint">Es gibt noch keine Gruppen.</p>'
-            : offered.map((group) => `<label class="switch">
+            : offered.map((group) => `<label class="choice">
                     <input type="checkbox" name="groupIds" value="${group.id}" ${selected.includes(group.id) ? 'checked' : ''}>
-                    ${ctx.escapeHtml(group.name)}${group.status === 'ACTIVE' ? '' : ' (inaktiv)'}
-                </label>`).join(' ');
+                    <span>${ctx.escapeHtml(group.name)}${group.status === 'ACTIVE' ? '' : ' (inaktiv)'}</span>
+                </label>`).join('');
     };
 
     /** Resets the form to «new assignment type». */
