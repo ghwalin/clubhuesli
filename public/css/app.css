@@ -183,7 +183,8 @@ a {
     display: none;
 }
 
-.topbar__menu--flat .topbar__submenu {
+/* Two classes on the menu: stronger than the rule that opens a submenu on hover. */
+.topbar__menu.topbar__menu--flat .topbar__submenu {
     display: contents;
 }
 

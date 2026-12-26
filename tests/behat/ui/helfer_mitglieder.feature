@@ -8,6 +8,7 @@ Feature: Mitglieder für die Helferkoordination
     And the person "Mia Muster" is assigned to the group "Aktivmitglied" in the season "Aktuell"
     And I am logged in with "helfer@example.org" and "geheimes-pw-1234"
     Then I should eventually see "Nächste Anlässe"
+    And the dashboard has loaded
     When I follow "Alle Anlässe"
     Then I should eventually see "Neuer Anlass"
 

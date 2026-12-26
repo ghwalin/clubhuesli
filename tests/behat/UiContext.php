@@ -1136,6 +1136,17 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Waits until all parts of the dashboard are filled; before that the links below them still move.
+     */
+    #[Then('the dashboard has loaded')]
+    public function theDashboardHasLoaded(): void
+    {
+        if (!$this->getSession()->wait(5000, "document.querySelector('#app .page-title[data-loaded]') !== null")) {
+            throw new RuntimeException('The dashboard did not finish loading');
+        }
+    }
+
+    /**
      * Checks that a day of the calendar is marked as one with a helper assignment.
      */
     #[Then('the calendar marks a day with a helper assignment')]

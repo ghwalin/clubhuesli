@@ -33,6 +33,10 @@ const base64Of = (file) => new Promise((resolve, reject) => {
  */
 export async function renderGroupMails(ctx, groupId = null) {
     await ctx.showView('group-mails');
+    // A coach reaches the page through «Team-Mails».
+    if (ctx.isCoachOnly()) {
+        document.querySelector('#app h1').textContent = 'Team-Mails';
+    }
 
     const groupSelect = document.getElementById('mail-group');
     const editor = document.getElementById('mail-text');

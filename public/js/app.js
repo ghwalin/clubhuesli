@@ -98,6 +98,15 @@ function isCoach() {
 }
 
 /**
+ * Tells whether the logged-in account is a coach without admin or Geschäftsstelle role (sees the own teams only).
+ *
+ * @returns {boolean} True for such a coach.
+ */
+function isCoachOnly() {
+    return !isManager() && isCoach();
+}
+
+/**
  * Tells whether the logged-in person may write group mails.
  *
  * @returns {boolean} True for admin, Geschäftsstelle, Helferkoordinatorin and coaches.
@@ -153,6 +162,7 @@ const viewContext = {
     showToast: (message, duration) => showToast(message, duration),
     navigate: (hash) => navigate(hash),
     isHelperManager: () => isHelperManager(),
+    isCoachOnly: () => isCoachOnly(),
 };
 
 /**
@@ -261,14 +271,14 @@ function renderTopbar() {
 
     const loggedIn = state.user !== null;
     const manager = loggedIn && isManager();
-    // Without a role the person has the basic access: the own profile only.
-    // A person without a role has no management links: the own pages are the menu, the account area holds the e-mail and the logout.
+    // Without a role the person has the basic access (players, parents): the own pages only.
+    // They are the main menu; the profile stands in the account menu below the e-mail address, as for everybody.
     const basic = loggedIn && (state.user.roles ?? []).length === 0;
     nav.hidden = !loggedIn || !(manager || canCapture() || isHelperManager() || basic);
-    ['nav-my-events', 'nav-my-signup', 'nav-my-cash', 'nav-my-profile'].forEach((id) => {
+    ['nav-my-events', 'nav-my-signup', 'nav-my-cash'].forEach((id) => {
         document.getElementById(id).hidden = !basic;
     });
-    ['events-link', 'helper-signup-link', 'cash-link', 'profile-link'].forEach((id) => {
+    ['events-link', 'helper-signup-link', 'cash-link'].forEach((id) => {
         document.getElementById(id).hidden = basic;
     });
     document.getElementById('brand-link').setAttribute('href', loggedIn ? landingHash() : '#/login');
@@ -281,16 +291,22 @@ function renderTopbar() {
     // A coach reaches the persons of the own teams through «Meine Teams».
     document.getElementById('nav-persons').hidden = !manager;
     // A coach sees the own teams under «Meine Teams».
-    const coachOnly = loggedIn && !manager && isCoach();
+    const coachOnly = loggedIn && isCoachOnly();
     document.getElementById('nav-groups').hidden = !(manager || coachOnly);
     document.getElementById('nav-groups').textContent = coachOnly ? 'Meine Teams' : 'Gruppen';
+    document.getElementById('nav-mails').textContent = coachOnly ? 'Team-Mails' : 'Gruppen-Mails';
+    const groupsToggle = document.querySelector('#menu-groups .topbar__toggle');
+    groupsToggle.title = `Untermenü ${coachOnly ? 'Meine Teams' : 'Gruppen'}`;
+    groupsToggle.setAttribute('aria-label', groupsToggle.title);
     document.getElementById('nav-capture').hidden = !(loggedIn && !manager && canCapture());
     user.hidden = !loggedIn;
     if (loggedIn) {
         label.textContent = basic ? state.user.email : `${state.user.email} (${state.user.roleLabel || 'Basiszugang'})`;
     }
-    // Admin and Geschäftsstelle get submenus; everybody else sees the entries side by side.
-    document.querySelectorAll('#topbar-nav .topbar__menu').forEach((menu) => menu.classList.toggle('topbar__menu--flat', !manager));
+    // A menu whose entry above is visible has a submenu; otherwise its entries stand side by side.
+    document.querySelectorAll('#topbar-nav .topbar__menu').forEach((menu) => {
+        menu.classList.toggle('topbar__menu--flat', menu.querySelector(':scope > a').hidden);
+    });
     markActiveNav();
 }
 

@@ -15,7 +15,8 @@ Feature: Basiszugang, Rolle Coach und eigene Personalien im Browser
   Scenario: Szenario 17 – Eigene Personalien bearbeiten
     Given I am logged in with "basil@seed.example.org" and "geheimes-pw-1234"
     And I should eventually see "Meine Termine"
-    When I follow "Mein Profil"
+    When I press "Benutzermenü"
+    And I follow "Mein Profil"
     And I should eventually see "Meine Personalien"
     When I fill in "profile-phone" with "079 123 45 67"
     And I fill in "profile-address" with "Bahnhofstrasse 12"
@@ -28,7 +29,8 @@ Feature: Basiszugang, Rolle Coach und eigene Personalien im Browser
     When I log out
     And I am logged in with "basil@seed.example.org" and "geheimes-pw-1234"
     And I should eventually see "Meine Termine"
-    When I follow "Mein Profil"
+    When I press "Benutzermenü"
+    And I follow "Mein Profil"
     Then the field "profile-phone" should eventually contain "079 123 45 67"
     And the field "profile-city" should eventually contain "Bern"
     And the field "profile-birth-date" should eventually contain "31.01.1990"
@@ -36,7 +38,8 @@ Feature: Basiszugang, Rolle Coach und eigene Personalien im Browser
   Scenario: Szenario 17 – Eine unvollständige Adresse wird am Feld gemeldet
     Given I am logged in with "basil@seed.example.org" and "geheimes-pw-1234"
     And I should eventually see "Meine Termine"
-    When I follow "Mein Profil"
+    When I press "Benutzermenü"
+    And I follow "Mein Profil"
     And I should eventually see "Meine Personalien"
     When I fill in "profile-birth-date" with "31.01.1990"
     And I fill in "profile-phone" with "079 123 45 67"
@@ -47,7 +50,8 @@ Feature: Basiszugang, Rolle Coach und eigene Personalien im Browser
 
   Scenario: Szenario 19 – Die Gruppenzuordnungen stehen nur lesend im Profil
     Given I am logged in with "basil@seed.example.org" and "geheimes-pw-1234"
-    When I follow "Mein Profil"
+    When I press "Benutzermenü"
+    And I follow "Mein Profil"
     And I should eventually see "Meine Personalien"
     And I press "Gruppen und Teams"
     Then I should eventually see "Meine Gruppen und Teams"

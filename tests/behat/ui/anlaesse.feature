@@ -7,6 +7,7 @@ Feature: Anlässe
     And a helper coordinator account "helfer@example.org" with the password "geheimes-pw-1234" exists
     And I am logged in with "helfer@example.org" and "geheimes-pw-1234"
     Then I should eventually see "Nächste Anlässe"
+    And the dashboard has loaded
     When I follow "Alle Anlässe"
     Then I should eventually see "Neuer Anlass"
 

@@ -63,6 +63,7 @@ function elementsFor(roles, memberships, children) {
  */
 export async function renderDashboard(ctx, roles) {
     await ctx.showView('dashboard');
+    const title = document.querySelector('#app .page-title');
     const element = (id) => document.getElementById(id);
 
     /**
@@ -211,4 +212,6 @@ export async function renderDashboard(ctx, roles) {
     ].filter(([, visible]) => visible);
     parts.forEach(([id]) => { element(id).hidden = false; });
     await Promise.all([profile(), assignments(), ...parts.map(([, , part]) => part())]);
+    // All parts are filled: nothing moves any more (the browser tests wait for this before they click).
+    title.dataset.loaded = 'true';
 }

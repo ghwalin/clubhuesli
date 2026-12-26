@@ -11,7 +11,8 @@ Feature: Anmeldung mit Access- und Refresh-Token im Browser
   Scenario: Auf allen Geräten abmelden führt zur Anmeldung und das Neuladen bleibt abgemeldet
     Given I am logged in with "basil@seed.example.org" and "geheimes-pw-1234"
     And I should eventually see "Meine Termine"
-    When I follow "Mein Profil"
+    When I press "Benutzermenü"
+    And I follow "Mein Profil"
     And I should eventually see "Meine Personalien"
     And I press "Zugangsdaten"
     And I accept the next confirmation
