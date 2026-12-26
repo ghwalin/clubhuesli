@@ -38,6 +38,7 @@ const RULES = [
     [/^(Ja, )?löschen$/i, 'trash'],
     [/^entfernen$/i, 'trash'],
     [/^bearbeiten$/i, 'pencil'],
+    [/^zuordnung$/i, 'link'],
     [/^duplizieren$/i, 'copy'],
     [/speichern/i, 'save'],
     [/^(abbrechen|schliessen|später einrichten)$/i, 'x'],

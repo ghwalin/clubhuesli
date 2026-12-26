@@ -820,6 +820,7 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
  * @param {object} member The member.
  * @param {Context} ctx Application helpers.
  * @param {boolean} [readOnly] True for a coach: the assignment cannot be changed, only the person.
+ *     «Bearbeiten» always opens the person; «Zuordnung» corrects the assignment.
  * @param {boolean} [editable] Whether the person may be opened and edited.
  * @returns {string} The HTML.
  */
@@ -831,11 +832,9 @@ function memberRow(member, ctx, readOnly = false, editable = true) {
     if (member.derived) {
         badges.push(`<span class="badge">über ${ctx.escapeHtml(member.via.join(', '))}</span>`);
     }
-    let actions = '';
-    if (readOnly) {
-        actions = editable ? `<a class="button button--small" href="#/persons/${member.personId}">Bearbeiten</a>` : '';
-    } else if (member.membershipId !== null) {
-        actions = `<button type="button" class="button button--small" data-edit-membership="${member.membershipId}">Bearbeiten</button>
+    let actions = editable ? `<a class="button button--small" href="#/persons/${member.personId}">Bearbeiten</a>` : '';
+    if (!readOnly && member.membershipId !== null) {
+        actions += ` <button type="button" class="button button--small" data-edit-membership="${member.membershipId}">Zuordnung</button>
            <button type="button" class="button button--small button--danger" data-delete-membership="${member.membershipId}">Löschen</button>`;
     }
 

@@ -1,5 +1,6 @@
 /**
- * Tab «Rollen» of the person form: assigns the roles of a person (admins only).
+ * Tab «Rollen» of the person form: assigns the roles of a person. Admins change every role and the account,
+ * the Geschäftsstelle gives and takes «Coach» and «Helferkoordinatorin» only.
  */
 
 import { api, ApiError } from './api.js';
@@ -20,18 +21,26 @@ export async function renderPersonRoles(ctx, person) {
     const details = document.getElementById('account-details');
     const form = document.getElementById('person-roles-form');
 
+    /** Whether the signed-in person may change the account, not only the roles. */
+    let manageAccount = false;
+
     /**
      * Fills the form from the account.
      *
      * @param {{account: object, roles: Array<{value: string, label: string}>}} data Account and roles from the API.
      */
     const fill = (data) => {
-        const { account, availableRoles } = data;
+        const { account, availableRoles, canManageAccount } = data;
+        manageAccount = canManageAccount;
+        details.hidden = !canManageAccount;
+        document.getElementById('account-reset-card').hidden = !canManageAccount;
+        document.getElementById('account-rights-hint').textContent = canManageAccount
+            ? ''
+            : 'Du vergibst die Rollen Coach und Helferkoordinatorin. Die übrigen Rollen und das Konto ändern nur Admins.';
         rolesHost.innerHTML = availableRoles.map((role) => `<label class="switch">
                 <input type="checkbox" id="account-role-${role.value}" name="roles" value="${role.value}"
                     ${account.roles.includes(role.value) ? 'checked' : ''}> ${ctx.escapeHtml(role.label)}
             </label>`).join('<br>');
-        rolesHost.querySelectorAll('input').forEach((box) => box.addEventListener('change', showDetails));
         document.getElementById('account-active').checked = account.active;
         document.getElementById('account-password').value = '';
         document.getElementById('account-unlink').checked = false;
@@ -42,16 +51,10 @@ export async function renderPersonRoles(ctx, person) {
         document.getElementById('account-email-hint').textContent = person.email
             ? `Anmeldung mit der E-Mail-Adresse ${person.email}.`
             : 'Ohne E-Mail-Adresse bei der Person kann kein Konto angelegt werden (bei der Aktivierung über den Einladungslink gibt die Person sie an).';
-        showDetails();
     };
 
     /** The roles that are ticked. */
     const selectedRoles = () => Array.from(rolesHost.querySelectorAll('input:checked')).map((box) => box.value);
-
-    /** The account settings (blocking, password) apply with or without a role. */
-    const showDetails = () => {
-        details.hidden = false;
-    };
 
     try {
         fill(await api.personAccount(person.id));
@@ -87,9 +90,11 @@ export async function renderPersonRoles(ctx, person) {
         try {
             fill(await api.updatePersonAccount(person.id, {
                 roles: selectedRoles(),
-                active: document.getElementById('account-active').checked,
-                password: document.getElementById('account-password').value,
-                unlinkMicrosoft: document.getElementById('account-unlink').checked,
+                ...(manageAccount ? {
+                    active: document.getElementById('account-active').checked,
+                    password: document.getElementById('account-password').value,
+                    unlinkMicrosoft: document.getElementById('account-unlink').checked,
+                } : {}),
             }));
             ctx.showToast('Rollen gespeichert.');
         } catch (error) {

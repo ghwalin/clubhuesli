@@ -851,10 +851,12 @@ final class FeatureContext implements Context
     public function iAssignTheRoles(string $name, string $first, ?string $second = null, ?string $password = null): void
     {
         $labels = array_filter([$first, $second]);
-        $this->response = $this->kernel->handle(Request::create('PUT', '/persons/' . $this->idOf($name) . '/account', [
-            'roles'    => array_map(static fn (string $label): string => self::roleOf($label)->value, $labels),
-            'password' => $password ?? '',
-        ]));
+        // Without a password the field is left out: the Geschäftsstelle may send the roles only.
+        $body = ['roles' => array_map(static fn (string $label): string => self::roleOf($label)->value, $labels)];
+        if ($password !== null && $password !== '') {
+            $body['password'] = $password;
+        }
+        $this->response = $this->kernel->handle(Request::create('PUT', '/persons/' . $this->idOf($name) . '/account', $body));
     }
 
     /**

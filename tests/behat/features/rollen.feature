@@ -324,11 +324,21 @@ Funktionalität: Rollen zuweisen
     Wenn ich den Zugang von "Anna Muster" zurücksetze
     Dann wird nicht gespeichert und ich sehe die Meldung "Die Person hat kein Konto"
 
-  Szenario: Die Geschäftsstelle sieht und ändert keine Rollen
+  Szenario: Szenario 7 – Die Geschäftsstelle vergibt die Rolle Helferkoordinatorin
     Angenommen ich bin mit der Rolle Geschäftsstelle angemeldet
     Wenn ich die Rolle von "Anna Muster" abrufe
-    Dann wird die Anfrage abgewiesen
+    Dann kann die Rolle "Coach" vergeben werden
+    Und kann die Rolle "Helferkoordinatorin" vergeben werden
+    Wenn ich "Anna Muster" die Rolle Helferkoordinatorin gebe
+    Dann hat "Anna Muster" die Rolle Helferkoordinatorin
+
+  Szenario: Szenario 7 – Die Geschäftsstelle vergibt keine anderen Rollen und ändert kein Konto
+    Angenommen ich bin mit der Rolle Geschäftsstelle angemeldet
     Wenn ich "Anna Muster" die Rolle Admin gebe
+    Dann wird die Anfrage abgewiesen
+    Wenn ich "Anna Muster" die Rolle Geschäftsstelle gebe
+    Dann wird die Anfrage abgewiesen
+    Wenn ich "Anna Muster" die Rolle Helferkoordinatorin gebe mit dem Passwort "geheimes-pw-1234"
     Dann wird die Anfrage abgewiesen
 
   Szenario: Ohne Anmeldung gibt es keinen Zugriff auf Rollen

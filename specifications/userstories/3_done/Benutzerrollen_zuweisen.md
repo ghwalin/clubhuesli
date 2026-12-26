@@ -10,6 +10,8 @@ assignees: []
 >
 > **Status (Sprint 2):** In Arbeit. Umgesetzt und getestet sind die Szenarien 1, 2, 5–8 und 11–15 mit den Rollen Admin und Geschäftsstelle (`tests/behat/features/rollen.feature`, `tests/behat/ui/rollen.feature`, `tests/unit/AccountApiTest.php`). Neu in Sprint 2 und umgesetzt: die Rolle **Coach** (Szenarien 3 und 3a) und der Basiszugang ohne Rolle (Szenario 5, angepasst), getestet in `tests/behat/features/rollen.feature` und `tests/unit/AccountApiTest.php`. Neu in Sprint 4: die Rolle **Helferkoordinatorin** lässt sich zuweisen (Szenario 4a, umgesetzt und getestet in `tests/behat/features/rollen.feature` und `tests/unit/UserTest.php`); die Sicht auf Name, E-Mail, Telefon und Alter aller Mitglieder ist umgesetzt (Tab «Mitglieder», `tests/behat/features/rollen.feature`, `tests/behat/ui/helfer_mitglieder.feature`). Szenario 4 entfällt (Spielerin und Eltern/Helfer sind keine Rollen), Szenario 9 (Rollen anzeigen und filtern) ist umgesetzt; Szenario 10 (Verlauf der Rollenänderungen) ist zurückgestellt.
 
+> **Änderung (26.12.2026):** Die Geschäftsstelle vergibt und entzieht neu die Rollen **Coach** und **Helferkoordinatorin** (Tab «Rollen»). Die Rollen Admin und Geschäftsstelle, Konto (aktiv, Passwort, Microsoft-Verknüpfung), Zugang zurücksetzen, die Spalte «Rollen» und das Protokoll bleiben Admins vorbehalten. Wo unten «nur Admins» steht, gilt diese Ausnahme.
+
 ## 📖 User Story
 
 **Als** Admin
@@ -81,8 +83,8 @@ Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erf
 
 - [x] **Szenario 7:** Rollen nur durch Admin
     - **Gegeben** ich bin in der Geschäftsstelle, aber kein Admin,
-    - **Wenn** ich Rollen ansehen oder zuweisen möchte (auch nur «Geschäftsstelle»),
-    - **Dann** wird der Tab «Rollen» nicht angeboten und das Backend lehnt die Anfrage ab (`403 Forbidden`).
+    - **Wenn** ich im Tab «Rollen» Rollen zuweisen möchte,
+    - **Dann** werden mir nur «Coach» und «Helferkoordinatorin» angeboten; die Rolle «Admin» oder «Geschäftsstelle» und Änderungen am Konto lehnt das Backend ab (`403 Forbidden`), vorhandene Rollen dieser Art bleiben erhalten.
 
 - [x] **Szenario 8:** Keine Rechte zum Zuweisen
     - **Gegeben** ich bin nicht angemeldet oder habe keine passende Rolle (z. B. Coach, Spielerin, Helfer),
@@ -155,7 +157,7 @@ Die Rolle `coach` braucht **kein** zusätzliches Feld: Die Teams ergeben sich au
 
 ## ❓ Offene Fragen
 
-- [x] Darf die Geschäftsstelle Rollen zuweisen? → Nein, nur Admins sehen und ändern Rollen.
+- [x] Darf die Geschäftsstelle Rollen zuweisen? → Nur «Coach» und «Helferkoordinatorin» (Entscheid 26.12.2026).
 - [x] Kann eine Person mehrere Rollen haben? → Ja (Tabelle `person_role`).
 - [x] Sollen Coach-Rollen automatisch mit Saisonende ablaufen? → **Nein, die Rolle bleibt.** Die Teamrechte ergeben sich aus der Coach-Zuordnung in der aktuellen Saison; ohne sie hat die Person keine Teamrechte (wie umgesetzt).
 - [x] Soll die Rolle «Spielerin» automatisch aus der Teamzugehörigkeit abgeleitet werden? → **Ja, abgeleitet, es gibt keine Rolle `player` in `person_role`.** Wer in der aktuellen Saison einem Team als Spieler/in zugeordnet ist, hat die Spielerrechte (wie bei «Meine Termine»). Die Rolle «Spielerin» wird also nirgends zugewiesen; im Rollenüberblick und im Tab «Rollen» erscheint sie nicht.

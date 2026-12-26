@@ -193,15 +193,32 @@ final class AccountApiTest extends TestCase
         self::assertSame([Role::ADMIN], $this->userDao->find($this->personId)?->getRoles());
     }
 
-    public function testOfficeCannotSeeOrChangeRoles(): void
+    public function testOfficeGivesCoordinatorRoleAndKeepsTheOtherRoles(): void
     {
+        $this->put(['roles' => ['admin'], 'password' => 'geheimes-pw-1234']);
         $office  = new InMemoryUserDao('office@example.org', 'geheimes-pw-1234', Role::OFFICE);
+        $account = $this->userDao->findPerson($this->personId);
+        self::assertNotNull($account);
+        $office->save($account);
         $session = new Session($office);
         $session->login($office->getUser());
-        $kernel = new ApiKernel(new InMemoryPersonDao(), $office, $session, personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(), auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao(), authChallengeDao: new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao(), refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao());
+        $kernel = new ApiKernel($this->personDao, $office, $session, personNotificationDao: new \Clubhuesli\Tests\Fake\InMemoryPersonNotificationDao(), auditLogDao: new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao(), registrationDao: new \Clubhuesli\Tests\Fake\InMemoryRegistrationDao(), authChallengeDao: new \Clubhuesli\Tests\Fake\InMemoryAuthChallengeDao(), refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao());
+        $url    = '/persons/' . $this->personId . '/account';
+        $put    = static fn (array $body): Response => $kernel->handle(Request::create('PUT', $url, $body));
 
-        self::assertSame(403, $kernel->handle(Request::create('GET', '/persons/' . $this->personId . '/account'))->getStatus());
-        self::assertSame(403, $kernel->handle(Request::create('PUT', '/persons/' . $this->personId . '/account', ['roles' => ['admin']]))->getStatus());
+        $shown = $kernel->handle(Request::create('GET', $url))->getData();
+        self::assertSame(['coach', 'helper_coordinator'], array_column($shown['availableRoles'], 'value'));
+        self::assertFalse($shown['canManageAccount']);
+
+        // The role admin stays, whether the request names it or not.
+        self::assertSame(['admin', 'helper_coordinator'], $put(['roles' => ['helper_coordinator']])->getData()['account']['roles']);
+        self::assertSame(['admin'], $put(['roles' => []])->getData()['account']['roles']);
+
+        self::assertSame(403, $put(['roles' => ['office']])->getStatus());
+        foreach (['password' => 'anderes-pw-12345', 'active' => false, 'unlinkMicrosoft' => true] as $key => $value) {
+            self::assertSame(403, $put(['roles' => [], $key => $value])->getStatus());
+        }
+        self::assertTrue($office->find($this->personId)?->verifyPassword('geheimes-pw-1234'));
     }
 
     public function testNobodyLoggedInIsRefused(): void

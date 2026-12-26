@@ -758,8 +758,8 @@ async function renderPersonForm(target) {
     if (person && isManager()) {
         await renderPersonGroups(viewContext, person);
     }
-    // Only admins see and change roles, and only natural persons can have an account.
-    const showRoles = person !== null && person.personType === 'NATURAL' && state.user?.roles?.includes('admin') === true;
+    // Admin and Geschäftsstelle give roles, and only natural persons can have an account.
+    const showRoles = person !== null && person.personType === 'NATURAL' && isManager();
     document.getElementById('tab-roles').hidden = !showRoles;
     if (showRoles) {
         await renderPersonRoles(viewContext, person);
