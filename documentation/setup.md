@@ -102,7 +102,7 @@ Die Mitgliederart (`person.member_type`) ist entfallen. Bestehende Datenbanken e
   Anwendung. Bis zum ersten Speichern eines Abschnitts gelten `mail_from`, `smtp` bzw. `cashctrl` aus `config/config.php`;
   danach können diese Einträge dort gelöscht werden.
 * Passwort, Client-Secret und API-Key liegen verschlüsselt in der Datenbank. Der Schlüssel wird aus `jwt.secret`
-  abgeleitet (braucht die PHP-Erweiterung `sodium`): wird es geändert, sind die Geheimnisse neu einzugeben.
+  abgeleitet (braucht die PHP-Erweiterung `openssl`): wird es geändert, sind die Geheimnisse neu einzugeben.
 
 ## Abgleich mit CashCtrl
 
