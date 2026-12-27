@@ -42,7 +42,7 @@ final class UiContext extends MinkContext
         'helper_assignment_log', 'helper_assignment_group', 'helper_assignment', 'helper_shift',
         'helper_event_game', 'helper_event', 'helper_event_type_position', 'helper_event_type',
         'helper_assignment_type_group', 'helper_assignment_type',
-        'cashctrl_link', 'event_notification', 'participation', 'team_event', 'membership', 'group_hierarchy', 'club_group', 'guardianship', 'team_member',
+        'setting', 'cashctrl_link', 'event_notification', 'participation', 'team_event', 'membership', 'group_hierarchy', 'club_group', 'guardianship', 'team_member',
         'natural_person', 'legal_person', 'person_role', 'passkey', 'account_token', 'registration', 'recovery_request', 'person', 'season',
     ];
 

@@ -68,7 +68,8 @@ final class CashCtrlApiTest extends TestCase
             helperEventDao: new \Clubhuesli\Tests\Fake\InMemoryHelperEventDao(),
             cashDao: new \Clubhuesli\Tests\Fake\InMemoryCashDao(),
             cashCtrlTransport: $this->cashCtrl,
-            cashCtrlLinkDao: $this->links
+            cashCtrlLinkDao: $this->links,
+            settingDao: new \Clubhuesli\Tests\Fake\InMemorySettingDao()
         );
         $this->season = $this->send('POST', '/seasons', [
             'name'      => 'Aktuell',

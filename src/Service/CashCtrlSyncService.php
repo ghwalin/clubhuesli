@@ -14,6 +14,7 @@ use Clubhuesli\Model\LegalPerson;
 use Clubhuesli\Model\NaturalPerson;
 use Clubhuesli\Validation\ValidationException;
 use Clubhuesli\Validation\Validator;
+use Closure;
 
 /**
  * Compares the persons with the contacts in CashCtrl and writes what a user has confirmed, one person at a
@@ -27,14 +28,14 @@ use Clubhuesli\Validation\Validator;
 final class CashCtrlSyncService
 {
     /**
-     * @param int|null $sequenceNumberId CashCtrl number range for new contacts without person number.
+     * @param (Closure(): ?int)|null $sequenceNumberId CashCtrl number range for new contacts without person number.
      */
     public function __construct(
         private readonly Client $client,
         private readonly CashCtrlLinkDao $linkDao,
         private readonly PersonDao $personDao,
         private readonly MembershipReader $reader,
-        private readonly ?int $sequenceNumberId = null,
+        private readonly ?Closure $sequenceNumberId = null,
     ) {
     }
 
@@ -255,8 +256,8 @@ final class CashCtrlSyncService
         // A number another contact has already is left to CashCtrl.
         if ($number !== null && !in_array($number, array_map(static fn (array $c): string => (string) ($c['nr'] ?? ''), $contacts), true)) {
             $params['nr'] = $number;
-        } elseif ($this->sequenceNumberId !== null) {
-            $params['sequenceNumberId'] = (string) $this->sequenceNumberId;
+        } elseif (($range = $this->sequenceNumberId === null ? null : ($this->sequenceNumberId)()) !== null) {
+            $params['sequenceNumberId'] = (string) $range;
         }
         $contactId = $this->client->createPerson($params);
         // Stored at once, so that a later error cannot lead to a second contact.

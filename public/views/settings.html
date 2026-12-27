@@ -1,0 +1,100 @@
+<section class="card">
+    <header class="card__header">
+        <h1>Einstellungen</h1>
+    </header>
+    <p class="form-error" id="settings-error" hidden></p>
+
+    <h2>E-Mail-Versand</h2>
+    <p class="hint" id="settings-mail-source" hidden>Die Werte stammen noch aus der Datei config.php. Mit dem Speichern gelten die Angaben hier.</p>
+    <p class="form-error" id="settings-mail-lost" hidden>Das gespeicherte Passwort bzw. Secret lässt sich nicht mehr entschlüsseln. Bitte neu eingeben.</p>
+    <form id="settings-mail-form" novalidate>
+            <div class="field">
+                <label for="mail-transport">Versandart</label>
+                <select id="mail-transport" name="transport">
+                    <option value="system">Mailsystem des Servers</option>
+                    <option value="password">SMTP mit Passwort</option>
+                    <option value="oauth2">SMTP mit OAuth2 (Exchange Online)</option>
+                </select>
+                <p class="field-error" data-error-for="transport"></p>
+            </div>
+            <div class="field">
+                <label for="mail-from">Absenderadresse</label>
+                <input type="email" id="mail-from" name="from" maxlength="150" required>
+                <p class="field-error" data-error-for="from"></p>
+            </div>
+            <div class="field" data-for="password oauth2">
+                <label for="mail-host">Mailserver (SMTP)</label>
+                <input type="text" id="mail-host" name="host" maxlength="255" autocomplete="off">
+                <p class="field-error" data-error-for="host"></p>
+            </div>
+            <div class="field" data-for="password oauth2">
+                <label for="mail-port">Port</label>
+                <input type="number" id="mail-port" name="port" min="1" max="65535">
+                <p class="field-error" data-error-for="port"></p>
+            </div>
+            <div class="field" data-for="password oauth2">
+                <label for="mail-encryption">Verschlüsselung</label>
+                <select id="mail-encryption" name="encryption">
+                    <option value="starttls">STARTTLS (meist Port 587)</option>
+                    <option value="ssl">SSL/TLS (meist Port 465)</option>
+                    <option value="none">keine</option>
+                </select>
+                <p class="field-error" data-error-for="encryption"></p>
+            </div>
+            <div class="field" data-for="password oauth2">
+                <label for="mail-user">Benutzer</label>
+                <input type="text" id="mail-user" name="user" maxlength="150" autocomplete="off">
+                <p class="field-error" data-error-for="user"></p>
+            </div>
+            <div class="field" data-for="password">
+                <label for="mail-pass">Passwort</label>
+                <input type="password" id="mail-pass" name="pass" autocomplete="new-password">
+                <p class="field-error" data-error-for="pass"></p>
+            </div>
+            <div class="field" data-for="oauth2">
+                <label for="mail-tenant">Mandanten-ID</label>
+                <input type="text" id="mail-tenant" name="tenantId" maxlength="100" autocomplete="off">
+                <p class="field-error" data-error-for="tenantId"></p>
+            </div>
+            <div class="field" data-for="oauth2">
+                <label for="mail-client">Anwendungs-ID (Client-ID)</label>
+                <input type="text" id="mail-client" name="clientId" maxlength="100" autocomplete="off">
+                <p class="field-error" data-error-for="clientId"></p>
+            </div>
+            <div class="field" data-for="oauth2">
+                <label for="mail-secret">Client-Secret</label>
+                <input type="password" id="mail-secret" name="clientSecret" autocomplete="new-password">
+                <p class="field-error" data-error-for="clientSecret"></p>
+            </div>
+            <p class="hint" data-for="password oauth2">Wird der Server oder das Konto geändert, ist das Passwort bzw. Client-Secret neu einzugeben.</p>
+        <div class="actions">
+            <button type="submit" class="button button--primary">E-Mail-Einstellungen speichern</button>
+        </div>
+    </form>
+
+    <h2>CashCtrl</h2>
+    <p class="hint" id="settings-cashctrl-source" hidden>Die Werte stammen noch aus der Datei config.php. Mit dem Speichern gelten die Angaben hier.</p>
+    <p class="form-error" id="settings-cashctrl-lost" hidden>Der gespeicherte API-Key lässt sich nicht mehr entschlüsseln. Bitte neu eingeben.</p>
+    <form id="settings-cashctrl-form" novalidate>
+            <div class="field">
+                <label for="cc-organisation">Organisation</label>
+                <input type="text" id="cc-organisation" name="organisation" maxlength="63" autocomplete="off">
+                <p class="hint">Der Name aus https://&lt;name&gt;.cashctrl.com. Leer lassen, um den Abgleich abzuschalten.</p>
+                <p class="field-error" data-error-for="organisation"></p>
+            </div>
+            <div class="field">
+                <label for="cc-key">API-Key</label>
+                <input type="password" id="cc-key" name="apiKey" autocomplete="new-password">
+                <p class="field-error" data-error-for="apiKey"></p>
+            </div>
+            <div class="field">
+                <label for="cc-sequence">Nummernkreis-ID (optional)</label>
+                <input type="number" id="cc-sequence" name="sequenceNumberId" min="1">
+                <p class="hint">Für neue Kontakte ohne Personennummer.</p>
+                <p class="field-error" data-error-for="sequenceNumberId"></p>
+            </div>
+        <div class="actions">
+            <button type="submit" class="button button--primary">CashCtrl-Einstellungen speichern</button>
+        </div>
+    </form>
+</section>

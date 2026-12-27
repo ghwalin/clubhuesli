@@ -20,6 +20,7 @@ import { renderAuditLog } from './audit.js';
 import { renderGroupMails } from './group-mails.js';
 import { renderContactDetail, renderContactList } from './contacts.js';
 import { renderCashCtrl } from './cashctrl.js';
+import { renderSettings } from './settings.js';
 import { renderLicenses } from './licenses.js';
 import { Pager } from './pager.js';
 import './icons.js';
@@ -312,6 +313,7 @@ function renderTopbar() {
     document.getElementById('nav-season-change').hidden = !manager;
     document.getElementById('nav-licenses').hidden = !manager;
     document.getElementById('nav-audit').hidden = !(loggedIn && isAdmin());
+    document.getElementById('nav-settings').hidden = !(loggedIn && isAdmin());
     document.getElementById('nav-mails').hidden = !(loggedIn && maySendGroupMails());
     // A coach reaches the persons of the own teams through «Meine Teams».
     document.getElementById('nav-persons').hidden = !manager;
@@ -1452,6 +1454,10 @@ async function route() {
     }
     if (segments[0] === 'audit' && isAdmin()) {
         await renderAuditLog(viewContext);
+        return;
+    }
+    if (segments[0] === 'settings' && isAdmin()) {
+        await renderSettings(viewContext);
         return;
     }
     if (segments[0] === 'licenses') {

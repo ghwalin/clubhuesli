@@ -10,6 +10,8 @@ use Clubhuesli\Mail\MailTransportFactory;
 use Clubhuesli\Mail\MicrosoftMailToken;
 use Clubhuesli\Mail\PhpMailTransport;
 use Clubhuesli\Mail\SmtpMailTransport;
+use Clubhuesli\Service\SettingsService;
+use Clubhuesli\Tests\Fake\InMemorySettingDao;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -155,7 +157,7 @@ final class SmtpMailTransportTest extends TestCase
     {
         Config::set(['smtp' => []]);
         try {
-            $this->assertInstanceOf(PhpMailTransport::class, MailTransportFactory::create());
+            $this->assertInstanceOf(PhpMailTransport::class, MailTransportFactory::create(new SettingsService(new InMemorySettingDao())));
         } finally {
             Config::set(null);
         }

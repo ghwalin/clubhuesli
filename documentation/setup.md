@@ -95,12 +95,20 @@ Die Mitgliederart (`person.member_type`) ist entfallen. Bestehende Datenbanken e
 * Bestehende Datenbank anpassen (als DB-Administrator): `mysql -u root -p clubhuesli < database/migrations/2026-12-27_finance_role.sql`.
   Ohne diese Anpassung lässt sich die Rolle nicht speichern.
 
+## Einstellungen (Mailserver, CashCtrl)
+
+* Bestehende Datenbank anpassen (als DB-Administrator): `mysql -u root -p clubhuesli < database/migrations/2026-12-27_settings.sql`.
+* Der Administrator pflegt Mailversand (Mailsystem des Servers, SMTP mit Passwort oder OAuth2) und CashCtrl in der
+  Anwendung. Bis zum ersten Speichern eines Abschnitts gelten `mail_from`, `smtp` bzw. `cashctrl` aus `config/config.php`;
+  danach können diese Einträge dort gelöscht werden.
+* Passwort, Client-Secret und API-Key liegen verschlüsselt in der Datenbank. Der Schlüssel wird aus `jwt.secret`
+  abgeleitet (braucht die PHP-Erweiterung `sodium`): wird es geändert, sind die Geheimnisse neu einzugeben.
+
 ## Abgleich mit CashCtrl
 
 * Bestehende Datenbank anpassen (als DB-Administrator): `mysql -u root -p clubhuesli < database/migrations/2026-12-27_cashctrl_link.sql`.
-* CashCtrl braucht ein PRO-Abo und einen API-Benutzer, der Personen lesen, erstellen und ändern darf. In
-  `config/config.php`: `'cashctrl' => ['organisation' => '<name aus https://<name>.cashctrl.com>', 'api_key' => '…']`;
-  optional `sequence_number_id` (Nummernkreis für neue Kontakte ohne Personennummer). Braucht die PHP-Erweiterung `curl`.
+* CashCtrl braucht ein PRO-Abo und einen API-Benutzer, der Personen lesen, erstellen und ändern darf. Organisation
+  und API-Key trägt der Administrator unter «Einstellungen» ein. Braucht die PHP-Erweiterung `curl`.
 * Ansicht «CashCtrl» (Finanzen und Admin). Kein Cron-Job: es wird nur geschrieben, was bestätigt wurde.
 * **Vor dem produktiven Einsatz mit einer Test-Organisation prüfen:** Die Antwortformate der API stammen teils aus
   einer inoffiziellen Spezifikation. Insbesondere je einen Kontakt erstellen, verknüpfen und ändern und in CashCtrl
@@ -151,18 +159,9 @@ Microsoft-Mandanten aus.
    `Add-RecipientPermission -Identity "info@chilis.ch" -Trustee <Identity aus Get-ServicePrincipal> -AccessRights SendAs`
 4. **SMTP AUTH für das Postfach aktivieren** (Admin Center → Benutzer → Mail → E-Mail-Apps verwalten →
    «Authentifiziertes SMTP»), oder: `Set-CASMailbox -Identity "info@chilis.ch" -SmtpClientAuthenticationDisabled $false`
-5. **`config/config.php`** (nicht versionieren, für andere Benutzer des Servers nicht lesbar):
-
-   ```php
-   'mail_from' => 'info@chilis.ch',
-   'smtp' => [
-       'host' => 'smtp.office365.com', 'port' => 587, 'encryption' => 'starttls', 'user' => 'info@chilis.ch',
-       'auth' => 'xoauth2', 'tenant_id' => '…', 'client_id' => '…', 'client_secret' => '…',
-   ],
-   'app' => ['url' => 'https://…'],
-   ```
-
-   Die PHP-Erweiterung `curl` muss installiert sein.
+5. **Einstellungen** (Menü beim Benutzernamen, nur Admin): Versandart «SMTP mit OAuth2», Absender und Benutzer
+   `info@chilis.ch`, Server `smtp.office365.com`, Port 587, STARTTLS, dazu Mandanten-ID, Client-ID und Client-Secret.
+   `app.url` steht weiterhin in `config/config.php`. Die PHP-Erweiterung `curl` muss installiert sein.
 6. **Cron** für den Versand, mit einer Adresse für Fehlermeldungen (der Server braucht dafür ein eigenes Mailsystem;
    diese Meldung kann nicht über das gestörte Postfach gehen):
 

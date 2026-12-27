@@ -1629,6 +1629,26 @@ export const api = {
     },
 
     /**
+     * Returns the settings (admin), without secrets.
+     *
+     * @returns {Promise<{mail: object, cashctrl: object}>} Both sections.
+     */
+    settings() {
+        return request('settings');
+    },
+
+    /**
+     * Saves one section of the settings.
+     *
+     * @param {string} section `mail` or `cashctrl`.
+     * @param {object} data The values of the form.
+     * @returns {Promise<{mail: object, cashctrl: object}>} The settings afterwards.
+     */
+    saveSettings(section, data) {
+        return request(`settings/${section}`, { method: 'PUT', body: data });
+    },
+
+    /**
      * Compares with CashCtrl (finance and admin); writes nothing.
      *
      * @returns {Promise<{rows: Array<object>, categories: Array<object>}>} The differences and the categories.

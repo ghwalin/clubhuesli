@@ -35,19 +35,10 @@ return [
     // Forgot access: lifetime of the link in minutes (default 30)
     // 'recovery' => ['ttl_minutes' => 30],
     // 'app' => ['url' => 'https://clubadmin.example.org'],
-    // Sending mail via SMTP (optional; without 'host' the mail system of the server is used).
-    // Locally: python3 bin/smtp_sink.py accepts mails without delivering them (stored in var/mails/).
-    // 'smtp' => ['host' => '127.0.0.1', 'port' => 1025, 'encryption' => 'none', 'user' => '', 'pass' => ''],
-    // Exchange Online: login with OAuth2 instead of a password (see documentation/setup.md «Mailversand»).
-    // 'smtp' => [
-    //     'host' => 'smtp.office365.com', 'port' => 587, 'encryption' => 'starttls', 'user' => 'info@example.org',
-    //     'auth' => 'xoauth2', 'tenant_id' => '', 'client_id' => '', 'client_secret' => '',
-    // ],
-    // CashCtrl synchronisation (needs a PRO subscription): name of the organisation (https://<name>.cashctrl.com) and the
-    // key of an API user. 'sequence_number_id' (optional): number range for new contacts without person number.
-    // 'cashctrl' => ['organisation' => 'myorg', 'api_key' => '...'],
+    // The mail server and CashCtrl are set up by the admin in the application («Einstellungen») and stored in the
+    // database; passwords and keys are encrypted with a key derived from jwt.secret (after changing it, enter them again).
+    // Locally: python3 bin/smtp_sink.py accepts mails without delivering them (server 127.0.0.1, port 1025, no encryption).
     'debug'     => false,
-    'mail_from' => 'club@example.org',
     // Callout mails: bin/send_mails.php (cron) sends at most this many per run (default 30)
     // 'mail_batch_size' => 30,
 

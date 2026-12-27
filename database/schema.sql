@@ -824,3 +824,14 @@ CREATE TABLE IF NOT EXISTS cashctrl_link
     synced_at   DATETIME     NOT NULL COMMENT 'UTC; last confirmed synchronisation',
     UNIQUE KEY uq_cashctrl_link_contact (cashctrl_id)
 ) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- Settings maintained by the admin (mail server, CashCtrl).
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS setting
+(
+    name       VARCHAR(30) PRIMARY KEY COMMENT 'section: mail or cashctrl',
+    value      TEXT        NOT NULL COMMENT 'JSON; secrets are encrypted',
+    updated_at DATETIME    NOT NULL COMMENT 'UTC',
+    updated_by BINARY(16)  NULL
+) ENGINE = InnoDB;

@@ -119,6 +119,7 @@ final class ApiKernel
      * @param EventNotificationDao|null $eventNotificationDao Log of the reminders about events.
      * @param \Clubhuesli\CashCtrl\Transport|null $cashCtrlTransport Access to the CashCtrl API (from the configuration when null).
      * @param \Clubhuesli\Dao\CashCtrlLinkDao|null $cashCtrlLinkDao Links between persons and CashCtrl contacts.
+     * @param \Clubhuesli\Dao\SettingDao|null $settingDao Settings maintained by the admin.
      */
     public function __construct(
         ?PersonDao $personDao = null,
@@ -150,6 +151,7 @@ final class ApiKernel
         ?CashDao $cashDao = null,
         ?\Clubhuesli\CashCtrl\Transport $cashCtrlTransport = null,
         ?\Clubhuesli\Dao\CashCtrlLinkDao $cashCtrlLinkDao = null,
+        ?\Clubhuesli\Dao\SettingDao $settingDao = null,
     ) {
         $cashDao = $cashDao ?? new CashDao();
         $auditLogDao = $auditLogDao ?? new AuditLogDao();
@@ -383,14 +385,22 @@ final class ApiKernel
 
         $this->router->add('GET', '/meta', static fn (): Response => $persons->meta());
 
-        $cashCtrlClient = new \Clubhuesli\CashCtrl\Client($cashCtrlTransport ?? self::cashCtrlFromConfig());
+        $settings       = new \Clubhuesli\Service\SettingsService($settingDao ?? new \Clubhuesli\Dao\SettingDao());
+        $settingsPages  = new \Clubhuesli\Controller\SettingsController($settings, $session);
+        $this->router->add('GET', '/settings', static fn (): Response => $settingsPages->show());
+        $this->router->add('PUT', '/settings/{section}', static fn (Request $r, array $p): Response => $settingsPages->update($r, $p));
+
+        // Read only when CashCtrl is used, not on every request.
+        $cashCtrlClient = new \Clubhuesli\CashCtrl\Client(
+            $cashCtrlTransport ?? static fn (): ?\Clubhuesli\CashCtrl\Transport => self::cashCtrlTransport($settings)
+        );
         $cashCtrl       = new \Clubhuesli\Controller\CashCtrlController(
             new \Clubhuesli\Service\CashCtrlSyncService(
                 $cashCtrlClient,
                 $cashCtrlLinkDao ?? new \Clubhuesli\Dao\CashCtrlLinkDao(),
                 $personDao,
                 $reader,
-                (int) Config::get('cashctrl.sequence_number_id', 0) ?: null
+                static fn (): ?int => $settings->cashCtrl()['sequence_number_id']
             ),
             $cashCtrlClient,
             $session
@@ -661,13 +671,12 @@ final class ApiKernel
     }
 
     /**
-     * @return \Clubhuesli\CashCtrl\Transport|null Access to CashCtrl, or null when it is not configured.
+     * @return \Clubhuesli\CashCtrl\Transport|null Access to CashCtrl, or null when it is not set up.
      */
-    private static function cashCtrlFromConfig(): ?\Clubhuesli\CashCtrl\Transport
+    private static function cashCtrlTransport(\Clubhuesli\Service\SettingsService $settings): ?\Clubhuesli\CashCtrl\Transport
     {
-        $key          = (string) Config::get('cashctrl.api_key', '');
-        $organisation = (string) Config::get('cashctrl.organisation', '');
-        // `base_url` is for tests with a stand-in server only.
+        ['api_key' => $key, 'organisation' => $organisation] = $settings->cashCtrl();
+        // `cashctrl.base_url` of the configuration file is for tests with a stand-in server only.
         $baseUrl = (string) Config::get('cashctrl.base_url', '');
         if ($baseUrl === '' && preg_match('/^[a-z0-9-]+$/i', $organisation) === 1) {
             $baseUrl = "https://{$organisation}.cashctrl.com/api/v1";

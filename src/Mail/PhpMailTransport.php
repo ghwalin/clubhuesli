@@ -8,10 +8,17 @@ use Clubhuesli\Config;
 use RuntimeException;
 
 /**
- * Hands mails to the mail system of the server with PHP's `mail()`; the sender is `mail_from` of the configuration.
+ * Hands mails to the mail system of the server with PHP's `mail()`; the sender comes from the settings.
  */
 final class PhpMailTransport implements MailTransport
 {
+    /**
+     * @param string|null $from Sender; defaults to `mail_from` of the configuration.
+     */
+    public function __construct(private readonly ?string $from = null)
+    {
+    }
+
     /**
      * {@inheritDoc}
      */
@@ -20,7 +27,7 @@ final class PhpMailTransport implements MailTransport
         if (preg_match('/[\r\n]/', $to . $subject) === 1) {
             throw new RuntimeException('Ungültige Zeichen in Adresse oder Betreff');
         }
-        $message = MimeMessage::build((string) Config::get('mail_from', ''), $body, $options);
+        $message = MimeMessage::build($this->from ?? (string) Config::get('mail_from', ''), $body, $options);
         // Without extras the body is handed over as plain text, as it is.
         $content = $options === null ? $body : $message['body'];
         $headers = $options === null

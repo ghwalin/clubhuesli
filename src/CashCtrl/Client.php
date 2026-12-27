@@ -23,12 +23,16 @@ final class Client
     /** @var Closure(int): void Waits the given seconds. */
     private readonly Closure $wait;
 
+    /** @var Transport|(Closure(): ?Transport)|null HTTP access, or how to get it when it is first needed. */
+    private Transport|Closure|null $transport;
+
     /**
-     * @param Transport|null       $transport HTTP access; null when CashCtrl is not configured.
+     * @param Transport|(Closure(): ?Transport)|null $transport HTTP access; null when CashCtrl is not configured.
      * @param (Closure(int): void)|null $wait Waits between the attempts; replaced by tests.
      */
-    public function __construct(private readonly ?Transport $transport, ?Closure $wait = null)
+    public function __construct(Transport|Closure|null $transport, ?Closure $wait = null)
     {
+        $this->transport = $transport;
         $this->wait = $wait ?? static function (int $seconds): void {
             sleep($seconds);
         };
@@ -118,8 +122,11 @@ final class Client
      */
     private function call(string $method, string $endpoint, array $params): array
     {
+        if ($this->transport instanceof Closure) {
+            $this->transport = ($this->transport)();
+        }
         if ($this->transport === null) {
-            throw new CashCtrlException('CashCtrl ist nicht eingerichtet (Organisation und API-Key in der Konfiguration)');
+            throw new CashCtrlException('CashCtrl ist nicht eingerichtet (Organisation und API-Key in den Einstellungen)');
         }
         for ($attempt = 1; ; ++$attempt) {
             [$status, $body] = $this->transport->send($method, $endpoint, $params);
