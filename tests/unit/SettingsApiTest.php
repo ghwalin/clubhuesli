@@ -16,6 +16,7 @@ use Clubhuesli\Model\Role;
 use Clubhuesli\Service\SettingsService;
 use Clubhuesli\Tests\Fake\InMemoryPersonDao;
 use Clubhuesli\Tests\Fake\InMemorySettingDao;
+use Clubhuesli\Tests\Fake\RecordingMailTransport;
 use Clubhuesli\Tests\Fake\InMemoryUserDao;
 use PHPUnit\Framework\TestCase;
 
@@ -35,6 +36,8 @@ final class SettingsApiTest extends TestCase
 
     private Session $session;
 
+    private RecordingMailTransport $mails;
+
     private ApiKernel $kernel;
 
     protected function setUp(): void
@@ -44,7 +47,7 @@ final class SettingsApiTest extends TestCase
         $this->userDao = new InMemoryUserDao();
         $this->session = new Session($this->userDao);
         $this->session->login($this->userDao->getUser());
-        $this->kernel = new ApiKernel(new InMemoryPersonDao(), $this->userDao, $this->session, refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao(), settingDao: $this->dao);
+        $this->kernel = new ApiKernel(new InMemoryPersonDao(), $this->userDao, $this->session, refreshTokenDao: new \Clubhuesli\Tests\Fake\InMemoryRefreshTokenDao(), settingDao: $this->dao, testMailTransport: $this->mails = new RecordingMailTransport());
     }
 
     protected function tearDown(): void
@@ -126,6 +129,26 @@ final class SettingsApiTest extends TestCase
         self::assertFalse($data['apiKeySet']);
     }
 
+    public function testATestMailGoesToTheEnteredOrTheOwnAddress(): void
+    {
+        $own = $this->userDao->getUser()->getEmail();
+
+        self::assertSame($own, $this->send('POST', '/settings/mail/test', ['to' => ''])->getData()['to']);
+        self::assertSame(200, $this->send('POST', '/settings/mail/test', ['to' => 'ziel@example.org'])->getStatus());
+        self::assertSame([$own, 'ziel@example.org'], array_column($this->mails->sent, 'to'));
+        self::assertSame(422, $this->send('POST', '/settings/mail/test', ['to' => 'x'])->getStatus());
+    }
+
+    public function testAFailedTestMailNamesTheReason(): void
+    {
+        $this->mails->failing = true;
+
+        $response = $this->send('POST', '/settings/mail/test', ['to' => 'ziel@example.org']);
+
+        self::assertSame(502, $response->getStatus());
+        self::assertStringContainsString('Mailserver nicht erreichbar', $response->getData()['error']);
+    }
+
     public function testOnlyTheAdminHasAccess(): void
     {
         foreach ([Role::OFFICE, Role::FINANCE] as $role) {
@@ -135,6 +158,7 @@ final class SettingsApiTest extends TestCase
             $this->session->login($user);
             self::assertSame(403, $this->send('GET', '/settings')->getStatus());
             self::assertSame(403, $this->send('PUT', '/settings/mail', self::OAUTH)->getStatus());
+            self::assertSame(403, $this->send('POST', '/settings/mail/test')->getStatus());
         }
         $this->session->logout();
         self::assertSame(401, $this->send('GET', '/settings')->getStatus());

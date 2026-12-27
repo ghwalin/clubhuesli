@@ -89,6 +89,24 @@ export async function renderSettings(ctx) {
         }
     });
 
+    const test = document.getElementById('settings-test-form');
+    test.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        ctx.setMessage('settings-test-error', null);
+        test.querySelector('[data-error-for="to"]').textContent = '';
+        const button = test.querySelector('[type="submit"]');
+        button.disabled = true;
+        try {
+            const { to } = await api.sendTestMail(test.elements.to.value);
+            ctx.showToast(`Test-Mail an ${to} versendet.`);
+        } catch (error) {
+            const message = error instanceof ApiError ? error.messageFor('to') ?? error.message : 'Versand fehlgeschlagen';
+            ctx.setMessage('settings-test-error', message);
+        } finally {
+            button.disabled = false;
+        }
+    });
+
     mail.elements.transport.addEventListener('change', toggle);
     mail.elements.encryption.addEventListener('change', () => {
         if (mail.elements.port.value === '' || Object.values(DEFAULT_PORTS).includes(mail.elements.port.value)) {

@@ -72,6 +72,19 @@
         </div>
     </form>
 
+    <form id="settings-test-form" novalidate>
+        <div class="field">
+            <label for="test-to">Test-Mail an</label>
+            <input type="email" id="test-to" name="to" maxlength="150">
+            <p class="hint">Leer lassen für Ihre eigene Adresse. Verwendet die gespeicherten Einstellungen.</p>
+            <p class="field-error" data-error-for="to"></p>
+        </div>
+        <p class="form-error" id="settings-test-error" role="alert" hidden></p>
+        <div class="actions">
+            <button type="submit" class="button">Test-Mail senden</button>
+        </div>
+    </form>
+
     <h2>CashCtrl</h2>
     <p class="hint" id="settings-cashctrl-source" hidden>Die Werte stammen noch aus der Datei config.php. Mit dem Speichern gelten die Angaben hier.</p>
     <p class="form-error" id="settings-cashctrl-lost" hidden>Der gespeicherte API-Key lässt sich nicht mehr entschlüsseln. Bitte neu eingeben.</p>

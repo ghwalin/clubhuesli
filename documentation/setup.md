@@ -170,7 +170,8 @@ Microsoft-Mandanten aus.
    */5 * * * * php /var/www/html/clubhuesli/bin/send_mails.php > /dev/null
    ```
 7. **DNS:** SPF, DKIM und DMARC der Domain prüfen.
-8. **Prüfen:** eine Gruppen-Mail an sich selbst senden und `php bin/send_mails.php` von Hand aufrufen.
+8. **Prüfen:** unter «Einstellungen» «Test-Mail senden» (versendet sofort über den Webserver). Danach eine Gruppen-Mail
+   an sich selbst senden und `php bin/send_mails.php` von Hand aufrufen, um auch den Cron-Weg zu prüfen.
 
 **Verhalten bei Fehlern:** Lehnt Microsoft die Anmeldung ab (z. B. abgelaufenes Secret), bricht der Lauf mit Code 2
 ab, ohne einen Versuch zu zählen; die Mails bleiben in der Warteschlange. `535 5.7.3` deutet meist auf Schritt 3 oder

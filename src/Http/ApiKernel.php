@@ -120,6 +120,7 @@ final class ApiKernel
      * @param \Clubhuesli\CashCtrl\Transport|null $cashCtrlTransport Access to the CashCtrl API (from the configuration when null).
      * @param \Clubhuesli\Dao\CashCtrlLinkDao|null $cashCtrlLinkDao Links between persons and CashCtrl contacts.
      * @param \Clubhuesli\Dao\SettingDao|null $settingDao Settings maintained by the admin.
+     * @param \Clubhuesli\Mail\MailTransport|null $testMailTransport Transport of the test mail (from the settings when null).
      */
     public function __construct(
         ?PersonDao $personDao = null,
@@ -152,6 +153,7 @@ final class ApiKernel
         ?\Clubhuesli\CashCtrl\Transport $cashCtrlTransport = null,
         ?\Clubhuesli\Dao\CashCtrlLinkDao $cashCtrlLinkDao = null,
         ?\Clubhuesli\Dao\SettingDao $settingDao = null,
+        ?\Clubhuesli\Mail\MailTransport $testMailTransport = null,
     ) {
         $cashDao = $cashDao ?? new CashDao();
         $auditLogDao = $auditLogDao ?? new AuditLogDao();
@@ -386,7 +388,8 @@ final class ApiKernel
         $this->router->add('GET', '/meta', static fn (): Response => $persons->meta());
 
         $settings       = new \Clubhuesli\Service\SettingsService($settingDao ?? new \Clubhuesli\Dao\SettingDao());
-        $settingsPages  = new \Clubhuesli\Controller\SettingsController($settings, $session);
+        $settingsPages  = new \Clubhuesli\Controller\SettingsController($settings, $session, $testMailTransport);
+        $this->router->add('POST', '/settings/mail/test', static fn (Request $r): Response => $settingsPages->testMail($r));
         $this->router->add('GET', '/settings', static fn (): Response => $settingsPages->show());
         $this->router->add('PUT', '/settings/{section}', static fn (Request $r, array $p): Response => $settingsPages->update($r, $p));
 

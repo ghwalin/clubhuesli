@@ -1649,6 +1649,16 @@ export const api = {
     },
 
     /**
+     * Sends a test mail with the saved settings (admin).
+     *
+     * @param {string} to Recipient; empty for the own address.
+     * @returns {Promise<{to: string}>} Where it was sent.
+     */
+    sendTestMail(to) {
+        return request('settings/mail/test', { method: 'POST', body: { to } });
+    },
+
+    /**
      * Compares with CashCtrl (finance and admin); writes nothing.
      *
      * @returns {Promise<{rows: Array<object>, categories: Array<object>}>} The differences and the categories.
