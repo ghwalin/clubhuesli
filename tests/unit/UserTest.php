@@ -47,7 +47,7 @@ final class UserTest extends TestCase
     public function testUnknownRoleIsRejected(): void
     {
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Bitte gültige Rollen wählen (admin, office, coach oder helper_coordinator)');
+        $this->expectExceptionMessage('Bitte gültige Rollen wählen (admin, office, coach, helper_coordinator oder finance)');
 
         (new User())->setRoles(['admin', 'communication']);
     }

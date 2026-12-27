@@ -389,6 +389,41 @@ final class MembershipReader
     }
 
     /**
+     * Returns the names of the groups every person belongs to in the current season (not left),
+     * including the parent groups. Reads all memberships at once, for lists of persons.
+     *
+     * @param DateTimeImmutable|null $today The reference day; defaults to today.
+     *
+     * @return array<string, array<int, string>> Sorted group names by person id.
+     */
+    public function groupNamesByPerson(?DateTimeImmutable $today = null): array
+    {
+        $current = $this->currentSeason($today);
+        $groups  = $this->groupsById();
+        if ($current === null || $groups === []) {
+            return [];
+        }
+        $hierarchy = $this->hierarchy();
+        $names     = [];
+        foreach ($this->membershipDao->findByGroups(array_map('strval', array_keys($groups)), $current->getId()) as $membership) {
+            if (!$membership->hasNotLeftOn($today)) {
+                continue;
+            }
+            $groupId = (string) $membership->getGroupId();
+            foreach (array_merge([$groupId], $hierarchy->ancestorsOf($groupId)) as $id) {
+                $name = (string) $groups[$id]?->getName();
+                $names[(string) $membership->getPersonId()][$name] = $name;
+            }
+        }
+
+        return array_map(static function (array $own): array {
+            sort($own, SORT_NATURAL | SORT_FLAG_CASE);
+
+            return $own;
+        }, $names);
+    }
+
+    /**
      * Lists the groups of a person: the direct memberships and the memberships
      * derived from child groups, all seasons.
      *

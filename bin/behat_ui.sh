@@ -24,6 +24,10 @@ trap cleanup EXIT
 CLUBHUESLI_ENV=behat php -S localhost:8081 -t public bin/dev_router.php >/dev/null 2>&1 &
 pids+=($!)
 
+# Stand-in for CashCtrl (see tests/behat/fake_cashctrl.php); the behat environment never reaches the real one.
+php -S localhost:8082 tests/behat/fake_cashctrl.php >/dev/null 2>&1 &
+pids+=($!)
+
 "$CHROME" --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage \
     --user-data-dir="$PROFILE" --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 \
     about:blank >/dev/null 2>&1 &

@@ -65,6 +65,10 @@ Bezeichner und Kommentare in English
 
 Die Rechte des Admins umfassen die der Helferkoordinatorin; die Geschäftsstelle hat bei den Helfereinsätzen keine besonderen Rechte. Siehe Epic `userstories/3_done/Helfereinsaetze_verwalten.md`.
 
+## Finanzen
+- Vorname, Nachname, Firmenname, Kontaktperson, Adresse, E-Mail und Gruppenzuordnungen aller Personen lesen
+- Nichts ändern; nur Admins vergeben die Rolle
+
 ## Kommunikation
 - E-Mail an Gruppen versenden
 

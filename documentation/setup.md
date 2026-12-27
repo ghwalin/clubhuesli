@@ -90,6 +90,23 @@ Die Mitgliederart (`person.member_type`) ist entfallen. Bestehende Datenbanken e
 `mysql -u root -p clubhuesli < database/migrate_remove_member_type.sql`. Die Standardgruppen
 (optional): `mysql -u root -p clubhuesli < database/seed_groups.sql`.
 
+## Rolle «Finanzen»
+
+* Bestehende Datenbank anpassen (als DB-Administrator): `mysql -u root -p clubhuesli < database/migrations/2026-12-27_finance_role.sql`.
+  Ohne diese Anpassung lässt sich die Rolle nicht speichern.
+
+## Abgleich mit CashCtrl
+
+* Bestehende Datenbank anpassen (als DB-Administrator): `mysql -u root -p clubhuesli < database/migrations/2026-12-27_cashctrl_link.sql`.
+* CashCtrl braucht ein PRO-Abo und einen API-Benutzer, der Personen lesen, erstellen und ändern darf. In
+  `config/config.php`: `'cashctrl' => ['organisation' => '<name aus https://<name>.cashctrl.com>', 'api_key' => '…']`;
+  optional `sequence_number_id` (Nummernkreis für neue Kontakte ohne Personennummer). Braucht die PHP-Erweiterung `curl`.
+* Ansicht «CashCtrl» (Finanzen und Admin). Kein Cron-Job: es wird nur geschrieben, was bestätigt wurde.
+* **Vor dem produktiven Einsatz mit einer Test-Organisation prüfen:** Die Antwortformate der API stammen teils aus
+  einer inoffiziellen Spezifikation. Insbesondere je einen Kontakt erstellen, verknüpfen und ändern und in CashCtrl
+  kontrollieren, dass Bankverbindung, Zusatzfelder, weitere Adressen und Kontaktwege erhalten bleiben.
+* Personendaten gehen an einen externen Dienst: Datenschutzerklärung prüfen.
+
 ## Terminerinnerungen
 
 * Bestehende Datenbank anpassen: `database/migrations/2026-12-23_event_reminders.sql` ausführen. Ohne diese Anpassung lassen

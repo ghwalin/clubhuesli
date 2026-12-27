@@ -1,0 +1,28 @@
+<section class="card">
+    <header class="card__header">
+        <h1>CashCtrl</h1>
+        <div class="card__actions">
+            <button type="button" class="button" id="cashctrl-reload">Neu prüfen</button>
+        </div>
+    </header>
+    <p class="hint">
+        Die Liste zeigt, was in CashCtrl von Clubhüsli abweicht. Geschrieben wird nur, was Sie pro Person bestätigen;
+        in CashCtrl wird nichts gelöscht. Wer in der laufenden Saison zu keiner Gruppe gehört, gilt als inaktiv —
+        schliessen Sie nach Saisonbeginn zuerst den Saisonwechsel ab.
+    </p>
+    <p class="form-error" id="cashctrl-error" hidden></p>
+    <p class="form-error" id="cashctrl-warning" hidden></p>
+    <p class="hint" id="cashctrl-count" role="status"></p>
+
+    <table class="table" id="cashctrl-table">
+        <thead>
+            <tr>
+                <th>Person</th>
+                <th>Art</th>
+                <th>Anpassungen (alt → neu)</th>
+                <th class="table__actions">Aktionen</th>
+            </tr>
+        </thead>
+        <tbody id="cashctrl-rows"></tbody>
+    </table>
+</section>

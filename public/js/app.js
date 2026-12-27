@@ -18,6 +18,8 @@ import { renderRsvp } from './rsvp.js';
 import { renderProfile } from './profile.js';
 import { renderAuditLog } from './audit.js';
 import { renderGroupMails } from './group-mails.js';
+import { renderContactDetail, renderContactList } from './contacts.js';
+import { renderCashCtrl } from './cashctrl.js';
 import { renderLicenses } from './licenses.js';
 import { Pager } from './pager.js';
 import './icons.js';
@@ -76,7 +78,27 @@ function isAdmin() {
 }
 
 /** Labels of the roles in the person list. */
-const ROLE_LABELS = { admin: 'Admin', office: 'Geschäftsstelle', coach: 'Coach', helper_coordinator: 'Helferkoordinatorin' };
+const ROLE_LABELS = { admin: 'Admin', office: 'Geschäftsstelle', coach: 'Coach', helper_coordinator: 'Helferkoordinatorin', finance: 'Finanzen' };
+
+/**
+ * Tells whether the logged-in account reads the contact list: the role Finanzen. Admin and Geschäftsstelle
+ * use the person list instead, which shows more.
+ *
+ * @returns {boolean} True for finance without admin or Geschäftsstelle role.
+ */
+function readsContacts() {
+    return !isManager() && (state.user?.roles ?? []).includes('finance');
+}
+
+/**
+ * Tells whether the logged-in account synchronises with CashCtrl (finance, admin).
+ *
+ * @returns {boolean} True for finance and admin.
+ */
+function maySyncCashCtrl() {
+    const roles = state.user?.roles ?? [];
+    return roles.includes('admin') || roles.includes('finance');
+}
 
 /**
  * Tells whether the logged-in account manages the helper assignments (admin, helper coordinator).
@@ -273,8 +295,11 @@ function renderTopbar() {
     const manager = loggedIn && isManager();
     // Without a role the person has the basic access (players, parents): the own pages only.
     // They are the main menu; the profile stands in the account menu below the e-mail address, as for everybody.
-    const basic = loggedIn && (state.user.roles ?? []).length === 0;
+    // The role Finanzen only adds the contact list to the basic access.
+    const basic = loggedIn && (state.user.roles ?? []).every((role) => role === 'finance');
     nav.hidden = !loggedIn || !(manager || canCapture() || isHelperManager() || basic);
+    document.getElementById('nav-contacts').hidden = !(loggedIn && readsContacts());
+    document.getElementById('nav-cashctrl').hidden = !(loggedIn && maySyncCashCtrl());
     ['nav-my-events', 'nav-my-signup', 'nav-my-cash'].forEach((id) => {
         document.getElementById(id).hidden = !basic;
     });
@@ -301,7 +326,7 @@ function renderTopbar() {
     document.getElementById('nav-capture').hidden = !(loggedIn && !manager && canCapture());
     user.hidden = !loggedIn;
     if (loggedIn) {
-        label.textContent = basic ? state.user.email : `${state.user.email} (${state.user.roleLabel || 'Basiszugang'})`;
+        label.textContent = (state.user.roles ?? []).length === 0 ? state.user.email : `${state.user.email} (${state.user.roleLabel || 'Basiszugang'})`;
     }
     // A menu whose entry above is visible has a submenu; otherwise its entries stand side by side.
     document.querySelectorAll('#topbar-nav .topbar__menu').forEach((menu) => {
@@ -1395,6 +1420,18 @@ async function route() {
     }
     if (segments[0] === 'helper' && segments[1] === 'event-types' && isHelperManager()) {
         await renderEventTypes(viewContext);
+        return;
+    }
+    if (segments[0] === 'cashctrl' && maySyncCashCtrl()) {
+        await renderCashCtrl(viewContext);
+        return;
+    }
+    if (segments[0] === 'contacts' && readsContacts()) {
+        if (segments[1]) {
+            await renderContactDetail(viewContext, segments[1]);
+        } else {
+            await renderContactList(viewContext);
+        }
         return;
     }
     // Without admin or Geschäftsstelle role only the profile and, for a coach, the person form (without the list)

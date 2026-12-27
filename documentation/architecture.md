@@ -42,8 +42,15 @@ Gruppe, Saison, Rolle, Funktion, Shirtnummer, Austrittsdatum). Die Zugehörigkei
 wird aus den Untergruppen abgeleitet und nicht gespeichert. Gruppen werden deaktiviert;
 gelöscht werden kann nur eine inaktive Gruppe, die nie verwendet wurde.
 
+`cashctrl_link` (Person ↔ Kontakt-ID in CashCtrl) hat bewusst keinen Fremdschlüssel: die Verknüpfung einer gelöschten
+Person bleibt, bis ihr Kontakt inaktiv gesetzt ist. Der Abgleich (`CashCtrlSyncService`) rechnet die Abweichungen bei jedem
+Aufruf neu gegen CashCtrl und schreibt nur, was pro Person bestätigt wurde. `src/CashCtrl/` enthält den API-Client
+(HTTP über `Transport`, in Tests ersetzt durch `FakeCashCtrl`) und die Feldzuordnung (`ContactMapper`). Weil
+`person/update.json` den ganzen Kontakt ersetzt, wird er vorher gelesen, vollständig zurückgeschickt und danach
+auf unbeabsichtigte Änderungen geprüft.
+
 ## Rollen
-admin (alles) · office/Geschäftsstelle (Personen, Gruppen, Zuordnung; bei den Helfereinsätzen wie ein normaler Benutzer) · coach (Termine + An-/Abmeldungen seiner Teams) · helper_coordinator/Helferkoordinatorin (verwaltet die Helfereinsätze clubweit, ohne Team- oder Personenbezug; der Admin hat dieselben Rechte, `Role::mayManageHelpers()`) · communication (E-Mail an Gruppen, noch nicht umgesetzt).
+admin (alles) · office/Geschäftsstelle (Personen, Gruppen, Zuordnung; bei den Helfereinsätzen wie ein normaler Benutzer) · coach (Termine + An-/Abmeldungen seiner Teams) · helper_coordinator/Helferkoordinatorin (verwaltet die Helfereinsätze clubweit, ohne Team- oder Personenbezug; der Admin hat dieselben Rechte, `Role::mayManageHelpers()`) · finance/Finanzen (liest Name, Adresse, E-Mail-Adresse und Gruppen aller Personen, ändert nichts; `Role::mayReadContacts()`, Ansicht `#/contacts`; Anmeldeanforderungen wie Admin; nur Admins vergeben die Rolle) · communication (E-Mail an Gruppen, noch nicht umgesetzt).
 **Spielerin ist keine Rolle** (sie ergibt sich aus der Teammitgliedschaft `PLAYER` der aktuellen Saison); **Eltern, Freunde, Partner und Geschwister** sind ebenfalls keine Rolle, sondern Benutzer mit Basiszugang (inkl. Helfereinsätze anzeigen und anmelden).
 Jede natürliche Person ist ein potenzieller Benutzer: das Konto ist keine eigene Tabelle, sondern
 besteht aus den Spalten `password_hash`, `active` und `external_id` (Microsoft-`oid`) der

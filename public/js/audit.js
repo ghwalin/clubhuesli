@@ -19,7 +19,7 @@ const METHODS = { password: 'Passwort', passkey: 'Passkey', microsoft: 'Microsof
 /** Labels of the results of a sign-in. */
 const RESULTS = { ok: 'erfolgreich', wrong: 'falsch', locked: 'gesperrt', rejected: 'abgelehnt' };
 /** Labels of the roles. */
-const ROLES = { admin: 'Admin', office: 'Geschäftsstelle', coach: 'Coach', helper_coordinator: 'Helferkoordinatorin' };
+const ROLES = { admin: 'Admin', office: 'Geschäftsstelle', coach: 'Coach', helper_coordinator: 'Helferkoordinatorin', finance: 'Finanzen' };
 
 /**
  * Renders the audit log.

@@ -20,6 +20,8 @@ enum Role: string
     case COACH  = 'coach';
     /** Manages the helper assignments club-wide; needs no team or person. */
     case HELPER_COORDINATOR = 'helper_coordinator';
+    /** Reads contact details and group memberships of all persons, changes nothing. */
+    case FINANCE = 'finance';
 
     /**
      * Returns the German label shown in the user interface.
@@ -33,13 +35,14 @@ enum Role: string
             self::OFFICE => 'Geschäftsstelle',
             self::COACH  => 'Coach',
             self::HELPER_COORDINATOR => 'Helferkoordinatorin',
+            self::FINANCE => 'Finanzen',
         };
     }
 
     /**
      * Tells whether this role may read and write person master data.
      * A coach does not: it only captures persons (see {@see self::mayCapturePersons()}).
-     * The helper coordinator does neither.
+     * The helper coordinator does neither, finance only reads (see {@see self::mayReadContacts()}).
      *
      * @return bool True when the role manages persons.
      */
@@ -56,7 +59,19 @@ enum Role: string
      */
     public function mayCapturePersons(): bool
     {
-        return $this !== self::HELPER_COORDINATOR;
+        return $this !== self::HELPER_COORDINATOR && $this !== self::FINANCE;
+    }
+
+    /**
+     * Tells whether this role may read name, postal address, e-mail address and group
+     * memberships of all persons, and nothing else. Admin and office see more anyway
+     * (see {@see self::mayManagePersons()}).
+     *
+     * @return bool True for finance.
+     */
+    public function mayReadContacts(): bool
+    {
+        return $this === self::FINANCE;
     }
 
     /**

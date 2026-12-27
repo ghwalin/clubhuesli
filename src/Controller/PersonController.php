@@ -34,6 +34,7 @@ use Clubhuesli\Validation\ValidationException;
  * The roles admin and office read and write all person master data. A coach captures
  * persons only with an assignment to one of the own teams, and sees and changes name, contact
  * details, birth date and team assignment of the persons of the own teams, nothing more.
+ * Finance reads name, postal address, e-mail address and groups of all persons and changes nothing.
  */
 final class PersonController
 {
@@ -42,6 +43,12 @@ final class PersonController
         'id', 'personType', 'personTypeLabel', 'displayName', 'firstName', 'lastName', 'birthDate', 'isMinor',
         'teamMember', 'email', 'contactEmail', 'phone', 'address', 'zip', 'city',
         'country',
+    ];
+
+    /** Keys finance may read; it may not send any. */
+    private const FINANCE_FIELDS = [
+        'id', 'personType', 'personTypeLabel', 'displayName', 'firstName', 'lastName', 'name', 'contactFirstName',
+        'contactLastName', 'contactName', 'email', 'address', 'zip', 'city', 'country',
     ];
 
     /** Keys of a payload that a coach may set. */
@@ -88,7 +95,11 @@ final class PersonController
     {
         $user       = $this->requireReader();
         $personType = $this->parsePersonType($request->getQueryParam('personType'));
+        $contacts   = !$user->mayManagePersons() && $user->mayReadContacts();
         $own        = $user->mayManagePersons() ? null : array_flip($this->personIdsOfOwnTeams($user));
+        $groupNames = $contacts ? ($this->reader?->groupNamesByPerson() ?? []) : [];
+        // The search also matches the person number, which finance does not see; it filters in the browser.
+        $search     = $contacts ? null : $request->getQueryParam('search');
         $invitation = $user->mayManagePersons() ? $request->getQueryParam('invitation') : null;
         if ($invitation !== null && !in_array($invitation, ['open', 'expired', 'active', 'none'], true)) {
             throw HttpException::badRequest('Ungültiger Filter für den Einladungsstatus');
@@ -109,13 +120,17 @@ final class PersonController
         $guardianIds = array_flip($this->personDao->findGuardianIds());
         $selfRegistered = $user->mayManagePersons() && $this->registrations !== null ? array_flip($this->registrations->selfRegisteredIds()) : [];
         $persons   = [];
-        foreach ($this->personDao->findAll($request->getQueryParam('search'), $personType) as $person) {
-            if ($own !== null && !isset($own[$person->getId()])) {
+        foreach ($this->personDao->findAll($search, $personType) as $person) {
+            if (!$contacts && $own !== null && !isset($own[$person->getId()])) {
                 continue;
             }
-            $data           = $this->serialise($person, $user);
+            $data           = $this->serialise($person, $user, false, $own);
             $data['active'] = isset($activeIds[$person->getId()]);
-            $data['isGuardian'] = isset($guardianIds[$person->getId()]);
+            if ($contacts) {
+                $data['groups'] = $groupNames[$person->getId()] ?? [];
+            } else {
+                $data['isGuardian'] = isset($guardianIds[$person->getId()]);
+            }
             if ($user->mayManagePersons() && $this->invitations !== null && $person instanceof NaturalPerson) {
                 $data['invitationStatus'] = $this->invitations->listStatus((string) $person->getId());
                 $data['selfRegistered']   = isset($selfRegistered[$person->getId()]);
@@ -166,7 +181,9 @@ final class PersonController
     public function show(Request $request, array $parameters): Response
     {
         $user   = $this->requireReader();
-        $this->assertOwnTeams($user, (string) $parameters['id']);
+        if (!$user->mayReadContacts()) {
+            $this->assertOwnTeams($user, (string) $parameters['id']);
+        }
         $person = $this->loadPerson((string) $parameters['id']);
 
         return Response::ok(['person' => $this->serialise($person, $user, true)]);
@@ -242,6 +259,9 @@ final class PersonController
     public function update(Request $request, array $parameters): Response
     {
         $user     = $this->requireReader();
+        if (!$user->mayCapturePersons()) {
+            throw HttpException::forbidden();
+        }
         $id       = (string) $parameters['id'];
         $this->assertOwnTeams($user, $id);
         $existing = $this->loadPerson($id);
@@ -353,7 +373,8 @@ final class PersonController
     }
 
     /**
-     * Checks that somebody who may read persons is logged in: admin and office read all, a coach the own teams.
+     * Checks that somebody who may read persons is logged in: admin and office read all, a coach the own
+     * teams, finance the contact details of all.
      *
      * @return User The logged-in account.
      *
@@ -362,7 +383,7 @@ final class PersonController
     private function requireReader(): User
     {
         $user = $this->session->requireUser();
-        if (!$user->mayCapturePersons()) {
+        if (!$user->mayCapturePersons() && !$user->mayReadContacts()) {
             throw HttpException::forbidden();
         }
 
@@ -647,19 +668,30 @@ final class PersonController
      * Turns a person into the payload of the API.
      *
      * The social security number is particularly sensitive and is removed for
-     * roles that may not see it.
+     * roles that may not see it. A coach and finance get their fields only; who has both
+     * roles gets the coach fields for the persons of the own teams only.
      *
      * @param AbstractPerson $person     The person to serialise.
      * @param User           $user       The account asking for the data.
      * @param bool           $withDetail Whether to add the children of the person.
+     * @param array<string, mixed>|null $own Ids of the persons of the own teams as keys, when already known.
      *
      * @return array<string, mixed> The payload.
      */
-    private function serialise(AbstractPerson $person, User $user, bool $withDetail = false): array
+    private function serialise(AbstractPerson $person, User $user, bool $withDetail = false, ?array $own = null): array
     {
         $data = $person->toArray();
         if (!$user->mayManagePersons()) {
-            return array_intersect_key($data, array_flip(self::COACH_FIELDS));
+            if (!$user->mayReadContacts()) {
+                return array_intersect_key($data, array_flip(self::COACH_FIELDS));
+            }
+            $fields = self::FINANCE_FIELDS;
+            $own ??= array_flip($this->personIdsOfOwnTeams($user));
+            if ($user->mayCapturePersons() && isset($own[$person->getId()])) {
+                $fields = [...$fields, ...self::COACH_FIELDS];
+            }
+
+            return array_intersect_key($data, array_flip($fields));
         }
 
         if (array_key_exists('ahvNumber', $data) && !$user->maySeeAhvNumber()) {

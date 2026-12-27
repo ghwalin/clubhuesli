@@ -190,13 +190,48 @@ final class MembershipController
      */
     public function ofPerson(Request $request, array $parameters): Response
     {
-        $this->requireManager();
+        $user     = $this->session->requireRole([Role::ADMIN, Role::OFFICE, Role::FINANCE]);
         $personId = (string) $parameters['id'];
         if ($this->personDao->find($personId) === null) {
             throw HttpException::notFound('Person nicht gefunden');
         }
+        $groups = $this->reader->groupsOf($personId);
+        if (!$user->mayManagePersons()) {
+            return Response::ok(['memberships' => $this->contactView($groups)]);
+        }
 
-        return Response::ok($this->reader->groupsOf($personId));
+        return Response::ok($groups);
+    }
+
+    /**
+     * Reduces the groups of a person to what finance sees: group, role in the group, season, entry and
+     * exit. The current season comes first, the other seasons follow, latest first.
+     *
+     * @param array{memberships: array<int, array<string, mixed>>, derived: array<int, array<string, mixed>>} $groups
+     *     Result of {@see MembershipReader::groupsOf()}.
+     *
+     * @return array<int, array<string, mixed>> The memberships.
+     */
+    private function contactView(array $groups): array
+    {
+        $current = $this->reader->currentSeason()?->getId();
+        $rows    = [];
+        foreach ([...$groups['memberships'], ...$groups['derived']] as $membership) {
+            $derived = isset($membership['via']);
+            $rows[]  = [
+                'groupName'       => $membership['groupName'],
+                'roleLabel'       => $derived ? MembershipRole::MEMBER->label() : $membership['roleLabel'],
+                'seasonName'      => $membership['seasonName'],
+                'seasonStart'     => $membership['seasonStart'],
+                'isCurrentSeason' => $membership['seasonId'] === $current,
+                'entryDate'       => $membership['entryDate'] ?? null,
+                'exitDate'        => $membership['exitDate'] ?? null,
+            ];
+        }
+        usort($rows, static fn (array $a, array $b): int => [$b['isCurrentSeason'], (string) $b['seasonStart'], (string) $a['groupName']]
+            <=> [$a['isCurrentSeason'], (string) $a['seasonStart'], (string) $b['groupName']]);
+
+        return $rows;
     }
 
     /**

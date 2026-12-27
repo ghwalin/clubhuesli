@@ -117,6 +117,8 @@ final class ApiKernel
      * @param AuditLogDao|null $auditLogDao Data access for the audit log (sign-ins and role changes).
      * @param GroupMailDao|null $groupMailDao Data access for the group mails.
      * @param EventNotificationDao|null $eventNotificationDao Log of the reminders about events.
+     * @param \Clubhuesli\CashCtrl\Transport|null $cashCtrlTransport Access to the CashCtrl API (from the configuration when null).
+     * @param \Clubhuesli\Dao\CashCtrlLinkDao|null $cashCtrlLinkDao Links between persons and CashCtrl contacts.
      */
     public function __construct(
         ?PersonDao $personDao = null,
@@ -146,6 +148,8 @@ final class ApiKernel
         ?GroupMailDao $groupMailDao = null,
         ?EventNotificationDao $eventNotificationDao = null,
         ?CashDao $cashDao = null,
+        ?\Clubhuesli\CashCtrl\Transport $cashCtrlTransport = null,
+        ?\Clubhuesli\Dao\CashCtrlLinkDao $cashCtrlLinkDao = null,
     ) {
         $cashDao = $cashDao ?? new CashDao();
         $auditLogDao = $auditLogDao ?? new AuditLogDao();
@@ -378,6 +382,21 @@ final class ApiKernel
         $this->router->add('GET', '/auth/microsoft/callback', static fn (Request $r): Response => $auth->microsoftCallback($r));
 
         $this->router->add('GET', '/meta', static fn (): Response => $persons->meta());
+
+        $cashCtrlClient = new \Clubhuesli\CashCtrl\Client($cashCtrlTransport ?? self::cashCtrlFromConfig());
+        $cashCtrl       = new \Clubhuesli\Controller\CashCtrlController(
+            new \Clubhuesli\Service\CashCtrlSyncService(
+                $cashCtrlClient,
+                $cashCtrlLinkDao ?? new \Clubhuesli\Dao\CashCtrlLinkDao(),
+                $personDao,
+                $reader,
+                (int) Config::get('cashctrl.sequence_number_id', 0) ?: null
+            ),
+            $cashCtrlClient,
+            $session
+        );
+        $this->router->add('GET', '/cashctrl', static fn (): Response => $cashCtrl->index());
+        $this->router->add('POST', '/cashctrl/persons/{id}', static fn (Request $r, array $p): Response => $cashCtrl->confirm($r, $p));
 
         $licenses = new LicenseController($personDao, $reader, $session);
         $this->router->add('GET', '/licenses', static fn (Request $r): Response => $licenses->index($r));
@@ -639,5 +658,21 @@ final class ApiKernel
     private static function serverMessage(Throwable $exception, string $fallback): string
     {
         return Config::get('debug') === true ? $exception->getMessage() : $fallback;
+    }
+
+    /**
+     * @return \Clubhuesli\CashCtrl\Transport|null Access to CashCtrl, or null when it is not configured.
+     */
+    private static function cashCtrlFromConfig(): ?\Clubhuesli\CashCtrl\Transport
+    {
+        $key          = (string) Config::get('cashctrl.api_key', '');
+        $organisation = (string) Config::get('cashctrl.organisation', '');
+        // `base_url` is for tests with a stand-in server only.
+        $baseUrl = (string) Config::get('cashctrl.base_url', '');
+        if ($baseUrl === '' && preg_match('/^[a-z0-9-]+$/i', $organisation) === 1) {
+            $baseUrl = "https://{$organisation}.cashctrl.com/api/v1";
+        }
+
+        return $key === '' || $baseUrl === '' ? null : new \Clubhuesli\CashCtrl\CurlTransport($baseUrl, $key);
     }
 }

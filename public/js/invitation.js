@@ -162,7 +162,7 @@ function offerPasskey(ctx, form, result, hooks, password) {
     const offer = document.getElementById('invitation-passkey');
     offer.hidden = false;
     const roles = result?.user?.roles ?? [];
-    document.getElementById('invitation-passkey-required').hidden = !(roles.includes('admin') || roles.includes('office'));
+    document.getElementById('invitation-passkey-required').hidden = !(roles.includes('admin') || roles.includes('office') || roles.includes('finance'));
 
     const finish = () => hooks.onActivated(result);
     document.getElementById('invitation-passkey-skip').addEventListener('click', finish);

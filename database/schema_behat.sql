@@ -108,7 +108,7 @@ CREATE TABLE person
 CREATE TABLE person_role
 (
     person_id BINARY(16)              NOT NULL,
-    role      ENUM ('admin','office','coach','helper_coordinator') NOT NULL,
+    role      ENUM ('admin','office','coach','helper_coordinator','finance') NOT NULL,
     PRIMARY KEY (person_id, role),
     CONSTRAINT fk_person_role_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
 ) ENGINE = InnoDB COMMENT 'roles of a person (several possible); not needed for the basic access';
@@ -864,4 +864,16 @@ CREATE TABLE IF NOT EXISTS cash_expense
     CONSTRAINT fk_cash_expense_team FOREIGN KEY (team_id) REFERENCES club_group (id) ON DELETE RESTRICT,
     CONSTRAINT fk_cash_expense_creator FOREIGN KEY (created_by) REFERENCES person (id) ON DELETE SET NULL,
     CONSTRAINT chk_cash_expense_amount CHECK (amount > 0)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- Links between persons and CashCtrl contacts. No foreign key on purpose: the
+-- link of a deleted person stays until its contact is marked inactive.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cashctrl_link
+(
+    person_id   BINARY(16)   PRIMARY KEY,
+    cashctrl_id INT UNSIGNED NOT NULL COMMENT 'id of the contact in CashCtrl',
+    synced_at   DATETIME     NOT NULL COMMENT 'UTC; last confirmed synchronisation',
+    UNIQUE KEY uq_cashctrl_link_contact (cashctrl_id)
 ) ENGINE = InnoDB;

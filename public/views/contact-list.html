@@ -1,0 +1,44 @@
+<section class="card">
+    <header class="card__header">
+        <h1>Personen</h1>
+    </header>
+
+    <div class="toolbar">
+        <div class="field field--inline">
+            <label for="contact-activity">Anzeigen</label>
+            <select id="contact-activity">
+                <option value="active">Aktive</option>
+                <option value="inactive">Inaktive</option>
+                <option value="all">Alle</option>
+            </select>
+        </div>
+    </div>
+
+    <p class="form-error" id="contact-list-error" hidden></p>
+
+    <table class="table" id="contact-table">
+        <thead>
+            <tr>
+                <th><button type="button" class="table__sort" data-sort="displayName">Name / Firma</button></th>
+                <th><button type="button" class="table__sort" data-sort="contactName">Kontaktperson</button></th>
+                <th><button type="button" class="table__sort" data-sort="addressLine">Adresse</button></th>
+                <th><button type="button" class="table__sort" data-sort="email">E-Mail</button></th>
+                <th>Gruppen</th>
+            </tr>
+            <tr class="table__filters">
+                <th data-label="Name / Firma"><input type="search" data-filter="displayName" placeholder="Filtern" aria-label="Name oder Firma filtern"></th>
+                <th data-label="Kontaktperson"><input type="search" data-filter="contactName" placeholder="Filtern" aria-label="Kontaktperson filtern"></th>
+                <th data-label="Adresse"><input type="search" data-filter="addressLine" placeholder="Filtern" aria-label="Adresse filtern"></th>
+                <th data-label="E-Mail"><input type="search" data-filter="email" placeholder="Filtern" aria-label="E-Mail filtern"></th>
+                <th data-label="Gruppen">
+                    <select id="contact-group" aria-label="Gruppe filtern">
+                        <option value="">Alle</option>
+                    </select>
+                </th>
+            </tr>
+        </thead>
+        <tbody id="contact-rows"></tbody>
+    </table>
+
+    <p class="hint" id="contact-count"></p>
+</section>

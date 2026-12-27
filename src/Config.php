@@ -71,6 +71,8 @@ final class Config
                 $values['db'] = $values['db_behat'];
                 // The browser tests follow the links of the mails relative to the test server.
                 unset($values['app']['url']);
+                // Never the real CashCtrl: the browser tests use the stand-in started by bin/behat_ui.sh.
+                $values['cashctrl'] = ['base_url' => 'http://localhost:8082/api/v1', 'api_key' => 'test'];
             }
 
             self::$values = $values;

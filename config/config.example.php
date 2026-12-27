@@ -43,6 +43,9 @@ return [
     //     'host' => 'smtp.office365.com', 'port' => 587, 'encryption' => 'starttls', 'user' => 'info@example.org',
     //     'auth' => 'xoauth2', 'tenant_id' => '', 'client_id' => '', 'client_secret' => '',
     // ],
+    // CashCtrl synchronisation (needs a PRO subscription): name of the organisation (https://<name>.cashctrl.com) and the
+    // key of an API user. 'sequence_number_id' (optional): number range for new contacts without person number.
+    // 'cashctrl' => ['organisation' => 'myorg', 'api_key' => '...'],
     'debug'     => false,
     'mail_from' => 'club@example.org',
     // Callout mails: bin/send_mails.php (cron) sends at most this many per run (default 30)

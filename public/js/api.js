@@ -1629,6 +1629,26 @@ export const api = {
     },
 
     /**
+     * Compares with CashCtrl (finance and admin); writes nothing.
+     *
+     * @returns {Promise<{rows: Array<object>, categories: Array<object>}>} The differences and the categories.
+     */
+    cashCtrl() {
+        return request('cashctrl');
+    },
+
+    /**
+     * Confirms the difference of one person.
+     *
+     * @param {string} personId Id of the person.
+     * @param {object} data `action`, `signature` and `contactId` or `categoryId`.
+     * @returns {Promise<{row: object|null, warnings: string[]}>} What is left to do for the person.
+     */
+    confirmCashCtrl(personId, data) {
+        return request(`cashctrl/persons/${personId}`, { method: 'POST', body: data });
+    },
+
+    /**
      * Records the exit of a person from the club.
      *
      * @param {number|string} personId Id of the person.

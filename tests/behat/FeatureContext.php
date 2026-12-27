@@ -318,7 +318,7 @@ final class FeatureContext implements Context
      *
      * @param string $role German label of the role.
      */
-    #[Given('/^ich bin mit der Rolle (Admin|Geschäftsstelle|Coach|Helferkoordinatorin) angemeldet$/')]
+    #[Given('/^ich bin mit der Rolle (Admin|Geschäftsstelle|Coach|Helferkoordinatorin|Finanzen) angemeldet$/')]
     public function iAmLoggedInAs(string $role): void
     {
         $userDao = $this->newUserDao(
@@ -741,7 +741,7 @@ final class FeatureContext implements Context
      *
      * @param string $role German label of the expected role.
      */
-    #[Then('/^bin ich mit der Rolle (Admin|Geschäftsstelle|Coach|Helferkoordinatorin) angemeldet$/')]
+    #[Then('/^bin ich mit der Rolle (Admin|Geschäftsstelle|Coach|Helferkoordinatorin|Finanzen) angemeldet$/')]
     public function iAmLoggedInWithRole(string $role): void
     {
         if ($this->response()->getStatus() !== 200) {
@@ -847,7 +847,7 @@ final class FeatureContext implements Context
      * @param string|null $second  German label of the second role, if any.
      * @param string|null $password Password, if any.
      */
-    #[When('/^ich "(?P<name>[^"]*)" die Rollen? (?P<first>Admin|Geschäftsstelle|Coach|Helferkoordinatorin)(?: und (?P<second>Admin|Geschäftsstelle|Coach|Helferkoordinatorin))? gebe(?: mit dem Passwort "(?P<password>[^"]*)")?$/')]
+    #[When('/^ich "(?P<name>[^"]*)" die Rollen? (?P<first>Admin|Geschäftsstelle|Coach|Helferkoordinatorin|Finanzen)(?: und (?P<second>Admin|Geschäftsstelle|Coach|Helferkoordinatorin|Finanzen))? gebe(?: mit dem Passwort "(?P<password>[^"]*)")?$/')]
     public function iAssignTheRoles(string $name, string $first, ?string $second = null, ?string $password = null): void
     {
         $labels = array_filter([$first, $second]);
@@ -865,7 +865,7 @@ final class FeatureContext implements Context
      * @param string $name Display name of the person.
      * @param string $role German label of the role to remove.
      */
-    #[When('/^ich "([^"]*)" die Rolle (Admin|Geschäftsstelle|Coach|Helferkoordinatorin) entziehe$/')]
+    #[When('/^ich "([^"]*)" die Rolle (Admin|Geschäftsstelle|Coach|Helferkoordinatorin|Finanzen) entziehe$/')]
     public function iRemoveTheRole(string $name, string $role): void
     {
         $current = $this->kernel->handle(Request::create('GET', '/persons/' . $this->idOf($name) . '/account'))->getData();
@@ -897,7 +897,7 @@ final class FeatureContext implements Context
      * @param string $name  Display name of the person.
      * @param string $roles «keine», one label or labels joined with « und ».
      */
-    #[Then('/^hat "([^"]*)" die Rollen? (keine|(?:Admin|Geschäftsstelle|Coach|Helferkoordinatorin)(?: und (?:Admin|Geschäftsstelle|Coach|Helferkoordinatorin))?)$/')]
+    #[Then('/^hat "([^"]*)" die Rollen? (keine|(?:Admin|Geschäftsstelle|Coach|Helferkoordinatorin|Finanzen)(?: und (?:Admin|Geschäftsstelle|Coach|Helferkoordinatorin|Finanzen))?)$/')]
     public function thePersonHasTheRoles(string $name, string $roles): void
     {
         $data     = $this->kernel->handle(Request::create('GET', '/persons/' . $this->idOf($name) . '/account'))->getData();
@@ -2916,6 +2916,7 @@ final class FeatureContext implements Context
             'Admin'  => Role::ADMIN,
             'Coach'  => Role::COACH,
             'Helferkoordinatorin' => Role::HELPER_COORDINATOR,
+            'Finanzen' => Role::FINANCE,
             default  => Role::OFFICE,
         };
     }
@@ -3667,7 +3668,7 @@ final class FeatureContext implements Context
      *
      * @param string $role German label of the expected role (empty list means none).
      */
-    #[Then('/^kann die Rolle "(Admin|Geschäftsstelle|Coach|Helferkoordinatorin)" vergeben werden$/')]
+    #[Then('/^kann die Rolle "(Admin|Geschäftsstelle|Coach|Helferkoordinatorin|Finanzen)" vergeben werden$/')]
     public function theRoleCanBeAssigned(string $role): void
     {
         $values = array_column($this->responseData()['availableRoles'] ?? [], 'value');

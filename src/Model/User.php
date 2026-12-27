@@ -302,7 +302,7 @@ final class User
     /**
      * Sets the roles; duplicates are ignored, an empty list means no account.
      *
-     * @param array<int, Role|string> $roles The roles or their values (`admin`, `office`, `coach`, `helper_coordinator`).
+     * @param array<int, Role|string> $roles The roles or their values (`admin`, `office`, `coach`, `helper_coordinator`, `finance`).
      *
      * @throws ValidationException When a role is unknown.
      */
@@ -312,7 +312,7 @@ final class User
         foreach ($roles as $role) {
             $resolved = $role instanceof Role ? $role : Role::tryFrom(strtolower(trim((string) $role)));
             if ($resolved === null) {
-                throw new ValidationException('roles', 'Bitte gültige Rollen wählen (admin, office, coach oder helper_coordinator)');
+                throw new ValidationException('roles', 'Bitte gültige Rollen wählen (admin, office, coach, helper_coordinator oder finance)');
             }
             $selected[$resolved->value] = $resolved;
         }
@@ -347,14 +347,14 @@ final class User
     }
 
     /**
-     * Tells whether the roles demand a login with passkey or Microsoft (admin and office).
+     * Tells whether the roles demand a login with passkey or Microsoft (admin, office and finance).
      *
-     * @return bool True for admin and office.
+     * @return bool True for admin, office and finance.
      */
     public function requiresStrongLogin(): bool
     {
         foreach ($this->roles as $role) {
-            if ($role === Role::ADMIN || $role === Role::OFFICE) {
+            if ($role === Role::ADMIN || $role === Role::OFFICE || $role === Role::FINANCE) {
                 return true;
             }
         }
@@ -517,6 +517,16 @@ final class User
     public function mayManagePersons(): bool
     {
         return array_filter($this->roles, static fn (Role $role): bool => $role->mayManagePersons()) !== [];
+    }
+
+    /**
+     * Tells whether one of the roles may read the contact details of all persons (finance).
+     *
+     * @return bool True when allowed.
+     */
+    public function mayReadContacts(): bool
+    {
+        return array_filter($this->roles, static fn (Role $role): bool => $role->mayReadContacts()) !== [];
     }
 
     /**

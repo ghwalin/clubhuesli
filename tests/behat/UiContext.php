@@ -42,7 +42,7 @@ final class UiContext extends MinkContext
         'helper_assignment_log', 'helper_assignment_group', 'helper_assignment', 'helper_shift',
         'helper_event_game', 'helper_event', 'helper_event_type_position', 'helper_event_type',
         'helper_assignment_type_group', 'helper_assignment_type',
-        'event_notification', 'participation', 'team_event', 'membership', 'group_hierarchy', 'club_group', 'guardianship', 'team_member',
+        'cashctrl_link', 'event_notification', 'participation', 'team_event', 'membership', 'group_hierarchy', 'club_group', 'guardianship', 'team_member',
         'natural_person', 'legal_person', 'person_role', 'passkey', 'account_token', 'registration', 'recovery_request', 'person', 'season',
     ];
 
@@ -300,6 +300,21 @@ final class UiContext extends MinkContext
             'personType' => 'NATURAL', 'firstName' => 'Helfer', 'lastName' => 'Koordination', 'email' => $email,
         ]);
         $this->api('PUT', '/persons/' . $person['person']['id'] . '/account', ['roles' => ['helper_coordinator'], 'password' => $password]);
+    }
+
+    /**
+     * Creates a person with the role Finanzen through the API.
+     *
+     * @param string $email    E-mail address (also the login).
+     * @param string $password Password.
+     */
+    #[Given('a finance account :email with the password :password exists')]
+    public function aFinanceAccountExists(string $email, string $password): void
+    {
+        $person = $this->api('POST', '/persons', [
+            'personType' => 'NATURAL', 'firstName' => 'Fina', 'lastName' => 'Konto', 'email' => $email,
+        ]);
+        $this->api('PUT', '/persons/' . $person['person']['id'] . '/account', ['roles' => ['finance'], 'password' => $password]);
     }
 
     /**
@@ -685,12 +700,37 @@ final class UiContext extends MinkContext
         $this->iShouldEventuallySee($member);
         $row = $this->getSession()->getPage()->find(
             'xpath',
-            sprintf("//tr[.//a[normalize-space()='%s']]//button[normalize-space()='%s']", $member, $button)
+            sprintf("//tr[.//a[normalize-space()='%1\$s'] or td[normalize-space()='%1\$s']]//button[normalize-space()='%2\$s']", $member, $button)
         );
         if ($row === null) {
             throw new RuntimeException("Button «{$button}» in der Zeile von «{$member}» nicht gefunden");
         }
         $row->click();
+    }
+
+    /**
+     * Empties the stand-in server for CashCtrl.
+     */
+    #[Given('CashCtrl has no contacts')]
+    public function cashCtrlHasNoContacts(): void
+    {
+        if (@file_get_contents('http://localhost:8082/reset') === false) {
+            throw new RuntimeException('Der Ersatzserver für CashCtrl läuft nicht (bin/behat_ui.sh)');
+        }
+    }
+
+    /**
+     * Selects the category of a new contact.
+     */
+    #[When('I choose the category :category for :member')]
+    public function iChooseTheCategoryFor(string $category, string $member): void
+    {
+        $this->iShouldEventuallySee($member);
+        $select = $this->getSession()->getPage()->find('css', sprintf('select[aria-label="Kategorie für %s"]', $member));
+        if ($select === null) {
+            throw new RuntimeException("Kategorienauswahl für «{$member}» nicht gefunden");
+        }
+        $select->selectOption($category);
     }
 
     /**

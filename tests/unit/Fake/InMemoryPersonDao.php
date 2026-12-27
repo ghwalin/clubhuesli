@@ -34,6 +34,14 @@ final class InMemoryPersonDao extends PersonDao
     /**
      * {@inheritDoc}
      */
+    public function updatePersonNumber(string $id, string $number): void
+    {
+        $this->persons[$id]->setPersonNumber($number);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function findActiveIds(): array
     {
         return array_keys($this->persons);

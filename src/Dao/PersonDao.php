@@ -203,6 +203,18 @@ class PersonDao
     }
 
     /**
+     * Changes the person number only (taken over from the accounting); uniqueness is checked by the caller.
+     *
+     * @param string $id     Id of the person (UUID).
+     * @param string $number The number.
+     */
+    public function updatePersonNumber(string $id, string $number): void
+    {
+        $this->connection()->prepare('UPDATE person SET person_number = :number WHERE id = UNHEX(:id)')
+            ->execute(['number' => $number, 'id' => Uuid::toHex($id)]);
+    }
+
+    /**
      * Returns the persons holding custody of a team member.
      *
      * @param string $childId Id of the team member (UUID).
