@@ -118,7 +118,23 @@ assignees: []
     - **Wenn** ich eine neue Person erfasse, einem meiner Teams zuordne und speichere
     - **Dann** wird sie gespeichert und ich sehe ihren Einladungslink
     - **Und** ohne Zuordnung zu einem meiner Teams wird nicht gespeichert (eine Person ganz ohne Team kann ich nicht anlegen); ohne passende Rolle wird das Erfassen abgelehnt (`403 Forbidden`)
-    - **Und** ich sehe und ändere nur Name, Kontaktangaben (E-Mail, Telefon, Adresse), Geburtsdatum und Teamzuordnung der Personen meiner Teams; Personennummer, AHV- und J+S-Nummer, Notiz, Einwilligung Foto und Rollen sind mir nicht zugänglich
+    - **Und** ich sehe und ändere nur Name, Kontaktangaben (E-Mail, Telefon, Adresse), Geburtsdatum und Teamzuordnung der Personen meiner Teams; Personennummer, AHV- und J+S-Nummer, Notiz, Einwilligung Foto und Rollen sind mir nicht zugänglich (Ausnahmen: Szenarien 15 bis 17)
+- [x] **Szenario 15:** Trainer erfasst die Erziehungsberechtigten mit
+    - **Gegeben** ich bin als Coach angemeldet und erfasse eine minderjährige Spielerin für eines meiner Teams
+    - **Wenn** ich im selben Formular Vorname, Nachname und E-Mail (optional Telefon) der Erziehungsberechtigten eingebe und speichere
+    - **Dann** werden die Spielerin und die Erziehungsberechtigten gespeichert und verknüpft; die Spielerin braucht keine eigene E-Mail-Adresse, und ich sehe je einen Einladungslink
+    - **Und** ist eine erwachsene Person mit gleichem Namen und gleicher E-Mail schon erfasst (z. B. wegen eines Geschwisters), wird sie verknüpft statt doppelt erfasst; die Personenliste sehe ich nicht
+    - **Und** bei fehlenden oder ungültigen Angaben wird nichts gespeichert
+- [x] **Szenario 16:** Trainer ergänzt Erziehungsberechtigte bei einer bestehenden Spielerin
+    - **Gegeben** ich bin als Coach angemeldet und eine minderjährige Spielerin ist in einem meiner Teams
+    - **Wenn** ich sie bearbeite, Erziehungsberechtigte eingebe und speichere
+    - **Dann** werden sie zusätzlich verknüpft und ich sehe die Einladungslinks der neu erfassten Personen
+    - **Und** von den bereits verknüpften sehe ich nur die Namen; entfernen oder ändern kann ich sie nicht
+- [x] **Szenario 17:** Trainer erfasst die AHV-Nummer
+    - **Gegeben** ich bin als Coach angemeldet
+    - **Wenn** ich eine neue Spielerin (minder- oder volljährig) mit AHV-Nummer erfasse
+    - **Dann** wird die Nummer geprüft (Szenario 4) und gespeichert
+    - **Und** nach dem Speichern sehe und ändere ich sie nicht mehr
 
 ## 🗂️ Datenanforderungen / Attribute
 
@@ -164,5 +180,5 @@ assignees: []
 
 ## 🔒 Nicht-funktionale Anforderungen
 
-- Die AHV-Nummer ist besonders sensibel: Nur Admin und Geschäftsstelle dürfen sie sehen; sie erscheint nicht in Listen oder Exporten für Coaches.
+- Die AHV-Nummer ist besonders sensibel: Nur Admin und Geschäftsstelle dürfen sie sehen (Coaches dürfen sie beim Erfassen nur eingeben); sie erscheint nicht in Listen oder Exporten für Coaches.
 - Fotos von minderjährigen Teammitgliedern dürfen nur mit «Einwilligung Foto = Ja» veröffentlicht werden.

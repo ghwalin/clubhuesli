@@ -112,9 +112,9 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | POST    | `/api/teams/{id}/cash/{fines\|payments\|expenses}/{entryId}/cancel` | Eintrag stornieren (`reason`); er bleibt sichtbar und zählt nicht mehr. Mail an die Betroffenen (nicht bei Ausgaben und Überträgen); Kassenwart/in |
 | POST    | `/api/teams/{id}/cash/reminders` | Zahlungserinnerung (`personIds` oder `all: true`); Antwort `reminded`, `unreachable`; Kassenwart/in |
 | POST    | `/api/teams/{id}/cash/takeover` | Stand aus SpielerPlus (`date`, `balance`, `accounts` mit `personId` und `amount`, negativ = Guthaben); keine Mails; Kassenwart/in |
-| POST    | `/api/persons`               | Person erfassen                                 |
+| POST    | `/api/persons`               | Person erfassen. Bei minderjährigen Teammitgliedern optional `newGuardians` (Liste aus `firstName`, `lastName`, `email`, `phone`): erfasst die Erziehungsberechtigten gleich mit und ordnet sie zu; wer als Erwachsene/r mit gleichem Namen und gleicher E-Mail schon erfasst ist, wird verknüpft. Antwort zusätzlich `guardians` (`person`, `isNew`, `invitation`). Coaches dürfen beim Erfassen `ahvNumber` mitschicken; sie erhalten die Nummer nie zurück |
 | GET     | `/api/persons/{id}`          | Person inkl. Erziehungsberechtigte und Kinder   |
-| PUT     | `/api/persons/{id}`          | Person ändern                                   |
+| PUT     | `/api/persons/{id}`          | Person ändern. Coaches: bei minderjährigen Spielerinnen der eigenen Teams Erziehungsberechtigte ergänzen (`newGuardians` wie bei `POST`; entfernen nicht möglich); sie sehen davon nur die Namen |
 | DELETE  | `/api/persons/{id}`          | Person löschen                                  |
 | PUT     | `/api/persons/{id}/guardians`| Erziehungsberechtigte setzen (`guardianIds`)    |
 

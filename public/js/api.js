@@ -527,7 +527,7 @@ export const api = {
      */
     async createPerson(person) {
         const payload = await request('persons', { method: 'POST', body: person });
-        return { ...payload.person, invitation: payload.invitation ?? null };
+        return { ...payload.person, invitation: payload.invitation ?? null, guardianResults: payload.guardians ?? [] };
     },
 
     /**
@@ -709,7 +709,7 @@ export const api = {
      */
     async updatePerson(id, person) {
         const payload = await request(`persons/${id}`, { method: 'PUT', body: person });
-        return payload.person;
+        return { ...payload.person, guardianResults: payload.guardians ?? [] };
     },
 
     /**

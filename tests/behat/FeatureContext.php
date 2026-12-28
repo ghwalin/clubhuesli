@@ -1237,6 +1237,117 @@ final class FeatureContext implements Context
     }
 
     /**
+     * Captures a minor player together with one guardian, as a coach does it.
+     *
+     * @param string $name     Display name «First Last» of the player.
+     * @param string $team     Name of the team.
+     * @param string $guardian Display name «First Last» of the guardian.
+     * @param string $email    E-mail address of the guardian; may be empty.
+     */
+    #[When('/^ich die minderjährige Spielerin "([^"]*)" für das Team "([^"]*)" mit "([^"]*)" \("([^"]*)"\) als erziehungsberechtigter Person erfasse$/')]
+    public function iCaptureAPlayerWithGuardian(string $name, string $team, string $guardian, string $email): void
+    {
+        [$first, $last]                 = explode(' ', $name, 2);
+        [$guardianFirst, $guardianLast] = explode(' ', $guardian, 2);
+        $this->response = $this->kernel->handle(Request::create('POST', '/persons', [
+            'personType'   => 'NATURAL',
+            'firstName'    => $first,
+            'lastName'     => $last,
+            'birthDate'    => (new \DateTimeImmutable('-10 years'))->format('Y-m-d'),
+            'teamId'       => $this->groupId($team),
+            'licenseType'  => 'new_license',
+            'newGuardians' => [['firstName' => $guardianFirst, 'lastName' => $guardianLast, 'email' => $email]],
+        ]));
+    }
+
+    /**
+     * Adds a guardian to a stored player, as a coach does it.
+     *
+     * @param string $guardian Display name «First Last» of the guardian.
+     * @param string $email    E-mail address of the guardian.
+     * @param string $child    Display name of the player.
+     */
+    #[When('/^ich "([^"]*)" \("([^"]*)"\) bei "([^"]*)" als erziehungsberechtigte Person ergänze$/')]
+    public function iAddAGuardian(string $guardian, string $email, string $child): void
+    {
+        [$first, $last] = explode(' ', $guardian, 2);
+        $this->response = $this->kernel->handle(Request::create('PUT', '/persons/' . $this->idOf($child), [
+            'newGuardians' => [['firstName' => $first, 'lastName' => $last, 'email' => $email]],
+        ]));
+    }
+
+    /**
+     * Captures a player of full age with an AHV number, as a coach does it.
+     *
+     * @param string $name Display name «First Last».
+     * @param string $team Name of the team.
+     * @param string $ahv  AHV number.
+     */
+    #[When('/^ich die Spielerin "([^"]*)" für das Team "([^"]*)" mit der AHV-Nummer "([^"]*)" erfasse$/')]
+    public function iCaptureAPlayerWithAhvNumber(string $name, string $team, string $ahv): void
+    {
+        [$first, $last] = explode(' ', $name, 2);
+        $this->response = $this->kernel->handle(Request::create('POST', '/persons', [
+            'personType'  => 'NATURAL',
+            'firstName'   => $first,
+            'lastName'    => $last,
+            'email'       => mb_strtolower($first . '.' . $last) . '@example.org',
+            'birthDate'   => (new \DateTimeImmutable('-25 years'))->format('Y-m-d'),
+            'teamId'      => $this->groupId($team),
+            'licenseType' => 'new_license',
+            'ahvNumber'   => $ahv,
+        ]));
+    }
+
+    /**
+     * Checks that the last answer does not reveal the AHV number, neither after saving nor when reading.
+     *
+     * @param string $name Display name of the person.
+     */
+    #[Then('/^sehe ich die AHV-Nummer von "([^"]*)" nicht$/')]
+    public function iDoNotSeeTheAhvNumber(string $name): void
+    {
+        $answers = [
+            $this->responseData(),
+            $this->kernel->handle(Request::create('GET', '/persons/' . $this->idOf($name)))->getData(),
+            $this->kernel->handle(Request::create('GET', '/persons'))->getData(),
+        ];
+        if (str_contains((string) json_encode($answers), '756.')) {
+            throw new RuntimeException('Die AHV-Nummer wird ausgeliefert');
+        }
+    }
+
+    /**
+     * Checks the stored AHV number.
+     *
+     * @param string $name Display name of the person.
+     * @param string $ahv  Expected number.
+     */
+    #[Then('/^ist bei "([^"]*)" die AHV-Nummer "([^"]*)" gespeichert$/')]
+    public function theAhvNumberIsStored(string $name, string $ahv): void
+    {
+        $person = $this->personDao->find($this->idOf($name));
+        if (!$person instanceof \Clubhuesli\Model\TeamMember || $person->getAhvNumber() !== $ahv) {
+            throw new RuntimeException("AHV-Nummer von «{$name}» stimmt nicht");
+        }
+    }
+
+    /**
+     * Checks that a person is stored exactly the given number of times.
+     *
+     * @param string $name  Display name.
+     * @param int    $count Expected number.
+     */
+    #[Then('/^ist "([^"]*)" (\d+)-mal erfasst$/')]
+    public function thePersonIsStoredTimes(string $name, string $count): void
+    {
+        $actual = count(array_filter($this->personDao->findAll(), static fn ($person): bool => $person->getDisplayName() === $name));
+        if ($actual !== (int) $count) {
+            throw new RuntimeException("«{$name}» ist {$actual}-mal erfasst, erwartet {$count}");
+        }
+    }
+
+    /**
      * Updates a person through the API.
      *
      * @param string    $name  Display name of the person.

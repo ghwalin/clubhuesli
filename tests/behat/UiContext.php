@@ -1333,6 +1333,25 @@ final class UiContext extends MinkContext
     private ?string $coachPersonId = null;
 
     /**
+     * Opens the edit form of a stored person by its address.
+     *
+     * @param string $name Display name of the person.
+     */
+    #[When('I open the form of the person :name')]
+    public function iOpenTheFormOfThePerson(string $name): void
+    {
+        foreach ((new \Clubhuesli\Dao\PersonDao())->findAll() as $person) {
+            if ($person->getDisplayName() === $name) {
+                $this->getSession()->executeScript("window.location.hash = '#/persons/{$person->getId()}';");
+
+                return;
+            }
+        }
+
+        throw new RuntimeException("Person «{$name}» ist nicht erfasst");
+    }
+
+    /**
      * Assigns the last coach account to a team as coach.
      *
      * @param string $group  Team name.

@@ -146,14 +146,28 @@
             </fieldset>
         </div>
 
+        <fieldset id="new-guardians" hidden>
+            <legend>Erziehungsberechtigte</legend>
+            <p class="hint" id="known-guardians" hidden></p>
+            <p class="hint">
+                Die Spielerin ist minderjährig: Erfasse hier die Eltern. Sie erhalten die E-Mails ans Team und
+                einen eigenen Einladungslink. Ist ein Elternteil schon erfasst (gleicher Name und gleiche E-Mail),
+                wird er verknüpft.
+            </p>
+            <div id="new-guardian-rows"></div>
+            <div class="actions">
+                <button type="button" class="button" id="new-guardian-add">Weitere Person</button>
+            </div>
+        </fieldset>
+
         <div class="fieldset-grid">
         <fieldset data-section="teamMember" data-manager-only>
             <legend>Teammitglied</legend>
-            <div class="field">
+            <div class="field" id="ahv-field">
                 <label for="ahvNumber">AHV-Nummer</label>
                 <input type="text" id="ahvNumber" name="ahvNumber" placeholder="756.XXXX.XXXX.XX"
                        maxlength="16">
-                <p class="hint">Nur für Admin und Geschäftsstelle sichtbar.</p>
+                <p class="hint" id="ahv-hint">Nur für Admin und Geschäftsstelle sichtbar.</p>
                 <p class="field-error" data-error-for="ahvNumber"></p>
             </div>
             <div class="field">

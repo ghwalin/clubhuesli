@@ -25,6 +25,7 @@ use Clubhuesli\Model\Role;
 use Clubhuesli\Model\TeamMember;
 use Clubhuesli\Model\User;
 use Clubhuesli\Service\MembershipReader;
+use Clubhuesli\Uuid;
 use Clubhuesli\Validation\ValidationException;
 
 /**
@@ -33,7 +34,9 @@ use Clubhuesli\Validation\ValidationException;
  *
  * The roles admin and office read and write all person master data. A coach captures
  * persons only with an assignment to one of the own teams, and sees and changes name, contact
- * details, birth date and team assignment of the persons of the own teams, nothing more.
+ * details, birth date and team assignment of the persons of the own teams. In addition it may enter the
+ * AHV number of a new player (write-only) and add guardians to a minor player of the own teams, of
+ * which it sees the names only.
  * Finance reads name, postal address, e-mail address and groups of all persons and changes nothing.
  */
 final class PersonController
@@ -56,6 +59,12 @@ final class PersonController
         'licenseType', 'personType', 'teamMember', 'firstName', 'lastName', 'birthDate', 'email', 'contactEmail', 'phone', 'address',
         'zip', 'city', 'country',
     ];
+
+    /**
+     * Further keys a coach may send when capturing a person. The AHV number is write-only for a coach:
+     * it is entered once and never returned to it.
+     */
+    private const COACH_CAPTURE_INPUT = ['ahvNumber', 'newGuardians'];
 
     /**
      * @param PersonDao $personDao Data access for persons.
@@ -192,6 +201,12 @@ final class PersonController
     /**
      * Creates a person: `POST /api/persons`. Admin, Geschäftsstelle and coach may do so.
      *
+     * With a minor team member the guardians can be captured at the same time: `newGuardians` is a
+     * list of `firstName`, `lastName`, `email` and optionally `phone`. This is the way of a coach,
+     * who has no list of persons to pick from. A guardian who is already stored with the same name
+     * and e-mail address is linked instead of being captured twice. The answer carries them in
+     * `guardians`, each new one with its own invitation.
+     *
      * A natural person gets an invitation link (valid 48 hours) with which it sets its own
      * password; the response carries it in `invitation`, in clear text this once.
      *
@@ -211,43 +226,56 @@ final class PersonController
         $team   = null;
         if (!$user->mayManagePersons()) {
             $team = $this->ownTeamOf($user, $body['teamId'] ?? null);
-            $body = array_intersect_key($body, array_flip(self::COACH_INPUT)) + ['teamMember' => true];
+            $body = array_intersect_key($body, array_flip([...self::COACH_INPUT, ...self::COACH_CAPTURE_INPUT])) + ['teamMember' => true];
             $body['teamMember'] = true;
             $body['teamRole']   = 'PLAYER'; // a coach captures players
             $body['personType'] = PersonType::NATURAL->value;
         }
         $person = $this->createPerson($body);
         $this->applyGuardians($person, $body);
+        $guardians = $this->draftGuardians($person, $body);
         $this->applyLicense($person, $body, $user);
 
+        // Everything is checked before the first record is written.
+        $linked = $this->attachDrafts($person, $guardians);
         $person->assertValid();
         $this->assertPersonNumberFree($person);
+
+        $captured = $this->saveNewGuardians($person, $linked, $guardians);
         $this->personDao->save($person);
 
         $id = $person->getId();
-        if ($id !== null && $person instanceof NaturalPerson && !$user->hasRole(Role::OFFICE)) {
-            // The office hears about persons that somebody else captured; the mail is sent by bin/notify.php.
-            try {
-                $this->notifications?->add($id, PersonNotificationDao::KIND_PERSON_CREATED, (string) $user->getId());
-            } catch (\Throwable $exception) {
-                // The person is stored; a failed notification must never prevent capturing.
-                error_log('Benachrichtigung der Geschäftsstelle nicht vorgemerkt: ' . $exception->getMessage());
-            }
+        if ($id !== null && $person instanceof NaturalPerson) {
+            $this->notifyOffice($id, $user);
         }
         if ($team !== null && $id !== null) {
-            $this->assignToTeam($person, $team);
+            try {
+                $this->assignToTeam($person, $team);
+            } catch (ValidationException $exception) {
+                foreach (array_keys($captured) as $guardianId) {
+                    $this->personDao->delete((string) $guardianId);
+                }
+                throw $exception;
+            }
+        }
+        foreach (array_keys($captured) as $guardianId) {
+            $this->notifyOffice((string) $guardianId, $user);
         }
 
         $payload = ['person' => $this->serialise($id === null ? $person : $this->loadPerson($id), $user, true)];
         if ($this->invitations !== null && $person instanceof NaturalPerson) {
             $payload['invitation'] = $this->invitations->issueFor($person, $user);
         }
+        if ($guardians !== []) {
+            $payload = $this->addGuardianResults($payload, $guardians, $captured, $user);
+        }
 
         return Response::created($payload);
     }
 
     /**
-     * Updates a person: `PUT /api/persons/{id}`.
+     * Updates a person: `PUT /api/persons/{id}`. A coach may add guardians to a minor player with
+     * `newGuardians` (see {@see store()}); it can neither remove nor replace stored ones.
      *
      * @param Request              $request    Request with the attributes of the person.
      * @param array<string, string> $parameters Route parameters with the key `id`.
@@ -268,12 +296,15 @@ final class PersonController
 
         $body = $request->getBody();
         if (!$user->mayManagePersons()) {
-            // A coach changes only its fields; everything else stays as stored.
-            $body = array_intersect_key($body, array_diff(array_flip(self::COACH_INPUT), ['licenseType' => 0])) + $existing->toArray();
+            // A coach changes only its fields; everything else stays as stored. Guardians are only added.
+            $allowed = array_diff([...self::COACH_INPUT, 'newGuardians'], ['licenseType']);
+            $body    = array_intersect_key($body, array_flip($allowed)) + $existing->toArray();
         }
         $person = $this->createPerson($body, $existing->getPersonType());
         $person->setId($id);
         $this->applyGuardians($person, $body);
+        $guardians = $this->draftGuardians($person, $body);
+        $linked    = $this->attachDrafts($person, $guardians);
         if ($person instanceof TeamMember && $existing instanceof TeamMember) {
             // The licence is kept unless an admin or the office states a new one; its history always stays.
             $person->takeLicenseHistoryFrom($existing);
@@ -290,9 +321,18 @@ final class PersonController
 
         $person->assertValid();
         $this->assertPersonNumberFree($person);
+        $captured = $this->saveNewGuardians($person, $linked, $guardians);
         $this->personDao->save($person);
+        foreach (array_keys($captured) as $guardianId) {
+            $this->notifyOffice((string) $guardianId, $user);
+        }
 
-        return Response::ok(['person' => $this->serialise($this->loadPerson($id), $user, true)]);
+        $payload = ['person' => $this->serialise($this->loadPerson($id), $user, true)];
+        if ($guardians !== []) {
+            $payload = $this->addGuardianResults($payload, $guardians, $captured, $user);
+        }
+
+        return Response::ok($payload);
     }
 
     /**
@@ -643,6 +683,202 @@ final class PersonController
     }
 
     /**
+     * Reads the guardians that are captured together with a team member (`newGuardians`).
+     * Nothing is stored here. Entries without any value are ignored.
+     *
+     * @param AbstractPerson       $person The new or changed person.
+     * @param array<string, mixed> $body   Payload of the request.
+     *
+     * @return array<int, NaturalPerson> The guardians: stored persons have an id, new ones none.
+     *
+     * @throws HttpException       When the list is malformed or the person is no team member.
+     * @throws ValidationException When an entry is incomplete or invalid; the fields are named `newGuardians.{n}.{field}`.
+     */
+    private function draftGuardians(AbstractPerson $person, array $body): array
+    {
+        $entries = $body['newGuardians'] ?? [];
+        if ($entries === []) {
+            return [];
+        }
+        if (!is_array($entries)) {
+            throw HttpException::badRequest('«newGuardians» muss eine Liste sein');
+        }
+        if (!$person instanceof TeamMember) {
+            throw HttpException::badRequest('Erziehungsberechtigte gibt es nur bei Teammitgliedern');
+        }
+
+        $guardians = [];
+        $errors    = [];
+        foreach (array_values($entries) as $index => $entry) {
+            if (!is_array($entry)) {
+                throw HttpException::badRequest('«newGuardians» muss eine Liste sein');
+            }
+            $data = [];
+            foreach (['firstName', 'lastName', 'email', 'phone'] as $key) {
+                $data[$key] = is_string($entry[$key] ?? null) ? trim($entry[$key]) : '';
+            }
+            if (implode('', $data) === '') {
+                continue;
+            }
+            try {
+                $guardian = NaturalPerson::fromArray($data);
+                $guardian->assertValid();
+            } catch (ValidationException $exception) {
+                foreach ($exception->getErrors() as $error) {
+                    $errors[] = [
+                        'field'   => "newGuardians.{$index}.{$error['field']}",
+                        'message' => 'Erziehungsberechtigte: ' . $error['message'],
+                    ];
+                }
+                continue;
+            }
+            $key             = mb_strtolower($guardian->getDisplayName() . '|' . $guardian->getEmail());
+            $guardians[$key] = $this->findAdult($guardian) ?? $guardian;
+        }
+        if ($errors !== []) {
+            throw ValidationException::fromErrors($errors);
+        }
+
+        return array_values($guardians);
+    }
+
+    /**
+     * Links the entered guardians to the team member, so that it can be validated before anything is
+     * stored. New guardians have no id yet; copies with a provisional one stand in for them.
+     *
+     * @param AbstractPerson            $person    The team member.
+     * @param array<int, NaturalPerson> $guardians Result of {@see draftGuardians()}.
+     *
+     * @return array<int, NaturalPerson> The guardians linked before.
+     *
+     * @throws ValidationException When the team member is of full age.
+     */
+    private function attachDrafts(AbstractPerson $person, array $guardians): array
+    {
+        if (!$person instanceof TeamMember) {
+            return [];
+        }
+        $linked = array_values($person->getGuardians());
+        foreach ($guardians as $guardian) {
+            $draft = clone $guardian;
+            if ($draft->getId() === null) {
+                $draft->setId(Uuid::generate());
+            }
+            $person->addGuardian($draft);
+        }
+
+        return $linked;
+    }
+
+    /**
+     * Stores the new guardians and replaces the provisional links of the team member.
+     *
+     * @param AbstractPerson            $person    The team member; not stored here.
+     * @param array<int, NaturalPerson> $linked    The guardians linked before.
+     * @param array<int, NaturalPerson> $guardians The entered guardians.
+     *
+     * @return array<string, NaturalPerson> The newly stored guardians, keyed by their id.
+     */
+    private function saveNewGuardians(AbstractPerson $person, array $linked, array $guardians): array
+    {
+        if ($guardians === [] || !$person instanceof TeamMember) {
+            return [];
+        }
+        $captured = [];
+        foreach ($guardians as $guardian) {
+            if ($guardian->getId() === null) {
+                $this->personDao->save($guardian);
+                $captured[(string) $guardian->getId()] = $guardian;
+            }
+        }
+        $person->setGuardians([...$linked, ...$guardians]);
+
+        return $captured;
+    }
+
+    /**
+     * Adds the entered guardians to the answer (`guardians`), each new one with its invitation.
+     *
+     * @param array<string, mixed>         $payload   The answer so far.
+     * @param array<int, NaturalPerson>    $guardians The entered guardians.
+     * @param array<string, NaturalPerson> $captured  The newly stored ones, keyed by their id.
+     * @param User                         $user      The account that captured them.
+     *
+     * @return array<string, mixed> The answer.
+     */
+    private function addGuardianResults(array $payload, array $guardians, array $captured, User $user): array
+    {
+        $payload['guardians'] = [];
+        foreach ($guardians as $guardian) {
+            // Only what the caller has just entered itself: no other data of a person linked by name and address.
+            $data  = [
+                'id'          => $guardian->getId(),
+                'displayName' => $guardian->getDisplayName(),
+                'email'       => $guardian->getEmail(),
+            ];
+            $isNew = isset($captured[(string) $guardian->getId()]);
+            if (!$user->mayManagePersons()) {
+                $payload['person']['guardians'] ??= [];
+                $payload['person']['guardians'] = array_values(array_filter(
+                    $payload['person']['guardians'],
+                    static fn (array $known): bool => $known['id'] !== $data['id']
+                ));
+                $payload['person']['guardians'][] = $data;
+            }
+            $payload['guardians'][] = [
+                'person'     => $data,
+                'isNew'      => $isNew,
+                // An existing person keeps its access: a new link would invalidate an open one.
+                'invitation' => $isNew ? $this->invitations?->issueFor($guardian, $user) : null,
+            ];
+        }
+
+        return $payload;
+    }
+
+    /**
+     * Returns the stored adult with the same first name, last name and e-mail address.
+     *
+     * @param NaturalPerson $wanted The entered person.
+     *
+     * @return NaturalPerson|null The stored person, or null when there is none.
+     */
+    private function findAdult(NaturalPerson $wanted): ?NaturalPerson
+    {
+        $same = static fn (?string $a, ?string $b): bool => mb_strtolower((string) $a) === mb_strtolower((string) $b);
+        foreach ($this->personDao->findAll(null, PersonType::NATURAL) as $person) {
+            if ($person instanceof NaturalPerson && !$person->isMinor()
+                && $same($person->getFirstName(), $wanted->getFirstName())
+                && $same($person->getLastName(), $wanted->getLastName())
+                && $same($person->getEmail(), $wanted->getEmail())
+            ) {
+                return $person;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Queues the mail to the office about a person that somebody else captured; bin/notify.php sends it.
+     *
+     * @param string $personId Id of the captured person.
+     * @param User   $user     The account that captured it.
+     */
+    private function notifyOffice(string $personId, User $user): void
+    {
+        if ($user->hasRole(Role::OFFICE)) {
+            return;
+        }
+        try {
+            $this->notifications?->add($personId, PersonNotificationDao::KIND_PERSON_CREATED, (string) $user->getId());
+        } catch (\Throwable $exception) {
+            // The person is stored; a failed notification must never prevent capturing.
+            error_log('Benachrichtigung der Geschäftsstelle nicht vorgemerkt: ' . $exception->getMessage());
+        }
+    }
+
+    /**
      * Reads a person type from a string.
      *
      * @param string|null $value Raw value.
@@ -665,6 +901,26 @@ final class PersonController
     }
 
     /**
+     * Returns what a coach sees of the guardians of a player: the names, so that nobody is entered twice.
+     *
+     * @param AbstractPerson $person The player.
+     *
+     * @return array{guardians?: array<int, array{id: string|null, displayName: string}>} The key is missing
+     *     for persons without guardians.
+     */
+    private function guardianNames(AbstractPerson $person): array
+    {
+        if (!$person instanceof TeamMember || !$person->isMinor() || $person->getGuardians() === []) {
+            return [];
+        }
+
+        return ['guardians' => array_values(array_map(
+            static fn (NaturalPerson $guardian): array => ['id' => $guardian->getId(), 'displayName' => $guardian->getDisplayName()],
+            $person->getGuardians()
+        ))];
+    }
+
+    /**
      * Turns a person into the payload of the API.
      *
      * The social security number is particularly sensitive and is removed for
@@ -683,15 +939,18 @@ final class PersonController
         $data = $person->toArray();
         if (!$user->mayManagePersons()) {
             if (!$user->mayReadContacts()) {
-                return array_intersect_key($data, array_flip(self::COACH_FIELDS));
+                return array_intersect_key($data, array_flip(self::COACH_FIELDS))
+                    + ($withDetail ? $this->guardianNames($person) : []);
             }
             $fields = self::FINANCE_FIELDS;
             $own ??= array_flip($this->personIdsOfOwnTeams($user));
-            if ($user->mayCapturePersons() && isset($own[$person->getId()])) {
+            $coached = $user->mayCapturePersons() && isset($own[$person->getId()]);
+            if ($coached) {
                 $fields = [...$fields, ...self::COACH_FIELDS];
             }
 
-            return array_intersect_key($data, array_flip($fields));
+            return array_intersect_key($data, array_flip($fields))
+                + ($coached && $withDetail ? $this->guardianNames($person) : []);
         }
 
         if (array_key_exists('ahvNumber', $data) && !$user->maySeeAhvNumber()) {

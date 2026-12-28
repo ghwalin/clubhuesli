@@ -705,6 +705,20 @@ async function renderPersonForm(target) {
     });
 
     const guardians = await setUpGuardians(person, () => updateSections());
+    // A coach has no list of persons and captures the guardians of a player right in the form.
+    const captureGuardians = !isManager();
+    if (captureGuardians) {
+        setUpNewGuardians(() => updateSections());
+        const known = (person?.guardians ?? []).map((guardian) => guardian.displayName);
+        const note = document.getElementById('known-guardians');
+        note.hidden = known.length === 0;
+        note.textContent = `Bereits erfasst: ${known.join(', ')}`;
+        if (person === null) {
+            // A coach enters the AHV number once; the field moves out of the hidden block of the managers.
+            document.getElementById('birthDate').closest('.field').after(document.getElementById('ahv-field'));
+            document.getElementById('ahv-hint').textContent = 'Wird nach dem Speichern nicht mehr angezeigt.';
+        }
+    }
 
     if (person) {
         fillForm(person);
@@ -739,13 +753,17 @@ async function renderPersonForm(target) {
         activeOption.disabled = isNew;
         const age = ageFromBirthDate(birthDateInput.value);
         const isMinor = age !== null && age < ageOfMajority;
-        const hasGuardians = guardians.ids().length > 0;
+        document.getElementById('new-guardians').hidden = !(captureGuardians && isTeamMember && isMinor);
+        const hasGuardians = guardians.ids().length > 0 || newGuardians().length > 0;
 
         toggleSection('natural', isNatural);
         toggleSection('legal', !isNatural);
         toggleSection('teamMember', isTeamMember);
         toggleSection('minor', isTeamMember && isMinor);
-        // A coach has no list of persons to pick guardians from.
+        if (captureGuardians && isNew) {
+            document.getElementById('ahv-field').hidden = !isTeamMember;
+        }
+        // A coach has no list of persons to pick guardians from (see «new-guardians»).
         document.getElementById('guardian-field').hidden = !(isTeamMember && isMinor && isManager());
         toggleMarker('teamMember', isTeamMember);
 
@@ -816,12 +834,12 @@ async function renderPersonForm(target) {
                 : await api.createPerson(payload);
             setMessage('form-error', null);
             if (!isManager()) {
-                if (person) {
+                if (person && saved.guardianResults.length === 0) {
                     navigate(state.lastTeamHash ?? '#/groups');
                     showToast('Gespeichert.');
                 } else {
-                    // After capturing a coach gets the invitation link.
-                    await showCapturedPerson(saved);
+                    // After capturing a person a coach gets the invitation links.
+                    await showCapturedPerson(saved, person === null);
                 }
                 return;
             }
@@ -870,20 +888,37 @@ async function fillTeamSelect(isNew) {
 }
 
 /**
- * Shows the result of capturing a person to a coach: the invitation link and a button to capture the next person.
+ * Shows the result of capturing to a coach: the invitation links and a button to go on.
  *
- * @param {{id: string, displayName: string, invitation: object|null}} saved The stored person.
+ * @param {{id: string, displayName: string, invitation: object|null, guardians?: object[]}} saved The stored
+ *     person with the invitation and, when captured together with it, the guardians.
+ * @param {boolean} isNew Whether the person itself is new; otherwise only guardians were added.
  * @returns {Promise<void>}
  */
-async function showCapturedPerson(saved) {
+async function showCapturedPerson(saved, isNew) {
     document.getElementById('person-form').hidden = true;
     document.getElementById('person-tabs').hidden = true;
-    document.getElementById('form-title').textContent = `${saved.displayName} wurde erfasst`;
+    document.getElementById('form-title').textContent = isNew
+        ? `${saved.displayName} wurde erfasst`
+        : `${saved.displayName} wurde gespeichert`;
     const host = document.getElementById('invitation-host');
-    await renderInvitationPanel(viewContext, host, saved, saved.invitation, false);
+    if (isNew) {
+        await renderInvitationPanel(viewContext, host, saved, saved.invitation, false);
+    }
+    for (const guardian of saved.guardianResults) {
+        const own = document.createElement('div');
+        host.appendChild(own);
+        if (guardian.isNew) {
+            await renderInvitationPanel(viewContext, own, guardian.person, guardian.invitation, false);
+        } else {
+            own.innerHTML = `<p class="hint">${escapeHtml(guardian.person.displayName)} war bereits erfasst und wurde verknüpft.</p>`;
+        }
+    }
     const next = document.createElement('div');
     next.className = 'actions';
-    next.innerHTML = '<a class="button button--primary" href="#/persons/new">Weitere Person erfassen</a>';
+    next.innerHTML = isNew
+        ? '<a class="button button--primary" href="#/persons/new">Weitere Person erfassen</a>'
+        : `<a class="button button--primary" href="${escapeHtml(state.lastTeamHash ?? '#/groups')}">Zurück zum Team</a>`;
     host.appendChild(next);
 }
 
@@ -1047,6 +1082,54 @@ async function setUpGuardians(person, onChange) {
 }
 
 /**
+ * Wires the fields with which the guardians of a new player are captured: one block at the start,
+ * more on request.
+ *
+ * @param {() => void} onChange Called after a value changed.
+ */
+function setUpNewGuardians(onChange) {
+    const rows = document.getElementById('new-guardian-rows');
+    const fields = [
+        ['firstName', 'Vorname *', 'text', 50],
+        ['lastName', 'Nachname *', 'text', 50],
+        ['email', 'E-Mail *', 'email', 190],
+        ['phone', 'Telefon', 'text', 30],
+    ];
+    const add = () => {
+        const index = rows.children.length;
+        rows.insertAdjacentHTML('beforeend', `<div class="fieldset-grid" data-new-guardian>${fields
+            .map(([name, text, type, length]) => `<div class="field">
+                <label for="guardian-${index}-${name}">${text}</label>
+                <input type="${type}" id="guardian-${index}-${name}" data-guardian="${name}" maxlength="${length}" autocomplete="off">
+                <p class="field-error" data-error-for="newGuardians.${index}.${name}"></p>
+            </div>`).join('')}</div>`);
+    };
+    add();
+    rows.addEventListener('input', onChange);
+    document.getElementById('new-guardian-add').addEventListener('click', () => {
+        add();
+        rows.lastElementChild.querySelector('input').focus();
+    });
+}
+
+/**
+ * Returns the guardians entered for a new player; blocks without any value are left empty so that the
+ * positions stay the same as in the form (the errors of the API refer to them).
+ *
+ * @returns {object[]} The entries, or an empty list when the fields are hidden or nothing is entered.
+ */
+function newGuardians() {
+    if (document.getElementById('new-guardians').hidden) {
+        return [];
+    }
+    const entries = Array.from(document.querySelectorAll('[data-new-guardian]'), (row) => Object.fromEntries(
+        Array.from(row.querySelectorAll('[data-guardian]'), (input) => [input.dataset.guardian, input.value.trim()]),
+    ));
+
+    return entries.some((entry) => Object.values(entry).some(Boolean)) ? entries : [];
+}
+
+/**
  * Copies a person into the form.
  *
  * @param {object} person The person to show.
@@ -1143,6 +1226,10 @@ function collectForm(personType, guardianIds) {
         ['personNumber', 'note'].forEach((key) => delete payload[key]);
         payload.teamMember = true;
         payload.teamId = value('teamId');
+        payload.newGuardians = newGuardians();
+        if (value('ahvNumber') !== '') {
+            payload.ahvNumber = value('ahvNumber');
+        }
     } else if (isTeamMember) {
         payload.ahvNumber = value('ahvNumber');
         payload.jsNumber = value('jsNumber');

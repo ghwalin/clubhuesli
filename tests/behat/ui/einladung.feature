@@ -161,3 +161,41 @@ Feature: Konto per Einladung im Browser
     And I log out
     And I open the confirmation link from the mail to "nina@neu.example.org" as invitation
     Then I should eventually see "Konto aktivieren"
+
+  Scenario: Ein Trainer erfasst eine minderjährige Spielerin samt Erziehungsberechtigten
+    Given the current season "Aktuell" exists
+    And the group "Damen 1" of type TEAM exists
+    And a coach account "cora@example.org" with the password "geheimes-pw-1234" exists
+    And the coach is assigned to the team "Damen 1" in the season "Aktuell"
+    And I am logged in with "cora@example.org" and "geheimes-pw-1234"
+    Then I should eventually see "Meine Teams"
+    When I open the form for a new person
+    Then I should eventually see "Neue Person"
+    And I should not see "Die Spielerin ist minderjährig"
+    When I fill in "firstName" with "Lea"
+    And I fill in "lastName" with "Klein"
+    And I fill in "birthDate" with "2020-04-12"
+    Then I should eventually see "Die Spielerin ist minderjährig"
+    And I should see "Wird nach dem Speichern nicht mehr angezeigt"
+    When I fill in "ahvNumber" with "756.1234.5678.97"
+    When I select "Damen 1" from "teamId"
+    And I select "Keine Lizenz" from "licenseType"
+    And I fill in "guardian-0-firstName" with "Petra"
+    And I fill in "guardian-0-lastName" with "Klein"
+    And I press "Speichern"
+    Then I should eventually see "Erziehungsberechtigte: Bitte E-Mail-Adresse erfassen"
+    When I fill in "guardian-0-email" with "petra@klein.example.org"
+    And I press "Speichern"
+    Then I should eventually see "Lea Klein wurde erfasst"
+    And I should see "Gib diesen Link an Petra Klein weiter"
+    When I press "Einladung per E-Mail senden"
+    Then I should eventually see "Einladung an petra@klein.example.org vorgemerkt"
+    When I open the form of the person "Lea Klein"
+    Then I should eventually see "Bereits erfasst: Petra Klein"
+    And I should not see "AHV-Nummer"
+    When I fill in "guardian-0-firstName" with "Paul"
+    And I fill in "guardian-0-lastName" with "Klein"
+    And I fill in "guardian-0-email" with "paul@klein.example.org"
+    And I press "Speichern"
+    Then I should eventually see "Lea Klein wurde gespeichert"
+    And I should see "Gib diesen Link an Paul Klein weiter"
