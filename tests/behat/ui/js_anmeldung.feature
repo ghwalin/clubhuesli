@@ -34,6 +34,19 @@ Feature: J+S Anmeldung im Browser
     Then I should eventually see "Status: angemeldet"
     And I should see "Angebotsnummer A-123"
 
+  Scenario: Die Geschäftsstelle findet die Anwesenheit unter J+S
+    Given an office account "olga@example.org" with the password "geheimes-pw-1234" exists
+    And I am logged in with "olga@example.org" and "geheimes-pw-1234"
+    Then the navigation offers "J+S"
+    When I follow "J+S"
+    Then I should eventually see "Keine offenen Anwesenheitskontrollen."
+
+  Scenario: Vom Dashboard zu den Lizenzen
+    Given I am logged in as admin
+    Then I should eventually see "Alle Lizenzen"
+    When I follow "Alle Lizenzen"
+    Then I should eventually see "Offene Lizenzen"
+
   Scenario: Die J+S Koordination erfasst ein Training beim Team des Angebots
     Given the current season "Aktuell" exists
     And the group "Damen 1" of type TEAM exists

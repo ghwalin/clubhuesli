@@ -158,3 +158,5 @@ Verknüpft jemand ohne Admin- oder Geschäftsstellen-Rolle (Coach) eine erziehun
 `POST /teams/{id}/events`, `PATCH /events/{id}`, `POST /events/{id}/cancel` und `DELETE /events/{id}` stehen für Trainings und Matches ausser den Coaches des Teams auch `js_coordinator` und `admin` offen, wenn das Team zu einem nicht abgeschlossenen J+S-Angebot gehört. `GET /teams/{id}/events` liefert `canEdit`.
 
 Trainings und Matches dürfen mit vergangenem Datum erfasst werden, ausser der Tag liegt in einem abgeschlossenen J+S-Angebot des Teams (422). Anlässe einer Gruppe nicht. Vergangene Termine lassen sich nicht ändern oder absagen. `DELETE /events/{id}` löscht ein vergangenes Training oder Match samt An- und Abmeldungen (nur diesen Termin, `scope` wird ignoriert), ausser die AWK ist bestätigt oder das Angebot abgeschlossen (409).
+
+Die Anwesenheitskontrolle (`/awk`, `/events/{id}/participations`, `/events/{id}/awk`, `/events/{id}/training-day`) steht für die Teams der J+S-Angebote auch der Rolle `office` offen, wie `js_coordinator` und `admin` (ohne Abmeldegründe von Trainings und Matches).

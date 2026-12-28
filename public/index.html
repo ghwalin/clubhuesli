@@ -29,8 +29,13 @@
                 </div>
             </div>
             <a href="#/licenses" id="nav-licenses" hidden>Lizenzen</a>
-            <a href="#/js" id="nav-js" hidden>J+S</a>
-            <a href="#/awk" id="nav-awk" hidden>Anwesenheit</a>
+            <div class="topbar__menu" id="menu-js">
+                <a href="#/js" id="nav-js" hidden>J+S</a>
+                <button type="button" class="topbar__toggle" aria-expanded="false" aria-label="Untermenü J+S" title="Untermenü J+S">▾</button>
+                <div class="topbar__submenu">
+                    <a href="#/awk" id="nav-awk" hidden>Anwesenheit</a>
+                </div>
+            </div>
             <a href="#/helper/events" id="nav-helper" hidden>Helfereinsätze</a>
             <a href="#/persons/new" id="nav-capture" hidden>Person erfassen</a>
             <a href="#/my-events" id="nav-my-events" hidden>Meine Termine</a>

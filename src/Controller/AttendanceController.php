@@ -30,11 +30,14 @@ use DateTimeImmutable;
  * person and event: what was registered or cancelled beforehand is corrected by the coach afterwards and counts
  * as attendance. For the teams of a J+S offer the attendance is confirmed together with time, duration and place.
  *
- * The coaches see and change their own teams; J+S coordination and admin the trainings, matches and training days
+ * The coaches see and change their own teams; J+S coordination, Geschäftsstelle and admin the trainings, matches and training days
  * of the teams in a J+S offer. Reasons and comments are sensitive and only shown to the coaches of the team.
  */
 final class AttendanceController
 {
+    /** Roles that look after the attendance of all teams of the J+S offers. */
+    private const MANAGERS = [Role::ADMIN, Role::OFFICE, Role::JS_COORDINATOR];
+
     /** Longest duration of an activity in minutes. */
     private const MAX_DURATION = 600;
 
@@ -195,7 +198,7 @@ final class AttendanceController
      */
     public function trainingDay(Request $request, array $parameters): Response
     {
-        $this->session->requireRole([Role::ADMIN, Role::JS_COORDINATOR]);
+        $this->session->requireRole(self::MANAGERS);
         $event  = $this->loadEvent((string) $parameters['id']);
         $offers = $this->offersOf($event);
         if ($event->getKind() !== EventKind::EVENT || $offers === []) {
@@ -225,7 +228,7 @@ final class AttendanceController
     public function index(Request $request): Response
     {
         $user    = $this->requireUser();
-        $manages = $user->hasAnyRole([Role::ADMIN, Role::JS_COORDINATOR]);
+        $manages = $user->hasAnyRole(self::MANAGERS);
         if (!$manages && !$user->hasRole(Role::COACH)) {
             throw HttpException::forbidden();
         }
@@ -284,7 +287,7 @@ final class AttendanceController
         $own    = array_map('strtolower', $this->reader->coachedTeamIds((string) $user->getPersonId()));
         $coach  = $user->hasRole(Role::COACH) && in_array(strtolower((string) $event->getTeamId()), $own, true);
         $counts = $offers !== [] && $this->activityType($event, $this->attendanceDao->find((string) $event->getId())) !== null;
-        $manages = $counts && $user->hasAnyRole([Role::ADMIN, Role::JS_COORDINATOR]);
+        $manages = $counts && $user->hasAnyRole(self::MANAGERS);
 
         if ($event->getKind() === EventKind::EVENT) {
             // Events of a group are looked after by admin and Geschäftsstelle; a training day also by the coaches.

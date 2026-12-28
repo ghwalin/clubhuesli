@@ -10,7 +10,7 @@ assignees: []
 
 ## 📖 User Story
 
-**Als** Coach eines Teams, J+S Koordination oder Administrator
+**Als** Coach eines Teams, J+S Koordination, Geschäftsstelle oder Administrator
 **möchte ich** pro Training und Wettkampf festhalten, wer tatsächlich anwesend war,
 **damit** die Anwesenheitskontrolle (AWK) für J+S vollständig ist.
 
@@ -22,7 +22,8 @@ assignees: []
 - **AWK und An-/Abmeldung sind kombiniert:** Pro Person und Termin gibt es einen Status. Die An- oder Abmeldung wird nachträglich korrigiert und gilt als Anwesenheit; die AWK wird zusätzlich pro Termin bestätigt (Zeitpunkt, Person, Zeit, Dauer, Ort).
 - Der Coach ändert den Status von Spielerinnen und Coaches seines Teams jederzeit, auch bei Teams ohne J+S-Angebot.
 - J+S Koordination und Administrator sehen dabei keine Abmeldegründe und Kommentare.
-- Coaches sehen und bearbeiten nur ihr eigenes Team, J+S Koordination und Administrator alle.
+- Coaches sehen und bearbeiten nur ihr eigenes Team, J+S Koordination, Geschäftsstelle und Administrator alle Teams der Angebote.
+- Menü: «Anwesenheit» steht bei J+S Koordination, Geschäftsstelle und Administrator unter «J+S»; bei der Geschäftsstelle führt «J+S» direkt dorthin (Angebote und Abschluss bleiben ihr verschlossen).
 
 ## ✅ Akzeptanzkriterien
 
