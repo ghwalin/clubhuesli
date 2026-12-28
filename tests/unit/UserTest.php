@@ -47,7 +47,7 @@ final class UserTest extends TestCase
     public function testUnknownRoleIsRejected(): void
     {
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Bitte gültige Rollen wählen (admin, office, coach, helper_coordinator oder finance)');
+        $this->expectExceptionMessage('Bitte gültige Rollen wählen (admin, office, coach, helper_coordinator, finance oder js_coordinator)');
 
         (new User())->setRoles(['admin', 'communication']);
     }
@@ -185,4 +185,18 @@ final class UserTest extends TestCase
         self::assertFalse($withPassword->mayCapturePersons());
         self::assertTrue($linked->hasAccount());
     }
+
+    /**
+     * The J+S coordinator logs in like admin and office: passkey or Microsoft, the password only for 14 days.
+     */
+    public function testJsCoordinatorNeedsAStrongLogin(): void
+    {
+        $user = new \Clubhuesli\Model\User();
+        $user->setRoles(['js_coordinator']);
+
+        self::assertTrue($user->requiresStrongLogin());
+        self::assertNotNull($user->getPasswordGraceEnd());
+        self::assertTrue($user->maySeeAhvNumber());
+    }
+
 }

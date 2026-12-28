@@ -336,7 +336,7 @@ Funktionalität: Eigenes Profil bearbeiten
     Wenn ich ohne bisheriges Passwort das Passwort "neues-pw-1234" setze
     Dann wird nicht gespeichert und ich sehe die Meldung "Bitte melde dich erneut mit Passkey oder Microsoft an, um diese Änderung zu bestätigen"
 
-  Szenario: Szenario 22 – Weitere Angaben sind nur lesend sichtbar, AHV-Nummer und Notiz nicht
+  Szenario: Szenario 22 – Weitere Angaben sind nur lesend sichtbar, AHV-Nummer nur verdeckt, Notiz nicht
     Angenommen die Person ist erfasst:
       | personType   | NATURAL            |
       | teamMember   | true               |
@@ -352,7 +352,7 @@ Funktionalität: Eigenes Profil bearbeiten
     Wenn ich mein Profil öffne
     Dann zeigt das Profil bei den weiteren Angaben das Feld "personNumber" als "4711"
     Und zeigt das Profil bei den weiteren Angaben das Feld "jsNumber" als "1234567"
-    Und zeigt das Profil das Feld "ahvNumber" nicht
+    Und enthält das Profil den Wert "756.1234.5678.97" nicht
     Und zeigt das Profil das Feld "note" nicht
     Wenn ich meine Personalien wie folgt ändere:
       | jsNumber | 7654321 |

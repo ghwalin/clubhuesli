@@ -457,7 +457,7 @@ class TeamEvent
     /**
      * Checks all rules.
      *
-     * @param bool                   $isNew Whether the event is new: a new event must not lie in the past.
+     * @param bool                   $isNew Whether the date must not lie in the past (a new event of a group, a moved date).
      * @param DateTimeImmutable|null $today The reference day; defaults to today.
      *
      * @return array<int, array{field: string, message: string}> The violated rules; empty when valid.

@@ -22,6 +22,9 @@ import { renderContactDetail, renderContactList } from './contacts.js';
 import { renderCashCtrl } from './cashctrl.js';
 import { renderSettings } from './settings.js';
 import { renderLicenses } from './licenses.js';
+import { renderJsOffer, renderJsPerson, renderJsOffers } from './js-offers.js';
+import { renderAwk } from './awk.js';
+import { renderJsSettlement } from './js-settlement.js';
 import { Pager } from './pager.js';
 import './icons.js';
 import { renderAssignmentTypes, renderEventTypes, renderHelperCallout, renderHelperEvents, renderHelperMembers, renderHelperPrint, renderHelperQuotas, renderHelperSignup, renderHelperStatistics } from './helpers.js';
@@ -79,7 +82,7 @@ function isAdmin() {
 }
 
 /** Labels of the roles in the person list. */
-const ROLE_LABELS = { admin: 'Admin', office: 'Geschäftsstelle', coach: 'Coach', helper_coordinator: 'Helferkoordinatorin', finance: 'Finanzen' };
+const ROLE_LABELS = { admin: 'Admin', office: 'Geschäftsstelle', coach: 'Coach', helper_coordinator: 'Helferkoordinatorin', finance: 'Finanzen', js_coordinator: 'J+S Koordination' };
 
 /**
  * Tells whether the logged-in account reads the contact list: the role Finanzen. Admin and Geschäftsstelle
@@ -99,6 +102,16 @@ function readsContacts() {
 function maySyncCashCtrl() {
     const roles = state.user?.roles ?? [];
     return roles.includes('admin') || roles.includes('finance');
+}
+
+/**
+ * Tells whether the logged-in account works with «Jugend+Sport» (admin, J+S coordinator).
+ *
+ * @returns {boolean} True for admin and J+S coordinator.
+ */
+function managesJs() {
+    const roles = state.user?.roles ?? [];
+    return roles.includes('admin') || roles.includes('js_coordinator');
 }
 
 /**
@@ -312,6 +325,8 @@ function renderTopbar() {
     document.getElementById('nav-seasons').hidden = !manager;
     document.getElementById('nav-season-change').hidden = !manager;
     document.getElementById('nav-licenses').hidden = !manager;
+    document.getElementById('nav-js').hidden = !(loggedIn && managesJs());
+    document.getElementById('nav-awk').hidden = !(loggedIn && (managesJs() || isCoach()));
     document.getElementById('nav-audit').hidden = !(loggedIn && isAdmin());
     document.getElementById('nav-settings').hidden = !(loggedIn && isAdmin());
     document.getElementById('nav-mails').hidden = !(loggedIn && maySendGroupMails());
@@ -714,9 +729,10 @@ async function renderPersonForm(target) {
         note.hidden = known.length === 0;
         note.textContent = `Bereits erfasst: ${known.join(', ')}`;
         if (person === null) {
-            // A coach enters the AHV number once; the field moves out of the hidden block of the managers.
+            // A coach enters AHV number, sex, nationality and mother tongue once; the fields move out of the hidden block of the managers.
             document.getElementById('birthDate').closest('.field').after(document.getElementById('ahv-field'));
-            document.getElementById('ahv-hint').textContent = 'Wird nach dem Speichern nicht mehr angezeigt.';
+            document.getElementById('ahv-hint').textContent = 'Diese Daten benötigen wir für die Anmeldung bei swiss unihockey und bei Jugend und Sport. '
+                + 'Diese Angaben werden nach dem Speichern nicht mehr angezeigt.';
         }
     }
 
@@ -1012,9 +1028,12 @@ async function setUpGuardians(person, onChange) {
         ? `${candidate.displayName} – ${candidate.email}`
         : candidate.displayName);
 
+    const unconfirmed = new Set(person?.unconfirmedGuardianIds ?? []);
     const render = () => {
         list.innerHTML = Array.from(linked, ([id, guardian]) => `<li>
                 <a href="#/persons/${escapeHtml(id)}">${escapeHtml(label(guardian))}</a>
+                ${unconfirmed.has(id) ? `<span class="badge">noch nicht bestätigt</span>
+                <button type="button" class="button button--small" data-confirm-guardian="${escapeHtml(id)}">Bestätigen</button>` : ''}
                 <button type="button" class="button button--small" data-remove-guardian="${escapeHtml(id)}"
                         aria-label="${escapeHtml(guardian.displayName)} entfernen">Entfernen</button>
             </li>`).join('') || '<li class="hint">Noch niemand verknüpft.</li>';
@@ -1066,7 +1085,21 @@ async function setUpGuardians(person, onChange) {
             addPending();
         }
     };
-    list.onclick = (event) => {
+    list.onclick = async (event) => {
+        const confirm = event.target.closest('[data-confirm-guardian]');
+        if (confirm) {
+            const error = document.querySelector('[data-error-for="guardians"]');
+            error.textContent = '';
+            try {
+                await api.confirmGuardian(person.id, confirm.dataset.confirmGuardian);
+                unconfirmed.delete(confirm.dataset.confirmGuardian);
+                render();
+                showToast('Verknüpfung bestätigt.');
+            } catch (failure) {
+                error.textContent = failure instanceof ApiError ? failure.message : 'Bestätigen fehlgeschlagen';
+            }
+            return;
+        }
         const button = event.target.closest('[data-remove-guardian]');
         if (button) {
             linked.delete(button.dataset.removeGuardian);
@@ -1139,6 +1172,9 @@ function fillForm(person) {
         firstName: person.firstName ?? person.contactFirstName ?? '',
         lastName: person.lastName ?? person.contactLastName ?? '',
         birthDate: person.birthDate ?? '',
+        sex: person.sex ?? '',
+        nationality: person.nationality ?? '',
+        motherTongue: person.motherTongue ?? '',
         name: person.name ?? '',
         support: person.support ?? '',
         ahvNumber: person.ahvNumber ?? '',
@@ -1227,11 +1263,16 @@ function collectForm(personType, guardianIds) {
         payload.teamMember = true;
         payload.teamId = value('teamId');
         payload.newGuardians = newGuardians();
-        if (value('ahvNumber') !== '') {
-            payload.ahvNumber = value('ahvNumber');
-        }
+        ['ahvNumber', 'sex', 'nationality', 'motherTongue'].forEach((key) => {
+            if (value(key) !== '') {
+                payload[key] = value(key);
+            }
+        });
     } else if (isTeamMember) {
         payload.ahvNumber = value('ahvNumber');
+        payload.sex = value('sex');
+        payload.nationality = value('nationality');
+        payload.motherTongue = value('motherTongue');
         payload.jsNumber = value('jsNumber');
         payload.licenseNumber = value('licenseNumber');
         payload.photoConsent = document.getElementById('photoConsent').checked;
@@ -1523,11 +1564,28 @@ async function route() {
         }
         return;
     }
+    if (segments[0] === 'awk' && (managesJs() || isCoach())) {
+        await renderAwk(viewContext);
+        return;
+    }
+    if (segments[0] === 'js' && managesJs()) {
+        if (segments[1] === 'persons' && segments[2]) {
+            await renderJsPerson(viewContext, segments[2]);
+        } else if (segments[1] && segments[2] === 'settlement') {
+            await renderJsSettlement(viewContext, segments[1]);
+        } else if (segments[1]) {
+            await renderJsOffer(viewContext, segments[1]);
+        } else {
+            await renderJsOffers(viewContext);
+        }
+        return;
+    }
     // Without admin or Geschäftsstelle role only the profile and, for a coach, the person form (without the list)
     // and the own teams are open.
     const coachMayOpen = canCapture() && segments[0] === 'persons' && Boolean(segments[1]);
     const coachReadsTeams = isCoach() && (segments[0] === 'groups' || segments[0] === 'teams');
-    if (!isManager() && !coachMayOpen && !coachReadsTeams) {
+    const jsPlansTeam = managesJs() && segments[0] === 'teams' && segments[2] === 'events';
+    if (!isManager() && !coachMayOpen && !coachReadsTeams && !jsPlansTeam) {
         navigate(landingHash());
         return;
     }
@@ -1556,7 +1614,9 @@ async function route() {
         return;
     }
     if (segments[0] === 'teams' && segments[1] && segments[2] === 'events') {
-        await renderTeamEvents(viewContext, segments[1], { canEdit: isCoach() });
+        // The J+S coordination plans the teams of the offers and comes from there.
+        const fromJs = managesJs() && !isCoach() && !isManager();
+        await renderTeamEvents(viewContext, segments[1], { canEdit: isCoach() || managesJs(), ...(fromJs ? { back: '#/js' } : {}) });
         return;
     }
     if (segments[0] === 'groups' && segments[1] && segments[2] === 'events' && isManager()) {

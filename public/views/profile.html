@@ -24,6 +24,8 @@
 <div class="tabs" role="tablist" id="profile-tabs">
     <button type="button" role="tab" class="tabs__tab" id="profile-tab-personal" data-profile-tab="personal"
             aria-controls="profile-panel-personal">Personalien</button>
+    <button type="button" role="tab" class="tabs__tab" id="profile-tab-children" data-profile-tab="children"
+            aria-controls="profile-panel-children" hidden>Meine Kinder</button>
     <button type="button" role="tab" class="tabs__tab" id="profile-tab-groups" data-profile-tab="groups"
             aria-controls="profile-panel-groups">Gruppen und Teams</button>
     <button type="button" role="tab" class="tabs__tab" id="profile-tab-credentials" data-profile-tab="credentials"
@@ -114,8 +116,11 @@
         </div>
     </form>
 </div>
+<div id="profile-sensitive"></div>
 
 </div>
+
+<div id="profile-panel-children" data-profile-panel="children" role="tabpanel" aria-labelledby="profile-tab-children" hidden></div>
 
 <div id="profile-panel-groups" data-profile-panel="groups" role="tabpanel" aria-labelledby="profile-tab-groups" hidden>
 <fieldset id="profile-groups-card">

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Clubhuesli\Controller;
 
 use Clubhuesli\Dao\GroupDao;
+use Clubhuesli\Dao\JsAttendanceDao;
+use Clubhuesli\Dao\JsOfferDao;
 use Clubhuesli\Dao\TeamEventDao;
 use Clubhuesli\Http\HttpException;
 use Clubhuesli\Http\Request;
@@ -12,6 +14,7 @@ use Clubhuesli\Http\Response;
 use Clubhuesli\Http\Session;
 use Clubhuesli\Model\EventKind;
 use Clubhuesli\Model\Group;
+use Clubhuesli\Model\JsOffer;
 use Clubhuesli\Model\Role;
 use Clubhuesli\Model\TeamEvent;
 use Clubhuesli\Service\MembershipReader;
@@ -47,6 +50,8 @@ final class EventController
         private readonly MembershipReader $reader,
         private readonly Session $session,
         private readonly ParticipationService $participation,
+        private readonly JsOfferDao $offerDao,
+        private readonly JsAttendanceDao $attendanceDao,
     ) {
     }
 
@@ -64,8 +69,9 @@ final class EventController
     {
         $team = $this->loadTeam((string) $parameters['id']);
         $this->requireReader((string) $team->getId());
+        $response = $this->listFor($request, $team);
 
-        return $this->listFor($request, $team);
+        return Response::ok($response->getData() + ['canEdit' => $this->mayPlan($this->session->requireUser(), (string) $team->getId())]);
     }
 
     /**
@@ -173,7 +179,7 @@ final class EventController
     public function store(Request $request, array $parameters): Response
     {
         $team = $this->loadTeam((string) $parameters['id']);
-        $user = $this->requireCoachOf((string) $team->getId());
+        $user = $this->requirePlanner((string) $team->getId());
 
         return $this->create($request, $team, $user, false);
     }
@@ -227,7 +233,8 @@ final class EventController
         $event->setKind($kind);
         $event->setCreatedBy($user->getPersonId());
         $event->fillFromArray($data);
-        $errors = $event->validate(true);
+        // Trainings and matches may be recorded afterwards, events of a group may not.
+        $errors = $event->validate($groupEvent);
 
         $repeat = strtolower(is_string($data['repeat'] ?? null) ? $data['repeat'] : 'keine');
         $dates  = [];
@@ -255,6 +262,12 @@ final class EventController
         } elseif ($repeat !== 'keine' && !isset(self::REPEAT_DAYS[$repeat])) {
             $errors[] = ['field' => 'repeat', 'message' => 'Bitte «keine», «wöchentlich» oder «zweiwöchentlich» wählen'];
         }
+        if ($errors === [] && !$groupEvent) {
+            $days = $dates === [] ? [(string) $event->getDate()] : array_map(static fn (DateTimeImmutable $day): string => $day->format('Y-m-d'), $dates);
+            if ($this->isInClosedOffer((string) $team->getId(), $days)) {
+                $errors[] = ['field' => 'date', 'message' => 'Für diesen Zeitraum ist das J+S-Angebot abgeschlossen'];
+            }
+        }
         if ($errors !== []) {
             throw ValidationException::fromErrors($errors);
         }
@@ -280,6 +293,27 @@ final class EventController
         return Response::created([
             'events' => array_map(static fn (TeamEvent $item): array => $item->toArray(), $events),
         ]);
+    }
+
+    /**
+     * Tells whether one of the days belongs to a closed J+S offer of the team; its activities are settled.
+     *
+     * @param string             $teamId Id of the team.
+     * @param array<int, string> $days   Days (`JJJJ-MM-TT`).
+     *
+     * @return bool True when one does.
+     */
+    private function isInClosedOffer(string $teamId, array $days): bool
+    {
+        foreach ($this->offerDao->findAll() as $offer) {
+            if ($offer->status === JsOffer::CLOSED
+                && in_array(strtolower($teamId), array_map('strtolower', $offer->teamIds), true)
+                && array_filter($days, static fn (string $day): bool => $day >= $offer->startDate && $day <= $offer->endDate) !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -406,12 +440,18 @@ final class EventController
      *
      * @return Response An empty response for one event; the numbers `deleted` and `cancelled` for a series.
      *
-     * @throws HttpException When the event does not exist, is not of the person's team, lies in the past or has answers.
+     * @throws HttpException When the event does not exist, is not of the person's team or has answers; for a past event
+     *                       when the attendance is confirmed or the J+S offer is closed.
      */
     public function destroy(Request $request, array $parameters): Response
     {
         $event = $this->loadEvent((string) $parameters['id']);
         $this->requireManagerOf($event);
+        if ($event->isPast() && $event->getKind() !== EventKind::EVENT) {
+            $this->deletePast($event);
+
+            return Response::noContent();
+        }
         $this->assertChangeable($event);
 
         $targets = $this->targets($event, $request);
@@ -441,6 +481,26 @@ final class EventController
         }
 
         return Response::ok(['deleted' => $deleted, 'cancelled' => $cancelled]);
+    }
+
+    /**
+     * Deletes a past training or match that was recorded by mistake, with its registrations and cancellations. Only
+     * this one, also when it belongs to a series.
+     *
+     * @param TeamEvent $event The event.
+     *
+     * @throws HttpException When the attendance is confirmed or the J+S offer is closed.
+     */
+    private function deletePast(TeamEvent $event): void
+    {
+        $record = $this->attendanceDao->find((string) $event->getId());
+        if (($record['confirmedAt'] ?? null) !== null) {
+            throw new HttpException(409, 'Die Anwesenheitskontrolle ist bestätigt, der Termin kann nicht mehr gelöscht werden');
+        }
+        if ($this->isInClosedOffer((string) $event->getTeamId(), [(string) $event->getDate()])) {
+            throw new HttpException(409, 'Das J+S-Angebot ist abgeschlossen');
+        }
+        $this->eventDao->delete((string) $event->getId());
     }
 
     /**
@@ -515,8 +575,8 @@ final class EventController
      */
     private function requireReader(string $teamId): void
     {
-        $user = $this->session->requireRole([Role::ADMIN, Role::OFFICE, Role::COACH]);
-        if ($user->hasAnyRole([Role::ADMIN, Role::OFFICE])) {
+        $user = $this->session->requireRole([Role::ADMIN, Role::OFFICE, Role::COACH, Role::JS_COORDINATOR]);
+        if ($user->hasAnyRole([Role::ADMIN, Role::OFFICE]) || $this->mayPlan($user, $teamId)) {
             return;
         }
         $this->requireCoachOf($teamId);
@@ -557,7 +617,54 @@ final class EventController
 
             return;
         }
-        $this->requireCoachOf((string) $event->getTeamId());
+        $this->requirePlanner((string) $event->getTeamId());
+    }
+
+    /**
+     * Checks that the person may create and change the trainings and matches of a team.
+     *
+     * @param string $teamId Id of the team.
+     *
+     * @return \Clubhuesli\Model\User The account.
+     *
+     * @throws HttpException When nobody is logged in or the person may not.
+     */
+    private function requirePlanner(string $teamId): \Clubhuesli\Model\User
+    {
+        $user = $this->session->requireUser();
+        if (!$this->mayPlan($user, $teamId)) {
+            throw HttpException::forbidden();
+        }
+
+        return $user;
+    }
+
+    /**
+     * Tells whether a person plans the trainings and matches of a team: its coaches, and the J+S coordination and
+     * admin for a team in a J+S offer that is not closed (these events are the J+S activities).
+     *
+     * @param \Clubhuesli\Model\User $user   The account.
+     * @param string                   $teamId Id of the team.
+     *
+     * @return bool True when allowed.
+     */
+    private function mayPlan(\Clubhuesli\Model\User $user, string $teamId): bool
+    {
+        $teamId = strtolower($teamId);
+        if ($user->hasRole(Role::COACH)
+            && in_array($teamId, array_map('strtolower', $this->reader->coachedTeamIds((string) $user->getPersonId())), true)) {
+            return true;
+        }
+        if (!$user->hasAnyRole([Role::ADMIN, Role::JS_COORDINATOR])) {
+            return false;
+        }
+        foreach ($this->offerDao->findAll() as $offer) {
+            if ($offer->status !== JsOffer::CLOSED && in_array($teamId, array_map('strtolower', $offer->teamIds), true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

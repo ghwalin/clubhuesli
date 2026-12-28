@@ -1,0 +1,136 @@
+---
+name: J+S Anwesenheitskontrolle
+about: Anwesenheiten pro Training und Wettkampf erfassen
+title: "[Story] JS_Anwesenheitskontrolle"
+labels: ["user-story", "needs-refinement"]
+assignees: []
+---
+
+> **Status:** Umgesetzt und getestet (`tests/unit/JsApiTest.php`, `tests/behat/ui/js_anwesenheit.feature`). Datenbank: `database/migrations/2026-12-28_3_js_attendance.sql`.
+
+## 📖 User Story
+
+**Als** Coach eines Teams, J+S Koordination oder Administrator
+**möchte ich** pro Training und Wettkampf festhalten, wer tatsächlich anwesend war,
+**damit** die Anwesenheitskontrolle (AWK) für J+S vollständig ist.
+
+## 🧭 Kontext & Hintergrund
+
+- Epic: J+S-Abrechnung ([Anmeldung](JS_Anmeldung.md) → Anwesenheitskontrolle → [Abschluss](JS_Abschluss.md))
+- **Keine Doppelerfassung:** Die J+S-Aktivitäten sind die Trainings und Matches, die bei den Teams erfasst sind. Es gibt keine eigene Erfassung für J+S.
+- Trainings und Matches erfassen und ändern die Coaches des Teams sowie, für Teams eines nicht abgeschlossenen Angebots, J+S Koordination und Administrator.
+- **AWK und An-/Abmeldung sind kombiniert:** Pro Person und Termin gibt es einen Status. Die An- oder Abmeldung wird nachträglich korrigiert und gilt als Anwesenheit; die AWK wird zusätzlich pro Termin bestätigt (Zeitpunkt, Person, Zeit, Dauer, Ort).
+- Der Coach ändert den Status von Spielerinnen und Coaches seines Teams jederzeit, auch bei Teams ohne J+S-Angebot.
+- J+S Koordination und Administrator sehen dabei keine Abmeldegründe und Kommentare.
+- Coaches sehen und bearbeiten nur ihr eigenes Team, J+S Koordination und Administrator alle.
+
+## ✅ Akzeptanzkriterien
+
+- [x] **Szenario 1:** Anwesenheit erfassen
+    - **Gegeben** ich bin Coach eines Teams und ein Training hat stattgefunden
+    - **Wenn** ich die Anwesenheitskontrolle öffne, die Anwesenden markiere und speichere
+    - **Dann** werden Anwesenheit, Zeitpunkt und erfassende Person gespeichert
+- [x] **Szenario 2:** Vorschlag aus den An-/Abmeldungen
+    - **Gegeben** für den Termin gibt es An- und Abmeldungen und noch keine AWK
+    - **Wenn** ich die AWK öffne
+    - **Dann** sind die Angemeldeten vorausgewählt; gespeichert wird erst, wenn ich bestätige
+- [x] **Szenario 3:** Leitende
+    - **Gegeben** das Team hat mehrere Coaches
+    - **Wenn** ich die AWK erfasse
+    - **Dann** halte ich auch fest, welche Leitenden anwesend waren
+- [x] **Szenario 4:** Angaben zur Aktivität
+    - **Gegeben** ich erfasse die AWK eines Trainings
+    - **Wenn** ich Zeit, Dauer oder Ort anpasse
+    - **Dann** werden sie mit der AWK gespeichert; Vorschlag sind die Angaben des Termins
+- [x] **Szenario 5:** Fremdes Team
+    - **Gegeben** ich bin Coach ohne weitere Rolle
+    - **Wenn** ich die AWK eines anderen Teams aufrufe
+    - **Dann** wird der Zugriff abgelehnt (`403 Forbidden`)
+- [x] **Szenario 6:** Offene Kontrollen
+    - **Gegeben** vergangene Termine haben noch keine AWK
+    - **Wenn** ich die Übersicht öffne
+    - **Dann** sehe ich sie (Coach: eigene Teams; J+S Koordination und Admin: alle)
+- [x] **Szenario 6a:** Nachträglich ändern
+    - **Gegeben** ich bin Coach des Teams und das Angebot ist noch nicht abgeschlossen
+    - **Wenn** ich eine gespeicherte AWK ändere, auch Wochen nach dem Termin
+    - **Dann** wird die Änderung gespeichert; eine eigene Frist gibt es nicht
+- [x] **Szenario 6b:** Trainingstag
+    - **Gegeben** ich habe die Rolle J+S Koordination und ein Termin der Art «Anlass» gehört zu einem Kurs
+    - **Wenn** ich ihn als Trainingstag kennzeichne
+    - **Dann** wird er in der AWK mit dem Aktivitätstyp «Trainingstag» geführt
+- [x] **Szenario 6c:** Team ohne Angebot
+    - **Gegeben** ein Team gehört zu keinem J+S-Angebot
+    - **Wenn** ich seine Termine öffne
+    - **Dann** wird keine Anwesenheitskontrolle angeboten
+- [x] **Szenario 6d:** Termine durch die J+S Koordination
+    - **Gegeben** ein Team gehört zu einem nicht abgeschlossenen Angebot
+    - **Wenn** ich als J+S Koordination oder Administrator bei diesem Team ein Training oder Match erfasse (Einstieg über den Kurs im Angebot)
+    - **Dann** ist es derselbe Termin, den Team und Coaches sehen
+- [x] **Szenario 6e:** Vergangene Termine
+    - **Gegeben** ein Training oder Match hat stattgefunden und wurde nicht erfasst
+    - **Wenn** ich es als Coach oder J+S Koordination nachträglich erfasse
+    - **Dann** erscheint es in der AWK; liegt das Datum in einem abgeschlossenen Angebot des Teams, wird es abgelehnt
+- [x] **Szenario 6f:** Irrtümlich erfassten Termin löschen
+    - **Gegeben** ein vergangenes Training oder Match ohne bestätigte AWK in keinem abgeschlossenen Angebot
+    - **Wenn** ich es als Coach oder J+S Koordination lösche
+    - **Dann** ist es samt An- und Abmeldungen entfernt; bei einer Serie nur dieser Termin
+- [x] **Szenario 7:** Nach dem Abschluss
+    - **Gegeben** das Angebot ist abgeschlossen
+    - **Wenn** ich eine AWK ändern möchte
+    - **Dann** ist sie schreibgeschützt
+
+## 🗂️ Datenanforderungen / Attribute
+
+Die Felder richten sich nach dem CSV-Import der NDS (BASPO, «Import der Anwesenheitskontrolle», 11.09.2023).
+
+| Attribut       | Typ     | Pflicht | Validierung / Regeln                                                    | Beispiel  |
+|----------------|---------|---------|-------------------------------------------------------------------------|-----------|
+| Person         | Ref.    | ✅      | Person des Kurses                                                       |           |
+| Funktion       | Enum    | ✅      | Teilnehmer/in, Leiter/in                                                | Leiter/in |
+| Datum          | Datum   | ✅      | Datum des Termins                                                       | 10.05.2027 |
+| Aktivitätstyp  | Enum    | ✅      | Training, Wettkampf, Trainingstag, Lagertag                             | Training  |
+| Zeit           | Uhrzeit | bedingt | Pflicht bei Training, sonst nicht erlaubt                               | 18:30     |
+| Dauer          | Minuten | bedingt | Werte je nach Nutzergruppe, Aktivitätstyp und Sportart; im Lager keine  | 90        |
+| Ort            | Text    | bedingt | Pflicht bei Training, sonst nicht erlaubt                               | Turnhalle |
+
+## 🛠️ Technische Hinweise
+
+- Die Anwesenheit steht in `participation`; `js_attendance` hält pro Termin die Bestätigung und den Trainingstag fest.
+- Die Dauer wird noch nicht gegen die je Nutzergruppe und Sportart erlaubten Werte geprüft.
+- Die Erfassung muss auf dem Smartphone in der Halle gut bedienbar sein.
+
+## 🚫 Nicht im Umfang (Out of Scope)
+
+- Selbsterfassung durch Spielerinnen oder Eltern.
+- Lager (eigene, spätere Story).
+
+## ❓ Offene Fragen
+
+- [x] Braucht es eine AWK für Teams ohne J+S-Angebot? → **Nein.**
+- [x] Bis wann darf ein Coach eine AWK nachträglich ändern? → **Bis zum Abschluss des Angebots.**
+- [x] Wie werden Trainingstage erfasst? → **Die J+S Koordination kennzeichnet einen Termin der Art «Anlass» als Trainingstag.**
+- [x] Wie werden Lager erfasst? → **Nicht in der ersten Version; sie erhalten eine eigene Story.**
+
+## 📏 Schätzung & Priorität
+
+| Feld         | Wert                         |
+|--------------|------------------------------|
+| Story Points | <!-- 1, 2, 3, 5, 8, 13 -->   |
+| Priorität    | <!-- Hoch / Mittel / Tief --> |
+| Sprint       |                              |
+
+## ☑️ Definition of Ready
+
+- [ ] Story ist verständlich und vom Team besprochen
+- [ ] Akzeptanzkriterien sind definiert und testbar
+- [ ] Abhängigkeiten sind geklärt
+- [ ] Story ist geschätzt
+- [ ] Story passt in einen Sprint
+
+## 🏁 Definition of Done
+
+- [ ] Code implementiert und reviewed
+- [ ] Alle Akzeptanzkriterien erfüllt
+- [ ] Unit- und Integrationstests geschrieben und grün
+- [ ] Dokumentation aktualisiert
+- [ ] Vom Product Owner abgenommen

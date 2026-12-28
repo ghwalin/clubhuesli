@@ -1,0 +1,57 @@
+<section class="card">
+    <header class="card__header">
+        <h1 id="js-person-title">Person</h1>
+        <div class="card__actions">
+            <button type="button" class="button" id="js-back">Zurück</button>
+        </div>
+    </header>
+    <p class="form-error" id="js-error" hidden></p>
+
+    <div id="js-person-fields"></div>
+
+    <form id="js-person-form" novalidate>
+        <div class="field">
+            <label for="js-ahv">AHV-Nummer</label>
+            <input type="text" id="js-ahv" maxlength="16" placeholder="756.XXXX.XXXX.XX">
+            <p class="field-error" data-error-for="ahvNumber"></p>
+        </div>
+        <div class="field">
+            <label for="js-js-number">J+S-Nummer</label>
+            <input type="text" id="js-js-number" maxlength="30">
+            <p class="field-error" data-error-for="jsNumber"></p>
+        </div>
+        <div class="field">
+            <label for="js-sex">Geschlecht</label>
+            <select id="js-sex">
+                <option value="">– bitte wählen –</option>
+                <option value="m">männlich</option>
+                <option value="w">weiblich</option>
+            </select>
+            <p class="field-error" data-error-for="sex"></p>
+        </div>
+        <div class="field">
+            <label for="js-nationality">Nationalität</label>
+            <select id="js-nationality">
+                <option value="">– bitte wählen –</option>
+                <option value="CH">Schweiz</option>
+                <option value="FL">Liechtenstein</option>
+                <option value="Andere">Andere</option>
+            </select>
+            <p class="field-error" data-error-for="nationality"></p>
+        </div>
+        <div class="field">
+            <label for="js-mother-tongue">Muttersprache</label>
+            <select id="js-mother-tongue">
+                <option value="">– bitte wählen –</option>
+                <option value="DE">Deutsch</option>
+                <option value="FR">Französisch</option>
+                <option value="IT">Italienisch</option>
+                <option value="Andere">Andere</option>
+            </select>
+            <p class="field-error" data-error-for="motherTongue"></p>
+        </div>
+        <div class="actions">
+            <button type="submit" class="button button--primary">Speichern</button>
+        </div>
+    </form>
+</section>

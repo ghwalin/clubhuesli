@@ -52,6 +52,7 @@ final class GroupApiTest extends TestCase
             new InMemorySeasonDao(),
             new InMemoryGroupDao(),
             new InMemoryMembershipDao(),
+            jsOfferDao: new \Clubhuesli\Tests\Fake\InMemoryJsOfferDao(),
             accountTokenDao: new InMemoryAccountTokenDao(),
             eventDao: new \Clubhuesli\Tests\Fake\InMemoryTeamEventDao(),
             participationDao: new \Clubhuesli\Tests\Fake\InMemoryParticipationDao(),

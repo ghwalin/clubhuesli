@@ -30,7 +30,7 @@ INSERT INTO natural_person (person_id, first_name, last_name, birth_date)
 VALUES (@player, 'Anna', 'Muster', DATE_FORMAT(CURDATE() - INTERVAL 14 YEAR, '%Y-%m-%d'));
 INSERT INTO team_member (person_id, ahv_number, js_number, photo_consent)
 VALUES (@player, '756.1234.5678.97', NULL, 1);
-INSERT INTO guardianship (child_id, guardian_id) VALUES (@player, @guardian);
+INSERT INTO guardianship (child_id, guardian_id, confirmed_at) VALUES (@player, @guardian, UTC_TIMESTAMP());
 
 -- Team member of full age, assigned as a coach in one team and as a player in another
 SET @coach = UNHEX(CONCAT(

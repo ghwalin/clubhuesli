@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Controller;
 
+use Clubhuesli\Dao\JsOfferDao;
 use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\SeasonDao;
 use Clubhuesli\Http\HttpException;
@@ -28,6 +29,7 @@ final class SeasonController
         private readonly SeasonDao $seasonDao,
         private readonly MembershipDao $membershipDao,
         private readonly Session $session,
+        private readonly ?JsOfferDao $jsOfferDao = null,
     ) {
     }
 
@@ -109,7 +111,7 @@ final class SeasonController
         $id = (int) $parameters['id'];
         $this->load($id);
 
-        if ($this->membershipDao->existsForSeason($id)) {
+        if ($this->membershipDao->existsForSeason($id) || $this->jsOfferDao?->existsForSeason($id)) {
             throw new HttpException(409, 'Die Saison wird noch verwendet');
         }
         $this->seasonDao->delete($id);

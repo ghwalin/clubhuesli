@@ -23,6 +23,9 @@ class AuthChallengeDao
     /** Purpose of the registration of a new passkey. */
     public const PURPOSE_REGISTER = 'register';
 
+    /** Purpose of confirming with a passkey before sensitive data is shown. */
+    public const PURPOSE_CONFIRM = 'confirm';
+
     /** Seconds a challenge is valid. */
     public const LIFETIME_SECONDS = 300;
 

@@ -16,7 +16,6 @@ use Clubhuesli\Model\EventKind;
 use Clubhuesli\Model\HelperAssignmentStatus;
 use Clubhuesli\Model\HelperEventStatus;
 use Clubhuesli\Model\Participation;
-use Clubhuesli\Model\Role;
 use Clubhuesli\Model\TeamEvent;
 use Clubhuesli\Service\GuardianshipService;
 use Clubhuesli\Service\MembershipReader;
@@ -27,7 +26,7 @@ use DateTimeImmutable;
 /**
  * REST endpoints for registration and cancellation. Players answer for themselves, for the
  * events of the teams they play in, and guardians for their minor children; the coaches of a team see all answers of the team with
- * reasons and comments, other players only the number of registrations.
+ * reasons and comments ({@see AttendanceController}), other players only the number of registrations.
  */
 final class ParticipationController
 {
@@ -249,90 +248,6 @@ final class ParticipationController
         );
 
         return Response::created(['cancelled' => $count]);
-    }
-
-    /**
-     * Lists the answers of the players and coaches of the team: `GET /api/events/{id}/participations`. Only for the coaches of the team,
-     * because the reasons (illness, injury) are sensitive.
-     *
-     * @param Request               $request    The request.
-     * @param array<string, string> $parameters Route parameters with the key `id`.
-     *
-     * @return Response Players and coaches with their answer (`open` when they did not answer), counted separately.
-     *
-     * @throws HttpException When the event does not exist or the person is not a coach of the team.
-     */
-    public function answers(Request $request, array $parameters): Response
-    {
-        $user  = $this->session->requireRole([Role::COACH, Role::ADMIN, Role::OFFICE]);
-        $event = $this->loadEvent((string) $parameters['id']);
-        if ($event->getKind() === EventKind::EVENT) {
-            // Events of a group are looked after by admin and Geschäftsstelle.
-            if (!$user->hasAnyRole([Role::ADMIN, Role::OFFICE])) {
-                throw HttpException::forbidden();
-            }
-        } else {
-            $own = array_map('strtolower', $this->reader->coachedTeamIds((string) $user->getPersonId()));
-            if (!$user->hasRole(Role::COACH) || !in_array(strtolower((string) $event->getTeamId()), $own, true)) {
-                throw HttpException::forbidden();
-            }
-        }
-
-        [$players, $counts] = $this->answerList($this->service->answersOfTeam($event));
-        [$coaches, $coachCounts] = $this->answerList($this->service->answersOfCoaches($event));
-
-        return Response::ok([
-            'event'       => $event->toArray(),
-            'players'     => $players,
-            'counts'      => $counts,
-            'coaches'     => $coaches,
-            'coachCounts' => $coachCounts,
-        ]);
-    }
-
-    /**
-     * Describes answers with the names of the persons, ordered by name.
-     *
-     * @param array<int, array{personId: string, answer: Participation|null}> $rows The answers.
-     *
-     * @return array{array<int, array<string, mixed>>, array<string, int>} The persons and the numbers by status.
-     */
-    private function answerList(array $rows): array
-    {
-        $persons = [];
-        $counts  = [Participation::REGISTERED => 0, Participation::CANCELLED => 0, Participation::OPEN => 0];
-        foreach ($rows as $row) {
-            $person = $this->personDao->find($row['personId']);
-            $answer = $row['answer'];
-            $status = $answer?->status ?? Participation::OPEN;
-            ++$counts[$status];
-            $persons[] = [
-                'personId'    => $row['personId'],
-                'displayName' => $person?->getDisplayName() ?? $row['personId'],
-                'status'      => $status,
-                // Only set when somebody else answered for the person, that is a guardian.
-                'answeredBy'  => $this->otherAnswerer($answer),
-            ] + ($answer?->toArray() ?? []);
-        }
-        usort($persons, static fn (array $a, array $b): int => strcmp($a['displayName'], $b['displayName']));
-
-        return [$persons, $counts];
-    }
-
-    /**
-     * Returns the name of the person that answered for somebody else.
-     *
-     * @param Participation|null $answer The answer.
-     *
-     * @return string|null The name, or null when the player answered or did not answer.
-     */
-    private function otherAnswerer(?Participation $answer): ?string
-    {
-        if ($answer?->changedBy === null || strtolower($answer->changedBy) === strtolower($answer->personId)) {
-            return null;
-        }
-
-        return $this->personDao->find($answer->changedBy)?->getDisplayName();
     }
 
     /**

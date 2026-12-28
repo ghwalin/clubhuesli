@@ -1,0 +1,67 @@
+<section class="card">
+    <header class="card__header">
+        <h1 id="js-title">Neues Angebot</h1>
+        <div class="card__actions">
+            <a class="button" id="js-settlement" href="#/js" hidden>Abschluss</a>
+            <a class="button" href="#/js">Zurück zur Übersicht</a>
+        </div>
+    </header>
+    <p class="hint" id="js-status"></p>
+    <p class="form-error" id="js-error" hidden></p>
+
+    <form id="js-form" novalidate>
+        <div class="fieldset-grid">
+            <fieldset>
+                <legend>Angebot</legend>
+                <div class="field">
+                    <label for="js-name">Bezeichnung *</label>
+                    <input type="text" id="js-name" maxlength="100">
+                    <p class="field-error" data-error-for="name"></p>
+                </div>
+                <div class="field">
+                    <label for="js-season">Saison *</label>
+                    <select id="js-season"></select>
+                    <p class="field-error" data-error-for="seasonId"></p>
+                </div>
+                <div class="field">
+                    <label for="js-start">Beginn *</label>
+                    <input type="date" id="js-start">
+                    <p class="field-error" data-error-for="startDate"></p>
+                </div>
+                <div class="field">
+                    <label for="js-end">Ende *</label>
+                    <input type="date" id="js-end">
+                    <p class="field-error" data-error-for="endDate"></p>
+                </div>
+                <div class="field">
+                    <label for="js-user-group">Nutzergruppe *</label>
+                    <select id="js-user-group"></select>
+                    <p class="field-error" data-error-for="userGroup"></p>
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend>Kurse (Teams) *</legend>
+                <div id="js-teams"></div>
+                <p class="field-error" data-error-for="teamIds"></p>
+            </fieldset>
+        </div>
+        <div class="actions">
+            <button type="submit" class="button button--primary">Speichern</button>
+            <button type="button" class="button button--danger" id="js-delete" hidden>Löschen</button>
+        </div>
+    </form>
+
+    <form id="js-register" hidden novalidate>
+        <h2>Als angemeldet markieren</h2>
+        <div class="field">
+            <label for="js-number">Angebotsnummer der NDS *</label>
+            <input type="text" id="js-number" maxlength="30">
+            <p class="field-error" data-error-for="offerNumber"></p>
+        </div>
+        <div class="actions">
+            <button type="submit" class="button button--primary">Angemeldet</button>
+        </div>
+    </form>
+
+    <div id="js-courses"></div>
+</section>

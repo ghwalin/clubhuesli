@@ -74,15 +74,70 @@ final class CredentialNotifier
      * @param string      $event   One of the constants of this class.
      * @param string|null $label   Name of the passkey, the new address (masked) or the changed fields, depending on the event.
      * @param string|null $address Address to write to instead of the login address (the former address after a change).
+     * @param string|null $actorName Who made the change, when it was not the person itself (a guardian).
      */
-    public function notify(User $user, string $event, ?string $label = null, ?string $address = null): void
+    public function notify(User $user, string $event, ?string $label = null, ?string $address = null, ?string $actorName = null): void
     {
         try {
             $this->notifyPerson($user, $event, $label, $address);
-            $this->notifyGuardians($user, $event, $label);
+            $this->notifyGuardians($user, $event, $label, $actorName);
         } catch (Throwable $exception) {
             error_log('Benachrichtigung über die Änderung am Konto nicht vorgemerkt: ' . $exception->getMessage());
         }
+    }
+
+    /**
+     * Tells a person, and the guardians of a minor, that sensitive data changed. The mail names the fields, never
+     * the values.
+     *
+     * @param NaturalPerson $person    The person whose data changed.
+     * @param string        $fields    Names of the changed fields.
+     * @param string|null   $actorName Who changed it; null when the person did it.
+     */
+    public function sensitiveDataChanged(NaturalPerson $person, string $fields, ?string $actorName): void
+    {
+        try {
+            $guardians = $person->isMinor() ? $this->confirmedGuardians((string) $person->getId()) : [];
+            $mails     = [];
+            foreach ([$person, ...$guardians] as $recipient) {
+                $to = $recipient->getEmail();
+                if ($to === null || $to === '' || isset($mails[strtolower($to)])) {
+                    continue;
+                }
+                $mails[strtolower($to)] = [
+                    'to'      => $to,
+                    'subject' => 'Clubhüsli: Sensible Daten geändert',
+                    'body'    => sprintf(
+                        "Hallo %s\n\nBei %s wurden folgende Angaben geändert%s: %s.\n\nStimmt das nicht? Dann melde dich bei der Geschäftsstelle.\n\nClubhüsli",
+                        $recipient->getDisplayName(),
+                        $person->getDisplayName(),
+                        $actorName === null ? '' : ' (durch ' . $actorName . ')',
+                        $fields
+                    ),
+                ];
+            }
+            if ($mails !== []) {
+                $this->queue->enqueue(array_values($mails));
+            }
+        } catch (Throwable $exception) {
+            error_log('Benachrichtigung über geänderte Daten nicht vorgemerkt: ' . $exception->getMessage());
+        }
+    }
+
+    /**
+     * @return array<int, NaturalPerson> The guardians who may see the profile of the child.
+     */
+    private function confirmedGuardians(string $childId): array
+    {
+        if ($this->persons === null) {
+            return [];
+        }
+        $waiting = $this->persons->findUnconfirmedGuardianIds($childId);
+
+        return array_values(array_filter(
+            $this->persons->findGuardiansOf($childId),
+            static fn (NaturalPerson $guardian): bool => !in_array(strtolower((string) $guardian->getId()), $waiting, true)
+        ));
     }
 
     /**
@@ -132,7 +187,7 @@ final class CredentialNotifier
      * @param string      $event The event.
      * @param string|null $label The changed fields for personal data.
      */
-    private function notifyGuardians(User $user, string $event, ?string $label): void
+    private function notifyGuardians(User $user, string $event, ?string $label, ?string $actorName): void
     {
         if ($this->persons === null || !isset(self::GUARDIAN_TEXTS[$event])) {
             return;
@@ -141,9 +196,11 @@ final class CredentialNotifier
         if (!$person instanceof NaturalPerson || !$person->isMinor()) {
             return;
         }
-        $what  = sprintf(self::GUARDIAN_TEXTS[$event], (string) $label);
+        $what  = $actorName === null
+            ? sprintf(self::GUARDIAN_TEXTS[$event], (string) $label)
+            : sprintf('hat neue Angaben im Profil: %s', (string) $label);
         $mails = [];
-        foreach ($this->persons->findGuardiansOf((string) $person->getId()) as $guardian) {
+        foreach ($this->confirmedGuardians((string) $person->getId()) as $guardian) {
             $to = $guardian->getEmail();
             if ($to === null || $to === '' || isset($mails[strtolower($to)])) {
                 continue;
@@ -151,7 +208,7 @@ final class CredentialNotifier
             $mails[strtolower($to)] = [
                 'to'      => $to,
                 'subject' => 'Clubhüsli: Änderung am Profil von ' . $person->getDisplayName(),
-                'body'    => sprintf("Hallo %s\n\n%s %s.\n\nDu erhältst diese Nachricht als erziehungsberechtigte Person.\n\nClubhüsli", $guardian->getDisplayName(), $person->getDisplayName(), $what),
+                'body'    => sprintf("Hallo %s\n\n%s %s.%s\n\nDu erhältst diese Nachricht als erziehungsberechtigte Person.\n\nClubhüsli", $guardian->getDisplayName(), $person->getDisplayName(), $what, $actorName === null ? '' : ' Geändert durch ' . $actorName . '.'),
             ];
         }
         if ($mails !== []) {

@@ -61,10 +61,10 @@ final class PersonController
     ];
 
     /**
-     * Further keys a coach may send when capturing a person. The AHV number is write-only for a coach:
-     * it is entered once and never returned to it.
+     * Further keys a coach may send when capturing a person. AHV number, sex, nationality and mother tongue are
+     * write-only for a coach: they are entered once and never returned to it.
      */
-    private const COACH_CAPTURE_INPUT = ['ahvNumber', 'newGuardians'];
+    private const COACH_CAPTURE_INPUT = ['ahvNumber', 'sex', 'nationality', 'motherTongue', 'newGuardians'];
 
     /**
      * @param PersonDao $personDao Data access for persons.
@@ -86,6 +86,8 @@ final class PersonController
         private readonly ?RegistrationDao $registrations = null,
         private readonly ?UserDao $accounts = null,
         private readonly ?CashDao $cash = null,
+        private readonly ?\Clubhuesli\Service\SensitiveData $sensitiveData = null,
+        private readonly ?\Clubhuesli\Service\GuardianLinks $guardianLinks = null,
     ) {
     }
 
@@ -242,7 +244,9 @@ final class PersonController
         $this->assertPersonNumberFree($person);
 
         $captured = $this->saveNewGuardians($person, $linked, $guardians);
+        $newLinks = $this->newLinks($person, null, $user);
         $this->personDao->save($person);
+        $this->recordLinks($person, $newLinks, $user);
 
         $id = $person->getId();
         if ($id !== null && $person instanceof NaturalPerson) {
@@ -322,9 +326,15 @@ final class PersonController
         $person->assertValid();
         $this->assertPersonNumberFree($person);
         $captured = $this->saveNewGuardians($person, $linked, $guardians);
+        $before = $existing instanceof TeamMember ? \Clubhuesli\Service\SensitiveData::values($existing) : [];
+        $newLinks = $this->newLinks($person, $existing, $user);
         $this->personDao->save($person);
+        $this->recordLinks($person, $newLinks, $user);
         foreach (array_keys($captured) as $guardianId) {
             $this->notifyOffice((string) $guardianId, $user);
+        }
+        if ($existing instanceof TeamMember && $person instanceof TeamMember) {
+            $this->sensitiveData?->record($before, $person, $user);
         }
 
         $payload = ['person' => $this->serialise($this->loadPerson($id), $user, true)];
@@ -333,6 +343,72 @@ final class PersonController
         }
 
         return Response::ok($payload);
+    }
+
+    /**
+     * Confirms a guardian that a coach linked: `POST /api/persons/{id}/guardians/{guardianId}/confirm`.
+     * Admin and Geschäftsstelle only, and nobody confirms a link to itself.
+     *
+     * @param array<string, string> $parameters Route parameters with the keys `id` and `guardianId`.
+     *
+     * @return Response The child.
+     *
+     * @throws HttpException When not allowed or nothing waits for a confirmation.
+     */
+    public function confirmGuardian(array $parameters): Response
+    {
+        $user = $this->session->requireUser();
+        if (!$user->mayManagePersons()) {
+            throw HttpException::forbidden();
+        }
+        $child      = $this->loadPerson((string) $parameters['id']);
+        $guardianId = strtolower((string) $parameters['guardianId']);
+        if ($guardianId === strtolower((string) $user->getPersonId())) {
+            throw HttpException::forbidden('Die Verknüpfung zu dir selbst muss jemand anderes bestätigen');
+        }
+        $guardian = $child instanceof TeamMember ? $this->personDao->find($guardianId) : null;
+        if (!$guardian instanceof NaturalPerson || !$this->personDao->confirmGuardianship((string) $child->getId(), $guardianId, (string) $user->getPersonId())) {
+            throw HttpException::notFound('Keine offene Verknüpfung gefunden');
+        }
+        $this->guardianLinks?->confirmed($child, $guardian, $user);
+
+        return Response::ok(['person' => $this->serialise($this->loadPerson((string) $child->getId()), $user, true)]);
+    }
+
+    /**
+     * Returns the guardians that are linked by this request and marks those that need a confirmation: all of them
+     * unless admin or office linked them, and always the link to oneself.
+     *
+     * @return array<int, array{0: NaturalPerson, 1: bool}> Guardian and whether the link is confirmed.
+     */
+    private function newLinks(AbstractPerson $person, ?AbstractPerson $existing, User $user): array
+    {
+        if (!$person instanceof TeamMember) {
+            return [];
+        }
+        $former = $existing instanceof TeamMember ? $existing->getGuardians() : [];
+        $links  = [];
+        foreach (array_diff_key($person->getGuardians(), $former) as $guardian) {
+            $confirmed = $user->mayManagePersons() && strtolower((string) $guardian->getId()) !== strtolower((string) $user->getPersonId());
+            if (!$confirmed) {
+                $person->markGuardianUnconfirmed((string) $guardian->getId());
+            }
+            $links[] = [$guardian, $confirmed];
+        }
+
+        return $links;
+    }
+
+    /**
+     * @param array<int, array{0: NaturalPerson, 1: bool}> $links Result of {@see newLinks()}, after storing.
+     */
+    private function recordLinks(AbstractPerson $person, array $links, User $user): void
+    {
+        foreach ($links as [$guardian, $confirmed]) {
+            if ($person instanceof NaturalPerson) {
+                $this->guardianLinks?->linked($person, $guardian, $user, $confirmed);
+            }
+        }
     }
 
     /**
@@ -382,10 +458,13 @@ final class PersonController
             throw HttpException::badRequest('Erziehungsberechtigte gibt es nur bei Teammitgliedern');
         }
 
+        $existing = clone $person;
         $this->applyGuardians($person, $request->getBody());
         $person->assertValid();
         $this->assertPersonNumberFree($person);
+        $newLinks = $this->newLinks($person, $existing, $user);
         $this->personDao->save($person);
+        $this->recordLinks($person, $newLinks, $user);
 
         return Response::ok(['person' => $this->serialise($this->loadPerson($id), $user, true)]);
     }
@@ -953,8 +1032,12 @@ final class PersonController
                 + ($coached && $withDetail ? $this->guardianNames($person) : []);
         }
 
-        if (array_key_exists('ahvNumber', $data) && !$user->maySeeAhvNumber()) {
-            unset($data['ahvNumber']);
+        // Sex, nationality and mother tongue are treated like the AHV number.
+        if (!$user->maySeeAhvNumber()) {
+            unset($data['ahvNumber'], $data['sex'], $data['nationality'], $data['motherTongue']);
+        }
+        if ($withDetail && $person instanceof TeamMember && $person->getId() !== null) {
+            $data['unconfirmedGuardianIds'] = $this->personDao->findUnconfirmedGuardianIds($person->getId());
         }
         if ($withDetail && $person instanceof NaturalPerson && $person->getId() !== null) {
             $data['children'] = $this->personDao->findChildrenOf($person->getId());

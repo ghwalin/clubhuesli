@@ -6,6 +6,8 @@
 
 import { api, ApiError } from './api.js';
 import { createPasskey, passkeysSupported } from './webauthn.js';
+import { renderChildren } from './children.js';
+import { renderSensitive } from './sensitive.js';
 
 /**
  * Renders the profile page.
@@ -136,10 +138,17 @@ export async function renderProfile(ctx, hooks) {
      *
      * @param {object} profile The profile of the API.
      */
+    let current = null;
     const fill = (profile) => {
         document.getElementById('profile-name').textContent = profile.displayName;
         document.getElementById('profile-roles').textContent = profile.roleLabels.join(', ') || 'keine (Basiszugang)';
         fillPersonal(profile);
+        current = profile;
+        renderSensitive(ctx, document.getElementById('profile-sensitive'), profile.sensitive, {
+            hasPassword: profile.hasPassword,
+            hasPasskey: profile.passkeys.length > 0,
+            freshLogin: profile.freshLogin,
+        });
         document.getElementById('profile-email').value = profile.email ?? '';
         document.getElementById('profile-email-display').textContent = profile.email ?? '';
         document.getElementById('profile-microsoft').hidden = !profile.microsoftLinked;
@@ -198,6 +207,7 @@ export async function renderProfile(ctx, hooks) {
 
     try {
         fill((await api.profile()).profile);
+        void renderChildren(ctx, document.getElementById('profile-tab-children'), document.getElementById('profile-panel-children'), () => current);
         selectTab(document.getElementById('profile-personal-card').hidden ? 'groups' : 'personal');
     } catch (error) {
         ctx.setMessage('profile-error', error instanceof ApiError ? error.message : 'Profil konnte nicht geladen werden');

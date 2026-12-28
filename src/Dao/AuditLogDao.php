@@ -88,6 +88,31 @@ class AuditLogDao
     }
 
     /**
+     * Writes a change of sensitive person data. Only the names of the fields are stored, never the values.
+     *
+     * @param string      $personId Id of the person whose data changed.
+     * @param string|null $actorId  Id of who changed it.
+     * @param string      $fields   Names of the changed fields.
+     */
+    public function logSensitiveChange(string $personId, ?string $actorId, string $fields): void
+    {
+        $this->addSafely(['kind' => 'sensitive_changed', 'personId' => $personId, 'actorId' => $actorId, 'detail' => mb_substr($fields, 0, 100)]);
+    }
+
+    /**
+     * Writes that a guardian was linked to a child or that the link was confirmed.
+     *
+     * @param string      $kind     `guardian_linked` or `guardian_confirmed`.
+     * @param string      $childId  Id of the child.
+     * @param string|null $actorId  Id of who did it.
+     * @param string      $guardian Name of the guardian.
+     */
+    public function logGuardianship(string $kind, string $childId, ?string $actorId, string $guardian): void
+    {
+        $this->addSafely(['kind' => $kind, 'personId' => $childId, 'actorId' => $actorId, 'detail' => mb_substr($guardian, 0, 100)]);
+    }
+
+    /**
      * Stores an entry; a failure is reported in the server log, but never stops the sign-in or the role change.
      *
      * @param array<string, mixed> $entry The entry, see {@see self::add()}.

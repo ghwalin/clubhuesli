@@ -121,6 +121,8 @@ final class ApiKernel
      * @param \Clubhuesli\Dao\CashCtrlLinkDao|null $cashCtrlLinkDao Links between persons and CashCtrl contacts.
      * @param \Clubhuesli\Dao\SettingDao|null $settingDao Settings maintained by the admin.
      * @param \Clubhuesli\Mail\MailTransport|null $testMailTransport Transport of the test mail (from the settings when null).
+     * @param \Clubhuesli\Dao\JsOfferDao|null $jsOfferDao Data access for the «Jugend+Sport» offers.
+     * @param \Clubhuesli\Dao\JsAttendanceDao|null $jsAttendanceDao Data access for the J+S details of events.
      */
     public function __construct(
         ?PersonDao $personDao = null,
@@ -154,7 +156,10 @@ final class ApiKernel
         ?\Clubhuesli\Dao\CashCtrlLinkDao $cashCtrlLinkDao = null,
         ?\Clubhuesli\Dao\SettingDao $settingDao = null,
         ?\Clubhuesli\Mail\MailTransport $testMailTransport = null,
+        ?\Clubhuesli\Dao\JsOfferDao $jsOfferDao = null,
+        ?\Clubhuesli\Dao\JsAttendanceDao $jsAttendanceDao = null,
     ) {
+        $jsOfferDao = $jsOfferDao ?? new \Clubhuesli\Dao\JsOfferDao();
         $cashDao = $cashDao ?? new CashDao();
         $auditLogDao = $auditLogDao ?? new AuditLogDao();
         $personDao     = $personDao ?? new PersonDao();
@@ -174,7 +179,8 @@ final class ApiKernel
         $auth        = new AuthController($userDao, $session, null, $passkeyDao, $webAuthn, $auditLogDao, $registrationDao, $authChallengeDao, null, $this->refreshTokens);
         $mailQueueDao = $mailQueueDao ?? new MailQueueDao();
         $notifier    = new CredentialNotifier($mailQueueDao, $personDao);
-        $profile     = new ProfileController($userDao, $passkeyDao, $session, $webAuthn, $personDao, $reader, $notifier, $authChallengeDao);
+        $sensitiveData = new \Clubhuesli\Service\SensitiveData($auditLogDao, $notifier);
+        $profile     = new ProfileController($userDao, $passkeyDao, $session, $webAuthn, $personDao, $reader, $notifier, $authChallengeDao, new GuardianshipService($personDao), $sensitiveData);
         $recoveryRequestDao = $recoveryRequestDao ?? new RecoveryRequestDao();
         $personNotificationDao = $personNotificationDao ?? new PersonNotificationDao();
         $registration = new RegistrationController(
@@ -205,14 +211,14 @@ final class ApiKernel
             $passkeyDao,
             $notifier
         );
-        $persons     = new PersonController($personDao, $session, $invitations, $reader, $membershipDao, $groupDao, $personNotificationDao, $registrationDao, $userDao, $cashDao);
+        $persons     = new PersonController($personDao, $session, $invitations, $reader, $membershipDao, $groupDao, $personNotificationDao, $registrationDao, $userDao, $cashDao, $sensitiveData, new \Clubhuesli\Service\GuardianLinks($personDao, $userDao, $auditLogDao, $mailQueueDao));
         $accounts    = new AccountController($personDao, $userDao, $session, $reader, $auditLogDao);
-        $seasons     = new SeasonController($seasonDao, $membershipDao, $session);
+        $seasons     = new SeasonController($seasonDao, $membershipDao, $session, $jsOfferDao);
         $groupExport = new GroupExportController($groupDao, $seasonDao, $personDao, $reader, $session);
         $eventDao      = $eventDao ?? new TeamEventDao();
         $participationDao = $participationDao ?? new ParticipationDao();
         $participation = new ParticipationService($participationDao, $eventDao, $reader);
-        $events        = new EventController($eventDao, $groupDao, $reader, $session, $participation);
+        $events        = new EventController($eventDao, $groupDao, $reader, $session, $participation, $jsOfferDao, $jsAttendanceDao ??= new \Clubhuesli\Dao\JsAttendanceDao());
         $memberships = new MembershipController($groupDao, $seasonDao, $membershipDao, $personDao, $reader, $session, $eventDao, $participationDao);
 
         $helperAssignmentTypeDao = $helperAssignmentTypeDao ?? new HelperAssignmentTypeDao();
@@ -221,6 +227,9 @@ final class ApiKernel
         $eventTypes      = new HelperEventTypeController($helperEventTypeDao, $helperAssignmentTypeDao, $session);
         $helperEventDao  = $helperEventDao ?? new HelperEventDao();
         $attendance    = new ParticipationController($participation, $eventDao, $groupDao, $personDao, $reader, $session, new GuardianshipService($personDao), $helperEventDao);
+        $jsOfferDao    = $jsOfferDao ?? new \Clubhuesli\Dao\JsOfferDao();
+        $presence      = new \Clubhuesli\Controller\AttendanceController($participation, $eventDao, $groupDao, $personDao, $reader, $session, new GuardianshipService($personDao), $jsOfferDao, $jsAttendanceDao = $jsAttendanceDao ?? new \Clubhuesli\Dao\JsAttendanceDao());
+        $settlement    = new \Clubhuesli\Controller\JsSettlementController($jsOfferDao, $jsAttendanceDao, $eventDao, $participation, $groupDao, $membershipDao, $personDao, $auditLogDao, $session);
         $groups          = new GroupController(
             $groupDao,
             $seasonDao,
@@ -370,6 +379,11 @@ final class ApiKernel
         $this->router->add('POST', '/auth/invitation/complete', static fn (Request $r): Response => $invitations->complete($r));
         $this->router->add('GET', '/me/profile', static fn (): Response => $profile->show());
         $this->router->add('PUT', '/me/profile', static fn (Request $r): Response => $profile->updatePersonalData($r));
+        $this->router->add('POST', '/me/confirm/options', static fn (): Response => $profile->confirmOptions());
+        $this->router->add('POST', '/me/sensitive', static fn (Request $r): Response => $profile->revealSensitive($r));
+        $this->router->add('PUT', '/me/sensitive', static fn (Request $r): Response => $profile->updateSensitive($r));
+        $this->router->add('GET', '/me/children/{id}/profile', static fn (Request $r, array $p): Response => $profile->childProfile($p));
+        $this->router->add('PUT', '/me/children/{id}/profile', static fn (Request $r, array $p): Response => $profile->updateChildProfile($r, $p));
         $this->router->add('GET', '/me/memberships', static fn (): Response => $profile->memberships());
         $this->router->add('PUT', '/me/email', static fn (Request $r): Response => $profile->changeEmail($r));
         $this->router->add('PUT', '/me/password', static fn (Request $r): Response => $profile->changePassword($r));
@@ -411,6 +425,24 @@ final class ApiKernel
         $this->router->add('GET', '/cashctrl', static fn (): Response => $cashCtrl->index());
         $this->router->add('POST', '/cashctrl/persons/{id}', static fn (Request $r, array $p): Response => $cashCtrl->confirm($r, $p));
 
+        $js = new \Clubhuesli\Controller\JsController($jsOfferDao, $seasonDao, $groupDao, $membershipDao, $personDao, $session, $sensitiveData);
+        $this->router->add('GET', '/js/options', static fn (): Response => $js->options());
+        $this->router->add('GET', '/js/offers', static fn (): Response => $js->index());
+        $this->router->add('POST', '/js/offers', static fn (Request $r): Response => $js->store($r));
+        $this->router->add('GET', '/js/offers/{id}', static fn (Request $r, array $p): Response => $js->show($p));
+        $this->router->add('PUT', '/js/offers/{id}', static fn (Request $r, array $p): Response => $js->update($r, $p));
+        $this->router->add('DELETE', '/js/offers/{id}', static fn (Request $r, array $p): Response => $js->destroy($p));
+        $this->router->add('POST', '/js/offers/{id}/register', static fn (Request $r, array $p): Response => $js->register($r, $p));
+        $this->router->add('PUT', '/js/offers/{id}/courses/{teamId}/persons/{personId}', static fn (Request $r, array $p): Response => $js->include($r, $p));
+        $this->router->add('GET', '/js/persons/{id}', static fn (Request $r, array $p): Response => $js->person($p));
+        $this->router->add('PUT', '/js/persons/{id}', static fn (Request $r, array $p): Response => $js->updatePerson($r, $p));
+        $this->router->add('GET', '/js/offers/{id}/check', static fn (Request $r, array $p): Response => $settlement->check($p));
+        $this->router->add('GET', '/js/offers/{id}/courses/{teamId}/attendance.csv', static fn (Request $r, array $p): Response => $settlement->attendance($p));
+        $this->router->add('GET', '/js/offers/{id}/courses/{teamId}/activities.csv', static fn (Request $r, array $p): Response => $settlement->activities($p));
+        $this->router->add('GET', '/js/offers/{id}/courses/{teamId}/persons.csv', static fn (Request $r, array $p): Response => $settlement->persons($p));
+        $this->router->add('POST', '/js/offers/{id}/close', static fn (Request $r, array $p): Response => $settlement->close($p));
+        $this->router->add('POST', '/js/offers/{id}/reopen', static fn (Request $r, array $p): Response => $settlement->reopen($p));
+
         $licenses = new LicenseController($personDao, $reader, $session);
         $this->router->add('GET', '/licenses', static fn (Request $r): Response => $licenses->index($r));
         $this->router->add(
@@ -426,6 +458,7 @@ final class ApiKernel
         $this->router->add('GET', '/persons', static fn (Request $r): Response => $persons->index($r));
         $this->router->add('POST', '/persons', static fn (Request $r): Response => $persons->store($r));
         $this->router->add('GET', '/persons/{id}', static fn (Request $r, array $p): Response => $persons->show($r, $p));
+        $this->router->add('POST', '/persons/{id}/guardians/{guardianId}/confirm', static fn (Request $r, array $p): Response => $persons->confirmGuardian($p));
         $this->router->add('PUT', '/persons/{id}', static fn (Request $r, array $p): Response => $persons->update($r, $p));
         $this->router->add(
             'DELETE',
@@ -571,7 +604,11 @@ final class ApiKernel
         $this->router->add('GET', '/me/events/{id}', static fn (Request $r, array $p): Response => $attendance->event($r, $p));
         $this->router->add('POST', '/me/absences', static fn (Request $r): Response => $attendance->absence($r));
         $this->router->add('PUT', '/events/{id}/participation', static fn (Request $r, array $p): Response => $attendance->respond($r, $p));
-        $this->router->add('GET', '/events/{id}/participations', static fn (Request $r, array $p): Response => $attendance->answers($r, $p));
+        $this->router->add('GET', '/events/{id}/participations', static fn (Request $r, array $p): Response => $presence->show($r, $p));
+        $this->router->add('PUT', '/events/{id}/participations/{personId}', static fn (Request $r, array $p): Response => $presence->update($r, $p));
+        $this->router->add('POST', '/events/{id}/awk', static fn (Request $r, array $p): Response => $presence->confirm($r, $p));
+        $this->router->add('PUT', '/events/{id}/training-day', static fn (Request $r, array $p): Response => $presence->trainingDay($r, $p));
+        $this->router->add('GET', '/awk', static fn (Request $r): Response => $presence->index($r));
         $this->router->add('GET', '/teams/{id}/events', static fn (Request $r, array $p): Response => $events->index($r, $p));
         $this->router->add('POST', '/teams/{id}/events', static fn (Request $r, array $p): Response => $events->store($r, $p));
         $this->router->add('GET', '/groups/{id}/events', static fn (Request $r, array $p): Response => $events->indexForGroup($r, $p));

@@ -34,7 +34,8 @@ final class AuditLogController
      * Lists the newest entries: `GET /api/auth/log`.
      *
      * @param Request $request Request with the optional filters `person` (id), `result` (`ok`, `wrong`, `locked`, `rejected`),
-     *                         `kind` (`login`, `role_assigned`, `role_removed`, `token_reuse`, `logout_all`) and `limit` (default 200, at most 500).
+     *                         `kind` (`login`, `role_assigned`, `role_removed`, `token_reuse`, `logout_all`, `js_reopened`, `sensitive_changed`,
+     * `guardian_linked`, `guardian_confirmed`) and `limit` (default 200, at most 500).
      *
      * @return Response The `entries` with the names of the persons.
      *
@@ -53,7 +54,7 @@ final class AuditLogController
         if ($result !== null && $result !== '' && !in_array($result, ['ok', 'wrong', 'locked', 'rejected'], true)) {
             throw new ValidationException('result', 'Ungültiges Ergebnis');
         }
-        if ($kind !== null && $kind !== '' && !in_array($kind, ['login', 'role_assigned', 'role_removed', 'token_reuse', 'logout_all'], true)) {
+        if ($kind !== null && $kind !== '' && !in_array($kind, ['login', 'role_assigned', 'role_removed', 'token_reuse', 'logout_all', 'js_reopened', 'sensitive_changed', 'guardian_linked', 'guardian_confirmed'], true)) {
             throw new ValidationException('kind', 'Ungültige Art');
         }
         $limit = (int) ($request->getQueryParam('limit') ?? 200);

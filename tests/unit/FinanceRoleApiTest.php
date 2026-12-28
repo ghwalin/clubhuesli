@@ -195,4 +195,20 @@ final class FinanceRoleApiTest extends TestCase
     {
         return $this->kernel->handle(Request::create($method, $path, $body));
     }
+
+    /**
+     * The J+S coordinator may see the AHV number, but has no access to the person endpoints yet.
+     */
+    public function testJsCoordinatorHasNoAccessToPersonData(): void
+    {
+        self::assertFalse(Role::JS_COORDINATOR->mayManagePersons());
+        self::assertFalse(Role::JS_COORDINATOR->mayCapturePersons());
+        self::assertFalse(Role::JS_COORDINATOR->mayReadContacts());
+        self::assertTrue(Role::JS_COORDINATOR->maySeeAhvNumber());
+
+        $this->loginAs(Role::JS_COORDINATOR);
+        self::assertSame(403, $this->send('GET', '/persons')->getStatus());
+        self::assertSame(403, $this->send('GET', "/persons/{$this->playerId}")->getStatus());
+    }
+
 }

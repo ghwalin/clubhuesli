@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status (27.12.2026):** Umgesetzt und getestet (`tests/behat/features/finanzen.feature`, `tests/behat/ui/finanzen.feature`, `tests/unit/FinanceRoleApiTest.php`). Finanzen ohne Admin- oder Geschäftsstellen-Rolle hat eine eigene Ansicht «Personen» (`#/contacts`). Migration `database/migrations/2026-12-27_finance_role.sql`. Code-Review, Sichtprüfung und Abnahme offen.
+> **Status (27.12.2026):** Umgesetzt und getestet (`tests/behat/features/finanzen.feature`, `tests/behat/ui/finanzen.feature`, `tests/unit/FinanceRoleApiTest.php`). Finanzen ohne Admin- oder Geschäftsstellen-Rolle hat eine eigene Ansicht «Personen» (`#/contacts`). Migration `database/migrations/2026-12-27_1_finance_role.sql`. Code-Review, Sichtprüfung und Abnahme offen.
 
 ## 📖 User Story
 

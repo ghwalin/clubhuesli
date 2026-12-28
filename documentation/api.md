@@ -31,15 +31,14 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | POST    | `/api/rsvp`                  | Ohne Anmeldung: über den Link antworten (`token`, `status`, `reason`, `comment`), Regeln wie in der App, nur bis zum Anmeldeschluss |
 | GET, PUT | `/api/teams/{id}/reminders` | Erinnerungszeitpunkte des Teams (Coaches): `days`, beim Ändern Text wie `10, 5`; leer = keine Erinnerungen |
 | POST    | `/api/me/absences`           | Für einen Zeitraum abmelden (`from`, `to`, `reason`, `comment`), auch für später erfasste Termine; mit `childId` für ein minderjähriges Kind, sonst `403` |
-| GET     | `/api/events/{id}/participations` | Antworten des Teams (Coaches): `players` und `coaches`, getrennt gezählt; `answeredBy` nennt die erziehungsberechtigte Person, die geantwortet hat |
 | PUT     | `/api/me/email`              | Eigene E-Mail-Adresse ändern (`email`, `currentPassword`) |
 | PUT     | `/api/me/password`           | Eigenes Passwort ändern (`currentPassword`, `newPassword`, `newPasswordRepeat`); beendet die anderen Sitzungen |
 | POST    | `/api/me/passkeys/options`   | Passkey anlegen: Challenge und Optionen (`currentPassword`; ohne Passwort genügt eine Anmeldung mit Passkey oder Chilis-Konto vor höchstens 5 Minuten) |
 | POST    | `/api/me/passkeys`           | Passkey speichern (`credential`, `label`, `currentPassword` wie oben) |
 | DELETE  | `/api/me/passkeys/{id}`      | Passkey entfernen (`currentPassword` wie oben im Body; nie die letzte Anmeldemethode) |
-| GET     | `/api/persons`               | Personenliste (`search`, `personType`, `invitation`; nur Admin zusätzlich `role=admin\|office\|coach\|helper_coordinator\|finance\|none`, die Einträge tragen dann `roles`). Die Rolle `finance` liest hier, in `GET /api/persons/{id}` und in `GET /api/persons/{id}/memberships` alle Personen, aber nur Name, Firma, Kontaktperson, Adresse, E-Mail-Adresse und Gruppen (Liste: `groups` der aktuellen Saison, `active`; `search` wird ignoriert); jede Änderung ergibt `403` |
+| GET     | `/api/persons`               | Personenliste (`search`, `personType`, `invitation`; nur Admin zusätzlich `role=admin\|office\|coach\|helper_coordinator\|finance\|js_coordinator\|none`, die Einträge tragen dann `roles`). Die Rolle `finance` liest hier, in `GET /api/persons/{id}` und in `GET /api/persons/{id}/memberships` alle Personen, aber nur Name, Firma, Kontaktperson, Adresse, E-Mail-Adresse und Gruppen (Liste: `groups` der aktuellen Saison, `active`; `search` wird ignoriert); jede Änderung ergibt `403` |
 | GET     | `/api/persons/{id}/account`  | Konto/Rolle einer natürlichen Person, Admin und Geschäftsstelle (`availableRoles` enthält für die Geschäftsstelle nur `coach` und `helper_coordinator`, `canManageAccount` ist dann `false`) |
-| PUT     | `/api/persons/{id}/account`  | Rollen zuweisen (`roles`: Liste aus `admin`, `office`, `coach`, `helper_coordinator`, `finance`; `coach` braucht eine Teamzuordnung als Coach in der aktuellen Saison; eine leere Liste nimmt alle Rollen weg, Passwort und Microsoft-Verknüpfung bleiben = Basiszugang; dazu `active`, `password`, `unlinkMicrosoft`), Admin; die Geschäftsstelle ändert nur `roles` und nur `coach` und `helper_coordinator`, die übrigen Rollen bleiben (sonst `403`) |
+| PUT     | `/api/persons/{id}/account`  | Rollen zuweisen (`roles`: Liste aus `admin`, `office`, `coach`, `helper_coordinator`, `finance`, `js_coordinator`; `coach` braucht eine Teamzuordnung als Coach in der aktuellen Saison; eine leere Liste nimmt alle Rollen weg, Passwort und Microsoft-Verknüpfung bleiben = Basiszugang; dazu `active`, `password`, `unlinkMicrosoft`), Admin; die Geschäftsstelle ändert nur `roles` und nur `coach` und `helper_coordinator`, die übrigen Rollen bleiben (sonst `403`) |
 | POST    | `/api/persons/{id}/invitation` | Neuen Einladungslink erzeugen (frühere werden ungültig); Admin, Geschäftsstelle, Coach (nur für selbst erfasste Personen); der Link steht nur in dieser Antwort |
 | POST    | `/api/persons/{id}/invitation/send` | Einladung per E-Mail senden, nur auf diese Anfrage; Body `link` (oder `token`) mit dem Link, den der Client hält (der Server speichert nur den Hash); Mail an die Person, ohne eigene Adresse an die erste erziehungsberechtigte Person mit Adresse; `422` bei ungültigem oder ersetztem Link und ohne Adresse |
 | POST    | `/api/persons/{id}/access/reset` | Zugang zurücksetzen, **nur Admin**, nicht für den eigenen Zugang: entfernt alle Passkeys und das Passwort, beendet alle Sitzungen, startet die 14-Tage-Frist für das Passwort neu und liefert einen neuen Einladungslink (`invitation`, einmalig im Klartext) und `removedPasskeys`; die Person erhält eine Mail |
@@ -112,11 +111,50 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | POST    | `/api/teams/{id}/cash/{fines\|payments\|expenses}/{entryId}/cancel` | Eintrag stornieren (`reason`); er bleibt sichtbar und zählt nicht mehr. Mail an die Betroffenen (nicht bei Ausgaben und Überträgen); Kassenwart/in |
 | POST    | `/api/teams/{id}/cash/reminders` | Zahlungserinnerung (`personIds` oder `all: true`); Antwort `reminded`, `unreachable`; Kassenwart/in |
 | POST    | `/api/teams/{id}/cash/takeover` | Stand aus SpielerPlus (`date`, `balance`, `accounts` mit `personId` und `amount`, negativ = Guthaben); keine Mails; Kassenwart/in |
-| POST    | `/api/persons`               | Person erfassen. Bei minderjährigen Teammitgliedern optional `newGuardians` (Liste aus `firstName`, `lastName`, `email`, `phone`): erfasst die Erziehungsberechtigten gleich mit und ordnet sie zu; wer als Erwachsene/r mit gleichem Namen und gleicher E-Mail schon erfasst ist, wird verknüpft. Antwort zusätzlich `guardians` (`person`, `isNew`, `invitation`). Coaches dürfen beim Erfassen `ahvNumber` mitschicken; sie erhalten die Nummer nie zurück |
+| POST    | `/api/persons`               | Person erfassen. Bei minderjährigen Teammitgliedern optional `newGuardians` (Liste aus `firstName`, `lastName`, `email`, `phone`): erfasst die Erziehungsberechtigten gleich mit und ordnet sie zu; wer als Erwachsene/r mit gleichem Namen und gleicher E-Mail schon erfasst ist, wird verknüpft. Antwort zusätzlich `guardians` (`person`, `isNew`, `invitation`). Coaches dürfen beim Erfassen `ahvNumber`, `sex` (`m`, `w`), `nationality` (`CH`, `FL`, `Andere`) und `motherTongue` (`DE`, `FR`, `IT`, `Andere`) mitschicken; sie erhalten die Angaben nie zurück |
 | GET     | `/api/persons/{id}`          | Person inkl. Erziehungsberechtigte und Kinder   |
 | PUT     | `/api/persons/{id}`          | Person ändern. Coaches: bei minderjährigen Spielerinnen der eigenen Teams Erziehungsberechtigte ergänzen (`newGuardians` wie bei `POST`; entfernen nicht möglich); sie sehen davon nur die Namen |
 | DELETE  | `/api/persons/{id}`          | Person löschen                                  |
 | PUT     | `/api/persons/{id}/guardians`| Erziehungsberechtigte setzen (`guardianIds`)    |
+| GET     | `/api/js/options`            | J+S (Admin, J+S Koordination, wie alle `/api/js/…`): Saisons, aktive Teams, Nutzergruppen |
+| GET, POST | `/api/js/offers`           | J+S-Angebote auflisten; anlegen (`name`, `seasonId`, `startDate`, `endDate`, `userGroup`, `teamIds`) |
+| GET, PUT, DELETE | `/api/js/offers/{id}` | Angebot mit Kursen, Personen und fehlenden Angaben; ändern; löschen (nur in Vorbereitung) |
+| POST    | `/api/js/offers/{id}/register` | Als angemeldet markieren (`offerNumber`)     |
+| PUT     | `/api/js/offers/{id}/courses/{teamId}/persons/{personId}` | Person ab- oder wieder anwählen (`included`) |
+| GET     | `/api/events/{id}/participations` | Status von Spielerinnen und Coaches (Coach des Teams; bei J+S-Kursen auch Admin und J+S Koordination, ohne Gründe); mit `canEdit` und `awk` |
+| PUT     | `/api/events/{id}/participations/{personId}` | Status einer Person setzen (`status`: `attending`, `absent`), auch nach dem Termin |
+| POST    | `/api/events/{id}/awk`       | Anwesenheit bestätigen (`present`, `duration`, bei Trainings `startTime`, `location`) |
+| PUT     | `/api/events/{id}/training-day` | Anlass eines Kursteams als J+S-Trainingstag (`trainingDay`; Admin, J+S Koordination) |
+| GET     | `/api/awk`                   | Offene Anwesenheitskontrollen und Anlässe (`filter=all`: auch erfasste) |
+| GET     | `/api/js/offers/{id}/check`  | Abschluss prüfen: je Kurs fehlende und ungültige Kontrollen, Personen ohne J+S-Nummer |
+| GET     | `/api/js/offers/{id}/courses/{teamId}/attendance.csv` | AWK-Import der NDS; `409`, solange etwas fehlt |
+| GET     | `/api/js/offers/{id}/courses/{teamId}/activities.csv` | Aktivitätenimport der NDS (nur Aktivitäten mit Anwesenden); `409`, solange Kontrollen fehlen oder ungültig sind |
+| GET     | `/api/js/offers/{id}/courses/{teamId}/persons.csv` | Personenimport der NDS; `409`, wenn Pflichtangaben fehlen |
+| POST    | `/api/js/offers/{id}/close`, `…/reopen` | Abschliessen (nur angemeldete) bzw. wieder öffnen (Protokolleintrag `js_reopened`) |
+| GET, PUT | `/api/js/persons/{id}`      | Person eines Kursteams (Name, Geburtsdatum, Adresse, Kontakt, AHV-, J+S-Nummer); änderbar nur `ahvNumber`, `jsNumber`, `sex`, `nationality`, `motherTongue`; sonst `403` |
 
 Fehler kommen als `{"error": "…"}`, Validierungsfehler zusätzlich mit
 `{"errors": [{"field": "birthDate", "message": "…"}]}` und Status 422.
+
+## Sensible Daten und Kinderprofile
+`GET /me/profile` liefert `sensitive` nur verdeckt (oder `null`, wenn die Person kein Teammitglied ist).
+
+| Endpunkt | Zweck |
+|---|---|
+| `POST /me/confirm/options` | Optionen für die Bestätigung mit Passkey |
+| `POST /me/sensitive` | Werte anzeigen: `currentPassword` oder `credential` (oder frische Anmeldung), `childId` für ein Kind; Antwort `values`, `token` |
+| `PUT /me/sensitive` | Speichern mit `token` (5 Minuten), `childId`, `ahvNumber`, `sex`, `nationality`, `motherTongue` |
+| `GET /me/children/{id}/profile` | Profil eines minderjährigen Kindes (403, wenn nicht berechtigt) |
+| `PUT /me/children/{id}/profile` | Personalien des Kindes, mit `currentPassword` der erziehungsberechtigten Person |
+
+Änderungen stehen im Protokoll mit `kind` = `sensitive_changed` (nur Feldnamen).
+
+## Bestätigung von Erziehungsberechtigten
+Verknüpft jemand ohne Admin- oder Geschäftsstellen-Rolle (Coach) eine erziehungsberechtigte Person, oder verknüpft sich jemand selbst, ist die Verknüpfung unbestätigt: An- und Abmelden geht, Profil und sensible Daten des Kindes nicht (403), und es gehen keine Mails über Profiländerungen an diese Person.
+
+`POST /persons/{id}/guardians/{guardianId}/confirm` (Admin, Geschäftsstelle; nicht für sich selbst). `GET /persons/{id}` liefert dazu `unconfirmedGuardianIds`. Protokoll: `guardian_linked`, `guardian_confirmed` (Detail: Name der erziehungsberechtigten Person). Importe gelten als bestätigt und werden nicht protokolliert.
+
+## Termine durch die J+S Koordination
+`POST /teams/{id}/events`, `PATCH /events/{id}`, `POST /events/{id}/cancel` und `DELETE /events/{id}` stehen für Trainings und Matches ausser den Coaches des Teams auch `js_coordinator` und `admin` offen, wenn das Team zu einem nicht abgeschlossenen J+S-Angebot gehört. `GET /teams/{id}/events` liefert `canEdit`.
+
+Trainings und Matches dürfen mit vergangenem Datum erfasst werden, ausser der Tag liegt in einem abgeschlossenen J+S-Angebot des Teams (422). Anlässe einer Gruppe nicht. Vergangene Termine lassen sich nicht ändern oder absagen. `DELETE /events/{id}` löscht ein vergangenes Training oder Match samt An- und Abmeldungen (nur diesen Termin, `scope` wird ignoriert), ausser die AWK ist bestätigt oder das Angebot abgeschlossen (409).

@@ -6,6 +6,7 @@
  */
 
 import { api, ApiError } from './api.js';
+import { showAttendanceBox } from './attendance-box.js';
 import { Pager } from './pager.js';
 
 /**
@@ -45,9 +46,10 @@ function showError(error, messageId, ctx, fallback) {
  *     only events of kind «Anlass» are created and changed; otherwise only trainings and matches.
  * @returns {Promise<void>}
  */
-export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) {
+export async function renderTeamEvents(ctx, teamId, { canEdit: mayEdit, group = false, back = `#/groups/${teamId}` }) {
+    let canEdit = mayEdit;
     await ctx.showView('events');
-    document.getElementById('events-back').href = `#/groups/${teamId}`;
+    document.getElementById('events-back').href = back;
     if (group) {
         // Only events of a group are created here.
         findKindSelect().querySelectorAll('option').forEach((option) => {
@@ -169,11 +171,13 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
         // Events of a group are looked after by admin and Geschäftsstelle, trainings and matches by the coach.
         const editable = canEdit && (event.kind === 'event') === group;
         const status = cancelled ? '<span class="badge badge--minor">abgesagt</span>' : (event.past ? 'vorbei' : 'geplant');
+        // A past training or match can only be deleted (recorded by mistake).
+        const deletable = !event.past || event.kind !== 'event';
         const actions = !editable ? '' : `
             <button type="button" class="button button--small" data-answers="${event.id}">Teilnahme</button>
             ${event.past ? '' : `<button type="button" class="button button--small" data-edit="${event.id}">Bearbeiten</button>
-            ${cancelled ? '' : `<button type="button" class="button button--small" data-cancel="${event.id}">Absagen</button>`}
-            <button type="button" class="button button--small button--danger" data-delete="${event.id}">Löschen</button>`}`;
+            ${cancelled ? '' : `<button type="button" class="button button--small" data-cancel="${event.id}">Absagen</button>`}`}
+            ${deletable ? `<button type="button" class="button button--small button--danger" data-delete="${event.id}">Löschen</button>` : ''}`;
 
         return `<tr${event.past ? ' style="opacity:.6"' : ''}>
             <td>${ctx.formatDate(event.date)}</td>
@@ -197,6 +201,12 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
         try {
             const result = group ? await api.groupEvents(teamId) : await api.teamEvents(teamId);
             events = result.events;
+            // For a team the server decides who plans its trainings and matches.
+            if (!group) {
+                canEdit = canEdit && result.canEdit;
+                document.getElementById('event-card').hidden = !canEdit;
+                document.getElementById('events-actions-head').hidden = !canEdit;
+            }
             document.getElementById('events-title').textContent = `Termine ${result.team.name}`;
         } catch (error) {
             rows.innerHTML = '';
@@ -216,7 +226,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
             : pager.slice(events).map(row).join('');
 
         rows.querySelectorAll('[data-answers]').forEach((button) => button.addEventListener('click', () => {
-            void showAnswers(button.dataset.answers, button.closest('table'));
+            void showAttendanceBox(ctx, button.dataset.answers, button.closest('table'), { errorId: 'events-error' });
         }));
         rows.querySelectorAll('[data-edit]').forEach((button) => button.addEventListener('click', () => {
             startEdit(events.find((item) => item.id === button.dataset.edit));
@@ -231,10 +241,14 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
         }));
         rows.querySelectorAll('[data-delete]').forEach((button) => button.addEventListener('click', () => {
             const id = button.dataset.delete;
-            const series = events.find((item) => item.id === id)?.seriesId;
+            const target = events.find((item) => item.id === id);
+            // Of a past event only this one can go, together with its answers.
+            const series = target?.past ? null : target?.seriesId;
             confirmInline(
                 button.closest('table'),
-                'Termin wirklich löschen? Ein Termin mit Teilnahmen kann nur abgesagt werden.',
+                target?.past
+                    ? 'Vergangenen Termin wirklich löschen? Erfasste An- und Abmeldungen gehen verloren.'
+                    : 'Termin wirklich löschen? Ein Termin mit Teilnahmen kann nur abgesagt werden.',
                 [
                     { label: series ? 'Nur diesen löschen' : 'Ja, löschen', danger: true, run: () => act(() => api.deleteEvent(id), 'Termin gelöscht.') },
                     ...(series ? [{
@@ -250,47 +264,6 @@ export async function renderTeamEvents(ctx, teamId, { canEdit, group = false }) 
                 ],
             );
         }));
-    }
-
-    /**
-     * Shows who registered and cancelled for an event, with the reasons (coaches of the team only).
-     *
-     * @param {string} eventId Id of the event.
-     * @param {HTMLElement} anchor Element after which the list appears.
-     * @returns {Promise<void>}
-     */
-    async function showAnswers(eventId, anchor) {
-        document.querySelectorAll('.confirm[data-answers-box]').forEach((element) => element.remove());
-        let result;
-        try {
-            result = await api.eventAnswers(eventId);
-        } catch (error) {
-            ctx.setMessage('events-error', error instanceof ApiError ? error.message : 'Teilnahme konnte nicht geladen werden');
-            return;
-        }
-        const label = { attending: 'angemeldet', absent: 'abgemeldet', open: 'offen' };
-        const box = document.createElement('div');
-        box.className = 'confirm';
-        box.dataset.answersBox = '1';
-        const summary = (counts) => `${counts.attending} angemeldet, ${counts.absent} abgemeldet, ${counts.open} offen`;
-        const item = (player) => {
-            const details = [
-                player.reasonLabel,
-                player.comment,
-                player.shortNotice ? 'kurzfristig' : null,
-                player.answeredBy ? `Antwort von Elternteil ${player.answeredBy}` : null,
-            ].filter(Boolean).map((value) => ctx.escapeHtml(value)).join(', ');
-            return `<li>${ctx.escapeHtml(player.displayName)}: ${label[player.status]}${details ? ` (${details})` : ''}</li>`;
-        };
-        // Coaches are listed and counted separately; an event of a group has none.
-        const coaches = result.coaches.length === 0 ? ''
-            : `<p><strong>Coaches: ${summary(result.coachCounts)}</strong></p><ul class="list">${result.coaches.map(item).join('')}</ul>`;
-        box.innerHTML = `<p><strong>${result.coaches.length > 0 ? 'Spielerinnen: ' : ''}${summary(result.counts)}</strong></p>
-            <ul class="list">${result.players.map(item).join('') || '<li class="hint">Keine Spielerinnen im Team.</li>'}</ul>
-            ${coaches}
-            <button type="button" class="button" data-close>Schliessen</button>`;
-        anchor.insertAdjacentElement('afterend', box);
-        box.querySelector('[data-close]').addEventListener('click', () => box.remove());
     }
 
     /**

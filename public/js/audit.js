@@ -12,6 +12,10 @@ const KINDS = {
     role_removed: 'Rolle entzogen',
     token_reuse: 'Token wiederverwendet',
     logout_all: 'Überall abgemeldet',
+    js_reopened: 'J+S-Angebot wieder geöffnet',
+    sensitive_changed: 'Sensible Daten geändert',
+    guardian_linked: 'Erziehungsberechtigte verknüpft',
+    guardian_confirmed: 'Erziehungsberechtigte bestätigt',
 };
 
 /** Labels of the sign-in methods. */
@@ -19,7 +23,7 @@ const METHODS = { password: 'Passwort', passkey: 'Passkey', microsoft: 'Microsof
 /** Labels of the results of a sign-in. */
 const RESULTS = { ok: 'erfolgreich', wrong: 'falsch', locked: 'gesperrt', rejected: 'abgelehnt' };
 /** Labels of the roles. */
-const ROLES = { admin: 'Admin', office: 'Geschäftsstelle', coach: 'Coach', helper_coordinator: 'Helferkoordinatorin', finance: 'Finanzen' };
+const ROLES = { admin: 'Admin', office: 'Geschäftsstelle', coach: 'Coach', helper_coordinator: 'Helferkoordinatorin', finance: 'Finanzen', js_coordinator: 'J+S Koordination' };
 
 /**
  * Renders the audit log.

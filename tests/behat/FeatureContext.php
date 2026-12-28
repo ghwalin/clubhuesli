@@ -54,6 +54,12 @@ use RuntimeException;
  */
 final class FeatureContext implements Context
 {
+    /** @var \Clubhuesli\Dao\JsOfferDao|null «Jugend+Sport» offers; null uses the database. */
+    private ?\Clubhuesli\Dao\JsOfferDao $jsOfferDao = null;
+
+    /** @var \Clubhuesli\Dao\JsAttendanceDao|null J+S details of events; null uses the database. */
+    private ?\Clubhuesli\Dao\JsAttendanceDao $jsAttendanceDao = null;
+
     use AuditSteps;
     use CalendarSteps;
     use CashSteps;
@@ -305,6 +311,8 @@ final class FeatureContext implements Context
             $this->participationDao = new \Clubhuesli\Tests\Fake\InMemoryParticipationDao();
             $this->resetHelperData(null);
             $this->cashDao          = new \Clubhuesli\Tests\Fake\InMemoryCashDao();
+            $this->jsOfferDao       = new \Clubhuesli\Tests\Fake\InMemoryJsOfferDao();
+            $this->jsAttendanceDao  = new \Clubhuesli\Tests\Fake\InMemoryJsAttendanceDao();
         }
         unset($this->userDao); // a new scenario starts without accounts
         $userDao             = $this->newUserDao();
@@ -1277,6 +1285,41 @@ final class FeatureContext implements Context
     }
 
     /**
+     * Confirms a guardian as the person that is logged in.
+     */
+    #[When('/^ich die Verknüpfung von "([^"]*)" mit "([^"]*)" bestätige$/')]
+    public function iConfirmTheGuardian(string $guardian, string $child): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/persons/' . $this->idOf($child) . '/guardians/' . $this->idOf($guardian) . '/confirm'));
+    }
+
+    #[Then('/^wird die Bestätigung mit dem Status (\d+) abgelehnt$/')]
+    public function theConfirmationIsRefused(int $status): void
+    {
+        if ($this->response->getStatus() !== $status) {
+            throw new RuntimeException("Status {$this->response->getStatus()} statt {$status}");
+        }
+    }
+
+    #[Then('/^wartet die Verknüpfung von "([^"]*)" mit "([^"]*)" auf eine Bestätigung$/')]
+    public function theLinkWaits(string $guardian, string $child): void
+    {
+        if (!in_array($this->idOf($guardian), $this->personDao->findUnconfirmedGuardianIds($this->idOf($child)), true)) {
+            throw new RuntimeException('Die Verknüpfung wartet nicht auf eine Bestätigung');
+        }
+    }
+
+    #[Then('/^ist die Verknüpfung von "([^"]*)" mit "([^"]*)" bestätigt$/')]
+    public function theLinkIsConfirmed(string $guardian, string $child): void
+    {
+        $guardians = array_map(static fn ($person): string => (string) $person->getId(), $this->personDao->findGuardiansOf($this->idOf($child)));
+        if (!in_array($this->idOf($guardian), $guardians, true)
+            || in_array($this->idOf($guardian), $this->personDao->findUnconfirmedGuardianIds($this->idOf($child)), true)) {
+            throw new RuntimeException('Die Verknüpfung ist nicht bestätigt');
+        }
+    }
+
+    /**
      * Captures a player of full age with an AHV number, as a coach does it.
      *
      * @param string $name Display name «First Last».
@@ -1839,7 +1882,9 @@ final class FeatureContext implements Context
             $this->refreshTokenDao,
             $this->groupMailDao,
             $this->eventNotificationDao,
-            $this->cashDao
+            $this->cashDao,
+            jsOfferDao: $this->jsOfferDao,
+            jsAttendanceDao: $this->jsAttendanceDao
         );
     }
 
@@ -3656,6 +3701,20 @@ final class FeatureContext implements Context
         $json = json_encode($this->kernel->handle(Request::create('GET', '/me/profile'))->getData(), JSON_UNESCAPED_UNICODE);
         if (str_contains((string) $json, '"' . $field . '"')) {
             throw new RuntimeException("Das Profil enthält das Feld «{$field}»");
+        }
+    }
+
+    /**
+     * Checks that the profile does not deliver a value anywhere.
+     *
+     * @param string $value The value.
+     */
+    #[Then('/^enthält das Profil den Wert "([^"]*)" nicht$/')]
+    public function theProfileDoesNotContain(string $value): void
+    {
+        $json = json_encode($this->kernel->handle(Request::create('GET', '/me/profile'))->getData(), JSON_UNESCAPED_UNICODE);
+        if (str_contains((string) $json, $value)) {
+            throw new RuntimeException("Das Profil enthält «{$value}»");
         }
     }
 

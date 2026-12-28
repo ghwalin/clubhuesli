@@ -41,6 +41,21 @@ final class GuardianshipService
     }
 
     /**
+     * Tells whether a guardian may see and change the profile of a child, including the sensitive data: a minor
+     * child of the guardian whose link is confirmed. A link entered by a coach waits for the office.
+     *
+     * @param string $guardianId Id of the guardian.
+     * @param string $childId    Id of the child.
+     *
+     * @return bool True when access is allowed.
+     */
+    public function mayMaintain(string $guardianId, string $childId): bool
+    {
+        return $this->mayActFor($guardianId, $childId)
+            && !in_array(strtolower($guardianId), array_map('strtolower', $this->personDao->findUnconfirmedGuardianIds(strtolower($childId))), true);
+    }
+
+    /**
      * Returns the guardians who are informed together with a person: those of a minor, nobody for an adult.
      *
      * @param string $personId Id of the person.

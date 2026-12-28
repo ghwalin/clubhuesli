@@ -551,6 +551,103 @@ export const api = {
     },
 
     /**
+     * Lists the «Jugend+Sport» offers.
+     *
+     * @returns {Promise<Array<object>>} The offers.
+     */
+    async jsOffers() {
+        return (await request('js/offers')).offers;
+    },
+
+    /**
+     * Returns the seasons, teams and user groups an offer can choose from.
+     *
+     * @returns {Promise<{seasons: object[], teams: object[], userGroups: number[]}>} The choices.
+     */
+    async jsOptions() {
+        return request('js/options');
+    },
+
+    /**
+     * Returns an offer with its courses and persons.
+     *
+     * @param {string} id Id of the offer.
+     * @returns {Promise<object>} The offer.
+     */
+    async jsOffer(id) {
+        return (await request(`js/offers/${id}`)).offer;
+    },
+
+    /**
+     * Creates an offer (without id) or changes it.
+     *
+     * @param {string|null} id Id of the offer.
+     * @param {object} data Attributes of the offer.
+     * @returns {Promise<object>} The offer.
+     */
+    async saveJsOffer(id, data) {
+        const payload = id === null
+            ? await request('js/offers', { method: 'POST', body: data })
+            : await request(`js/offers/${id}`, { method: 'PUT', body: data });
+        return payload.offer;
+    },
+
+    /**
+     * Deletes an offer in preparation.
+     *
+     * @param {string} id Id of the offer.
+     * @returns {Promise<void>}
+     */
+    async deleteJsOffer(id) {
+        await request(`js/offers/${id}`, { method: 'DELETE' });
+    },
+
+    /**
+     * Marks an offer as registered.
+     *
+     * @param {string} id Id of the offer.
+     * @param {string} offerNumber Number the NDS gave.
+     * @returns {Promise<object>} The offer.
+     */
+    async registerJsOffer(id, offerNumber) {
+        return (await request(`js/offers/${id}/register`, { method: 'POST', body: { offerNumber } })).offer;
+    },
+
+    /**
+     * Takes a person into a course or leaves it out.
+     *
+     * @param {string} offerId Id of the offer.
+     * @param {string} teamId Id of the team.
+     * @param {string} personId Id of the person.
+     * @param {boolean} included Whether the person takes part.
+     * @returns {Promise<object>} The offer.
+     */
+    async includeInJsCourse(offerId, teamId, personId, included) {
+        return (await request(`js/offers/${offerId}/courses/${teamId}/persons/${personId}`, { method: 'PUT', body: { included } })).offer;
+    },
+
+    /**
+     * Returns what the J+S coordination sees of a person.
+     *
+     * @param {string} id Id of the person.
+     * @returns {Promise<object>} The person.
+     */
+    async jsPerson(id) {
+        return (await request(`js/persons/${id}`)).person;
+    },
+
+    /**
+     * Stores AHV and J+S number of a person.
+     *
+     * @param {string} id Id of the person.
+     * @param {{ahvNumber: string, jsNumber: string}} data The numbers.
+     * @returns {Promise<object>} The person.
+     */
+    async saveJsPerson(id, data) {
+        return (await request(`js/persons/${id}`, { method: 'PUT', body: data })).person;
+    },
+
+    /**
      * Marks the application of a licence as done.
      *
      * @param {string} id Id of the player.
@@ -682,6 +779,56 @@ export const api = {
     },
 
     /**
+     * Starts the confirmation with a passkey.
+     *
+     * @returns {Promise<{options: object}>} Options for the device.
+     */
+    async confirmOptions() {
+        return request('me/confirm/options', { method: 'POST', body: {} });
+    },
+
+    /**
+     * Shows the sensitive data of the person or a child after a confirmation.
+     *
+     * @param {object} body `currentPassword` or `credential`, and `childId` for a child.
+     * @returns {Promise<{values: object, token: string}>} The values and the token to save them.
+     */
+    async revealSensitive(body) {
+        return request('me/sensitive', { method: 'POST', body });
+    },
+
+    /**
+     * Saves the sensitive data.
+     *
+     * @param {object} body The `token`, the values and `childId` for a child.
+     * @returns {Promise<{sensitive: object}>} The values, masked.
+     */
+    async saveSensitive(body) {
+        return request('me/sensitive', { method: 'PUT', body });
+    },
+
+    /**
+     * Loads the profile of a minor child.
+     *
+     * @param {string} id Id of the child.
+     * @returns {Promise<object>} The profile.
+     */
+    async childProfile(id) {
+        return (await request(`me/children/${id}/profile`)).profile;
+    },
+
+    /**
+     * Saves the personal data of a minor child.
+     *
+     * @param {string} id Id of the child.
+     * @param {object} data The data with `currentPassword`.
+     * @returns {Promise<object>} The profile.
+     */
+    async saveChildProfile(id, data) {
+        return (await request(`me/children/${id}/profile`, { method: 'PUT', body: data })).profile;
+    },
+
+    /**
      * Saves the own personal data (name, address, phone).
      *
      * @param {object} data Fields to change.
@@ -698,6 +845,17 @@ export const api = {
      */
     async myMemberships() {
         return request('me/memberships');
+    },
+
+    /**
+     * Confirms a guardian that a coach linked.
+     *
+     * @param {string} id Id of the child.
+     * @param {string} guardianId Id of the guardian.
+     * @returns {Promise<object>} The child.
+     */
+    async confirmGuardian(id, guardianId) {
+        return (await request(`persons/${id}/guardians/${guardianId}/confirm`, { method: 'POST', body: {} })).person;
     },
 
     /**
@@ -1502,6 +1660,83 @@ export const api = {
      */
     eventAnswers(id) {
         return request(`events/${id}/participations`);
+    },
+
+    /**
+     * Sets the status of a player or coach (coaches of the team, J+S for its courses).
+     *
+     * @param {string} id Id of the event.
+     * @param {string} personId Id of the person.
+     * @param {'attending'|'absent'} status The status.
+     * @returns {Promise<object>} The new list, as `eventAnswers`.
+     */
+    setParticipation(id, personId, status) {
+        return request(`events/${id}/participations/${personId}`, { method: 'PUT', body: { status } });
+    },
+
+    /**
+     * Confirms the attendance of an event of a J+S course.
+     *
+     * @param {string} id Id of the event.
+     * @param {object} body `present` (ids), `startTime`, `duration`, `location`.
+     * @returns {Promise<object>} The new list, as `eventAnswers`.
+     */
+    confirmAttendance(id, body) {
+        return request(`events/${id}/awk`, { method: 'POST', body });
+    },
+
+    /**
+     * Marks an event of a team as J+S training day, or removes the mark.
+     *
+     * @param {string} id Id of the event.
+     * @param {boolean} trainingDay The mark.
+     * @returns {Promise<object>} The mark.
+     */
+    markTrainingDay(id, trainingDay) {
+        return request(`events/${id}/training-day`, { method: 'PUT', body: { trainingDay } });
+    },
+
+    /**
+     * Checks the courses of an offer before the settlement.
+     *
+     * @param {string} id Id of the offer.
+     * @returns {Promise<{offer: object, courses: Array<object>}>} The result.
+     */
+    jsCheck(id) {
+        return request(`js/offers/${id}/check`);
+    },
+
+    /**
+     * Downloads a CSV file of a course for the NDS.
+     *
+     * @param {string} id Id of the offer.
+     * @param {string} teamId Id of the team.
+     * @param {'attendance'|'activities'|'persons'} kind What to export.
+     * @returns {Promise<Blob>} The file.
+     */
+    jsExport(id, teamId, kind) {
+        return request(`js/offers/${id}/courses/${teamId}/${kind}.csv`, { binary: true });
+    },
+
+    /**
+     * Closes an offer, or opens it again.
+     *
+     * @param {string} id Id of the offer.
+     * @param {'close'|'reopen'} action What to do.
+     * @returns {Promise<{offer: object, courses: Array<object>}>} The new check.
+     */
+    jsSettle(id, action) {
+        return request(`js/offers/${id}/${action}`, { method: 'POST' });
+    },
+
+    /**
+     * Lists the attendance controls of the J+S courses.
+     *
+     * @param {boolean} all Whether the confirmed ones are listed too.
+     * @returns {Promise<{events: Array<object>, outings: Array<object>}>} The events.
+     */
+    attendanceControls(all) {
+        return request(all ? 'awk?filter=all' : 'awk');
     },
 
     /**

@@ -25,7 +25,7 @@ assignees: []
 - **Die Person pflegt ihre Personalien selbst (Sprint 2):** Wer ein Konto hat, bearbeitet Name, Adresse, Telefon und E-Mail-Adresse im eigenen Profil — auch ohne Rolle. Gruppenzuordnungen sieht sie nur lesend (siehe [Story] [Eigenes_Profil_bearbeiten](Eigenes_Profil_bearbeiten.md)).
 - Verwandte Stories: Adressen verwalten, Juristische Personen verwalten, Mitglied einem Team zuordnen
 - Grundlage: `../../models/people.md`. Die natürliche Person implementiert die Allgemeine Person (Personenart, E-Mail, Telefon, Adresse (optional), Notiz). Ob jemand Aktiv-, Passiv- oder Ehrenmitglied, Spielerin, Coach oder Funktionärin ist, ergibt sich aus den **Gruppen** (es gibt keine Mitgliederart). Natürliche Personen sind z. B. Spielerinnen, Coaches, Erziehungsberechtigte, Helfer und Funktionärinnen.
-- Spielerinnen und Coaches sind **Teammitglieder** (Spezialisierung der natürlichen Person) mit AHV-Nummer, J+S-Nummer und Einwilligung Foto (nur Minderjährige). Die «Anzahl Helfereinsätze pro Saison» ist kein Attribut der Person: Die Pflichteinsätze gelten pro Saison und Team und können pro Spielerin überschrieben werden (siehe [Pflichteinsätze festlegen](../3_done/Pflichteinsaetze_festlegen.md)).
+- Spielerinnen und Coaches sind **Teammitglieder** (Spezialisierung der natürlichen Person) mit AHV-Nummer, Geschlecht, Nationalität, Muttersprache, J+S-Nummer und Einwilligung Foto (nur Minderjährige). Die «Anzahl Helfereinsätze pro Saison» ist kein Attribut der Person: Die Pflichteinsätze gelten pro Saison und Team und können pro Spielerin überschrieben werden (siehe [Pflichteinsätze festlegen](../3_done/Pflichteinsaetze_festlegen.md)).
   - Ist eine Person Spielerin **und** Coach, gibt es nur **einen** Datensatz; die Rolle (Spielerin/Coach) wird pro Gruppenmitgliedschaft festgelegt (siehe «Mitglied einem Team zuordnen»).
   - Die Shirtnummer gehört zur Teammitgliedschaft, nicht zur Person.
 - Eintritts- und Austrittsdatum gibt es bei der Person nicht mehr. Die Zugehörigkeit zum Verein ergibt sich aus den Gruppenmitgliedschaften pro Saison (siehe `../../models/groups.md`). Ein Austritt während der Saison wird an der Gruppenmitgliedschaft mit dem Attribut «Ausgetreten» erfasst.
@@ -157,6 +157,9 @@ assignees: []
 | Attribut                      | Typ     | Pflicht | Validierung / Regeln                                              | Beispiel          |
 |-------------------------------|---------|---------|-------------------------------------------------------------------|-------------------|
 | AHV-Nummer                    | Text    | ❌      | Format 756.XXXX.XXXX.XX, Prüfziffer (EAN-13)                      | 756.1234.5678.97  |
+| Geschlecht                    | Auswahl | ❌      | männlich, weiblich; Sichtbarkeit und Erfassung wie AHV-Nummer     | weiblich          |
+| Nationalität                  | Auswahl | ❌      | Schweiz, Liechtenstein, Andere (Werte der NDS); wie AHV-Nummer    | Schweiz           |
+| Muttersprache                 | Auswahl | ❌      | Deutsch, Französisch, Italienisch, Andere (NDS); wie AHV-Nummer   | Deutsch           |
 | J+S-Nummer                    | Text    | ❌      | max. 30 Zeichen                                                   | 1234567           |
 | Einwilligung Foto             | Ja/Nein | bedingt | nur bei Minderjährigen; Standard: Nein                            | Ja                |
 | Erziehungsberechtigte         | Verknüpfung (n:n) | ❌ | nur bei Minderjährigen; nur mit natürlichen Personen; nicht mit sich selbst | Peter Muster |
@@ -180,5 +183,6 @@ assignees: []
 
 ## 🔒 Nicht-funktionale Anforderungen
 
-- Die AHV-Nummer ist besonders sensibel: Nur Admin und Geschäftsstelle dürfen sie sehen (Coaches dürfen sie beim Erfassen nur eingeben); sie erscheint nicht in Listen oder Exporten für Coaches.
+- Geschlecht, Nationalität und Muttersprache werden in Erfassung und Anzeige wie die AHV-Nummer behandelt.
+- Die AHV-Nummer ist besonders sensibel: Nur Admin, Geschäftsstelle und J+S Koordination dürfen sie sehen (Coaches dürfen sie beim Erfassen nur eingeben); sie erscheint nicht in Listen oder Exporten für Coaches.
 - Fotos von minderjährigen Teammitgliedern dürfen nur mit «Einwilligung Foto = Ja» veröffentlicht werden.

@@ -47,3 +47,23 @@ Funktionalität: Coach erfasst Erziehungsberechtigte und AHV-Nummer
       | phone     | 079 123 45 67    |
     Dann wird die Person gespeichert
     Und ist bei "Nina Neu" die AHV-Nummer "756.1234.5678.97" gespeichert
+
+  Szenario: Eine Verknüpfung des Coachs wartet auf die Bestätigung
+    Wenn ich die minderjährige Spielerin "Lea Meier" für das Team "U12" mit "Petra Meier" ("petra@meier.ch") als erziehungsberechtigter Person erfasse
+    Dann wartet die Verknüpfung von "Petra Meier" mit "Lea Meier" auf eine Bestätigung
+    Wenn ich die Verknüpfung von "Petra Meier" mit "Lea Meier" bestätige
+    Dann wird die Bestätigung mit dem Status 403 abgelehnt
+    Wenn ich bin mit der Rolle Admin angemeldet
+    Und ich die Verknüpfung von "Petra Meier" mit "Lea Meier" bestätige
+    Dann ist die Verknüpfung von "Petra Meier" mit "Lea Meier" bestätigt
+
+  Szenario: Was der Admin verknüpft, ist sofort bestätigt
+    Wenn ich die minderjährige Spielerin "Lea Meier" für das Team "U12" mit "Petra Meier" ("petra@meier.ch") als erziehungsberechtigter Person erfasse
+    Und ich bin mit der Rolle Admin angemeldet
+    Und die Person ist erfasst:
+      | personType | NATURAL       |
+      | firstName  | Paul          |
+      | lastName   | Meier         |
+      | email      | paul@meier.ch |
+    Und ich "Paul Meier" als erziehungsberechtigt mit "Lea Meier" verknüpfe
+    Dann ist die Verknüpfung von "Paul Meier" mit "Lea Meier" bestätigt

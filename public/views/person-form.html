@@ -163,12 +163,45 @@
         <div class="fieldset-grid">
         <fieldset data-section="teamMember" data-manager-only>
             <legend>Teammitglied</legend>
-            <div class="field" id="ahv-field">
+            <p class="hint">Diese Daten benötigen wir für die Anmeldung bei swiss unihockey und bei Jugend und Sport.</p>
+            <div id="ahv-field">
+            <div class="field">
                 <label for="ahvNumber">AHV-Nummer</label>
                 <input type="text" id="ahvNumber" name="ahvNumber" placeholder="756.XXXX.XXXX.XX"
                        maxlength="16">
-                <p class="hint" id="ahv-hint">Nur für Admin und Geschäftsstelle sichtbar.</p>
                 <p class="field-error" data-error-for="ahvNumber"></p>
+            </div>
+            <div class="field">
+                <label for="sex">Geschlecht</label>
+                <select id="sex" name="sex">
+                    <option value="">– bitte wählen –</option>
+                    <option value="m">männlich</option>
+                    <option value="w">weiblich</option>
+                </select>
+                <p class="field-error" data-error-for="sex"></p>
+            </div>
+            <div class="field">
+                <label for="nationality">Nationalität</label>
+                <select id="nationality" name="nationality">
+                    <option value="">– bitte wählen –</option>
+                    <option value="CH">Schweiz</option>
+                    <option value="FL">Liechtenstein</option>
+                    <option value="Andere">Andere</option>
+                </select>
+                <p class="field-error" data-error-for="nationality"></p>
+            </div>
+            <div class="field">
+                <label for="motherTongue">Muttersprache</label>
+                <select id="motherTongue" name="motherTongue">
+                    <option value="">– bitte wählen –</option>
+                    <option value="DE">Deutsch</option>
+                    <option value="FR">Französisch</option>
+                    <option value="IT">Italienisch</option>
+                    <option value="Andere">Andere</option>
+                </select>
+                <p class="field-error" data-error-for="motherTongue"></p>
+            </div>
+            <p class="hint" id="ahv-hint">AHV-Nummer, Geschlecht, Nationalität und Muttersprache: nur für Admin, Geschäftsstelle und J+S Koordination sichtbar.</p>
             </div>
             <div class="field">
                 <label for="jsNumber">J+S-Nummer</label>

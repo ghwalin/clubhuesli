@@ -127,6 +127,8 @@ Mit der Rolle Coach kommt eine Berechtigung dazu: **Trainer dürfen Personen erf
     - **Wenn** ich die Verknüpfung löse,
     - **Dann** wird beim nächsten Microsoft-Login das Konto wieder über die E-Mail-Adresse zugeordnet.
 
+> **Ergänzung (2026-12-28):** Neu gibt es die Rolle **J+S Koordination** (`js_coordinator`). Nur Admins vergeben sie. Sie darf die AHV-Nummer sehen und erfassen, die Anmeldung läuft wie bei Admin und Geschäftsstelle. Die Ansichten dazu folgen mit den Stories [J+S Anmeldung](JS_Anmeldung.md), [Anwesenheitskontrolle](JS_Anwesenheitskontrolle.md) und [Abschluss](JS_Abschluss.md).
+
 ## 🗂️ Datenanforderungen / Attribute
 
 **Rolle einer Person (`person_role`)**

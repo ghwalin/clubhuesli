@@ -42,6 +42,7 @@ final class UiContext extends MinkContext
         'helper_assignment_log', 'helper_assignment_group', 'helper_assignment', 'helper_shift',
         'helper_event_game', 'helper_event', 'helper_event_type_position', 'helper_event_type',
         'helper_assignment_type_group', 'helper_assignment_type',
+        'js_attendance', 'js_exclusion', 'js_course', 'js_offer',
         'setting', 'cashctrl_link', 'event_notification', 'participation', 'team_event', 'membership', 'group_hierarchy', 'club_group', 'guardianship', 'team_member',
         'natural_person', 'legal_person', 'person_role', 'passkey', 'account_token', 'registration', 'recovery_request', 'person', 'season',
     ];
@@ -1331,6 +1332,52 @@ final class UiContext extends MinkContext
 
     /** @var string|null Id of the person of the last coach account. */
     private ?string $coachPersonId = null;
+
+    /**
+     * Makes the admin a team member with an AHV number and the guardian of a new minor child.
+     *
+     * @param string $first First name of the child.
+     * @param string $last  Last name of the child.
+     */
+    #[Given('the admin is a team member with the child :first :last')]
+    public function theAdminIsATeamMemberWithTheChild(string $first, string $last): void
+    {
+        $persons = new \Clubhuesli\Dao\PersonDao();
+        $admin   = (new UserDao())->findByEmail('admin@example.org')[0];
+        $former  = $persons->find((string) $admin->getId());
+        $member  = \Clubhuesli\Model\TeamMember::fromArray([
+            'firstName' => $former->getFirstName(), 'lastName' => $former->getLastName(), 'email' => $former->getEmail(),
+            'birthDate' => '1980-05-01', 'ahvNumber' => '756.1234.5678.97',
+        ]);
+        $member->setId((string) $admin->getId());
+        $persons->save($member);
+
+        $child = \Clubhuesli\Model\TeamMember::fromArray([
+            'firstName' => $first, 'lastName' => $last,
+            'birthDate' => (new \DateTimeImmutable('-10 years'))->format('Y-m-d'),
+        ]);
+        $child->setGuardians([$persons->find((string) $admin->getId())]);
+        $persons->save($child);
+    }
+
+    /**
+     * Stores a child with a guardian whose link waits for the confirmation.
+     */
+    #[Given('an unconfirmed guardian :guardianFirst :guardianLast of the child :first :last')]
+    public function anUnconfirmedGuardian(string $guardianFirst, string $guardianLast, string $first, string $last): void
+    {
+        $persons  = new \Clubhuesli\Dao\PersonDao();
+        $guardian = $persons->find($persons->save(\Clubhuesli\Model\NaturalPerson::fromArray([
+            'firstName' => $guardianFirst, 'lastName' => $guardianLast, 'email' => 'nora@example.org',
+        ])));
+        $child = \Clubhuesli\Model\TeamMember::fromArray([
+            'firstName' => $first, 'lastName' => $last,
+            'birthDate' => (new \DateTimeImmutable('-10 years'))->format('Y-m-d'),
+        ]);
+        $child->setGuardians([$guardian]);
+        $child->markGuardianUnconfirmed((string) $guardian->getId());
+        $persons->save($child);
+    }
 
     /**
      * Opens the edit form of a stored person by its address.

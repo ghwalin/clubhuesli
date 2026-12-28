@@ -90,14 +90,23 @@ Die Mitgliederart (`person.member_type`) ist entfallen. Bestehende Datenbanken e
 `mysql -u root -p clubhuesli < database/migrate_remove_member_type.sql`. Die Standardgruppen
 (optional): `mysql -u root -p clubhuesli < database/seed_groups.sql`.
 
+## Rolle «J+S Koordination»
+
+* Bestehende Datenbank anpassen (als DB-Administrator): `mysql -u root -p clubhuesli < database/migrations/2026-12-28_1_js_coordinator_role.sql`.
+* Tabellen der J+S Anmeldung: `mysql -u root -p clubhuesli < database/migrations/2026-12-28_2_js_offer.sql`.
+* Tabelle der Anwesenheitskontrolle: `mysql -u root -p clubhuesli < database/migrations/2026-12-28_3_js_attendance.sql`.
+* J+S Abschluss (nach den beiden vorigen): `mysql -u root -p clubhuesli < database/migrations/2026-12-28_4_js_settlement.sql`. Enthält auch die Protokollart `sensitive_changed` für die sensiblen Daten.
+* Bestätigung von Erziehungsberechtigten (nach der vorigen): `mysql -u root -p clubhuesli < database/migrations/2026-12-28_5_guardian_confirmation.sql`. Ohne sie lassen sich Personen nicht speichern.
+* Die Behat-Datenbank wird von den Browser-Tests aus `database/schema_behat.sql` neu aufgebaut.
+
 ## Rolle «Finanzen»
 
-* Bestehende Datenbank anpassen (als DB-Administrator): `mysql -u root -p clubhuesli < database/migrations/2026-12-27_finance_role.sql`.
+* Bestehende Datenbank anpassen (als DB-Administrator): `mysql -u root -p clubhuesli < database/migrations/2026-12-27_1_finance_role.sql`.
   Ohne diese Anpassung lässt sich die Rolle nicht speichern.
 
 ## Einstellungen (Mailserver, CashCtrl)
 
-* Bestehende Datenbank anpassen (als DB-Administrator): `mysql -u root -p clubhuesli < database/migrations/2026-12-27_settings.sql`.
+* Bestehende Datenbank anpassen (als DB-Administrator): `mysql -u root -p clubhuesli < database/migrations/2026-12-27_3_settings.sql`.
 * Der Administrator pflegt Mailversand (Mailsystem des Servers, SMTP mit Passwort oder OAuth2) und CashCtrl in der
   Anwendung. Bis zum ersten Speichern eines Abschnitts gelten `mail_from`, `smtp` bzw. `cashctrl` aus `config/config.php`;
   danach können diese Einträge dort gelöscht werden.
@@ -106,7 +115,7 @@ Die Mitgliederart (`person.member_type`) ist entfallen. Bestehende Datenbanken e
 
 ## Abgleich mit CashCtrl
 
-* Bestehende Datenbank anpassen (als DB-Administrator): `mysql -u root -p clubhuesli < database/migrations/2026-12-27_cashctrl_link.sql`.
+* Bestehende Datenbank anpassen (als DB-Administrator): `mysql -u root -p clubhuesli < database/migrations/2026-12-27_2_cashctrl_link.sql`.
 * CashCtrl braucht ein PRO-Abo und einen API-Benutzer, der Personen lesen, erstellen und ändern darf. Organisation
   und API-Key trägt der Administrator unter «Einstellungen» ein. Braucht die PHP-Erweiterung `curl`.
 * Ansicht «CashCtrl» (Finanzen und Admin). Kein Cron-Job: es wird nur geschrieben, was bestätigt wurde.

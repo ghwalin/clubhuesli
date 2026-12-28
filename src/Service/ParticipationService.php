@@ -228,6 +228,68 @@ final class ParticipationService
     }
 
     /**
+     * Sets the status of a player or coach on behalf of the team, also after the event took place. Reason and
+     * comment of the earlier answer are dropped when the status changes; an unchanged status stays as it is.
+     *
+     * @param TeamEvent $event     The event.
+     * @param string    $personId  Id of the player or coach.
+     * @param string    $status    `attending` or `absent`.
+     * @param string    $changedBy Id of the person that changes it.
+     *
+     * @return Participation The stored answer.
+     *
+     * @throws HttpException       When the event is cancelled.
+     * @throws ValidationException When the status is invalid.
+     */
+    public function setByTeam(TeamEvent $event, string $personId, string $status, string $changedBy): Participation
+    {
+        if (!in_array($status, [Participation::REGISTERED, Participation::CANCELLED], true)) {
+            throw new ValidationException('status', 'Bitte «angemeldet» oder «abgemeldet» wählen');
+        }
+        if ($event->getStatus() === TeamEvent::STATUS_CANCELLED) {
+            throw new HttpException(409, 'Der Termin ist abgesagt');
+        }
+        $answer = $this->answerOf($event, $personId);
+        if ($answer?->status === $status) {
+            return $answer;
+        }
+
+        return $this->store($event, $personId, $status, null, null, false, $changedBy);
+    }
+
+    /**
+     * Returns who is listed for an event: the participants and the coaches of the team.
+     *
+     * @param TeamEvent              $event The event.
+     * @param DateTimeImmutable|null $day   Day whose team counts; defaults to today.
+     *
+     * @return array{players: array<int, string>, coaches: array<int, string>} Ids of the persons, each in one list only.
+     */
+    public function lineUp(TeamEvent $event, ?DateTimeImmutable $day = null): array
+    {
+        $teamId = (string) $event->getTeamId();
+        if ($day === null) {
+            return ['players' => $this->participantIds($event), 'coaches' => $this->coachIds($event)];
+        }
+        $players = $this->reader->currentPlayerIds($teamId, $day);
+
+        return ['players' => $players, 'coaches' => array_values(array_diff($this->reader->currentCoachIds($teamId, $day), $players))];
+    }
+
+    /**
+     * Returns the answers of the given persons (including «offen»).
+     *
+     * @param TeamEvent          $event     The event.
+     * @param array<int, string> $personIds The persons.
+     *
+     * @return array<int, array{personId: string, answer: Participation|null}> One entry per person.
+     */
+    public function answersFor(TeamEvent $event, array $personIds): array
+    {
+        return $this->answersOf($event, $personIds);
+    }
+
+    /**
      * Cancels a player for all events of the player's teams in a period and remembers the absence
      * for events that are created later.
      *

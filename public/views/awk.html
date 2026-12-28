@@ -1,0 +1,33 @@
+<section class="card">
+    <header class="card__header">
+        <h1>Anwesenheitskontrolle</h1>
+    </header>
+    <p class="hint">
+        Termine der J+S-Kurse, die stattgefunden haben. An- und Abmeldung gelten als Anwesenheit; prüfe sie, korrigiere
+        sie und speichere.
+    </p>
+    <label class="checkbox"><input type="checkbox" id="awk-all"> Auch bereits erfasste anzeigen</label>
+    <p class="form-error" id="awk-error" hidden></p>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Datum</th>
+                <th>Team</th>
+                <th>Aktivität</th>
+                <th>Stand</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody id="awk-rows"></tbody>
+    </table>
+</section>
+
+<section class="card" id="awk-outings" hidden>
+    <header class="card__header">
+        <h2>Anlässe als Trainingstag</h2>
+    </header>
+    <table class="table">
+        <tbody id="awk-outing-rows"></tbody>
+    </table>
+</section>

@@ -17,8 +17,12 @@ use Clubhuesli\Http\Session;
 use Clubhuesli\Model\AbstractPerson;
 use Clubhuesli\Model\NaturalPerson;
 use Clubhuesli\Model\Role;
+use Clubhuesli\Model\TeamMember;
 use Clubhuesli\Model\User;
+use Clubhuesli\Service\ConfirmationToken;
 use Clubhuesli\Service\CredentialNotifier;
+use Clubhuesli\Service\GuardianshipService;
+use Clubhuesli\Service\SensitiveData;
 use Clubhuesli\Service\MembershipReader;
 use Clubhuesli\Validation\ValidationException;
 use RuntimeException;
@@ -54,6 +58,8 @@ final class ProfileController
         private readonly MembershipReader $reader,
         private readonly ?CredentialNotifier $notifier = null,
         private readonly ?AuthChallengeDao $challenges = null,
+        private readonly ?GuardianshipService $guardianship = null,
+        private readonly ?SensitiveData $sensitiveData = null,
     ) {
     }
 
@@ -95,55 +101,7 @@ final class ProfileController
             throw HttpException::notFound('Person nicht gefunden');
         }
 
-        $body   = $request->getBody();
-        $before = $person->toArray() + ['firstName' => $person->getFirstName(), 'lastName' => $person->getLastName()];
-        $set    = [
-            'firstName'       => $person->setFirstName(...),
-            'lastName'        => $person->setLastName(...),
-            'birthDate'       => $person->setBirthDate(...),
-            'contactEmail'    => $person->setContactEmail(...),
-            'phone'           => $person->setPhone(...),
-            'address'         => $person->setAddress(...),
-            'zip'             => $person->setZip(...),
-            'city'            => $person->setCity(...),
-            'country'         => $person->setCountry(...),
-        ];
-        $blank = [];
-        foreach (['firstName' => 'Vorname', 'lastName' => 'Nachname', 'birthDate' => 'Geburtsdatum', 'phone' => 'Telefonnummer'] as $key => $label) {
-            if (array_key_exists($key, $body) && trim(is_string($body[$key]) ? $body[$key] : '') === '') {
-                $blank[] = ['field' => $key, 'message' => 'Bitte ' . $label . ' erfassen'];
-            }
-        }
-        if ($blank !== []) {
-            throw ValidationException::fromErrors($blank);
-        }
-        foreach ($set as $key => $setter) {
-            if (!array_key_exists($key, $body)) {
-                continue;
-            }
-            if ($body[$key] !== null && !is_string($body[$key])) {
-                throw new ValidationException($key, 'Ungültiger Wert');
-            }
-            $setter($body[$key]);
-        }
-
-        $required = [
-            'firstName' => ['Bitte Vorname erfassen', $person->getFirstName()],
-            'lastName'  => ['Bitte Nachname erfassen', $person->getLastName()],
-            'birthDate' => ['Bitte Geburtsdatum erfassen', $person->getBirthDate()],
-            'phone'     => ['Bitte Telefonnummer erfassen', $person->getPhone()],
-        ];
-        $errors   = [];
-        foreach ($required as $key => [$message, $value]) {
-            if ($value === null || $value === '') {
-                $errors[] = ['field' => $key, 'message' => $message];
-            }
-        }
-        if ($errors !== []) {
-            throw ValidationException::fromErrors($errors);
-        }
-
-        $person->assertValid();
+        $changed = $this->applyPersonalData($person, $request->getBody(), true);
         $this->userDao->assertNameFree($user, (string) $person->getFirstName(), (string) $person->getLastName());
         $this->personDao->save($person);
 
@@ -151,22 +109,142 @@ final class ProfileController
         $user->setLastName($person->getLastName());
         $this->userDao->save($user);
 
-        $after   = $person->toArray() + ['firstName' => $person->getFirstName(), 'lastName' => $person->getLastName()];
-        $labels  = [
-            'firstName' => 'Vorname', 'lastName' => 'Nachname', 'birthDate' => 'Geburtsdatum', 'contactEmail' => 'Kontakt-E-Mail', 'phone' => 'Telefon',
-            'address' => 'Adresse', 'zip' => 'Adresse', 'city' => 'Adresse', 'country' => 'Adresse',
-        ];
-        $changed = [];
-        foreach ($labels as $key => $label) {
-            if (array_key_exists($key, $body) && ($before[$key] ?? null) !== ($after[$key] ?? null)) {
-                $changed[$label] = true;
-            }
-        }
         if ($changed !== []) {
-            $this->notifier?->notify($user, CredentialNotifier::PERSONAL_DATA_CHANGED, implode(', ', array_keys($changed)));
+            $this->notifier?->notify($user, CredentialNotifier::PERSONAL_DATA_CHANGED, implode(', ', $changed));
         }
 
         return Response::ok($this->profile($user));
+    }
+
+    /**
+     * Starts the confirmation with a passkey: `POST /api/me/confirm/options`.
+     *
+     * @return Response The options for `navigator.credentials.get()`.
+     */
+    public function confirmOptions(): Response
+    {
+        $user      = $this->session->requireUser();
+        $challenge = ($this->challenges ?? new AuthChallengeDao())->issue(
+            AuthChallengeDao::PURPOSE_CONFIRM,
+            (string) $user->getId(),
+            isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : null
+        );
+
+        return Response::ok(['options' => $this->webAuthn->requestOptions($challenge)]);
+    }
+
+    /**
+     * Shows the sensitive data of the person or of a minor child after a confirmation: `POST /api/me/sensitive`.
+     *
+     * @param Request $request Request with `currentPassword` or `credential` (passkey), unless the login with passkey or
+     *                         Microsoft is at most five minutes old; `childId` for a child.
+     *
+     * @return Response `values` and the `token` to save them within five minutes.
+     *
+     * @throws HttpException       When the person may not act for the child or has no such data.
+     * @throws ValidationException When the confirmation is missing or wrong.
+     */
+    public function revealSensitive(Request $request): Response
+    {
+        $user   = $this->session->requireUser();
+        $body   = $request->getBody();
+        $person = $this->teamMember($user, $body['childId'] ?? null);
+        if (is_array($body['credential'] ?? null)) {
+            $this->assertPasskey($user, $body['credential']);
+        } elseif (!$this->session->hasFreshStrongLogin()) {
+            $this->assertConfirmed($user, $body['currentPassword'] ?? null);
+        }
+
+        return Response::ok([
+            'values' => SensitiveData::values($person),
+            'token'  => ConfirmationToken::issue((string) $user->getId(), (string) $person->getId(), $user->getCredentialsChangedAt()),
+        ]);
+    }
+
+    /**
+     * Changes the sensitive data of the person or of a minor child: `PUT /api/me/sensitive`.
+     *
+     * @param Request $request Request with the `token` of {@see self::revealSensitive()}, `childId` for a child, and any
+     *                         of `ahvNumber`, `sex`, `nationality` and `motherTongue`.
+     *
+     * @return Response The values, masked.
+     *
+     * @throws HttpException       When the person may not act for the child or has no such data.
+     * @throws ValidationException When the confirmation ran out or a value is invalid.
+     */
+    public function updateSensitive(Request $request): Response
+    {
+        $user   = $this->session->requireUser();
+        $body   = $request->getBody();
+        $person = $this->teamMember($user, $body['childId'] ?? null);
+        $token  = is_string($body['token'] ?? null) ? $body['token'] : '';
+        if (!ConfirmationToken::isValid($token, (string) $user->getId(), (string) $person->getId(), $user->getCredentialsChangedAt())) {
+            throw new ValidationException('token', 'Die Bestätigung ist abgelaufen, bitte erneut bestätigen');
+        }
+
+        $before = SensitiveData::values($person);
+        $set    = [
+            'ahvNumber'    => $person->setAhvNumber(...),
+            'sex'          => $person->setSex(...),
+            'nationality'  => $person->setNationality(...),
+            'motherTongue' => $person->setMotherTongue(...),
+        ];
+        foreach ($set as $key => $setter) {
+            if (array_key_exists($key, $body)) {
+                $setter(is_string($body[$key]) ? $body[$key] : null);
+            }
+        }
+        $this->personDao->save($person);
+        $this->sensitiveData?->record($before, $person, $user);
+
+        return Response::ok(['sensitive' => SensitiveData::masked($person)]);
+    }
+
+    /**
+     * Returns the profile of a minor child: `GET /api/me/children/{id}/profile`.
+     *
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response Name, personal data and the masked sensitive data.
+     *
+     * @throws HttpException When the person may not act for the child.
+     */
+    public function childProfile(array $parameters): Response
+    {
+        $child = $this->child($this->session->requireUser(), $parameters['id']);
+
+        return Response::ok(['profile' => $this->describeChild($child)]);
+    }
+
+    /**
+     * Changes the personal data of a minor child: `PUT /api/me/children/{id}/profile`. Like
+     * {@see self::updatePersonalData()}, confirmed by the guardian; the telephone number is optional.
+     *
+     * @param Request               $request    The request.
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response The profile of the child.
+     *
+     * @throws HttpException       When the person may not act for the child.
+     * @throws ValidationException When the confirmation is missing or wrong or a value is invalid.
+     */
+    public function updateChildProfile(Request $request, array $parameters): Response
+    {
+        $user  = $this->session->requireUser();
+        $child = $this->child($user, $parameters['id']);
+        $this->assertConfirmed($user, $request->getBody()['currentPassword'] ?? null);
+
+        $account = $this->userDao->findPerson((string) $child->getId());
+        $changed = $this->applyPersonalData($child, $request->getBody(), false);
+        if ($account !== null) {
+            $this->userDao->assertNameFree($account, (string) $child->getFirstName(), (string) $child->getLastName());
+        }
+        $this->personDao->save($child);
+        if ($changed !== []) {
+            $this->notifier?->notify($account ?? User::forPerson($child), CredentialNotifier::PERSONAL_DATA_CHANGED, implode(', ', $changed), null, $user->getDisplayName());
+        }
+
+        return Response::ok(['profile' => $this->describeChild($child)]);
     }
 
     /**
@@ -363,6 +441,155 @@ final class ProfileController
     }
 
     /**
+     * Takes over the personal data a person or its guardian may change, and validates the result.
+     *
+     * @param NaturalPerson        $person        The person; changed, but not stored.
+     * @param array<string, mixed> $body          The payload; keys that are missing stay as they are.
+     * @param bool                 $phoneRequired Whether the telephone number is mandatory.
+     *
+     * @return array<int, string> Names of what changed.
+     *
+     * @throws ValidationException When a value is missing or invalid.
+     */
+    private function applyPersonalData(NaturalPerson $person, array $body, bool $phoneRequired): array
+    {
+        $before = $person->toArray() + ['firstName' => $person->getFirstName(), 'lastName' => $person->getLastName()];
+        $set    = [
+            'firstName'       => $person->setFirstName(...),
+            'lastName'        => $person->setLastName(...),
+            'birthDate'       => $person->setBirthDate(...),
+            'contactEmail'    => $person->setContactEmail(...),
+            'phone'           => $person->setPhone(...),
+            'address'         => $person->setAddress(...),
+            'zip'             => $person->setZip(...),
+            'city'            => $person->setCity(...),
+            'country'         => $person->setCountry(...),
+        ];
+        $blank = [];
+        $mandatory = ['firstName' => 'Vorname', 'lastName' => 'Nachname', 'birthDate' => 'Geburtsdatum'] + ($phoneRequired ? ['phone' => 'Telefonnummer'] : []);
+        foreach ($mandatory as $key => $label) {
+            if (array_key_exists($key, $body) && trim(is_string($body[$key]) ? $body[$key] : '') === '') {
+                $blank[] = ['field' => $key, 'message' => 'Bitte ' . $label . ' erfassen'];
+            }
+        }
+        if ($blank !== []) {
+            throw ValidationException::fromErrors($blank);
+        }
+        foreach ($set as $key => $setter) {
+            if (!array_key_exists($key, $body)) {
+                continue;
+            }
+            if ($body[$key] !== null && !is_string($body[$key])) {
+                throw new ValidationException($key, 'Ungültiger Wert');
+            }
+            $setter($body[$key]);
+        }
+
+        $required = [
+            'firstName' => ['Bitte Vorname erfassen', $person->getFirstName()],
+            'lastName'  => ['Bitte Nachname erfassen', $person->getLastName()],
+            'birthDate' => ['Bitte Geburtsdatum erfassen', $person->getBirthDate()],
+            'phone'     => ['Bitte Telefonnummer erfassen', $person->getPhone()],
+        ];
+        $errors   = [];
+        foreach ($required as $key => [$message, $value]) {
+            if (isset($mandatory[$key]) && ($value === null || $value === '')) {
+                $errors[] = ['field' => $key, 'message' => $message];
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::fromErrors($errors);
+        }
+
+        $person->assertValid();
+
+        $after   = $person->toArray() + ['firstName' => $person->getFirstName(), 'lastName' => $person->getLastName()];
+        $labels  = [
+            'firstName' => 'Vorname', 'lastName' => 'Nachname', 'birthDate' => 'Geburtsdatum', 'contactEmail' => 'Kontakt-E-Mail', 'phone' => 'Telefon',
+            'address' => 'Adresse', 'zip' => 'Adresse', 'city' => 'Adresse', 'country' => 'Adresse',
+        ];
+        $changed = [];
+        foreach ($labels as $key => $label) {
+            if (array_key_exists($key, $body) && ($before[$key] ?? null) !== ($after[$key] ?? null)) {
+                $changed[$label] = true;
+            }
+        }
+
+        return array_keys($changed);
+    }
+
+    /**
+     * Confirms with a passkey of the account.
+     *
+     * @param array<string, mixed> $credential Answer of the device.
+     *
+     * @throws ValidationException When it is not valid.
+     */
+    private function assertPasskey(User $user, array $credential): void
+    {
+        $failure   = new ValidationException('credential', 'Die Bestätigung mit dem Passkey ist fehlgeschlagen');
+        $challenge = WebAuthn::challengeOf($credential);
+        if ($challenge === null || !($this->challenges ?? new AuthChallengeDao())->consume($challenge, AuthChallengeDao::PURPOSE_CONFIRM, (string) $user->getId())) {
+            throw $failure;
+        }
+        try {
+            $passkey = $this->passkeyDao->findByCredentialId(WebAuthn::credentialId($credential));
+            if ($passkey === null || strtolower((string) $passkey['personId']) !== strtolower((string) $user->getId())) {
+                throw $failure;
+            }
+            $signCount = $this->webAuthn->verifyAssertion($credential, $challenge, (string) $passkey['publicKey'], (int) $passkey['signCount']);
+        } catch (RuntimeException) {
+            throw $failure;
+        }
+        $this->passkeyDao->markUsed((string) $passkey['id'], $signCount);
+    }
+
+    /**
+     * @return NaturalPerson The minor child of the logged-in person.
+     *
+     * @throws HttpException When it is none.
+     */
+    private function child(User $user, mixed $childId): NaturalPerson
+    {
+        if (!is_string($childId) || $this->guardianship?->mayActFor((string) $user->getId(), $childId) !== true) {
+            throw HttpException::forbidden();
+        }
+        if (!$this->guardianship->mayMaintain((string) $user->getId(), $childId)) {
+            throw HttpException::forbidden('Die Geschäftsstelle hat diese Verknüpfung noch nicht bestätigt. Bis dahin kannst du dein Kind an- und abmelden, das Profil aber nicht sehen.');
+        }
+        $child = $this->personDao->find(strtolower($childId));
+
+        return $child instanceof NaturalPerson ? $child : throw HttpException::forbidden();
+    }
+
+    /**
+     * @return TeamMember The logged-in person, or its minor child.
+     *
+     * @throws HttpException When the person may not act for the child or the data does not exist.
+     */
+    private function teamMember(User $user, mixed $childId): TeamMember
+    {
+        $person = $childId === null || $childId === '' ? $this->personDao->find((string) $user->getId()) : $this->child($user, $childId);
+
+        return $person instanceof TeamMember ? $person : throw HttpException::notFound('Für diese Person gibt es keine solchen Daten');
+    }
+
+    /**
+     * @return array<string, mixed> What a guardian sees of the child.
+     */
+    private function describeChild(NaturalPerson $child): array
+    {
+        return [
+            'id'          => $child->getId(),
+            'displayName' => $child->getDisplayName(),
+            'firstName'   => $child->getFirstName(),
+            'lastName'    => $child->getLastName(),
+            'personal'    => $this->personal($child),
+            'sensitive'   => $child instanceof TeamMember ? SensitiveData::masked($child) : null,
+        ];
+    }
+
+    /**
      * Returns the logged-in account and refuses accounts managed at Microsoft.
      *
      * @return User The account.
@@ -477,6 +704,7 @@ final class ProfileController
             'freshLogin'      => $this->session->hasFreshStrongLogin(),
             'passkeyRequiredUntil' => $this->passkeyRequiredUntil($user, $passkeys),
             'details'         => $person instanceof AbstractPerson ? $this->details($person) : null,
+            'sensitive'       => $person instanceof TeamMember ? SensitiveData::masked($person) : null,
         ]];
     }
 

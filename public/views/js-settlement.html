@@ -1,0 +1,20 @@
+<section class="card">
+    <header class="card__header">
+        <h1 id="settlement-title">Abschluss</h1>
+        <div class="card__actions">
+            <a class="button" id="settlement-back" href="#/js">Zurück zum Angebot</a>
+        </div>
+    </header>
+    <p class="hint" id="settlement-status"></p>
+    <p class="hint">
+        In der NDS der Reihe nach importieren: Personen, Aktivitäten, Anwesenheiten. Am besten erst nach Kursende: Ein
+        Import überschreibt, was im Kurs schon erfasst ist. Die Abrechnung ist in der Regel innert 30 Tagen nach Ende
+        des Angebots einzureichen.
+    </p>
+    <p class="form-error" id="settlement-error" hidden></p>
+    <div id="settlement-courses"></div>
+    <div class="actions">
+        <button type="button" class="button button--primary" id="settlement-close" hidden>Als abgeschlossen markieren</button>
+        <button type="button" class="button" id="settlement-reopen" hidden>Wieder öffnen</button>
+    </div>
+</section>

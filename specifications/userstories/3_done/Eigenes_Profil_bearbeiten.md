@@ -155,7 +155,7 @@ Wichtig für die Regeln:
     - **Gegeben** ich bin angemeldet,
     - **Wenn** ich mein Profil öffne,
     - **Dann** sehe ich Geburtsdatum, Personennummer, J+S-Nummer und Einwilligung Foto nur lesend; Änderungen macht die Geschäftsstelle,
-    - **Und** AHV-Nummer und interne Notiz sehe ich nicht (auch nicht über die API).
+    - **Und** die interne Notiz sehe ich nicht (auch nicht über die API); die AHV-Nummer ist verdeckt (siehe [Sensible Daten und Kinderprofile](Sensible_Daten_und_Kinderprofile.md)).
 
 - [x] **Szenario 23:** Eltern informieren bei Änderungen Minderjähriger *(die Mail nennt nur, was geändert wurde, nie die Werte)*
     - **Gegeben** ich bin minderjährig, habe ein eigenes Konto und meine Erziehungsberechtigten sind erfasst,
@@ -180,7 +180,8 @@ Es gibt keine neuen Tabellen für E-Mail-Adresse und Passwort: Sie liegen in der
 | Passkeys | Liste | hinzufügen, entfernen | pro Person **mehrere** (ein Gerät = ein Passkey), keine Obergrenze; Bezeichnung optional, max. 50 Zeichen |
 | Gruppen- und Teamzuordnungen | Liste | nein | nur lesend (Szenario 19); gepflegt von der Geschäftsstelle |
 | Geburtsdatum, Personennummer, J+S-Nummer, Einwilligung Foto | – | nein | nur lesend; ändern kann nur Admin und Geschäftsstelle (Szenario 22) |
-| AHV-Nummer, Notiz | – | nein | nicht sichtbar; nur Admin und Geschäftsstelle |
+| AHV-Nummer | – | nach Bestätigung | verdeckt, siehe [Sensible Daten und Kinderprofile](Sensible_Daten_und_Kinderprofile.md) |
+| Notiz | – | nein | nicht sichtbar; nur Admin und Geschäftsstelle |
 
 **Passkey (Tabelle `passkey`)**: `id`, `person_id`, `credential_id` (eindeutig), `public_key` (PEM), `sign_count`, `label`, `created_at`, `last_used_at`.
 

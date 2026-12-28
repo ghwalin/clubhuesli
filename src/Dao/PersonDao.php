@@ -27,7 +27,7 @@ class PersonDao
         p.id, p.person_type, p.person_number, p.email, p.contact_email, p.phone, p.address,
         p.zip, p.city, p.country, p.note,
         n.first_name, n.last_name, n.birth_date,
-        t.person_id AS team_member_id, t.ahv_number, t.js_number, t.license_number, t.photo_consent,
+        t.person_id AS team_member_id, t.ahv_number, t.sex, t.nationality, t.mother_tongue, t.js_number, t.license_number, t.photo_consent,
         t.license_type, t.license_stated_by, t.license_stated_at, t.license_applied_at, t.license_applied_by,
         l.name, l.contact_first_name, l.contact_last_name, l.support';
 
@@ -447,11 +447,12 @@ class PersonDao
         }
 
         $statement = $this->connection()->prepare(
-            'INSERT INTO team_member (person_id, ahv_number, js_number, license_number, photo_consent, license_type, license_stated_by,'
+            'INSERT INTO team_member (person_id, ahv_number, sex, nationality, mother_tongue, js_number, license_number, photo_consent, license_type, license_stated_by,'
             . ' license_stated_at, license_applied_at, license_applied_by)'
-            . ' VALUES (UNHEX(:id), :ahvNumber, :jsNumber, :licenseNumber, :photoConsent, :license_type, UNHEX(:statedBy), :statedAt,'
+            . ' VALUES (UNHEX(:id), :ahvNumber, :sex, :nationality, :motherTongue, :jsNumber, :licenseNumber, :photoConsent, :license_type, UNHEX(:statedBy), :statedAt,'
             . ' :appliedAt, UNHEX(:appliedBy))'
-            . ' ON DUPLICATE KEY UPDATE ahv_number = VALUES(ahv_number), js_number = VALUES(js_number), license_number = VALUES(license_number),'
+            . ' ON DUPLICATE KEY UPDATE ahv_number = VALUES(ahv_number), sex = VALUES(sex), nationality = VALUES(nationality),'
+            . ' mother_tongue = VALUES(mother_tongue), js_number = VALUES(js_number), license_number = VALUES(license_number),'
             . ' photo_consent = VALUES(photo_consent), license_type = VALUES(license_type), license_stated_by = VALUES(license_stated_by),'
             . ' license_stated_at = VALUES(license_stated_at), license_applied_at = VALUES(license_applied_at),'
             . ' license_applied_by = VALUES(license_applied_by)'
@@ -460,6 +461,9 @@ class PersonDao
         $statement->execute([
             'id'           => Uuid::toHex($id),
             'ahvNumber'    => $person->getAhvNumber(),
+            'sex'          => $person->getSex(),
+            'nationality'  => $person->getNationality(),
+            'motherTongue' => $person->getMotherTongue(),
             'jsNumber'     => $person->getJsNumber(),
             'licenseNumber' => $person->getLicenseNumber(),
             'photoConsent' => $person->hasPhotoConsent() ? 1 : 0,
@@ -470,7 +474,7 @@ class PersonDao
             'appliedBy'    => $history['appliedBy'] === null ? null : Uuid::toHex($history['appliedBy']),
         ]);
 
-        $this->replaceGuardianships($id, array_keys($person->getGuardians()));
+        $this->replaceGuardianships($id, array_keys($person->getGuardians()), $person->getUnconfirmedGuardianMarks());
     }
 
     /**
@@ -501,21 +505,75 @@ class PersonDao
      *
      * @param string               $childId     Id of the team member (UUID).
      * @param array<int, string>   $guardianIds Ids of the guardians (UUIDs).
+     * @param array<int, string>   $unconfirmed Of these, the ids whose new link waits for a confirmation (lower case).
      */
-    private function replaceGuardianships(string $childId, array $guardianIds): void
+    private function replaceGuardianships(string $childId, array $guardianIds, array $unconfirmed = []): void
     {
-        $delete = $this->connection()->prepare('DELETE FROM guardianship WHERE child_id = UNHEX(:childId)');
-        $delete->execute(['childId' => Uuid::toHex($childId)]);
-
-        if ($guardianIds === []) {
-            return;
+        $wanted = [];
+        foreach ($guardianIds as $guardianId) {
+            $wanted[Uuid::toHex((string) $guardianId)] = !in_array(strtolower((string) $guardianId), $unconfirmed, true);
+        }
+        $select = $this->connection()->prepare('SELECT HEX(guardian_id) FROM guardianship WHERE child_id = UNHEX(:childId)');
+        $select->execute(['childId' => Uuid::toHex($childId)]);
+        $stored = [];
+        $delete = $this->connection()->prepare('DELETE FROM guardianship WHERE child_id = UNHEX(:childId) AND guardian_id = UNHEX(:guardianId)');
+        $kept   = array_change_key_case($wanted, CASE_LOWER);
+        foreach ($select->fetchAll(\PDO::FETCH_COLUMN) as $hex) {
+            if (isset($kept[strtolower((string) $hex)])) {
+                // A link that stays keeps its confirmation.
+                $stored[strtolower((string) $hex)] = true;
+            } else {
+                $delete->execute(['childId' => Uuid::toHex($childId), 'guardianId' => $hex]);
+            }
         }
         $insert = $this->connection()->prepare(
-            'INSERT INTO guardianship (child_id, guardian_id) VALUES (UNHEX(:childId), UNHEX(:guardianId))'
+            'INSERT INTO guardianship (child_id, guardian_id, confirmed_at) VALUES (UNHEX(:childId), UNHEX(:guardianId), :confirmed)'
         );
-        foreach ($guardianIds as $guardianId) {
-            $insert->execute(['childId' => Uuid::toHex($childId), 'guardianId' => Uuid::toHex((string) $guardianId)]);
+        foreach ($wanted as $hex => $confirmed) {
+            if (!isset($stored[strtolower((string) $hex)])) {
+                $insert->execute(['childId' => Uuid::toHex($childId), 'guardianId' => $hex, 'confirmed' => $confirmed ? gmdate('Y-m-d H:i:s') : null]);
+            }
         }
+    }
+
+    /**
+     * Returns the guardians of a child whose link still waits for the confirmation of the office.
+     *
+     * @param string $childId Id of the team member (UUID).
+     *
+     * @return array<int, string> Ids of the guardians.
+     */
+    public function findUnconfirmedGuardianIds(string $childId): array
+    {
+        $statement = $this->connection()->prepare(
+            'SELECT guardian_id FROM guardianship WHERE child_id = UNHEX(:childId) AND confirmed_at IS NULL'
+        );
+        $statement->execute(['childId' => Uuid::toHex($childId)]);
+
+        return array_map(Uuid::fromBinary(...), $statement->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    /**
+     * Confirms the link between a child and a guardian.
+     *
+     * @param string $childId    Id of the team member (UUID).
+     * @param string $guardianId Id of the guardian (UUID).
+     * @param string $actorId    Id of who confirms.
+     *
+     * @return bool False when there is no unconfirmed link.
+     */
+    public function confirmGuardianship(string $childId, string $guardianId, string $actorId): bool
+    {
+        $statement = $this->connection()->prepare(
+            'UPDATE guardianship SET confirmed_at = :now, confirmed_by = UNHEX(:actor)'
+            . ' WHERE child_id = UNHEX(:childId) AND guardian_id = UNHEX(:guardianId) AND confirmed_at IS NULL'
+        );
+        $statement->execute([
+            'now' => gmdate('Y-m-d H:i:s'), 'actor' => Uuid::toHex($actorId),
+            'childId' => Uuid::toHex($childId), 'guardianId' => Uuid::toHex($guardianId),
+        ]);
+
+        return $statement->rowCount() === 1;
     }
 
     /**
@@ -548,6 +606,9 @@ class PersonDao
 
         if ($person instanceof TeamMember) {
             $person->setAhvNumber(self::asString($row['ahv_number'] ?? null));
+            $person->setSex(self::asString($row['sex'] ?? null));
+            $person->setNationality(self::asString($row['nationality'] ?? null));
+            $person->setMotherTongue(self::asString($row['mother_tongue'] ?? null));
             $person->setJsNumber(self::asString($row['js_number'] ?? null));
             $person->setLicenseNumber(self::asString($row['license_number'] ?? null));
             // Photo consent applies to minors only; for members who have come

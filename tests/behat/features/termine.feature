@@ -83,14 +83,14 @@ Funktionalität: Trainings und Matches eines Teams erfassen, ändern, absagen un
       | location  | Sportplatz Nord |
     Dann wird nicht gespeichert und ich sehe die Meldung "Die Endzeit muss nach der Startzeit liegen"
 
-  Szenario: Szenario 3 – Das Datum liegt in der Vergangenheit
+  Szenario: Szenario 3 – Ein vergangenes Training wird nachträglich erfasst
     Angenommen ich bin als Coach des Teams "U12" angemeldet
     Wenn ich im Team "U12" ein Training erstelle mit:
       | date      | gestern         |
       | startTime | 18:00           |
       | endTime   | 19:30           |
       | location  | Sportplatz Nord |
-    Dann wird nicht gespeichert und ich sehe die Meldung "Das Datum darf nicht in der Vergangenheit liegen"
+    Dann wird gespeichert
 
   Szenario: Szenario 3 – Der Anmeldeschluss liegt nach dem Beginn
     Angenommen ich bin als Coach des Teams "U12" angemeldet
@@ -396,8 +396,6 @@ Funktionalität: Trainings und Matches eines Teams erfassen, ändern, absagen un
       | location | Anderer Ort |
     Dann erhalte ich keinen Zugriff (409 Conflict)
     Wenn ich den Termin "Altes Training" absage
-    Dann erhalte ich keinen Zugriff (409 Conflict)
-    Wenn ich den Termin "Altes Training" lösche
     Dann erhalte ich keinen Zugriff (409 Conflict)
     Und zeigt der Kalender des Teams "U12":
       | title          | status  | location        |

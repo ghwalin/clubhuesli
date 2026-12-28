@@ -23,6 +23,24 @@ final class InMemoryPersonDao extends PersonDao
     /** @var array<string, array<int, string>> Guardian ids, keyed by the id of the child. */
     private array $guardianships = [];
 
+    /** @var array<string, array<string, true>> Unconfirmed guardians by child. */
+    private array $unconfirmed = [];
+
+    public function findUnconfirmedGuardianIds(string $childId): array
+    {
+        return array_keys($this->unconfirmed[$childId] ?? []);
+    }
+
+    public function confirmGuardianship(string $childId, string $guardianId, string $actorId): bool
+    {
+        if (!isset($this->unconfirmed[$childId][strtolower($guardianId)])) {
+            return false;
+        }
+        unset($this->unconfirmed[$childId][strtolower($guardianId)]);
+
+        return true;
+    }
+
     /**
      * Builds the DAO without a connection.
      */
@@ -174,7 +192,17 @@ final class InMemoryPersonDao extends PersonDao
         $this->persons[$id] = $person;
 
         if ($person instanceof TeamMember) {
-            $this->guardianships[$id] = array_map('strval', array_keys($person->getGuardians()));
+            $former = $this->guardianships[$id] ?? [];
+            $wanted = array_map('strval', array_keys($person->getGuardians()));
+            foreach (array_diff($wanted, $former) as $guardianId) {
+                if (in_array(strtolower($guardianId), $person->getUnconfirmedGuardianMarks(), true)) {
+                    $this->unconfirmed[$id][strtolower($guardianId)] = true;
+                }
+            }
+            foreach (array_diff($former, $wanted) as $guardianId) {
+                unset($this->unconfirmed[$id][strtolower($guardianId)]);
+            }
+            $this->guardianships[$id] = $wanted;
         } else {
             unset($this->guardianships[$id]);
         }

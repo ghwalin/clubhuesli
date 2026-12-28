@@ -22,6 +22,8 @@ enum Role: string
     case HELPER_COORDINATOR = 'helper_coordinator';
     /** Reads contact details and group memberships of all persons, changes nothing. */
     case FINANCE = 'finance';
+    /** Settles the club's activities with «Jugend+Sport»; may see the AHV number, logs in like admin and office. */
+    case JS_COORDINATOR = 'js_coordinator';
 
     /**
      * Returns the German label shown in the user interface.
@@ -36,13 +38,14 @@ enum Role: string
             self::COACH  => 'Coach',
             self::HELPER_COORDINATOR => 'Helferkoordinatorin',
             self::FINANCE => 'Finanzen',
+            self::JS_COORDINATOR => 'J+S Koordination',
         };
     }
 
     /**
      * Tells whether this role may read and write person master data.
      * A coach does not: it only captures persons (see {@see self::mayCapturePersons()}).
-     * The helper coordinator does neither, finance only reads (see {@see self::mayReadContacts()}).
+     * The helper coordinator and the J+S coordinator do neither, finance only reads (see {@see self::mayReadContacts()}).
      *
      * @return bool True when the role manages persons.
      */
@@ -59,7 +62,7 @@ enum Role: string
      */
     public function mayCapturePersons(): bool
     {
-        return $this !== self::HELPER_COORDINATOR && $this !== self::FINANCE;
+        return $this === self::ADMIN || $this === self::OFFICE || $this === self::COACH;
     }
 
     /**
@@ -88,12 +91,13 @@ enum Role: string
 
     /**
      * Tells whether this role may see the social security number, which is
-     * particularly sensitive and never shown to coaches.
+     * particularly sensitive and never shown to coaches. The J+S coordinator needs it for the
+     * registration with «Jugend+Sport»; it still has no access to the person endpoints.
      *
      * @return bool True when the role may see the AHV number.
      */
     public function maySeeAhvNumber(): bool
     {
-        return $this === self::ADMIN || $this === self::OFFICE;
+        return $this === self::ADMIN || $this === self::OFFICE || $this === self::JS_COORDINATOR;
     }
 }

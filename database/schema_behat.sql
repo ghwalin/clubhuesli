@@ -108,7 +108,7 @@ CREATE TABLE person
 CREATE TABLE person_role
 (
     person_id BINARY(16)              NOT NULL,
-    role      ENUM ('admin','office','coach','helper_coordinator','finance') NOT NULL,
+    role      ENUM ('admin','office','coach','helper_coordinator','finance','js_coordinator') NOT NULL,
     PRIMARY KEY (person_id, role),
     CONSTRAINT fk_person_role_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
 ) ENGINE = InnoDB COMMENT 'roles of a person (several possible); not needed for the basic access';
@@ -245,7 +245,7 @@ CREATE TABLE audit_log
 (
     id        BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     logged_at DATETIME     NOT NULL COMMENT 'UTC',
-    kind      ENUM ('login','role_assigned','role_removed','token_reuse','logout_all') NOT NULL,
+    kind      ENUM ('login','role_assigned','role_removed','token_reuse','logout_all','js_reopened','sensitive_changed','guardian_linked','guardian_confirmed') NOT NULL,
     person_id BINARY(16) NULL COMMENT 'the person (login: when the account is known; role change: who got or lost the role)',
     email     VARCHAR(150) NULL COMMENT 'entered address of a login that matched no account',
     actor_id  BINARY(16) NULL COMMENT 'role change: who made it',
@@ -279,6 +279,9 @@ CREATE TABLE team_member
 (
     person_id            BINARY(16) PRIMARY KEY,
     ahv_number           VARCHAR(16) NULL COMMENT 'format 756.XXXX.XXXX.XX',
+    sex                  ENUM ('m','w') NULL,
+    nationality          ENUM ('CH','FL','Andere') NULL COMMENT 'values of the NDS person import',
+    mother_tongue        ENUM ('DE','FR','IT','Andere') NULL,
     js_number            VARCHAR(30) NULL,
     license_number       VARCHAR(30) NULL COMMENT 'licence number of swiss unihockey; optional',
     photo_consent        TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'minors only, default no',
@@ -311,7 +314,10 @@ CREATE TABLE guardianship
 (
     child_id    BINARY(16) NOT NULL,
     guardian_id BINARY(16) NOT NULL,
+    confirmed_at DATETIME  NULL COMMENT 'UTC; NULL = linked by a coach, not yet confirmed: no access to the profile of the child',
+    confirmed_by BINARY(16) NULL,
     PRIMARY KEY (child_id, guardian_id),
+    CONSTRAINT fk_guardianship_confirmed_by FOREIGN KEY (confirmed_by) REFERENCES person (id) ON DELETE SET NULL,
     CONSTRAINT fk_guardianship_child FOREIGN KEY (child_id) REFERENCES team_member (person_id) ON DELETE CASCADE,
     CONSTRAINT fk_guardianship_guardian FOREIGN KEY (guardian_id) REFERENCES natural_person (person_id) ON DELETE CASCADE,
     CONSTRAINT chk_guardianship_not_self CHECK (child_id <> guardian_id)
@@ -887,4 +893,60 @@ CREATE TABLE IF NOT EXISTS setting
     value      TEXT        NOT NULL COMMENT 'JSON; secrets are encrypted',
     updated_at DATETIME    NOT NULL COMMENT 'UTC',
     updated_by BINARY(16)  NULL
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- «Jugend+Sport»: offers, their courses (teams) and the persons left out of a course
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS js_offer
+(
+    id            BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
+    name          VARCHAR(100)                                 NOT NULL,
+    season_id     INT UNSIGNED                                 NOT NULL,
+    start_date    DATE                                         NOT NULL,
+    end_date      DATE                                         NOT NULL,
+    user_group    TINYINT UNSIGNED                             NOT NULL COMMENT 'Nutzergruppe of the NDS, 1-5',
+    offer_number  VARCHAR(30)                                  NULL COMMENT 'given by the NDS',
+    status        ENUM ('preparation','registered','closed')   NOT NULL DEFAULT 'preparation',
+    registered_at DATETIME                                     NULL COMMENT 'UTC',
+    registered_by BINARY(16)                                   NULL,
+    closed_at     DATETIME                                     NULL COMMENT 'UTC',
+    closed_by     BINARY(16)                                   NULL,
+    CONSTRAINT fk_js_offer_season FOREIGN KEY (season_id) REFERENCES season (id),
+    CONSTRAINT fk_js_offer_registered_by FOREIGN KEY (registered_by) REFERENCES person (id) ON DELETE SET NULL,
+    CONSTRAINT fk_js_offer_closed_by FOREIGN KEY (closed_by) REFERENCES person (id) ON DELETE SET NULL
+) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS js_course
+(
+    offer_id BINARY(16) NOT NULL,
+    group_id BINARY(16) NOT NULL COMMENT 'the team',
+    PRIMARY KEY (offer_id, group_id),
+    CONSTRAINT fk_js_course_offer FOREIGN KEY (offer_id) REFERENCES js_offer (id) ON DELETE CASCADE,
+    CONSTRAINT fk_js_course_group FOREIGN KEY (group_id) REFERENCES club_group (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS js_exclusion
+(
+    offer_id  BINARY(16) NOT NULL,
+    group_id  BINARY(16) NOT NULL,
+    person_id BINARY(16) NOT NULL,
+    PRIMARY KEY (offer_id, group_id, person_id),
+    CONSTRAINT fk_js_exclusion_course FOREIGN KEY (offer_id, group_id) REFERENCES js_course (offer_id, group_id) ON DELETE CASCADE,
+    CONSTRAINT fk_js_exclusion_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
+-- What J+S needs to know about a training, match or training day beyond the attendance itself
+-- (who was there is the answer in «participation»).
+CREATE TABLE IF NOT EXISTS js_attendance
+(
+    event_id         BINARY(16) PRIMARY KEY,
+    training_day     TINYINT(1)        NOT NULL DEFAULT 0 COMMENT 'event of a team that counts as J+S training day',
+    confirmed_at     DATETIME          NULL COMMENT 'UTC; NULL = attendance not confirmed yet',
+    confirmed_by     BINARY(16)        NULL,
+    start_time       CHAR(5)           NULL COMMENT 'HH:MM, trainings only',
+    duration_minutes SMALLINT UNSIGNED NULL,
+    location         VARCHAR(150)      NULL COMMENT 'trainings only',
+    CONSTRAINT fk_js_attendance_event FOREIGN KEY (event_id) REFERENCES team_event (id) ON DELETE CASCADE,
+    CONSTRAINT fk_js_attendance_person FOREIGN KEY (confirmed_by) REFERENCES person (id) ON DELETE SET NULL
 ) ENGINE = InnoDB;

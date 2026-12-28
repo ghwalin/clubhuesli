@@ -176,7 +176,7 @@ Feature: Konto per Einladung im Browser
     And I fill in "lastName" with "Klein"
     And I fill in "birthDate" with "2020-04-12"
     Then I should eventually see "Die Spielerin ist minderjährig"
-    And I should see "Wird nach dem Speichern nicht mehr angezeigt"
+    And I should see "Diese Angaben werden nach dem Speichern nicht mehr angezeigt"
     When I fill in "ahvNumber" with "756.1234.5678.97"
     When I select "Damen 1" from "teamId"
     And I select "Keine Lizenz" from "licenseType"

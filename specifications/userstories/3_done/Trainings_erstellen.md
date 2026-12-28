@@ -45,7 +45,7 @@ Coaches organisieren Trainings und Matches heute über verschiedene Kanäle (Cha
 
 - [x] **Szenario 3:** Ungültige Zeitangaben
     - **Gegeben** ich erstelle einen neuen Termin,
-    - **Wenn** die Endzeit vor der Startzeit liegt oder das Datum in der Vergangenheit liegt,
+    - **Wenn** die Endzeit vor der Startzeit liegt oder das Datum in einem abgeschlossenen J+S-Angebot des Teams liegt,
     - **Dann** erscheint eine verständliche Fehlermeldung und der Termin wird nicht gespeichert.
 
 - [x] **Szenario 4:** Nur eigene Teams
@@ -83,7 +83,7 @@ Coaches organisieren Trainings und Matches heute über verschiedene Kanäle (Cha
 - [x] **Szenario 9:** Vergangene Termine
     - **Gegeben** ein Termin liegt in der Vergangenheit,
     - **Wenn** ich ihn öffne,
-    - **Dann** kann ich ihn nicht mehr bearbeiten oder löschen (Historie bleibt erhalten); Absagen entfällt ebenfalls.
+    - **Dann** kann ich ihn nicht mehr bearbeiten oder absagen. Löschen kann ich ein irrtümlich erfasstes Training oder Match samt An- und Abmeldungen, solange die Anwesenheitskontrolle nicht bestätigt und das J+S-Angebot nicht abgeschlossen ist.
 
 ## 🗂️ Datenanforderungen / Attribute
 
@@ -95,7 +95,7 @@ Trainings und Matches teilen sich dieselbe Struktur und unterscheiden sich durch
 | `teamId` | UUID | ja | Referenz auf das Team |
 | `art` | Enum (`training`, `match`) | ja | Art des Termins (entspricht `terminTyp` der Teilnahme) |
 | `titel` | String (max. 100) | nein | z. B. «Techniktraining» |
-| `datum` | Date | ja | Darf bei neuen Terminen nicht in der Vergangenheit liegen |
+| `datum` | Date | ja | Darf in der Vergangenheit liegen (nachträglich erfassen), ausser in einem abgeschlossenen J+S-Angebot des Teams; bestehende Termine lassen sich nicht in die Vergangenheit verschieben |
 | `startzeit` | Time | ja | |
 | `endzeit` | Time | ja | Muss nach der Startzeit liegen |
 | `ort` | String (max. 150) | ja | z. B. «Sportplatz Nord» (Freitext) |
@@ -113,7 +113,7 @@ Trainings und Matches teilen sich dieselbe Struktur und unterscheiden sich durch
 
 ## 🛠️ Technische Hinweise
 
-- **Berechtigung:** Prüfung im Backend, nicht nur im UI. Nur Personen mit der Rolle `coach` und einer Coach-Zuordnung (`membership.role = 'COACH'`, aktuelle Saison) im jeweiligen Team dürfen Termine erstellen, ändern, absagen oder löschen.
+- **Berechtigung:** Prüfung im Backend, nicht nur im UI. Nur Personen mit der Rolle `coach` und einer Coach-Zuordnung (`membership.role = 'COACH'`, aktuelle Saison) im jeweiligen Team dürfen Termine erstellen, ändern, absagen oder löschen. Für Teams eines nicht abgeschlossenen J+S-Angebots dürfen das auch J+S Koordination und Admin.
 - **API (Vorschlag):**
   - `POST /teams/{teamId}/termine`: erstellen (Body: `art`, ...)
   - `GET /teams/{teamId}/termine?von=&bis=&art=`: Kalender laden

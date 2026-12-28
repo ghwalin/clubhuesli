@@ -302,7 +302,7 @@ final class User
     /**
      * Sets the roles; duplicates are ignored, an empty list means no account.
      *
-     * @param array<int, Role|string> $roles The roles or their values (`admin`, `office`, `coach`, `helper_coordinator`, `finance`).
+     * @param array<int, Role|string> $roles The roles or their values (`admin`, `office`, `coach`, `helper_coordinator`, `finance`, `js_coordinator`).
      *
      * @throws ValidationException When a role is unknown.
      */
@@ -312,7 +312,7 @@ final class User
         foreach ($roles as $role) {
             $resolved = $role instanceof Role ? $role : Role::tryFrom(strtolower(trim((string) $role)));
             if ($resolved === null) {
-                throw new ValidationException('roles', 'Bitte gültige Rollen wählen (admin, office, coach, helper_coordinator oder finance)');
+                throw new ValidationException('roles', 'Bitte gültige Rollen wählen (admin, office, coach, helper_coordinator, finance oder js_coordinator)');
             }
             $selected[$resolved->value] = $resolved;
         }
@@ -347,14 +347,14 @@ final class User
     }
 
     /**
-     * Tells whether the roles demand a login with passkey or Microsoft (admin, office and finance).
+     * Tells whether the roles demand a login with passkey or Microsoft (admin, office, finance and J+S coordinator).
      *
-     * @return bool True for admin, office and finance.
+     * @return bool True for admin, office, finance and J+S coordinator.
      */
     public function requiresStrongLogin(): bool
     {
         foreach ($this->roles as $role) {
-            if ($role === Role::ADMIN || $role === Role::OFFICE || $role === Role::FINANCE) {
+            if (in_array($role, [Role::ADMIN, Role::OFFICE, Role::FINANCE, Role::JS_COORDINATOR], true)) {
                 return true;
             }
         }
@@ -363,7 +363,7 @@ final class User
     }
 
     /**
-     * Tells whether the password may still be used to log in. Admin and office must use a passkey or
+     * Tells whether the password may still be used to log in. Accounts with such a role must use a passkey or
      * Microsoft; until they have one, the password works for 14 days after the role was assigned.
      *
      * @param bool $hasPasskey Whether the account has at least one passkey.

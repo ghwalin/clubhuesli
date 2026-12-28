@@ -19,6 +19,25 @@ use DateTimeImmutable;
  */
 class TeamMember extends NaturalPerson
 {
+    /** Values of the sex, as the national sports database (NDS) knows them. */
+    public const SEXES = ['m', 'w'];
+
+    /** Values of the nationality (NDS). */
+    public const NATIONALITIES = ['CH', 'FL', 'Andere'];
+
+    /** Values of the mother tongue (NDS). */
+    public const MOTHER_TONGUES = ['DE', 'FR', 'IT', 'Andere'];
+
+
+    /** @var string|null `m` or `w`. */
+    private ?string $sex = null;
+
+    /** @var string|null Nationality, see {@see self::NATIONALITIES}. */
+    private ?string $nationality = null;
+
+    /** @var string|null Mother tongue, see {@see self::MOTHER_TONGUES}. */
+    private ?string $motherTongue = null;
+
     /** @var string|null Swiss social security number, format `756.XXXX.XXXX.XX`. */
     private ?string $ahvNumber = null;
 
@@ -45,6 +64,9 @@ class TeamMember extends NaturalPerson
 
     /** @var string|null Id of the person who marked it as done. */
     private ?string $licenseAppliedBy = null;
+
+    /** @var array<string, true> Guardians to store unconfirmed, keyed by id. */
+    private array $unconfirmedGuardians = [];
 
     /** @var array<string, NaturalPerson> Persons holding custody, keyed by their id. */
     private array $guardians = [];
@@ -73,6 +95,77 @@ class TeamMember extends NaturalPerson
             throw new ValidationException('birthDate', 'Geburtsdatum ist für Teammitglieder erforderlich');
         }
         parent::setBirthDate($birthDate);
+    }
+
+    /**
+     * @return string|null Geschlecht, or null when unknown.
+     */
+    public function getSex(): ?string
+    {
+        return $this->sex;
+    }
+
+    /**
+     * @param string|null $sex One of {@see self::SEXES}; empty for unknown.
+     *
+     * @throws ValidationException When the value is not in the list.
+     */
+    public function setSex(?string $sex): void
+    {
+        $this->sex = self::choice($sex, self::SEXES, 'sex');
+    }
+
+    /**
+     * @return string|null Nationalität, or null when unknown.
+     */
+    public function getNationality(): ?string
+    {
+        return $this->nationality;
+    }
+
+    /**
+     * @param string|null $nationality One of {@see self::NATIONALITIES}; empty for unknown.
+     *
+     * @throws ValidationException When the value is not in the list.
+     */
+    public function setNationality(?string $nationality): void
+    {
+        $this->nationality = self::choice($nationality, self::NATIONALITIES, 'nationality');
+    }
+
+    /**
+     * @return string|null Muttersprache, or null when unknown.
+     */
+    public function getMotherTongue(): ?string
+    {
+        return $this->motherTongue;
+    }
+
+    /**
+     * @param string|null $motherTongue One of {@see self::MOTHER_TONGUES}; empty for unknown.
+     *
+     * @throws ValidationException When the value is not in the list.
+     */
+    public function setMotherTongue(?string $motherTongue): void
+    {
+        $this->motherTongue = self::choice($motherTongue, self::MOTHER_TONGUES, 'motherTongue');
+    }
+
+    /**
+     * @param array<int, string> $allowed The values.
+     *
+     * @throws ValidationException When the value is not one of them.
+     */
+    private static function choice(?string $value, array $allowed, string $field): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (!in_array($value, $allowed, true)) {
+            throw new ValidationException($field, 'Bitte einen Wert aus der Liste wählen');
+        }
+
+        return $value;
     }
 
     /**
@@ -340,6 +433,25 @@ class TeamMember extends NaturalPerson
     }
 
     /**
+     * Marks a guardian that was linked by somebody who may not confirm it. Takes effect for new links only,
+     * when the person is stored.
+     *
+     * @param string $guardianId Id of the guardian.
+     */
+    public function markGuardianUnconfirmed(string $guardianId): void
+    {
+        $this->unconfirmedGuardians[strtolower($guardianId)] = true;
+    }
+
+    /**
+     * @return array<int, string> Ids marked with {@see self::markGuardianUnconfirmed()}.
+     */
+    public function getUnconfirmedGuardianMarks(): array
+    {
+        return array_keys($this->unconfirmedGuardians);
+    }
+
+    /**
      * Removes the link to a person holding custody.
      *
      * @param string $guardianId Id of the guardian.
@@ -358,6 +470,9 @@ class TeamMember extends NaturalPerson
         // guardians depend on whether the team member is a minor.
         parent::fillFromArray($data);
         $this->setAhvNumber(self::readString($data, 'ahvNumber'));
+        $this->setSex(self::readString($data, 'sex'));
+        $this->setNationality(self::readString($data, 'nationality'));
+        $this->setMotherTongue(self::readString($data, 'motherTongue'));
         $this->setJsNumber(self::readString($data, 'jsNumber'));
         if (array_key_exists('licenseNumber', $data)) {
             $this->setLicenseNumber(self::readString($data, 'licenseNumber'));
@@ -411,6 +526,9 @@ class TeamMember extends NaturalPerson
         return array_merge(parent::toArray(), [
             'teamMember'   => true,
             'ahvNumber'    => $this->getAhvNumber(),
+            'sex'          => $this->getSex(),
+            'nationality'  => $this->getNationality(),
+            'motherTongue' => $this->getMotherTongue(),
             'jsNumber'     => $this->getJsNumber(),
             'licenseNumber' => $this->getLicenseNumber(),
             'photoConsent' => $this->hasPhotoConsent(),
