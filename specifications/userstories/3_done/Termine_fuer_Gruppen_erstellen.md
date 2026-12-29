@@ -65,7 +65,7 @@ Mit dieser Story können Administratoren und die Geschäftsstelle Termine für *
 
 - [x] **Szenario 6:** Teilnahmeübersicht
     - **Gegeben** ich habe den Termin erstellt oder bin Administrator/in bzw. in der Geschäftsstelle,
-    - **Wenn** ich den Termin öffne und «Teilnahme» wähle,
+    - **Wenn** ich den Termin öffne und «Teilnehmer» wähle,
     - **Dann** sehe ich, wer angemeldet, abgemeldet oder noch offen ist, samt Gründen und Kommentaren,
     - **Und** andere Mitglieder sehen nur die Anzahl der Anmeldungen.
 

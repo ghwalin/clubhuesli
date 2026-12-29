@@ -810,6 +810,8 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
         });
         const back = document.querySelector('#app .card__actions a:last-child');
         back.textContent = 'Zu meinen Teams';
+        // With a single team the list leads straight back here.
+        back.hidden = (await api.groups().catch(() => [])).length === 1;
     }
     await refreshMembers();
 }

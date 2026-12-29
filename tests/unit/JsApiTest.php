@@ -156,7 +156,21 @@ final class JsApiTest extends TestCase
         self::assertSame(1, $this->send('PUT', "/events/{$event}/participations/{$this->coachId}", ['status' => 'absent'])->getData()['coachCounts']['absent']);
         self::assertSame(404, $this->send('PUT', "/events/{$event}/participations/{$this->outsiderId}", ['status' => 'absent'])->getStatus());
         self::assertSame(422, $this->send('PUT', "/events/{$event}/participations/{$this->playerId}", ['status' => 'x'])->getStatus());
-        self::assertSame(409, $this->send('POST', "/events/{$event}/awk", ['present' => []])->getStatus());
+
+        $data = $this->send('POST', "/events/{$event}/awk", ['present' => [$this->playerId]])->getData();
+        self::assertSame([1, 1], [$data['counts']['attending'], $data['coachCounts']['absent']]);
+        self::assertSame('Carla Coach', $data['attendance']['confirmedBy']);
+        self::assertNull($data['awk']);
+        self::assertSame(200, $this->send('PUT', "/events/{$event}/participations/{$this->playerId}", ['status' => 'absent'])->getStatus());
+        self::assertSame(409, $this->send('DELETE', "/events/{$event}")->getStatus());
+        self::assertSame(409, $this->send('POST', '/events/' . $this->training('+3 days') . '/awk', ['present' => []])->getStatus());
+
+        // With an offer added later the control is open again: the duration is missing.
+        $this->loginAs(Role::ADMIN);
+        $this->create(['startDate' => $this->day('-30 days')]);
+        $this->loginAsCoach();
+        self::assertFalse($this->send('GET', '/awk')->getData()['events'][0]['confirmed']);
+        self::assertNull($this->send('GET', "/events/{$event}/participations")->getData()['attendance']['confirmedAt']);
 
         $this->loginAsCoach($this->outsiderId);
         self::assertSame(403, $this->send('PUT', "/events/{$event}/participations/{$this->playerId}", ['status' => 'absent'])->getStatus());
@@ -169,15 +183,15 @@ final class JsApiTest extends TestCase
         $this->loginAsCoach();
         self::assertCount(1, $this->send('GET', '/awk')->getData()['events']);
         $awk = $this->send('GET', "/events/{$event}/participations")->getData()['awk'];
-        self::assertSame(['training', '18:00', 90, 'Halle', null], [$awk['activityType'], $awk['startTime'], $awk['duration'], $awk['location'], $awk['confirmedAt']]);
+        self::assertSame(['training', '18:00', 90, 'Halle', null], [$awk['activityType'], $awk['startTime'], $awk['duration'], $awk['location'], $this->send('GET', "/events/{$event}/participations")->getData()['attendance']['confirmedAt']]);
         self::assertSame(422, $this->send('POST', "/events/{$event}/awk", ['present' => [], 'duration' => 0])->getStatus());
 
         $data = $this->send('POST', "/events/{$event}/awk", [
             'present' => [$this->coachId], 'startTime' => '18:15', 'duration' => 75, 'location' => 'Halle 2',
         ])->getData();
         self::assertSame([1, 1], [$data['counts']['absent'], $data['coachCounts']['attending']]);
-        self::assertSame(['18:15', 75, 'Halle 2', 'Carla Coach'], [$data['awk']['startTime'], $data['awk']['duration'], $data['awk']['location'], $data['awk']['confirmedBy']]);
-        self::assertNotNull($data['awk']['confirmedAt']);
+        self::assertSame(['18:15', 75, 'Halle 2', 'Carla Coach'], [$data['awk']['startTime'], $data['awk']['duration'], $data['awk']['location'], $data['attendance']['confirmedBy']]);
+        self::assertNotNull($data['attendance']['confirmedAt']);
         self::assertSame([], $this->send('GET', '/awk')->getData()['events']);
         self::assertCount(1, $this->kernel->handle(Request::create('GET', '/awk', [], ['filter' => 'all']))->getData()['events']);
     }

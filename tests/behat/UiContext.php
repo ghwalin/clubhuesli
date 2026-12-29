@@ -303,6 +303,15 @@ final class UiContext extends MinkContext
         $this->api('PUT', '/persons/' . $person['person']['id'] . '/account', ['roles' => ['helper_coordinator'], 'password' => $password]);
     }
 
+    #[Given('a J+S coordinator account :email with the password :password exists')]
+    public function aJsCoordinatorAccountExists(string $email, string $password): void
+    {
+        $person = $this->api('POST', '/persons', [
+            'personType' => 'NATURAL', 'firstName' => 'Jana', 'lastName' => 'Koordination', 'email' => $email,
+        ]);
+        $this->api('PUT', '/persons/' . $person['person']['id'] . '/account', ['roles' => ['js_coordinator'], 'password' => $password]);
+    }
+
     /**
      * Creates a person with the role Finanzen through the API.
      *
@@ -1041,6 +1050,15 @@ final class UiContext extends MinkContext
         $user->setRoles([\Clubhuesli\Model\Role::COACH]);
         $users->save($user);
         $this->coachPersonId = (string) $id;
+    }
+
+    #[Given('the coach also has the role admin')]
+    public function theCoachAlsoHasTheRoleAdmin(): void
+    {
+        $users = new UserDao();
+        $user  = $users->findPerson($this->coachPersonId) ?? throw new RuntimeException('Person nicht gespeichert');
+        $user->setRoles([\Clubhuesli\Model\Role::COACH, \Clubhuesli\Model\Role::ADMIN]);
+        $users->save($user);
     }
 
     #[When('I give myself the role of the treasurer')]

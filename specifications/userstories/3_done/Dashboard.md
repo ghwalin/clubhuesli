@@ -7,6 +7,7 @@ assignees: []
 ---
 
 > **Status (25.12.2026):** Umgesetzt und getestet in `tests/behat/ui/dashboard.feature`. Oberfläche: `#/dashboard`. Welche Elemente wer sieht und was sie enthalten, steht in [dashboard.md](../../dashboard.md).
+> Ergänzung 29.12.2026: Rolle J+S-Koordination und Element «Offene J+S Anlässe» (Test in `tests/behat/ui/js_anwesenheit.feature`).
 
 ## 📖 User Story
 

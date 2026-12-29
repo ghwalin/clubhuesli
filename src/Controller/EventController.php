@@ -80,7 +80,8 @@ final class EventController
      * @param Request               $request    Request with the optional filters `from`, `to` and `kind`.
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
-     * @return Response The events in chronological order.
+     * @return Response The events in chronological order; `coaches` tells whether the person coaches the group and so
+     *                  keeps the attendance of its trainings and matches.
      *
      * @throws HttpException When the group does not exist or the person is no admin or Geschäftsstelle.
      */
@@ -88,7 +89,10 @@ final class EventController
     {
         $this->session->requireRole([Role::ADMIN, Role::OFFICE]);
 
-        return $this->listFor($request, $this->loadGroup((string) $parameters['id']));
+        $group    = $this->loadGroup((string) $parameters['id']);
+        $response = $this->listFor($request, $group);
+
+        return Response::ok($response->getData() + ['coaches' => $this->coaches($this->session->requireUser(), (string) $group->getId())]);
     }
 
     /**
@@ -495,7 +499,7 @@ final class EventController
     {
         $record = $this->attendanceDao->find((string) $event->getId());
         if (($record['confirmedAt'] ?? null) !== null) {
-            throw new HttpException(409, 'Die Anwesenheitskontrolle ist bestätigt, der Termin kann nicht mehr gelöscht werden');
+            throw new HttpException(409, 'Die Teilnahme ist bestätigt, der Termin kann nicht mehr gelöscht werden');
         }
         if ($this->isInClosedOffer((string) $event->getTeamId(), [(string) $event->getDate()])) {
             throw new HttpException(409, 'Das J+S-Angebot ist abgeschlossen');
@@ -640,6 +644,18 @@ final class EventController
     }
 
     /**
+     * @param \Clubhuesli\Model\User $user   The account.
+     * @param string                 $teamId Id of the team.
+     *
+     * @return bool True when the person has the role coach and coaches the team.
+     */
+    private function coaches(\Clubhuesli\Model\User $user, string $teamId): bool
+    {
+        return $user->hasRole(Role::COACH)
+            && in_array(strtolower($teamId), array_map('strtolower', $this->reader->coachedTeamIds((string) $user->getPersonId())), true);
+    }
+
+    /**
      * Tells whether a person plans the trainings and matches of a team: its coaches, and the J+S coordination and
      * admin for a team in a J+S offer that is not closed (these events are the J+S activities).
      *
@@ -651,8 +667,7 @@ final class EventController
     private function mayPlan(\Clubhuesli\Model\User $user, string $teamId): bool
     {
         $teamId = strtolower($teamId);
-        if ($user->hasRole(Role::COACH)
-            && in_array($teamId, array_map('strtolower', $this->reader->coachedTeamIds((string) $user->getPersonId())), true)) {
+        if ($this->coaches($user, $teamId)) {
             return true;
         }
         if (!$user->hasAnyRole([Role::ADMIN, Role::JS_COORDINATOR])) {

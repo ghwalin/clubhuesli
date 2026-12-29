@@ -1,6 +1,7 @@
 /**
- * Who takes part in an event: the status of players and coaches, which the coach may correct, and for the teams of a
- * J+S offer the confirmation of the attendance (AWK). Used in the calendar of a team and in the list of controls.
+ * Who takes part in an event: the status of players and coaches, which the coach may correct. Once the event has
+ * started the attendance is ticked and confirmed, for the teams of a J+S offer with the details of the AWK.
+ * Used in the calendar of a team and in the list of controls.
  *
  * @typedef {import('./groups.js').Context} Context
  */
@@ -48,9 +49,9 @@ export async function showAttendanceBox(ctx, eventId, anchor, options) {
  * @param {{errorId: string, onSaved?: () => Promise<void>}} options As in `showAttendanceBox`.
  */
 function render(ctx, box, eventId, data, options) {
-    const { awk } = data;
-    // With an attendance control the list is ticked and saved as a whole, otherwise each person has two buttons.
-    const control = awk !== null && awk.started && data.canEdit;
+    const { attendance, awk } = data;
+    // After the start the list is ticked and confirmed as a whole, before it each person has two buttons.
+    const control = attendance !== null && attendance.started && data.canEdit;
     const summary = (counts) => `${counts.attending} angemeldet, ${counts.absent} abgemeldet, ${counts.open} offen`;
 
     const item = (person) => {
@@ -82,28 +83,29 @@ function render(ctx, box, eventId, data, options) {
         ${coaches}`;
 
     let head = '';
-    if (awk !== null) {
-        const confirmed = awk.confirmedAt === null ? 'noch nicht bestätigt'
-            : `bestätigt am ${ctx.formatDate(awk.confirmedAt.slice(0, 10))}${awk.confirmedBy ? ` von ${awk.confirmedBy}` : ''}`;
-        head = `<p><strong>Anwesenheitskontrolle J+S (${ACTIVITY_LABELS[awk.activityType]}): ${ctx.escapeHtml(confirmed)}</strong></p>`;
+    if (attendance !== null && attendance.started) {
+        const confirmed = attendance.confirmedAt === null ? 'noch nicht bestätigt'
+            : `bestätigt am ${ctx.formatDate(attendance.confirmedAt.slice(0, 10))}${attendance.confirmedBy ? ` von ${attendance.confirmedBy}` : ''}`;
+        const title = awk === null ? 'Teilnahme' : `Anwesenheitskontrolle J+S (${ACTIVITY_LABELS[awk.activityType]})`;
+        head = `<p><strong>${title}: ${ctx.escapeHtml(confirmed)}</strong></p>`;
     }
     const field = (name, label, type, value) => `<div class="field">
         <label for="awk-${name}">${label} <span class="required">*</span></label>
         <input id="awk-${name}" name="${name}" type="${type}" value="${ctx.escapeHtml(String(value ?? ''))}">
         <p class="field-error" data-error-for="${name}"></p>
     </div>`;
-    const fields = !control ? '' : `<p class="hint">Haken = anwesend. Vorausgewählt ist, wer angemeldet ist.</p>
-        <p class="field-error" data-error-for="present"></p>
-        <div class="grid">
+    const details = !control || awk === null ? '' : `<div class="grid">
             ${awk.activityType === 'training' ? field('startTime', 'Zeit', 'time', awk.startTime) : ''}
             ${field('duration', 'Dauer (Minuten)', 'number', awk.duration)}
             ${awk.activityType === 'training' ? field('location', 'Ort', 'text', awk.location) : ''}
         </div>`;
+    const fields = !control ? '' : `<p class="hint">Haken = anwesend. Vorausgewählt ist, wer angemeldet ist.</p>
+        <p class="field-error" data-error-for="present"></p>${details}`;
 
     box.innerHTML = `${head}<form novalidate>${lists}${fields}
         <p class="form-error" data-box-error hidden></p>
         <div class="actions">
-            ${control ? '<button type="submit" class="button button--primary">Anwesenheit speichern</button>' : ''}
+            ${control ? '<button type="submit" class="button button--primary">Abschliessen</button>' : ''}
             <button type="button" class="button" data-close>Schliessen</button>
         </div>
     </form>`;
@@ -143,7 +145,7 @@ function render(ctx, box, eventId, data, options) {
                 duration: value('duration'),
                 location: value('location'),
             });
-            ctx.showToast('Anwesenheit gespeichert.');
+            ctx.showToast('Teilnahme bestätigt.');
             render(ctx, box, eventId, result, options);
             await options.onSaved?.();
         } catch (error) {

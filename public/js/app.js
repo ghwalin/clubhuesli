@@ -1626,6 +1626,15 @@ async function route() {
         return;
     }
     if (segments[0] === 'groups') {
+        // A coach of a single team skips the list. The address is replaced, so that «back» does not lead here again.
+        // When loading fails, the list is shown and reports the error.
+        if (!segments[1] && !isManager()) {
+            const teams = await api.groups().catch(() => []);
+            if (teams.length === 1) {
+                await openPage(`#/groups/${teams[0].id}`);
+                return;
+            }
+        }
         if (segments[1]) {
             state.lastTeamHash = `#/groups/${segments[1]}`;
             await renderGroupDetail(viewContext, segments[1], !isManager());

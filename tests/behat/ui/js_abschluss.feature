@@ -29,6 +29,6 @@ Feature: J+S Abschluss im Browser
     When I press "Anwesenheit"
     And I should eventually see "noch nicht bestätigt"
     And I check "present"
-    And I press "Anwesenheit speichern"
+    And I press "Abschliessen"
     Then I should eventually see "Ohne Personennummer"
     And I should see "Aktivitäten exportieren"

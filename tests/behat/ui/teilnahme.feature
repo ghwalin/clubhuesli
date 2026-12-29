@@ -75,8 +75,8 @@ Feature: An- und Abmeldung im Browser
     And I am logged in with "cora@example.org" and "geheimes-pw-1234"
     And I should eventually see "Meine nächsten Termine"
     And I open the calendar of the team "Juniorinnen"
-    And I should eventually see "Teilnahme"
-    And I press "Teilnahme"
+    And I should eventually see "geplant"
+    And I press "Teilnehmer"
     Then I should eventually see "Antwort von Elternteil Peter Muster"
 
   Scenario: Antwort über den Link der Erinnerung ohne Anmeldung

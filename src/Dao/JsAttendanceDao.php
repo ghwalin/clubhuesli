@@ -8,7 +8,8 @@ use Clubhuesli\Uuid;
 use PDO;
 
 /**
- * Data access for the J+S details of an event (table `js_attendance`).
+ * Data access for the confirmed attendance and the J+S details of an event (table `js_attendance`). The
+ * confirmation is stored for every team, time, duration and place for the teams of a J+S offer only.
  */
 class JsAttendanceDao
 {

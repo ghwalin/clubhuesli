@@ -7,6 +7,7 @@
  */
 
 import { api, ApiError } from './api.js';
+import { ACTIVITY_LABELS, showAttendanceBox } from './attendance-box.js';
 import { renderEventList, renderOpenAssignments } from './attendance.js';
 
 /** How many days ahead own dates and helper events are shown. */
@@ -35,7 +36,8 @@ function isoDay(daysAhead = 0) {
  * @param {Array<{groupType: string, role: string}>|null} memberships Memberships of the current season, or null when
  *     they cannot be read; then nothing about teams is hidden by mistake.
  * @param {Array<object>} children Minor children of the person.
- * @returns {{licenses: boolean, anlaesse: boolean, teamEvents: boolean, openHelper: boolean, fines: boolean}} The elements.
+ * @returns {{licenses: boolean, anlaesse: boolean, teamEvents: boolean, openHelper: boolean, fines: boolean, jsEvents: boolean}}
+ *     The elements.
  */
 function elementsFor(roles, memberships, children) {
     const has = (role) => roles.includes(role);
@@ -43,14 +45,17 @@ function elementsFor(roles, memberships, children) {
     const management = has('admin') || has('office');
     const coach = has('coach') || inTeam('COACH');
     const personal = coach || inTeam('PLAYER') || children.length > 0;
+    const jsCoordination = has('js_coordinator');
 
     return {
         licenses: management,
         anlaesse: has('helper_coordinator'),
         teamEvents: personal,
         // Also a helper: an account without a role, a team and a child.
-        openHelper: personal || has('helper_coordinator') || !management,
+        openHelper: personal || has('helper_coordinator') || (!management && !jsCoordination),
         fines: personal || has('office'),
+        // The role, not only the team assignment: the server lists the controls for the role.
+        jsEvents: has('coach') || jsCoordination,
     };
 }
 
@@ -203,10 +208,35 @@ export async function renderDashboard(ctx, roles) {
         </tr>`).join('');
     });
 
+    /** Events of the J+S courses whose attendance is not confirmed: the coordination sees all, a coach the own teams. */
+    const jsEvents = () => load('dashboard-js-error', async () => {
+        let { events: open } = await api.attendanceControls(false);
+        if (!roles.includes('js_coordinator') && memberships !== null) {
+            // An admin or the Geschäftsstelle gets all teams from the server, here only the coached ones count.
+            const own = new Set(memberships.filter((item) => item.role === 'COACH' && (!item.exitDate || item.exitDate >= isoDay()))
+                .map((item) => String(item.groupId).toLowerCase()));
+            open = open.filter((event) => own.has(String(event.teamId).toLowerCase()));
+        }
+        element('dashboard-js-empty').hidden = open.length > 0;
+        element('dashboard-js-table').hidden = open.length === 0;
+        element('dashboard-js-rows').innerHTML = open.map((event) => `<tr>
+            <td data-label="Datum">${ctx.escapeHtml(ctx.formatDate(event.date))}, ${ctx.escapeHtml(event.startTime)}</td>
+            <td data-label="Team">${ctx.escapeHtml(event.teamName ?? '')}</td>
+            <td data-label="Aktivität">${ACTIVITY_LABELS[event.activityType]}</td>
+            <td class="table__actions"><button type="button" class="button button--small" data-open="${event.id}">Erfassen</button></td>
+        </tr>`).join('');
+        element('dashboard-js-rows').querySelectorAll('[data-open]').forEach((button) => button.addEventListener('click', () => {
+            void showAttendanceBox(ctx, button.dataset.open, element('dashboard-js-table'), {
+                errorId: 'dashboard-js-error', onSaved: jsEvents,
+            });
+        }));
+    });
+
     const parts = [
         ['dashboard-license-card', shown.licenses, licenses],
         ['dashboard-anlass-card', shown.anlaesse, anlaesse],
         ['dashboard-team-events', shown.teamEvents, events],
+        ['dashboard-js-card', shown.jsEvents, jsEvents],
         ['dashboard-helper-card', shown.openHelper, helper],
         ['dashboard-cash-card', shown.fines, cash],
     ].filter(([, visible]) => visible);

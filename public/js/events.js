@@ -63,6 +63,8 @@ export async function renderTeamEvents(ctx, teamId, { canEdit: mayEdit, group = 
 
     /** @type {Array<object>} */
     let events = [];
+    /** In the calendar of a group: whether the person coaches it and keeps the attendance of its trainings and matches. */
+    let coaches = false;
     const pager = new Pager(document.getElementById('event-rows').closest('table'), () => renderRows(), 'Termine');
     const form = document.getElementById('event-form');
     const idField = document.getElementById('event-id');
@@ -173,19 +175,24 @@ export async function renderTeamEvents(ctx, teamId, { canEdit: mayEdit, group = 
         const status = cancelled ? '<span class="badge badge--minor">abgesagt</span>' : (event.past ? 'vorbei' : 'geplant');
         // A past training or match can only be deleted (recorded by mistake).
         const deletable = !event.past || event.kind !== 'event';
-        const actions = !editable ? '' : `
-            <button type="button" class="button button--small" data-answers="${event.id}">Teilnahme</button>
+        const answers = editable || (coaches && event.kind !== 'event')
+            ? `<button type="button" class="button button--small" data-answers="${event.id}">Teilnehmer</button>`
+            : '';
+        const actions = !editable ? answers : `
+            ${answers}
             ${event.past ? '' : `<button type="button" class="button button--small" data-edit="${event.id}">Bearbeiten</button>
             ${cancelled ? '' : `<button type="button" class="button button--small" data-cancel="${event.id}">Absagen</button>`}`}
             ${deletable ? `<button type="button" class="button button--small button--danger" data-delete="${event.id}">Löschen</button>` : ''}`;
 
-        return `<tr${event.past ? ' style="opacity:.6"' : ''}>
-            <td>${ctx.formatDate(event.date)}</td>
-            <td>${ctx.escapeHtml(event.startTime)}–${ctx.escapeHtml(event.endTime)}</td>
-            <td>${ctx.escapeHtml(event.kindLabel)}</td>
-            <td>${ctx.escapeHtml(name)}</td>
-            <td>${ctx.escapeHtml(event.location ?? '')}</td>
-            <td>${status}</td>
+        const faded = event.past ? ' style="opacity:.6"' : '';
+
+        return `<tr>
+            <td${faded}>${ctx.formatDate(event.date)}</td>
+            <td${faded}>${ctx.escapeHtml(event.startTime)}–${ctx.escapeHtml(event.endTime)}</td>
+            <td${faded}>${ctx.escapeHtml(event.kindLabel)}</td>
+            <td${faded}>${ctx.escapeHtml(name)}</td>
+            <td${faded}>${ctx.escapeHtml(event.location ?? '')}</td>
+            <td${faded}>${status}</td>
             ${canEdit ? `<td class="table__actions">${actions}</td>` : ''}
         </tr>`;
     }
@@ -201,6 +208,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit: mayEdit, group = 
         try {
             const result = group ? await api.groupEvents(teamId) : await api.teamEvents(teamId);
             events = result.events;
+            coaches = result.coaches === true;
             // For a team the server decides who plans its trainings and matches.
             if (!group) {
                 canEdit = canEdit && result.canEdit;

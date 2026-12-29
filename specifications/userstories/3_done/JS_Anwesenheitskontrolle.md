@@ -7,6 +7,7 @@ assignees: []
 ---
 
 > **Status:** Umgesetzt und getestet (`tests/unit/JsApiTest.php`, `tests/behat/ui/js_anwesenheit.feature`). Datenbank: `database/migrations/2026-12-28_3_js_attendance.sql`.
+> Ergänzung 29.12.2026: Die Teilnahme wird bei **allen** Teams bestätigt (Szenario 8). Der Knopf heisst «Abschliessen». Ein Coach mit Admin- oder Geschäftsstellen-Rolle findet «Teilnehmer» für die eigenen Teams auch im Gruppenkalender.
 
 ## 📖 User Story
 
@@ -29,7 +30,7 @@ assignees: []
 
 - [x] **Szenario 1:** Anwesenheit erfassen
     - **Gegeben** ich bin Coach eines Teams und ein Training hat stattgefunden
-    - **Wenn** ich die Anwesenheitskontrolle öffne, die Anwesenden markiere und speichere
+    - **Wenn** ich die Anwesenheitskontrolle öffne, die Anwesenden markiere und abschliesse
     - **Dann** werden Anwesenheit, Zeitpunkt und erfassende Person gespeichert
 - [x] **Szenario 2:** Vorschlag aus den An-/Abmeldungen
     - **Gegeben** für den Termin gibt es An- und Abmeldungen und noch keine AWK
@@ -61,8 +62,8 @@ assignees: []
     - **Dann** wird er in der AWK mit dem Aktivitätstyp «Trainingstag» geführt
 - [x] **Szenario 6c:** Team ohne Angebot
     - **Gegeben** ein Team gehört zu keinem J+S-Angebot
-    - **Wenn** ich seine Termine öffne
-    - **Dann** wird keine Anwesenheitskontrolle angeboten
+    - **Wenn** ich die Teilnehmer eines vergangenen Termins öffne
+    - **Dann** bestätige ich sie wie in Szenario 8, ohne Zeit, Dauer und Ort; in der AWK-Übersicht erscheint der Termin nicht
 - [x] **Szenario 6d:** Termine durch die J+S Koordination
     - **Gegeben** ein Team gehört zu einem nicht abgeschlossenen Angebot
     - **Wenn** ich als J+S Koordination oder Administrator bei diesem Team ein Training oder Match erfasse (Einstieg über den Kurs im Angebot)
@@ -79,6 +80,14 @@ assignees: []
     - **Gegeben** das Angebot ist abgeschlossen
     - **Wenn** ich eine AWK ändern möchte
     - **Dann** ist sie schreibgeschützt
+
+- [x] **Szenario 8:** Teilnahme bestätigen (alle Teams)
+    - **Gegeben** ein Training oder Match meines Teams hat begonnen
+    - **Wenn** ich «Teilnehmer» öffne
+    - **Dann** hat jede Person eine Checkbox, vorausgewählt bei den Angemeldeten
+    - **Und** mit «Abschliessen» sind die Ausgewählten angemeldet und alle anderen abgemeldet; Zeitpunkt und erfassende Person werden gespeichert
+    - **Und** ich kann die Teilnahme ändern und erneut abschliessen, bei J+S-Teams bis zum Abschluss des Angebots
+    - **Und** ein Termin mit bestätigter Teilnahme kann nicht mehr gelöscht werden
 
 ## 🗂️ Datenanforderungen / Attribute
 
@@ -107,7 +116,7 @@ Die Felder richten sich nach dem CSV-Import der NDS (BASPO, «Import der Anwesen
 
 ## ❓ Offene Fragen
 
-- [x] Braucht es eine AWK für Teams ohne J+S-Angebot? → **Nein.**
+- [x] Braucht es eine AWK für Teams ohne J+S-Angebot? → **Keine AWK, aber die Teilnahme wird auch dort bestätigt** (Entscheid 29.12.2026).
 - [x] Bis wann darf ein Coach eine AWK nachträglich ändern? → **Bis zum Abschluss des Angebots.**
 - [x] Wie werden Trainingstage erfasst? → **Die J+S Koordination kennzeichnet einen Termin der Art «Anlass» als Trainingstag.**
 - [x] Wie werden Lager erfasst? → **Nicht in der ersten Version; sie erhalten eine eigene Story.**

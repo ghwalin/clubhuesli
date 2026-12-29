@@ -26,9 +26,10 @@ use Clubhuesli\Validation\ValidationException;
 use DateTimeImmutable;
 
 /**
- * Who takes part in an event, as the team sees it, and the J+S attendance control (AWK). There is one status per
+ * Who takes part in an event, as the team sees it, and the confirmation of the attendance. There is one status per
  * person and event: what was registered or cancelled beforehand is corrected by the coach afterwards and counts
- * as attendance. For the teams of a J+S offer the attendance is confirmed together with time, duration and place.
+ * as attendance. The attendance of every training and match is confirmed; for the teams of a J+S offer this is the
+ * attendance control (AWK) with time, duration and place.
  *
  * The coaches see and change their own teams; J+S coordination, Geschäftsstelle and admin the trainings, matches and training days
  * of the teams in a J+S offer. Reasons and comments are sensitive and only shown to the coaches of the team.
@@ -72,7 +73,7 @@ final class AttendanceController
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
      * @return Response Players and coaches with their answer (`open` when they did not answer), counted separately;
-     *                  `canEdit`, and `awk` with the J+S details or null.
+     *                  `canEdit`, `attendance` with the confirmation or null, and `awk` with the J+S details or null.
      *
      * @throws HttpException When the event does not exist or the person may not see it.
      */
@@ -114,17 +115,19 @@ final class AttendanceController
     }
 
     /**
-     * Confirms the attendance of an event of a J+S course: `POST /api/events/{id}/awk`. Everybody listed in
-     * `present` took part, all other players and coaches did not.
+     * Confirms the attendance of a training, match or training day: `POST /api/events/{id}/awk`. Everybody listed in
+     * `present` took part, all other players and coaches did not. It may be confirmed again until the J+S offer
+     * is closed.
      *
-     * @param Request               $request    Request with `present` (ids) and, depending on the activity,
-     *                                          `startTime`, `duration` (minutes) and `location`.
+     * @param Request               $request    Request with `present` (ids) and, for the event of a J+S course,
+     *                                          depending on the activity `startTime`, `duration` (minutes) and
+     *                                          `location`.
      * @param array<string, string> $parameters Route parameters with the key `id`.
      *
      * @return Response The new list, as {@see self::show()}.
      *
-     * @throws HttpException       When not allowed, no attendance control applies, the event has not started or
-     *                             the offer is closed.
+     * @throws HttpException       When not allowed, the event takes no confirmation, has not started or the offer
+     *                             is closed.
      * @throws ValidationException When a value is invalid.
      */
     public function confirm(Request $request, array $parameters): Response
@@ -133,8 +136,8 @@ final class AttendanceController
         $event  = $this->loadEvent((string) $parameters['id']);
         $access = $this->access($event, $user);
         $record = $this->attendanceDao->find((string) $event->getId());
-        $type   = $this->activityType($event, $record);
-        if ($access['offers'] === [] || $type === null) {
+        $type   = $access['offers'] === [] ? null : $this->activityType($event, $record);
+        if (!$this->takesConfirmation($event, $type)) {
             throw new HttpException(409, 'Für diesen Termin gibt es keine Anwesenheitskontrolle');
         }
         $this->assertEditable($access);
@@ -153,7 +156,7 @@ final class AttendanceController
         }
         $text     = static fn (string $key): string => is_scalar($body[$key] ?? null) ? trim((string) $body[$key]) : '';
         $duration = filter_var($text('duration'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => self::MAX_DURATION]]);
-        if ($duration === false) {
+        if ($type !== null && $duration === false) {
             $errors[] = ['field' => 'duration', 'message' => 'Bitte die Dauer in Minuten erfassen'];
         }
         // Time and place exist for trainings only.
@@ -178,7 +181,7 @@ final class AttendanceController
             'confirmedAt' => gmdate('Y-m-d\TH:i:s\Z'),
             'confirmedBy' => (string) $user->getPersonId(),
             'startTime'   => $training ? $text('startTime') : null,
-            'duration'    => $duration,
+            'duration'    => $type === null ? null : $duration,
             'location'    => $training ? $text('location') : null,
         ] + $record);
 
@@ -257,8 +260,13 @@ final class AttendanceController
                     if ($manages && !$closed && $event->getKind() === EventKind::EVENT) {
                         $outings[$id] = $row + ['trainingDay' => $record['trainingDay']];
                     }
-                    if ($type !== null && $this->hasStarted($event) && ($all || $record['confirmedAt'] === null)) {
-                        $events[$id] = $row + ['activityType' => $type, 'confirmed' => $record['confirmedAt'] !== null, 'readOnly' => $closed];
+                    if ($type === null || !$this->hasStarted($event)) {
+                        continue;
+                    }
+                    // Confirmed before the team had an offer: the duration is still missing.
+                    $confirmed = $record['confirmedAt'] !== null && $record['duration'] !== null;
+                    if ($all || !$confirmed) {
+                        $events[$id] = $row + ['activityType' => $type, 'confirmed' => $confirmed, 'readOnly' => $closed];
                     }
                 }
             }
@@ -364,7 +372,7 @@ final class AttendanceController
     }
 
     /**
-     * Returns the day whose team is listed: for a past event of a J+S course the team of that day.
+     * Returns the day whose team is listed: for a past training, match or training day the team of that day.
      *
      * @param TeamEvent           $event  The event.
      * @param array<int, JsOffer> $offers Offers of the event.
@@ -373,7 +381,20 @@ final class AttendanceController
      */
     private function teamDay(TeamEvent $event, array $offers): ?DateTimeImmutable
     {
-        return $offers !== [] && $this->hasStarted($event) ? new DateTimeImmutable((string) $event->getDate()) : null;
+        return ($offers !== [] || $event->getKind() !== EventKind::EVENT) && $this->hasStarted($event)
+            ? new DateTimeImmutable((string) $event->getDate())
+            : null;
+    }
+
+    /**
+     * @param TeamEvent   $event The event.
+     * @param string|null $type  Its J+S activity type; null without a J+S offer.
+     *
+     * @return bool True when its attendance is confirmed: every training and match, and a training day.
+     */
+    private function takesConfirmation(TeamEvent $event, ?string $type): bool
+    {
+        return $type !== null || $event->getKind() !== EventKind::EVENT;
     }
 
     /**
@@ -413,6 +434,8 @@ final class AttendanceController
 
         $closed    = $this->isClosed($access['offers']);
         $cancelled = $event->getStatus() === TeamEvent::STATUS_CANCELLED;
+        // A J+S control without a duration is not complete, see index().
+        $confirmed = $type === null || $record['duration'] !== null ? $record['confirmedAt'] : null;
 
         return [
             'event'       => $event->toArray(),
@@ -421,11 +444,15 @@ final class AttendanceController
             'coaches'     => $coaches,
             'coachCounts' => $coachCounts,
             'canEdit'     => $access['canEdit'] && !$closed && !$cancelled,
+            'attendance'  => !$this->takesConfirmation($event, $type) || $cancelled ? null : [
+                'started'     => $this->hasStarted($event),
+                'confirmedAt' => $confirmed,
+                'confirmedBy' => $confirmed === null || $record['confirmedBy'] === null
+                    ? null
+                    : $this->personDao->find($record['confirmedBy'])?->getDisplayName(),
+            ],
             'awk'         => $type === null || $cancelled ? null : [
                 'activityType' => $type,
-                'started'      => $this->hasStarted($event),
-                'confirmedAt'  => $record['confirmedAt'],
-                'confirmedBy'  => $record['confirmedBy'] === null ? null : $this->personDao->find($record['confirmedBy'])?->getDisplayName(),
                 // Proposal: what the event says, until the attendance is confirmed.
                 'startTime'    => $record['startTime'] ?? $event->getStartTime(),
                 'duration'     => $record['duration'] ?? $this->minutes($event),

@@ -8,15 +8,16 @@
 
 ## Elemente pro Rolle
 
-| Rolle                   | Lizenzen offen/beantragt | Meine nächsten Termine | Nächste Anlässe | Offene Helfereinsätze | Meine offenen Strafen |
-|-------------------------|:------------------------:|:----------------------:|:---------------:|:---------------------:|:---------------------:|
-| Admin                   |            Ja            |          Ja          |      Nein       |         Nein          |           Nein           |
-| Geschäftsstelle         |            Ja            |          Ja          |      Nein       |         Nein          |          Ja           |
-| Coach                   |           Nein           |           Ja           |      Nein       |          Ja           |          Ja           |
-| Spielerin               |           Nein           |           Ja           |      Nein       |          Ja           |          Ja           |
-| Erziehungsberechtigte   |           Nein           |           Ja           |      Nein       |          Ja           |          Ja           |
-| Helferkoordinatorin     |           Nein           |           Ja           |       Ja        |          Ja           |         Nein          |
-| Helfer                  |           Nein           |           Ja           |      Nein       |          Ja           |         Nein          |
+| Rolle                   | Lizenzen offen/beantragt | Meine nächsten Termine | Nächste Anlässe | Offene Helfereinsätze | Meine offenen Strafen | Offene J+S Anlässe |
+|-------------------------|:------------------------:|:----------------------:|:---------------:|:---------------------:|:---------------------:|:------------:|
+| Admin                   |            Ja            |          Ja          |      Nein       |         Nein          |           Nein           | Nein |
+| Geschäftsstelle         |            Ja            |          Ja          |      Nein       |         Nein          |          Ja           | Nein |
+| Coach                   |           Nein           |           Ja           |      Nein       |          Ja           |          Ja           | Ja |
+| Spielerin               |           Nein           |           Ja           |      Nein       |          Ja           |          Ja           | Nein |
+| Erziehungsberechtigte   |           Nein           |           Ja           |      Nein       |          Ja           |          Ja           | Nein |
+| Helferkoordinatorin     |           Nein           |           Ja           |       Ja        |          Ja           |         Nein          | Nein |
+| Helfer                  |           Nein           |           Ja           |      Nein       |          Ja           |         Nein          | Nein |
+| J+S-Koordination | Nein | Ja | Nein | Nein | Nein | Ja |
 
 «Helfer» ist ein Konto ohne Rolle, Team und Kind. «Spielerin» und «Erziehungsberechtigte» sind keine Rollen im Konto: Sie ergeben sich aus der Teamzuordnung der laufenden Saison bzw. der Verknüpfung mit einem minderjährigen Kind.
 
@@ -49,3 +50,8 @@
 
 * Unbezahlte Strafen in der Teamkasse
 * Erziehungsberechtigte sehen die Strafen der Kinder
+
+### Offene J+S Anlässe
+* Zeigt Team-Termine die noch nicht abgeschlossen sind
+* Coach sieht seine Teams
+* J+S-Koordination sieht die Termine aller Teams

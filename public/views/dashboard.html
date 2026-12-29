@@ -42,6 +42,17 @@
     <p><a href="#/my-events">Alle Termine</a></p>
 </fieldset>
 
+<fieldset id="dashboard-js-card" hidden>
+    <legend>Offene J+S Anlässe</legend>
+    <p class="form-error" id="dashboard-js-error" hidden></p>
+    <p class="hint" id="dashboard-js-empty" hidden>Keine offenen J+S Anlässe.</p>
+    <table class="table" id="dashboard-js-table" hidden>
+        <thead><tr><th>Datum</th><th>Team</th><th>Aktivität</th><th></th></tr></thead>
+        <tbody id="dashboard-js-rows"></tbody>
+    </table>
+    <p><a href="#/awk">Zur Anwesenheitskontrolle</a></p>
+</fieldset>
+
 <div class="events-grid">
     <fieldset id="dashboard-helper-card" hidden>
         <legend>Offene Helfereinsätze (4 Wochen)</legend>

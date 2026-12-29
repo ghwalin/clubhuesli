@@ -300,7 +300,7 @@ final class JsSettlementController
             }
             ++$result['activities'];
             $row = ['eventId' => $event->getId(), 'date' => $event->getDate(), 'activity' => self::ACTIVITY_TYPES[$type]];
-            if ($record['confirmedAt'] === null) {
+            if ($record['confirmedAt'] === null || $record['duration'] === null) {
                 $result['missing'][] = $row;
                 continue;
             }
