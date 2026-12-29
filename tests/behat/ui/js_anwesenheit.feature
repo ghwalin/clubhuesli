@@ -95,6 +95,7 @@ Feature: J+S Anwesenheitskontrolle im Browser
     When I log out
     And I am logged in with "cora@example.org" and "geheimes-pw-1234"
     Then I should eventually see "Wettkampf"
+    And the dashboard has loaded
     When I press "Erfassen"
     Then I should eventually see "noch nicht bestätigt"
     When I check "present"

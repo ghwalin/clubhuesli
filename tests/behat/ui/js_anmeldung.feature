@@ -44,6 +44,7 @@ Feature: J+S Anmeldung im Browser
   Scenario: Vom Dashboard zu den Lizenzen
     Given I am logged in as admin
     Then I should eventually see "Alle Lizenzen"
+    And the dashboard has loaded
     When I follow "Alle Lizenzen"
     Then I should eventually see "Offene Lizenzen"
 
