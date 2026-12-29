@@ -54,4 +54,5 @@
 ### Offene J+S Anlässe
 * Zeigt Team-Termine die noch nicht abgeschlossen sind
 * Coach sieht seine Teams
+* Beim Coach steht das Element zuoberst
 * J+S-Koordination sieht die Termine aller Teams

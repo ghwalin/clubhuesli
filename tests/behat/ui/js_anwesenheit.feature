@@ -53,10 +53,7 @@ Feature: J+S Anwesenheitskontrolle im Browser
     And I check "team"
     And I press "Speichern"
     And I should eventually see "Kurs Damen 1"
-    And I log out
-    And I am logged in with "cora@example.org" and "geheimes-pw-1234"
-    And I should eventually see "Meine nächsten Termine"
-    And I follow "Anwesenheit"
+    And I go to "/#/awk"
     Then I should eventually see "Wettkampf"
     When I press "Erfassen"
     Then I should eventually see "noch nicht bestätigt"
@@ -64,6 +61,14 @@ Feature: J+S Anwesenheitskontrolle im Browser
     And I press "Abschliessen"
     Then I should eventually see "Keine offenen Anwesenheitskontrollen."
     And I should eventually see "Cora Trainerin: angemeldet"
+
+  Scenario: Der Coach braucht die Ansicht «Anwesenheit» nicht
+    Given I am logged in with "cora@example.org" and "geheimes-pw-1234"
+    Then I should eventually see "Meine nächsten Termine"
+    And the navigation does not offer "Anwesenheit"
+    And I should not see "Zur Anwesenheitskontrolle"
+    When I go to "/#/awk"
+    Then I should eventually see "Meine nächsten Termine"
 
   Scenario: Offene J+S Anlässe auf dem Dashboard
     Given a J+S coordinator account "jana@example.org" with the password "geheimes-pw-1234" exists

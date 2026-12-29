@@ -210,6 +210,8 @@ export async function renderDashboard(ctx, roles) {
 
     /** Events of the J+S courses whose attendance is not confirmed: the coordination sees all, a coach the own teams. */
     const jsEvents = () => load('dashboard-js-error', async () => {
+        // The view of all controls is not for a coach without a further role.
+        element('dashboard-js-all').hidden = !['admin', 'office', 'js_coordinator'].some((role) => roles.includes(role));
         let { events: open } = await api.attendanceControls(false);
         if (!roles.includes('js_coordinator') && memberships !== null) {
             // An admin or the Geschäftsstelle gets all teams from the server, here only the coached ones count.
@@ -240,6 +242,10 @@ export async function renderDashboard(ctx, roles) {
         ['dashboard-helper-card', shown.openHelper, helper],
         ['dashboard-cash-card', shown.fines, cash],
     ].filter(([, visible]) => visible);
+    // For a coach the open controls are what is to be done first.
+    if (roles.includes('coach')) {
+        element('dashboard-license-card').before(element('dashboard-js-card'));
+    }
     parts.forEach(([id]) => { element(id).hidden = false; });
     await Promise.all([profile(), assignments(), ...parts.map(([, , part]) => part())]);
     // All parts are filled: nothing moves any more (the browser tests wait for this before they click).

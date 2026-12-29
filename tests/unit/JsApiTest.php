@@ -230,6 +230,9 @@ final class JsApiTest extends TestCase
         self::assertSame([0, 1], [count($list['events']), count($list['outings'])]);
         self::assertSame(200, $this->send('PUT', "/events/{$event}/training-day", ['trainingDay' => true])->getStatus());
         self::assertSame('training_day', $this->send('GET', '/awk')->getData()['events'][0]['activityType']);
+        $this->loginAsCoach();
+        $listed = $this->send('GET', "/teams/{$this->teamId}/events")->getData()['events'];
+        self::assertTrue($listed[0]['trainingDay']);
         $data = $this->send('POST', "/events/{$event}/awk", ['present' => [$this->playerId], 'duration' => 300])->getData();
         self::assertSame(1, $data['counts']['attending']);
     }

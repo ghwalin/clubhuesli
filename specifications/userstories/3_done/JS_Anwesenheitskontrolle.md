@@ -24,6 +24,7 @@ assignees: []
 - Der Coach ändert den Status von Spielerinnen und Coaches seines Teams jederzeit, auch bei Teams ohne J+S-Angebot.
 - J+S Koordination und Administrator sehen dabei keine Abmeldegründe und Kommentare.
 - Coaches sehen und bearbeiten nur ihr eigenes Team, J+S Koordination, Geschäftsstelle und Administrator alle Teams der Angebote.
+- Coaches ohne weitere Rolle haben die Ansicht «Anwesenheit» nicht (Entscheid 29.12.2026): Sie erfassen die offenen Kontrollen auf dem Dashboard und ändern sie im Teamkalender unter «Teilnehmer».
 - Menü: «Anwesenheit» steht bei J+S Koordination, Geschäftsstelle und Administrator unter «J+S»; bei der Geschäftsstelle führt «J+S» direkt dorthin (Angebote und Abschluss bleiben ihr verschlossen).
 
 ## ✅ Akzeptanzkriterien

@@ -175,7 +175,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit: mayEdit, group = 
         const status = cancelled ? '<span class="badge badge--minor">abgesagt</span>' : (event.past ? 'vorbei' : 'geplant');
         // A past training or match can only be deleted (recorded by mistake).
         const deletable = !event.past || event.kind !== 'event';
-        const answers = editable || (coaches && event.kind !== 'event')
+        const answers = editable || (coaches && event.kind !== 'event') || (canEdit && event.trainingDay)
             ? `<button type="button" class="button button--small" data-answers="${event.id}">Teilnehmer</button>`
             : '';
         const actions = !editable ? answers : `

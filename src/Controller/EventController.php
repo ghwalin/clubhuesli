@@ -69,9 +69,15 @@ final class EventController
     {
         $team = $this->loadTeam((string) $parameters['id']);
         $this->requireReader((string) $team->getId());
-        $response = $this->listFor($request, $team);
+        $data = $this->listFor($request, $team)->getData();
+        foreach ($data['events'] as &$event) {
+            if ($event['kind'] === EventKind::EVENT->value && $this->attendanceDao->find((string) $event['id'])['trainingDay']) {
+                $event['trainingDay'] = true;
+            }
+        }
+        unset($event);
 
-        return Response::ok($response->getData() + ['canEdit' => $this->mayPlan($this->session->requireUser(), (string) $team->getId())]);
+        return Response::ok($data + ['canEdit' => $this->mayPlan($this->session->requireUser(), (string) $team->getId())]);
     }
 
     /**

@@ -328,7 +328,8 @@ function renderTopbar() {
     // The offers are for the J+S coordination and admin; for the Geschäftsstelle «J+S» leads to the attendance.
     document.getElementById('nav-js').hidden = !(loggedIn && (managesJs() || isManager()));
     document.getElementById('nav-js').setAttribute('href', managesJs() ? '#/js' : '#/awk');
-    document.getElementById('nav-awk').hidden = !(loggedIn && (managesJs() || isManager() || isCoach()));
+    // A coach records the attendance on the dashboard and in the calendar of the team.
+    document.getElementById('nav-awk').hidden = !(loggedIn && (managesJs() || isManager()));
     document.getElementById('nav-audit').hidden = !(loggedIn && isAdmin());
     document.getElementById('nav-settings').hidden = !(loggedIn && isAdmin());
     document.getElementById('nav-mails').hidden = !(loggedIn && maySendGroupMails());
@@ -1566,7 +1567,7 @@ async function route() {
         }
         return;
     }
-    if (segments[0] === 'awk' && (managesJs() || isManager() || isCoach())) {
+    if (segments[0] === 'awk' && (managesJs() || isManager())) {
         await renderAwk(viewContext);
         return;
     }
