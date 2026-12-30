@@ -18,6 +18,11 @@ enum Role: string
     case ADMIN  = 'admin';
     case OFFICE = 'office';
     case COACH  = 'coach';
+    /**
+     * Has the rights of a coach for every team, without being assigned to one. She is no member of these teams:
+     * she is not listed in them, answers none of their events and gets no reminders.
+     */
+    case SPORTS_MANAGER = 'sports_manager';
     /** Manages the helper assignments club-wide; needs no team or person. */
     case HELPER_COORDINATOR = 'helper_coordinator';
     /** Reads contact details and group memberships of all persons, changes nothing. */
@@ -36,6 +41,7 @@ enum Role: string
             self::ADMIN  => 'Admin',
             self::OFFICE => 'Geschäftsstelle',
             self::COACH  => 'Coach',
+            self::SPORTS_MANAGER => 'Sportchefin',
             self::HELPER_COORDINATOR => 'Helferkoordinatorin',
             self::FINANCE => 'Finanzen',
             self::JS_COORDINATOR => 'J+S Koordination',
@@ -62,7 +68,7 @@ enum Role: string
      */
     public function mayCapturePersons(): bool
     {
-        return $this === self::ADMIN || $this === self::OFFICE || $this === self::COACH;
+        return $this === self::ADMIN || $this === self::OFFICE || $this === self::COACH || $this === self::SPORTS_MANAGER;
     }
 
     /**

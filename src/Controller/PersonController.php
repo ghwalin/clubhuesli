@@ -519,7 +519,7 @@ final class PersonController
     private function personIdsOfOwnTeams(User $user): array
     {
         $season = $this->reader?->currentSeason();
-        $teams  = $this->reader?->coachedTeamIds((string) $user->getPersonId()) ?? [];
+        $teams  = $this->reader?->teamIdsCoachedBy($user) ?? [];
         if ($season === null || $teams === [] || $this->membershipDao === null) {
             return [];
         }
@@ -563,7 +563,7 @@ final class PersonController
         if (!is_string($teamId) || $teamId === '') {
             throw new ValidationException('teamId', 'Bitte ein Team wählen: Personen werden immer einem deiner Teams zugeordnet');
         }
-        $own = array_map('strtolower', $this->reader?->coachedTeamIds((string) $user->getPersonId()) ?? []);
+        $own = array_map('strtolower', $this->reader?->teamIdsCoachedBy($user) ?? []);
         if (!in_array(strtolower($teamId), $own, true)) {
             throw new ValidationException('teamId', 'Du kannst Personen nur deinen eigenen Teams zuordnen');
         }

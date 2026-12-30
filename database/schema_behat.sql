@@ -108,7 +108,7 @@ CREATE TABLE person
 CREATE TABLE person_role
 (
     person_id BINARY(16)              NOT NULL,
-    role      ENUM ('admin','office','coach','helper_coordinator','finance','js_coordinator') NOT NULL,
+    role      ENUM ('admin','office','coach','helper_coordinator','finance','js_coordinator','sports_manager') NOT NULL,
     PRIMARY KEY (person_id, role),
     CONSTRAINT fk_person_role_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
 ) ENGINE = InnoDB COMMENT 'roles of a person (several possible); not needed for the basic access';

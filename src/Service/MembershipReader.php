@@ -8,6 +8,9 @@ use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\SeasonDao;
+use Clubhuesli\Model\User;
+use Clubhuesli\Model\Role;
+use Clubhuesli\Model\GroupType;
 use Clubhuesli\Model\Group;
 use Clubhuesli\Model\GroupHierarchy;
 use Clubhuesli\Model\Membership;
@@ -103,6 +106,27 @@ final class MembershipReader
     public function coachedTeamIds(string $personId, ?DateTimeImmutable $today = null): array
     {
         return $this->teamIdsAs($personId, MembershipRole::COACH, $today);
+    }
+
+    /**
+     * Returns the ids of the teams for which an account has the rights of a coach: all active teams for a sports
+     * manager, else the teams the person coaches in the current season. The role coach is not checked here.
+     *
+     * @param User $user The account.
+     *
+     * @return array<int, string> Ids of the teams.
+     */
+    public function teamIdsCoachedBy(User $user): array
+    {
+        if (!$user->hasRole(Role::SPORTS_MANAGER)) {
+            return $this->coachedTeamIds((string) $user->getPersonId());
+        }
+        $teams = array_filter(
+            $this->groupDao->findAll(),
+            static fn (Group $group): bool => $group->getGroupType() === GroupType::TEAM && $group->isActive()
+        );
+
+        return array_values(array_map(static fn (Group $group): string => (string) $group->getId(), $teams));
     }
 
     /**

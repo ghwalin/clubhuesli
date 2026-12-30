@@ -4539,6 +4539,26 @@ final class FeatureContext implements Context
     }
 
     /**
+     * Logs in a sports manager that belongs to no team.
+     */
+    #[Given('/^ich bin als Sportchefin ohne Team angemeldet$/')]
+    public function iAmLoggedInAsSportsManager(): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/persons', [
+            'personType' => 'NATURAL', 'teamMember' => false, 'firstName' => 'Sara', 'lastName' => 'Sport',
+            'email'      => 'sara.sport@example.org',
+        ]));
+        $this->thePersonIsSaved();
+        $userDao = $this->newUserDao();
+        $user    = $userDao->addForPerson($this->personDao->find($this->idOf('Sara Sport')), 'geheimes-pw-1234', Role::SPORTS_MANAGER);
+        $session = new Session($userDao);
+        $session->login($user);
+
+        $this->userDao = $userDao;
+        $this->kernel  = $this->buildKernel($userDao, $session);
+    }
+
+    /**
      * Registers for an event.
      *
      * @param string      $title Title of the event.

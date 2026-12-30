@@ -121,3 +121,13 @@ Feature: An- und Abmeldung im Browser
     And I confirm with "Ja, löschen"
     Then I should eventually see "Abwesenheit gelöscht."
     And I should not see "abwesend"
+
+  Scenario: Die Sportchefin sieht ohne Teamzuordnung die Teams und deren Termine
+    Given a coach account "sara@example.org" with the password "geheimes-pw-1234" exists
+    And the account "sara@example.org" is a sports manager instead
+    And I am logged in with "sara@example.org" and "geheimes-pw-1234"
+    And I should eventually see "sara@example.org (Sportchefin)"
+    When I open the calendar of the team "Juniorinnen"
+    Then I should eventually see "Erinnerungen per Mail"
+    And I should eventually see "Termin erstellen"
+

@@ -202,6 +202,20 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Turns the coach account into one of a sports manager.
+     *
+     * @param string $email Login of the account.
+     */
+    #[Given('the account :email is a sports manager instead')]
+    public function theAccountIsASportsManager(string $email): void
+    {
+        $users = new UserDao();
+        $user  = $users->findByEmail($email)[0];
+        $user->setRoles([\Clubhuesli\Model\Role::SPORTS_MANAGER]);
+        $users->save($user);
+    }
+
+    /**
      * Runs the reminder job against the test schema.
      */
     #[When('the reminder job runs')]

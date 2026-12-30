@@ -560,3 +560,30 @@ Funktionalität: An- und Abmeldung für Trainings und Matches
     Angenommen ich bin als "Paula Spieler" ohne Rolle angemeldet
     Wenn ich versuche, die Abwesenheiten im Team "U12" zu öffnen
     Dann erhalte ich keinen Zugriff (403 Forbidden)
+
+  # === Rolle Sportchefin ===================================================
+
+  Szenario: Die Sportchefin hat ohne Teamzuordnung die Rechte eines Coaches in allen Teams
+    Angenommen "Ute Spieler" ist Spielerin im Team "U18"
+    Und im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als Sportchefin ohne Team angemeldet
+    Wenn ich im Team "U18" ein Training erstelle mit:
+      | title     | Sondertraining  |
+      | date      | in 8 Tagen      |
+      | startTime | 18:00           |
+      | endTime   | 19:30           |
+      | location  | Sportplatz Nord |
+    Dann wird gespeichert
+    Und zeigt die Teilnahme zum Termin "Techniktraining":
+      | name          | status | reason |
+      | Paula Spieler | open   |        |
+      | Pia Spieler   | open   |        |
+    Wenn ich "Ute Spieler" im Team "U18" von in 5 Tagen bis in 14 Tagen mit dem Grund "vacation" abmelde
+    Dann wird gespeichert
+    Und sehe ich im Team "U18" diese Abwesenheiten:
+      | name        | reason   |
+      | Ute Spieler | vacation |
+    Und zeigt die Teilnahme zum Termin "Sondertraining":
+      | name        | status | reason   |
+      | Ute Spieler | absent | vacation |
+

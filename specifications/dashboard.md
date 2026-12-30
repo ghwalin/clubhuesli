@@ -13,6 +13,7 @@
 | Admin                   |            Ja            |          Ja          |      Nein       |         Nein          |           Nein           | Nein |
 | Geschäftsstelle         |            Ja            |          Ja          |      Nein       |         Nein          |          Ja           | Nein |
 | Coach                   |           Nein           |           Ja           |      Nein       |          Ja           |          Ja           | Ja |
+| Sportchefin             |           Nein           |           Ja           |      Nein       |          Ja           |          Ja           | Ja |
 | Spielerin               |           Nein           |           Ja           |      Nein       |          Ja           |          Ja           | Nein |
 | Erziehungsberechtigte   |           Nein           |           Ja           |      Nein       |          Ja           |          Ja           | Nein |
 | Helferkoordinatorin     |           Nein           |           Ja           |       Ja        |          Ja           |         Nein          | Nein |
@@ -54,6 +55,6 @@
 
 ### Offene J+S Anlässe
 * Zeigt Team-Termine die noch nicht abgeschlossen sind
-* Coach sieht seine Teams
+* Coach sieht seine Teams, die Sportchefin alle
 * Beim Coach steht das Element zuoberst
 * J+S-Koordination sieht die Termine aller Teams

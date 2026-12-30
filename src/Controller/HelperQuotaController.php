@@ -153,7 +153,7 @@ final class HelperQuotaController
     {
         $user   = $this->session->requireRole([Role::ADMIN, Role::HELPER_COORDINATOR, Role::COACH]);
         $season = $this->season($parameters['seasonId']);
-        $teams  = $user->hasAnyRole([Role::ADMIN, Role::HELPER_COORDINATOR]) ? null : $this->reader->coachedTeamIds((string) $user->getPersonId());
+        $teams  = $user->hasAnyRole([Role::ADMIN, Role::HELPER_COORDINATOR]) ? null : $this->reader->teamIdsCoachedBy($user);
 
         return Response::ok(['seasonId' => $season] + $this->service->standOf($season, $this->signup->now(), $teams));
     }

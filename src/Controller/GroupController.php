@@ -506,7 +506,7 @@ final class GroupController
         if ($user->hasAnyRole([Role::ADMIN, Role::OFFICE])) {
             return null;
         }
-        $teamIds = $this->reader->coachedTeamIds((string) $user->getPersonId());
+        $teamIds = $this->reader->teamIdsCoachedBy($user);
         if ($groupId !== null && !in_array(strtolower($groupId), array_map('strtolower', $teamIds), true)) {
             throw HttpException::forbidden();
         }

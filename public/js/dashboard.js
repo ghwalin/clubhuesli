@@ -43,7 +43,7 @@ function elementsFor(roles, memberships, children) {
     const has = (role) => roles.includes(role);
     const inTeam = (role) => memberships === null || memberships.some((item) => item.groupType === 'TEAM' && item.role === role);
     const management = has('admin') || has('office');
-    const coach = has('coach') || inTeam('COACH');
+    const coach = has('coach') || has('sports_manager') || inTeam('COACH');
     const personal = coach || inTeam('PLAYER') || children.length > 0;
     const jsCoordination = has('js_coordinator');
 
@@ -55,7 +55,7 @@ function elementsFor(roles, memberships, children) {
         openHelper: personal || has('helper_coordinator') || (!management && !jsCoordination),
         fines: personal || has('office'),
         // The role, not only the team assignment: the server lists the controls for the role.
-        jsEvents: has('coach') || jsCoordination,
+        jsEvents: has('coach') || has('sports_manager') || jsCoordination,
     };
 }
 
@@ -126,7 +126,8 @@ export async function renderDashboard(ctx, roles) {
                 ? `Du bist ${what}.`
                 : `${children.find((child) => child.id === id).displayName} ist ${what}.`),
             onAnswered: events,
-            showsParticipants: (event) => roles.includes('coach') && coachedTeams.has(String(event.teamId).toLowerCase()),
+            showsParticipants: (event) => roles.includes('sports_manager')
+                || (roles.includes('coach') && coachedTeams.has(String(event.teamId).toLowerCase())),
         });
     });
 
@@ -218,7 +219,7 @@ export async function renderDashboard(ctx, roles) {
         // The view of all controls is not for a coach without a further role.
         element('dashboard-js-all').hidden = !['admin', 'office', 'js_coordinator'].some((role) => roles.includes(role));
         let { events: open } = await api.attendanceControls(false);
-        if (!roles.includes('js_coordinator') && memberships !== null) {
+        if (!roles.includes('js_coordinator') && !roles.includes('sports_manager') && memberships !== null) {
             // An admin or the Geschäftsstelle gets all teams from the server, here only the coached ones count.
             open = open.filter((event) => coachedTeams.has(String(event.teamId).toLowerCase()));
         }
@@ -246,7 +247,7 @@ export async function renderDashboard(ctx, roles) {
         ['dashboard-cash-card', shown.fines, cash],
     ].filter(([, visible]) => visible);
     // For a coach the open controls are what is to be done first.
-    if (roles.includes('coach')) {
+    if (roles.includes('coach') || roles.includes('sports_manager')) {
         element('dashboard-license-card').before(element('dashboard-js-card'));
     }
     parts.forEach(([id]) => { element(id).hidden = false; });

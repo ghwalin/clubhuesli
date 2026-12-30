@@ -387,7 +387,7 @@ final class ParticipationController
     private function coachedPlayerIds(string $teamId): array
     {
         $user    = $this->session->requireRole([Role::COACH]);
-        $coached = $this->reader->coachedTeamIds((string) $user->getPersonId());
+        $coached = $this->reader->teamIdsCoachedBy($user);
         if (!in_array(strtolower($teamId), array_map('strtolower', $coached), true)) {
             throw HttpException::forbidden();
         }

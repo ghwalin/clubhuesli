@@ -11,6 +11,8 @@ use Clubhuesli\Http\Response;
 use Clubhuesli\Http\Session;
 use Clubhuesli\Model\Group;
 use Clubhuesli\Model\GroupType;
+use Clubhuesli\Model\Role;
+use Clubhuesli\Service\MembershipReader;
 use Clubhuesli\Service\CashService;
 
 /**
@@ -23,6 +25,7 @@ final class CashController
         private readonly CashService $service,
         private readonly GroupDao $groupDao,
         private readonly Session $session,
+        private readonly MembershipReader $reader,
     ) {
     }
 
@@ -30,7 +33,8 @@ final class CashController
     public function teams(): Response
     {
         $teams = [];
-        foreach ($this->service->teamIdsFor($this->personId()) as $id) {
+        $allTeams = $this->coachesAll() ? $this->reader->teamIdsCoachedBy($this->session->requireUser()) : [];
+        foreach ($this->service->teamIdsFor($this->personId(), $allTeams) as $id) {
             $group = $this->groupDao->find($id);
             if ($group?->getGroupType() === GroupType::TEAM) {
                 $teams[] = ['id' => $id, 'name' => $group->getName()];
@@ -46,20 +50,20 @@ final class CashController
     {
         $team     = $this->team($parameters['id']);
         $personId = $this->personId();
-        $access   = $this->service->accessOf((string) $team->getId(), $personId);
+        $access   = $this->service->accessOf((string) $team->getId(), $personId, $this->coachesAll());
         if (!$access['member'] && $access['subjects'] === []) {
             throw HttpException::forbidden();
         }
 
         return Response::ok(['team' => ['id' => $team->getId(), 'name' => $team->getName()]]
-            + $this->service->overview((string) $team->getId(), $personId));
+            + $this->service->overview((string) $team->getId(), $personId, $this->coachesAll()));
     }
 
     /** `PUT|DELETE /api/teams/{id}/cash/treasurers/{personId}` (coaches of the team). */
     public function treasurer(array $parameters, bool $treasurer): Response
     {
         $teamId = (string) $this->team($parameters['id'])->getId();
-        if (!$this->service->accessOf($teamId, $this->personId())['coach']) {
+        if (!$this->service->accessOf($teamId, $this->personId(), $this->coachesAll())['coach']) {
             throw HttpException::forbidden();
         }
         $this->service->setTreasurer($teamId, strtolower($parameters['personId']), $treasurer);
@@ -164,6 +168,12 @@ final class CashController
         }
 
         return $group;
+    }
+
+    /** @return bool True for a sports manager, who has the rights of a coach for every team. */
+    private function coachesAll(): bool
+    {
+        return $this->session->requireUser()->hasRole(Role::SPORTS_MANAGER);
     }
 
     private function personId(): string

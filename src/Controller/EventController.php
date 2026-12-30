@@ -604,7 +604,7 @@ final class EventController
     private function requireCoachOf(string $teamId): \Clubhuesli\Model\User
     {
         $user = $this->session->requireRole([Role::COACH]);
-        $own  = array_map('strtolower', $this->reader->coachedTeamIds((string) $user->getPersonId()));
+        $own  = array_map('strtolower', $this->reader->teamIdsCoachedBy($user));
         if (!in_array(strtolower($teamId), $own, true)) {
             throw HttpException::forbidden();
         }
@@ -657,8 +657,8 @@ final class EventController
      */
     private function coaches(\Clubhuesli\Model\User $user, string $teamId): bool
     {
-        return $user->hasRole(Role::COACH)
-            && in_array(strtolower($teamId), array_map('strtolower', $this->reader->coachedTeamIds((string) $user->getPersonId())), true);
+        return $user->hasAnyRole([Role::COACH])
+            && in_array(strtolower($teamId), array_map('strtolower', $this->reader->teamIdsCoachedBy($user)), true);
     }
 
     /**

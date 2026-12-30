@@ -322,7 +322,8 @@ final class ApiKernel
         $cash = new CashController(
             new CashService($cashDao, $reader, $personDao, new GuardianshipService($personDao), $eventDao, $mailQueueDao),
             $groupDao,
-            $session
+            $session,
+            $reader
         );
 
         $seasonChange = new SeasonChangeController($groupDao, $seasonDao, $membershipDao, $personDao, $reader, $session);
