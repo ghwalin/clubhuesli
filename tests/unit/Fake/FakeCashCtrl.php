@@ -18,7 +18,7 @@ final class FakeCashCtrl implements Transport
     /** @var array<int, array<string, mixed>> Contacts by id. */
     public array $contacts = [];
 
-    /** @var array<int, array{id: int, name: string}> */
+    /** @var array<int, array{id: int, name: string, parentId?: int}> */
     public array $categories = [['id' => 1, 'name' => 'Mitglieder'], ['id' => 2, 'name' => 'Sponsoren']];
 
     /** @var string[] Endpoints of all requests that were sent. */

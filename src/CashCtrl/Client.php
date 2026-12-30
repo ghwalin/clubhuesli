@@ -95,7 +95,7 @@ final class Client
     }
 
     /**
-     * @return array<int, array{id: int, name: string}> The person categories, sorted by name.
+     * @return array<int, array{id: int, name: string, parentId: int|null}> The person categories, sorted by name.
      */
     public function categories(): array
     {
@@ -106,7 +106,8 @@ final class Client
             if (preg_match('#<de>(.*?)</de>#s', $name, $match) === 1) {
                 $name = html_entity_decode($match[1], ENT_QUOTES | ENT_XML1);
             }
-            $categories[] = ['id' => (int) $category['id'], 'name' => $name];
+            $parentId     = (int) ($category['parentId'] ?? 0);
+            $categories[] = ['id' => (int) $category['id'], 'name' => $name, 'parentId' => $parentId ?: null];
         }
         usort($categories, static fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name']));
 

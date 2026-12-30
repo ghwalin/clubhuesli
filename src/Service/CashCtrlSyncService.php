@@ -57,7 +57,8 @@ final class CashCtrlSyncService
         foreach (array_unique([...array_keys($persons), ...array_keys($links)]) as $id) {
             $row = $this->row((string) $id, $persons[$id] ?? null, isset($active[$id]), $links, $contacts);
             if ($row !== null) {
-                $rows[] = $row;
+                // Shown to the user only; groups are not written to CashCtrl.
+                $rows[] = $row + ['groups' => $active[$id] ?? []];
             }
         }
         usort($rows, static fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name']));
@@ -104,7 +105,11 @@ final class CashCtrlSyncService
         };
 
         $links = $this->linkDao->findAll();
-        $left  = $this->row($personId, $this->personDao->find($personId), isset($this->activeIds()[$personId]), $links, $this->client->persons());
+        $active = $this->activeIds();
+        $left   = $this->row($personId, $this->personDao->find($personId), isset($active[$personId]), $links, $this->client->persons());
+        if ($left !== null) {
+            $left['groups'] = $active[$personId] ?? [];
+        }
 
         return ['row' => $left, 'warnings' => $warnings];
     }

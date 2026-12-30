@@ -55,6 +55,19 @@ export async function renderCashCtrl(ctx) {
     };
 
     /**
+     * The categories as a tree: every category is followed by its subcategories, indented by their level.
+     *
+     * @param {number|null} parentId Category whose subcategories are listed; null for the top level.
+     * @param {number} depth Level of the entries.
+     * @returns {string} The options.
+     */
+    const categoryOptions = (parentId = null, depth = 0) => categories
+        // A category with an unknown parent stands at the top level, so that it can still be chosen.
+        .filter((item) => (categories.some((other) => other.id === item.parentId) ? item.parentId : null) === parentId)
+        .map((item) => `<option value="${item.id}">${'&nbsp;'.repeat(depth * 4)}${escape(item.name)}</option>${categoryOptions(item.id, depth + 1)}`)
+        .join('');
+
+    /**
      * @param {object} row The row.
      * @returns {string} The table row.
      */
@@ -62,7 +75,7 @@ export async function renderCashCtrl(ctx) {
         const creates = row.kind === 'new' || row.kind === 'match';
         const category = creates ? `<select data-category aria-label="Kategorie für ${escape(row.name)}">
                 <option value="">Kategorie wählen …</option>
-                ${categories.map((item) => `<option value="${item.id}">${escape(item.name)}</option>`).join('')}
+                ${categoryOptions()}
             </select> ` : '';
         const button = (action, label, extra = '') => `<button type="button" class="button button--small" data-action="${action}" ${extra}>${label}</button>`;
         let actions;
@@ -73,13 +86,15 @@ export async function renderCashCtrl(ctx) {
         } else {
             actions = button('apply', 'Bestätigen');
         }
+        const groups = (row.groups ?? []).join(', ');
         return `<tr data-person="${escape(row.personId)}">
                 <td>${escape(row.name)}</td>
                 <td><span class="badge">${escape(KINDS[row.kind])}</span></td>
                 <td>
                     ${row.candidates.map((item, index) => candidate(row, item, index === 0)).join('')}
                     ${creates ? '<p class="hint">Daten in Clubhüsli:</p>' : ''}
-                    <ul>${row.changes.filter((item) => !creates || item.new !== '').map(creates ? value : change).join('')}</ul>
+                    <ul>${row.changes.filter((item) => !creates || item.new !== '').map(creates ? value : change).join('')}${creates && groups ? value({ field: 'Gruppen', new: groups }) : ''}</ul>
+                    ${!creates && groups ? `<p class="hint">Gruppen in Clubhüsli: ${escape(groups)}</p>` : ''}
                     ${row.warnings.map((warning) => `<p class="hint">${escape(warning)}</p>`).join('')}
                 </td>
                 <td class="table__actions">${actions}</td>

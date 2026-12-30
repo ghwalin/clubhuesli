@@ -92,6 +92,20 @@ final class CashCtrlApiTest extends TestCase
         self::assertSame([], $this->cashCtrl->contacts);
     }
 
+    public function testRowsCarryTheGroupsAndCategoriesTheirParent(): void
+    {
+        $this->cashCtrl->categories[] = ['id' => 3, 'name' => 'Junioren', 'parentId' => 1];
+        $this->member('Anna', 'Muster');
+
+        $data = $this->send('GET', '/cashctrl')->getData();
+
+        self::assertSame(['Aktive'], $data['rows'][0]['groups']);
+        self::assertSame(
+            ['Junioren' => 1, 'Mitglieder' => null, 'Sponsoren' => null],
+            array_column($data['categories'], 'parentId', 'name')
+        );
+    }
+
     public function testNewContactNeedsACategoryAndStoresTheNumber(): void
     {
         $id = $this->member('Anna', 'Muster', ['address' => 'Dorfstrasse 1', 'zip' => '8000', 'city' => 'Zürich']);

@@ -131,7 +131,7 @@ Erziehungsberechtigte ohne eigene Gruppenzuordnung werden **nicht** übertragen.
 
 ## 🎨 Design / Mockups
 
-Neue Ansicht «CashCtrl» (nur Finanzen und Admin): eine Zeile pro Mitglied mit Art und Abweichungen «alt → neu» und Schaltfläche «Bestätigen», beim Erstabgleich «Verknüpfen» bzw. «Neu erstellen». Bei neuen Personen ist vor dem Bestätigen die Kategorie auszuwählen.
+Neue Ansicht «CashCtrl» (nur Finanzen und Admin): eine Zeile pro Mitglied mit Art und Abweichungen «alt → neu» und Schaltfläche «Bestätigen», beim Erstabgleich «Verknüpfen» bzw. «Neu erstellen». Bei neuen Personen ist vor dem Bestätigen die Kategorie auszuwählen; die Auswahlliste zeigt die Kategorien als Baum (Unterkategorien eingerückt). Jede Zeile zeigt die Gruppen der Person aus Clubhüsli (nur Anzeige, sie werden nicht übertragen).
 
 ## 🛠️ Technische Hinweise
 
