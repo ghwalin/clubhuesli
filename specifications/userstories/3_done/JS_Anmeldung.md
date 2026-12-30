@@ -6,7 +6,7 @@ labels: ["user-story", "needs-refinement"]
 assignees: []
 ---
 
-> **Status:** Umgesetzt und getestet (`tests/unit/JsApiTest.php`, `tests/behat/ui/js_anmeldung.feature`). Datenbank: `database/migrations/2026-12-28_2_js_offer.sql`. Ergänzend zur Story lassen sich Angebote bearbeiten und, solange sie in Vorbereitung sind, löschen. Als fehlende Angaben gelten J+S-Nummer, AHV-Nummer, Geburtsdatum und Adresse, bis die NDS-Pflichtfelder geklärt sind.
+> **Status:** Umgesetzt und getestet (`tests/unit/JsApiTest.php`, `tests/behat/ui/js_anmeldung.feature`). Datenbank: `database/migrations/2026-12-28_2_js_offer.sql`, `database/migrations/2026-12-30_1_js_offer_drop_user_group.sql`. Ergänzend zur Story lassen sich Angebote bearbeiten und, solange sie in Vorbereitung sind, löschen. Als fehlende Angaben gelten J+S-Nummer, AHV-Nummer, Geburtsdatum und Adresse, bis die NDS-Pflichtfelder geklärt sind.
 
 ## 📖 User Story
 
@@ -25,7 +25,7 @@ assignees: []
 
 - [x] **Szenario 1:** Angebot anlegen
     - **Gegeben** ich bin als J+S Koordination oder Administrator angemeldet
-    - **Wenn** ich für eine Saison ein Angebot mit Bezeichnung, Zeitraum und Nutzergruppe erfasse und Teams als Kurse zuordne
+    - **Wenn** ich für eine Saison ein Angebot mit Bezeichnung und Zeitraum erfasse und Teams als Kurse zuordne
     - **Dann** wird es mit dem Status «in Vorbereitung» gespeichert
 - [x] **Szenario 2:** Personen übernehmen
     - **Gegeben** ein Kurs ist einem Team zugeordnet
@@ -64,7 +64,6 @@ assignees: []
 | Bezeichnung     | Text  | ✅      | max. 100 Zeichen                                      | Unihockey 2026/27 |
 | Saison          | Ref.  | ✅      | bestehende Saison                                     | 2026/27        |
 | Beginn, Ende    | Datum | ✅      | Ende nach Beginn                                      | 01.08.2026     |
-| Nutzergruppe    | Enum  | ✅      | gemäss NDS                                            | NG 1           |
 | Angebotsnummer  | Text  | ❌      | von der NDS vergeben                                  |                |
 | Status          | Enum  | ✅      | in Vorbereitung / angemeldet / abgeschlossen          | angemeldet     |
 
@@ -84,7 +83,7 @@ assignees: []
 - [x] Welche Personendaten darf die J+S Koordination sonst sehen und ändern? → **Nur Personen aus J+S-Angeboten und deren Teams:** sehen darf sie Name, Geburtsdatum, Adresse, Kontaktangaben, AHV- und J+S-Nummer; ändern nur AHV- und J+S-Nummer (Szenario 3b).
 - [x] Welche Anmeldeanforderungen gelten für die Rolle? → **Wie für Admin und Geschäftsstelle** (Passkey oder Microsoft; das Passwort nur 14 Tage ab der Rollenzuweisung; umgesetzt).
 - [ ] Welche Angaben verlangt die NDS pro Person? *(zurückgestellt)*
-- [ ] In welche Nutzergruppe fallen die Teams? *(zurückgestellt)*
+- [x] In welche Nutzergruppe fallen die Teams? → **Immer NG 1 (Sportverein).** Sie wird deshalb nicht erfasst.
 
 ## 📏 Schätzung & Priorität
 

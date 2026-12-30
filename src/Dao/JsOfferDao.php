@@ -88,7 +88,6 @@ class JsOfferDao
                 'seasonId'     => $offer->seasonId,
                 'startDate'    => $offer->startDate,
                 'endDate'      => $offer->endDate,
-                'userGroup'    => $offer->userGroup,
                 'offerNumber'  => $offer->offerNumber,
                 'status'       => $offer->status,
                 'registeredAt' => $offer->registeredAt,
@@ -97,11 +96,11 @@ class JsOfferDao
                 'closedBy'     => $offer->closedBy === null ? null : Uuid::toHex($offer->closedBy),
             ];
             $connection->prepare($insert
-                ? 'INSERT INTO js_offer (id, name, season_id, start_date, end_date, user_group, offer_number, status,'
+                ? 'INSERT INTO js_offer (id, name, season_id, start_date, end_date, offer_number, status,'
                     . ' registered_at, registered_by, closed_at, closed_by) VALUES (UNHEX(:id), :name, :seasonId, :startDate, :endDate,'
-                    . ' :userGroup, :offerNumber, :status, :registeredAt, UNHEX(:registeredBy), :closedAt, UNHEX(:closedBy))'
+                    . ' :offerNumber, :status, :registeredAt, UNHEX(:registeredBy), :closedAt, UNHEX(:closedBy))'
                 : 'UPDATE js_offer SET name = :name, season_id = :seasonId, start_date = :startDate, end_date = :endDate,'
-                    . ' user_group = :userGroup, offer_number = :offerNumber, status = :status,'
+                    . ' offer_number = :offerNumber, status = :status,'
                     . ' registered_at = :registeredAt, registered_by = UNHEX(:registeredBy),'
                     . ' closed_at = :closedAt, closed_by = UNHEX(:closedBy) WHERE id = UNHEX(:id)')
                 ->execute($values);
@@ -195,7 +194,6 @@ class JsOfferDao
         $offer->seasonId     = (int) $row['season_id'];
         $offer->startDate    = (string) $row['start_date'];
         $offer->endDate      = (string) $row['end_date'];
-        $offer->userGroup    = (int) $row['user_group'];
         $offer->offerNumber  = $row['offer_number'] === null ? null : (string) $row['offer_number'];
         $offer->status       = (string) $row['status'];
         $offer->registeredAt = $row['registered_at'] === null ? null : (string) $row['registered_at'];

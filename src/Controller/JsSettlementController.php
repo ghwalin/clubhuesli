@@ -304,11 +304,7 @@ final class JsSettlementController
                 $result['missing'][] = $row;
                 continue;
             }
-            $allowed = JsOffer::durations($offer->userGroup, $type);
-            if ($allowed === null) {
-                $result['invalid'][] = $row + ['message' => "In der Nutzergruppe {$offer->userGroup} sind keine Wettkämpfe möglich"];
-                continue;
-            }
+            $allowed = JsOffer::DURATIONS[$type];
             if ($allowed !== [] && !in_array($record['duration'], $allowed, true)) {
                 $result['invalid'][] = $row + ['message' => "Unzulässige Dauer {$record['duration']} Minuten (erlaubt: " . implode(', ', $allowed) . ')'];
                 continue;

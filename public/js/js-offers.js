@@ -46,12 +46,11 @@ export async function renderJsOffers(ctx) {
     try {
         const offers = await api.jsOffers();
         document.getElementById('js-rows').innerHTML = offers.length === 0
-            ? '<tr><td colspan="5" class="hint">Noch kein Angebot erfasst.</td></tr>'
+            ? '<tr><td colspan="4" class="hint">Noch kein Angebot erfasst.</td></tr>'
             : offers.map((offer) => `<tr>
                 <td><a href="#/js/${offer.id}">${ctx.escapeHtml(offer.name)}</a></td>
                 <td>${ctx.escapeHtml(offer.seasonName ?? '–')}</td>
                 <td>${ctx.formatDate(offer.startDate)} – ${ctx.formatDate(offer.endDate)}</td>
-                <td>NG ${offer.userGroup}</td>
                 <td>${STATUS_LABELS[offer.status]}${offer.urgent ? ' <span class="badge badge--minor">dringend anmelden</span>' : ''}</td>
             </tr>`).join('');
     } catch (error) {
@@ -107,8 +106,6 @@ export async function renderJsOffer(ctx, id) {
     const field = (name) => document.getElementById(`js-${name}`);
     field('season').innerHTML = options.seasons
         .map((season) => `<option value="${season.id}">${ctx.escapeHtml(season.name)}</option>`).join('');
-    field('user-group').innerHTML = '<option value="">– bitte wählen –</option>'
-        + options.userGroups.map((group) => `<option value="${group}">NG ${group}</option>`).join('');
     // A team that is no longer active stays selectable while it is a course of this offer.
     const teams = new Map(options.teams.map((team) => [team.id, team.name]));
     (offer?.courses ?? []).forEach((course) => teams.set(course.teamId, course.name));
@@ -123,7 +120,6 @@ export async function renderJsOffer(ctx, id) {
         field('season').value = String(offer.seasonId);
         field('start').value = offer.startDate;
         field('end').value = offer.endDate;
-        field('user-group').value = String(offer.userGroup);
         const registered = offer.registeredAt
             ? ` am ${new Date(offer.registeredAt).toLocaleDateString('de-CH')} durch ${offer.registeredBy ?? 'unbekannt'}, Angebotsnummer ${offer.offerNumber}`
             : '';
@@ -152,7 +148,6 @@ export async function renderJsOffer(ctx, id) {
                 seasonId: Number(field('season').value),
                 startDate: field('start').value,
                 endDate: field('end').value,
-                userGroup: Number(field('user-group').value),
                 teamIds: Array.from(document.querySelectorAll('input[name="team"]:checked'), (input) => input.value),
             });
             ctx.showToast('Gespeichert.');

@@ -59,7 +59,7 @@ final class JsController
     /**
      * Returns what the form of an offer offers to choose: `GET /api/js/options`.
      *
-     * @return Response Seasons, active teams and user groups.
+     * @return Response Seasons and active teams.
      */
     public function options(): Response
     {
@@ -72,7 +72,6 @@ final class JsController
         return Response::ok([
             'seasons'    => array_map(static fn ($season): array => $season->toArray(), $this->seasonDao->findAll()),
             'teams'      => array_values(array_map(static fn (Group $group): array => ['id' => $group->getId(), 'name' => $group->getName()], $teams)),
-            'userGroups' => JsOffer::USER_GROUPS,
         ]);
     }
 
@@ -275,7 +274,6 @@ final class JsController
             'seasonName'   => $this->seasonDao->find($offer->seasonId)?->getName(),
             'startDate'    => $offer->startDate,
             'endDate'      => $offer->endDate,
-            'userGroup'    => $offer->userGroup,
             'offerNumber'  => $offer->offerNumber,
             'status'       => $offer->status,
             'urgent'       => $offer->isUrgent(),

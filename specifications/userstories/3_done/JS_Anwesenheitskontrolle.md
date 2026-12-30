@@ -101,13 +101,13 @@ Die Felder richten sich nach dem CSV-Import der NDS (BASPO, «Import der Anwesen
 | Datum          | Datum   | ✅      | Datum des Termins                                                       | 10.05.2027 |
 | Aktivitätstyp  | Enum    | ✅      | Training, Wettkampf, Trainingstag, Lagertag                             | Training  |
 | Zeit           | Uhrzeit | bedingt | Pflicht bei Training, sonst nicht erlaubt                               | 18:30     |
-| Dauer          | Minuten | bedingt | Werte je nach Nutzergruppe, Aktivitätstyp und Sportart; im Lager keine  | 90        |
+| Dauer          | Minuten | bedingt | Werte je nach Aktivitätstyp (NG 1, Unihockey); im Lager keine  | 90        |
 | Ort            | Text    | bedingt | Pflicht bei Training, sonst nicht erlaubt                               | Turnhalle |
 
 ## 🛠️ Technische Hinweise
 
 - Die Anwesenheit steht in `participation`; `js_attendance` hält pro Termin die Bestätigung und den Trainingstag fest.
-- Die Dauer wird noch nicht gegen die je Nutzergruppe und Sportart erlaubten Werte geprüft.
+- Die erlaubte Dauer (`JsOffer::DURATIONS`) wird beim Erfassen noch nicht geprüft, erst beim Abschluss.
 - Die Erfassung muss auf dem Smartphone in der Halle gut bedienbar sein.
 
 ## 🚫 Nicht im Umfang (Out of Scope)

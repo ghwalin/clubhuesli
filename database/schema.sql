@@ -852,7 +852,6 @@ CREATE TABLE IF NOT EXISTS js_offer
     season_id     INT UNSIGNED                                 NOT NULL,
     start_date    DATE                                         NOT NULL,
     end_date      DATE                                         NOT NULL,
-    user_group    TINYINT UNSIGNED                             NOT NULL COMMENT 'Nutzergruppe of the NDS, 1-5',
     offer_number  VARCHAR(30)                                  NULL COMMENT 'given by the NDS',
     status        ENUM ('preparation','registered','closed')   NOT NULL DEFAULT 'preparation',
     registered_at DATETIME                                     NULL COMMENT 'UTC',

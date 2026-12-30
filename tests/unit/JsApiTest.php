@@ -107,7 +107,6 @@ final class JsApiTest extends TestCase
         foreach ([
             'name'      => ['name' => ''],
             'endDate'   => ['endDate' => $this->day('+10 days')],
-            'userGroup' => ['userGroup' => 9],
             'teamIds'   => ['teamIds' => []],
             'seasonId'  => ['seasonId' => 999],
         ] as $field => $change) {
@@ -472,7 +471,7 @@ final class JsApiTest extends TestCase
     {
         return [
             'name' => 'Unihockey', 'seasonId' => $this->seasonId, 'startDate' => $this->day('+60 days'),
-            'endDate' => $this->day('+150 days'), 'userGroup' => 1, 'teamIds' => [$this->teamId],
+            'endDate' => $this->day('+150 days'), 'teamIds' => [$this->teamId],
         ];
     }
 

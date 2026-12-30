@@ -23,41 +23,16 @@ final class JsOffer
     /** The offer is settled (story «J+S Abschluss»). */
     public const CLOSED = 'closed';
 
-    /** The user groups (Nutzergruppen) of the NDS. */
-    public const USER_GROUPS = [1, 2, 3, 4, 5];
-
-    /** Durations in minutes the NDS accepts for a training day. */
-    private const TRAINING_DAY = [240, 300];
-
     /**
-     * Returns the durations the NDS accepts, for sports of art. 1 par. 1 J+S-V-BASPO (team sports such as
-     * floorball); user group 2 is by definition a sport of par. 2 (BASPO, «Import der Anwesenheitskontrolle», 11.09.2023).
-     *
-     * @param int    $userGroup The user group.
-     * @param string $type      `training`, `match` or `training_day`.
-     *
-     * @return array<int, int>|null The minutes; an empty list when no duration is given; null when the activity is not possible.
+     * Durations in minutes the NDS accepts per activity type. The offers of the club are always of user group 1
+     * (sports clubs), and floorball is a sport of art. 1 par. 1 J+S-V-BASPO (BASPO, «Import der
+     * Anwesenheitskontrolle», 11.09.2023). An empty list means that no duration is given.
      */
-    public static function durations(int $userGroup, string $type): ?array
-    {
-        if ($type === 'training_day') {
-            return self::TRAINING_DAY;
-        }
-        $long = [60, 90, 120, 150, 180, 210, 240, 270, 300];
-        if ($type === 'match') {
-            return match ($userGroup) {
-                2 => $long,
-                4, 5 => null,
-                default => [],
-            };
-        }
-
-        return match ($userGroup) {
-            2 => $long,
-            5 => [45, 60, 75, 90],
-            default => [60, 75, 90],
-        };
-    }
+    public const DURATIONS = [
+        'training'     => [60, 75, 90],
+        'match'        => [],
+        'training_day' => [240, 300],
+    ];
 
     /** An offer should be registered this many days before it starts. */
     public const REGISTRATION_LEAD_DAYS = 30;
@@ -67,7 +42,6 @@ final class JsOffer
     public int $seasonId = 0;
     public string $startDate = '';
     public string $endDate = '';
-    public int $userGroup = 1;
     public ?string $offerNumber = null;
     public string $status = self::PREPARATION;
     /** Moment of the registration in UTC (`YYYY-MM-DD HH:MM:SS`). */
@@ -82,7 +56,7 @@ final class JsOffer
     /**
      * Takes over the values a form sends and validates them. Status and registration are not part of it.
      *
-     * @param array<string, mixed> $data Payload with `name`, `seasonId`, `startDate`, `endDate`, `userGroup` and `teamIds`.
+     * @param array<string, mixed> $data Payload with `name`, `seasonId`, `startDate`, `endDate` and `teamIds`.
      *
      * @throws ValidationException When a value is missing or invalid.
      */
@@ -101,10 +75,6 @@ final class JsOffer
         }
         if ($this->endDate < $this->startDate) {
             throw new ValidationException('endDate', 'Das Ende liegt vor dem Beginn');
-        }
-        $this->userGroup = (int) ($text('userGroup') ?? 0);
-        if (!in_array($this->userGroup, self::USER_GROUPS, true)) {
-            throw new ValidationException('userGroup', 'Bitte eine Nutzergruppe wählen');
         }
         $teams         = is_array($data['teamIds'] ?? null) ? $data['teamIds'] : [];
         $this->teamIds = array_values(array_unique(array_map('strtolower', array_filter($teams, 'is_string'))));

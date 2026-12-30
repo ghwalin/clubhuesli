@@ -560,9 +560,9 @@ export const api = {
     },
 
     /**
-     * Returns the seasons, teams and user groups an offer can choose from.
+     * Returns the seasons and teams an offer can choose from.
      *
-     * @returns {Promise<{seasons: object[], teams: object[], userGroups: number[]}>} The choices.
+     * @returns {Promise<{seasons: object[], teams: object[]}>} The choices.
      */
     async jsOptions() {
         return request('js/options');

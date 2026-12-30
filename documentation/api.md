@@ -116,8 +116,8 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | PUT     | `/api/persons/{id}`          | Person ändern. Coaches: bei minderjährigen Spielerinnen der eigenen Teams Erziehungsberechtigte ergänzen (`newGuardians` wie bei `POST`; entfernen nicht möglich); sie sehen davon nur die Namen |
 | DELETE  | `/api/persons/{id}`          | Person löschen                                  |
 | PUT     | `/api/persons/{id}/guardians`| Erziehungsberechtigte setzen (`guardianIds`)    |
-| GET     | `/api/js/options`            | J+S (Admin, J+S Koordination, wie alle `/api/js/…`): Saisons, aktive Teams, Nutzergruppen |
-| GET, POST | `/api/js/offers`           | J+S-Angebote auflisten; anlegen (`name`, `seasonId`, `startDate`, `endDate`, `userGroup`, `teamIds`) |
+| GET     | `/api/js/options`            | J+S (Admin, J+S Koordination, wie alle `/api/js/…`): Saisons, aktive Teams |
+| GET, POST | `/api/js/offers`           | J+S-Angebote auflisten; anlegen (`name`, `seasonId`, `startDate`, `endDate`, `teamIds`) |
 | GET, PUT, DELETE | `/api/js/offers/{id}` | Angebot mit Kursen, Personen und fehlenden Angaben; ändern; löschen (nur in Vorbereitung) |
 | POST    | `/api/js/offers/{id}/register` | Als angemeldet markieren (`offerNumber`)     |
 | PUT     | `/api/js/offers/{id}/courses/{teamId}/persons/{personId}` | Person ab- oder wieder anwählen (`included`) |
