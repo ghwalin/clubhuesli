@@ -14,6 +14,7 @@
  * @property {(hash: string) => void} navigate Changes the route.
  */
 
+import { REASONS } from './attendance.js';
 import { api, ApiError } from './api.js';
 import { Pager } from './pager.js';
 
@@ -611,6 +612,90 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
     const memberCollator = new Intl.Collator('de-CH', { sensitivity: 'base', numeric: true });
     const memberTable = document.getElementById('member-table');
     const memberPager = new Pager(document.getElementById('member-rows').closest('table'), () => void refreshMembers(), 'Mitglieder');
+    /**
+     * Loads the absences of the players; only a coach of the team gets them.
+     *
+     * @returns {Promise<{playerIds: string[], absences: Array<object>}|null>} Null when there is nothing to show.
+     */
+    async function loadAbsences() {
+        if (!isTeam() || seasonSelect.value !== String(current?.id)) {
+            return null;
+        }
+        try {
+            return await api.teamAbsences(id);
+        } catch (error) {
+            if (error instanceof ApiError && error.status === 403) {
+                return null;
+            }
+            throw error;
+        }
+    }
+
+    /**
+     * Shows the form that cancels a player for a period below the row of the player.
+     *
+     * @param {object} member The player.
+     * @param {HTMLTableRowElement} row The row of the player.
+     */
+    function openAbsenceForm(member, row) {
+        document.querySelectorAll('[data-absence-row]').forEach((element) => element.remove());
+        const holder = document.createElement('tr');
+        holder.dataset.absenceRow = '1';
+        const field = (name, label, input, required = true) => `<div class="field">
+            <label for="team-absence-${name}">${label}${required ? ' <span class="required">*</span>' : ''}</label>
+            ${input}<p class="field-error" data-error-for="${name}"></p>
+        </div>`;
+        holder.innerHTML = `<td colspan="6"><form novalidate>
+            <p><strong>${ctx.escapeHtml(member.displayName)} für einen Zeitraum abmelden</strong></p>
+            <p class="hint">Gilt für alle Trainings und Matches in diesem Zeitraum, auch für später erfasste.</p>
+            <div class="grid">
+                ${field('from', 'Von', '<input type="date" id="team-absence-from" name="from">')}
+                ${field('to', 'Bis', '<input type="date" id="team-absence-to" name="to">')}
+                ${field('reason', 'Grund', `<select id="team-absence-reason" name="reason"><option value="">Bitte wählen</option>${REASONS.map((item) =>
+        `<option value="${item.value}">${ctx.escapeHtml(item.label)}</option>`).join('')}</select>`)}
+                ${field('comment', 'Kommentar', '<input type="text" id="team-absence-comment" name="comment" maxlength="250">', false)}
+            </div>
+            <p class="form-error" data-form-error hidden></p>
+            <div class="actions">
+                <button type="submit" class="button button--primary">Abmeldung speichern</button>
+                <button type="button" class="button" data-close>Abbrechen</button>
+            </div>
+        </form></td>`;
+        row.after(holder);
+        const form = holder.querySelector('form');
+        form.querySelector('[data-close]').addEventListener('click', () => holder.remove());
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const message = form.querySelector('[data-form-error]');
+            message.hidden = true;
+            form.querySelectorAll('[data-error-for]').forEach((element) => { element.textContent = ''; });
+            try {
+                await api.createTeamAbsence(id, {
+                    personId: member.personId,
+                    from: form.elements.from.value,
+                    to: form.elements.to.value,
+                    reason: form.elements.reason.value,
+                    comment: form.elements.comment.value,
+                });
+                ctx.showToast(`${member.displayName} ist abgemeldet.`);
+                await refreshMembers();
+            } catch (error) {
+                let shown = false;
+                (error instanceof ApiError ? error.errors : []).forEach((item) => {
+                    const element = form.querySelector(`[data-error-for="${item.field}"]`);
+                    if (element) {
+                        element.textContent = item.message;
+                        shown = true;
+                    }
+                });
+                if (!shown) {
+                    message.textContent = error instanceof ApiError ? error.message : 'Abmelden fehlgeschlagen';
+                    message.hidden = false;
+                }
+            }
+        });
+    }
+
     async function refreshMembers() {
         ctx.setMessage('member-error', null);
         const rows = document.getElementById('member-rows');
@@ -621,10 +706,14 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
             return;
         }
         try {
-            const result = await api.groupMembers(id, {
-                seasonId: seasonSelect.value,
-                includeFormer: document.getElementById('member-former').checked ? '1' : '',
-            });
+            const [result, absences] = await Promise.all([
+                api.groupMembers(id, {
+                    seasonId: seasonSelect.value,
+                    includeFormer: document.getElementById('member-former').checked ? '1' : '',
+                }),
+                loadAbsences(),
+            ]);
+            const playerIds = new Set(absences?.playerIds ?? []);
             if (memberSort.key !== null) {
                 const factor = memberSort.direction === 'asc' ? 1 : -1;
                 const other = memberSort.key === 'firstName' ? 'lastName' : 'firstName';
@@ -641,7 +730,28 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
             rows.innerHTML = result.members.length === 0
                 ? '<tr><td colspan="6" class="hint">Keine Mitglieder in dieser Saison.</td></tr>'
                 : memberPager.slice(result.members)
-                    .map((member) => memberRow(member, ctx, readOnly, mayEdit(member.personId))).join('');
+                    .map((member) => memberRow(member, ctx, readOnly, mayEdit(member.personId),
+                        playerIds.has(member.personId) && !member.former
+                            ? absences.absences.filter((absence) => absence.personId === member.personId)
+                            : null)).join('');
+            rows.querySelectorAll('[data-absent]').forEach((button) => button.addEventListener('click', () => {
+                openAbsenceForm(result.members.find((item) => item.personId === button.dataset.absent), button.closest('tr'));
+            }));
+            rows.querySelectorAll('[data-delete-absence]').forEach((button) => button.addEventListener('click', () => {
+                const absence = absences.absences.find((item) => item.id === button.dataset.deleteAbsence);
+                const member = result.members.find((item) => item.personId === absence.personId);
+                const message = `Abwesenheit von ${ctx.escapeHtml(member.displayName)}, ${ctx.formatDate(absence.from)}–${ctx.formatDate(absence.to)}, `
+                    + 'wirklich löschen? Die dadurch abgemeldeten kommenden Termine sind danach wieder «offen».';
+                confirmInline(button.closest('table'), message, 'Ja, löschen', async () => {
+                    try {
+                        await api.deleteTeamAbsence(id, absence.id);
+                        ctx.showToast('Abwesenheit gelöscht.');
+                        await refreshMembers();
+                    } catch (error) {
+                        ctx.setMessage('member-error', error instanceof ApiError ? error.message : 'Löschen fehlgeschlagen');
+                    }
+                });
+            }));
             previous.innerHTML = result.previousSeasons.length === 0 ? '' : `
                 <h3>Frühere Saisons</h3>
                 <ul class="list">${result.previousSeasons.map((member) =>
@@ -824,9 +934,11 @@ export async function renderGroupDetail(ctx, id, readOnly = false) {
  * @param {boolean} [readOnly] True for a coach: the assignment cannot be changed, only the person.
  *     «Bearbeiten» always opens the person; «Zuordnung» corrects the assignment.
  * @param {boolean} [editable] Whether the person may be opened and edited.
+ * @param {Array<object>|null} [absences] Current and coming absences of a player the coach may cancel; null for
+ *     everybody else.
  * @returns {string} The HTML.
  */
-function memberRow(member, ctx, readOnly = false, editable = true) {
+function memberRow(member, ctx, readOnly = false, editable = true, absences = null) {
     const badges = [];
     if (member.former) {
         badges.push('<span class="badge badge--minor">ausgetreten</span>');
@@ -840,8 +952,17 @@ function memberRow(member, ctx, readOnly = false, editable = true) {
            <button type="button" class="button button--small button--danger" data-delete-membership="${member.membershipId}">Löschen</button>`;
     }
 
+    if (absences !== null) {
+        actions += ` <button type="button" class="button button--small" data-absent="${member.personId}">Abmelden</button>`;
+    }
+    const absent = (absences ?? []).map((absence) => `<span class="hint member-absence">
+        <span class="badge badge--minor">abwesend</span> ${ctx.formatDate(absence.from)}–${ctx.formatDate(absence.to)},
+        ${ctx.escapeHtml([absence.reasonLabel, absence.comment].filter(Boolean).join(': '))}
+        <button type="button" class="button button--small button--danger" data-delete-absence="${absence.id}"
+            title="Abwesenheit löschen">Löschen</button></span>`).join('');
+
     return `<tr>
-        <td>${personName(member, ctx, editable)} ${badges.join(' ')}</td>
+        <td>${personName(member, ctx, editable)} ${badges.join(' ')}${absent}</td>
         <td>${member.derived ? '–' : ctx.escapeHtml(member.roleLabel)}</td>
         <td>${ctx.escapeHtml(member.function ?? '–')}</td>
         <td>${member.shirtNumber ?? '–'}</td>

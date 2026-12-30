@@ -7,6 +7,7 @@ namespace Clubhuesli\Tests\Fake;
 use Clubhuesli\Dao\ParticipationDao;
 use Clubhuesli\Model\AbsenceReason;
 use Clubhuesli\Model\Participation;
+use Clubhuesli\Uuid;
 
 /**
  * Participation DAO keeping its data in memory, used by the tests.
@@ -16,7 +17,7 @@ final class InMemoryParticipationDao extends ParticipationDao
     /** @var array<string, Participation> Answers, keyed by `event|person`. */
     private array $answers = [];
 
-    /** @var array<int, array{personId: string, from: string, to: string, reason: AbsenceReason, comment: string|null}> Absences. */
+    /** @var array<int, array{id: string, personId: string, from: string, to: string, reason: AbsenceReason, comment: string|null}> Absences. */
     private array $absences = [];
 
     /**
@@ -71,7 +72,7 @@ final class InMemoryParticipationDao extends ParticipationDao
      */
     public function addAbsence(string $personId, string $from, string $to, AbsenceReason $reason, ?string $comment, string $createdBy): void
     {
-        $this->absences[] = ['personId' => strtolower($personId), 'from' => $from, 'to' => $to, 'reason' => $reason, 'comment' => $comment, 'createdBy' => $createdBy];
+        $this->absences[] = ['id' => Uuid::generate(), 'personId' => strtolower($personId), 'from' => $from, 'to' => $to, 'reason' => $reason, 'comment' => $comment, 'createdBy' => $createdBy];
     }
 
     /**
@@ -86,5 +87,39 @@ final class InMemoryParticipationDao extends ParticipationDao
         }
 
         return null;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function findAbsencesFrom(array $personIds, string $day): array
+    {
+        $ids   = array_map('strtolower', $personIds);
+        $found = array_values(array_filter(
+            $this->absences,
+            static fn (array $absence): bool => in_array($absence['personId'], $ids, true) && $absence['to'] >= $day
+        ));
+        usort($found, static fn (array $a, array $b): int => [$a['from'], $a['to']] <=> [$b['from'], $b['to']]);
+
+        return $found;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function deleteAbsence(string $id): void
+    {
+        $this->absences = array_values(array_filter(
+            $this->absences,
+            static fn (array $absence): bool => strtolower($absence['id']) !== strtolower($id)
+        ));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function delete(string $eventId, string $personId): void
+    {
+        unset($this->answers[strtolower($eventId) . '|' . strtolower($personId)]);
     }
 }

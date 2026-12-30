@@ -1653,6 +1653,59 @@ export const api = {
     },
 
     /**
+     * Loads the current and coming absences of the logged-in person, or of a minor child with `childId`.
+     *
+     * @param {{childId?: string}} [query] The person.
+     * @returns {Promise<Array<object>>} The absences.
+     */
+    async myAbsences(query = {}) {
+        return (await request('me/absences', { query })).absences;
+    },
+
+    /**
+     * Deletes an absence of the logged-in person, or of a minor child with `childId`.
+     *
+     * @param {string} id Id of the absence.
+     * @param {{childId?: string}} [query] The person.
+     * @returns {Promise<void>}
+     */
+    async deleteAbsence(id, query = {}) {
+        await request(`me/absences/${id}`, { method: 'DELETE', query });
+    },
+
+    /**
+     * Loads the current and coming absences of the players of a coached team.
+     *
+     * @param {string} teamId Id of the team.
+     * @returns {Promise<{playerIds: string[], absences: Array<object>}>} The players and their absences.
+     */
+    teamAbsences(teamId) {
+        return request(`groups/${teamId}/absences`);
+    },
+
+    /**
+     * Cancels a player of a coached team for a period.
+     *
+     * @param {string} teamId Id of the team.
+     * @param {{personId: string, from: string, to: string, reason: string, comment?: string}} absence The absence.
+     * @returns {Promise<{cancelled: number}>} The number of events the player was cancelled for.
+     */
+    createTeamAbsence(teamId, absence) {
+        return request(`groups/${teamId}/absences`, { method: 'POST', body: absence });
+    },
+
+    /**
+     * Deletes an absence of a player of a coached team.
+     *
+     * @param {string} teamId Id of the team.
+     * @param {string} absenceId Id of the absence.
+     * @returns {Promise<void>}
+     */
+    async deleteTeamAbsence(teamId, absenceId) {
+        await request(`groups/${teamId}/absences/${absenceId}`, { method: 'DELETE' });
+    },
+
+    /**
      * Loads the answers of all players of the team to an event (coaches of the team only).
      *
      * @param {string} id Id of the event.

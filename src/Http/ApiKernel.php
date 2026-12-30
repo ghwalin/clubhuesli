@@ -602,7 +602,12 @@ final class ApiKernel
         $this->router->add('GET', '/me/helper-assignments', static fn (Request $r): Response => $attendance->helperAssignments($r));
         $this->router->add('GET', '/me/events', static fn (Request $r): Response => $attendance->calendar($r));
         $this->router->add('GET', '/me/events/{id}', static fn (Request $r, array $p): Response => $attendance->event($r, $p));
+        $this->router->add('GET', '/me/absences', static fn (Request $r): Response => $attendance->absences($r));
+        $this->router->add('DELETE', '/me/absences/{id}', static fn (Request $r, array $p): Response => $attendance->deleteAbsence($r, $p));
         $this->router->add('POST', '/me/absences', static fn (Request $r): Response => $attendance->absence($r));
+        $this->router->add('GET', '/groups/{id}/absences', static fn (Request $r, array $p): Response => $attendance->teamAbsences($r, $p));
+        $this->router->add('POST', '/groups/{id}/absences', static fn (Request $r, array $p): Response => $attendance->teamAbsence($r, $p));
+        $this->router->add('DELETE', '/groups/{id}/absences/{absenceId}', static fn (Request $r, array $p): Response => $attendance->deleteTeamAbsence($r, $p));
         $this->router->add('PUT', '/events/{id}/participation', static fn (Request $r, array $p): Response => $attendance->respond($r, $p));
         $this->router->add('GET', '/events/{id}/participations', static fn (Request $r, array $p): Response => $presence->show($r, $p));
         $this->router->add('PUT', '/events/{id}/participations/{personId}', static fn (Request $r, array $p): Response => $presence->update($r, $p));

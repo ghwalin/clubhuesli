@@ -41,12 +41,13 @@ function showError(error, messageId, ctx, fallback) {
  *
  * @param {Context} ctx Application helpers.
  * @param {string} teamId Id of the team.
- * @param {{canEdit: boolean, group?: boolean}} options `canEdit` is true for a coach (or, with `group`, for admin and
+ * @param {{canEdit: boolean, group?: boolean, back?: string, eventId?: string}} options `canEdit` is true for a coach (or, with `group`, for admin and
  *     Geschäftsstelle); the form and the actions are hidden otherwise. With `group` the calendar belongs to any group and
- *     only events of kind «Anlass» are created and changed; otherwise only trainings and matches.
+ *     only events of kind «Anlass» are created and changed; otherwise only trainings and matches. With `eventId` the
+ *     participants of this event are shown right away.
  * @returns {Promise<void>}
  */
-export async function renderTeamEvents(ctx, teamId, { canEdit: mayEdit, group = false, back = `#/groups/${teamId}` }) {
+export async function renderTeamEvents(ctx, teamId, { canEdit: mayEdit, group = false, back = `#/groups/${teamId}`, eventId }) {
     let canEdit = mayEdit;
     await ctx.showView('events');
     document.getElementById('events-back').href = back;
@@ -225,6 +226,22 @@ export async function renderTeamEvents(ctx, teamId, { canEdit: mayEdit, group = 
     }
 
     /**
+     * Shows the participants of an event directly below its row, so that it is clear which event they belong to.
+     *
+     * @param {string} id Id of the event; its row is on the current page.
+     * @returns {Promise<void>}
+     */
+    async function showParticipants(id) {
+        const rows = document.getElementById('event-rows');
+        rows.querySelectorAll('[data-answers-row]').forEach((element) => element.remove());
+        const holder = document.createElement('tr');
+        holder.dataset.answersRow = '1';
+        holder.innerHTML = `<td colspan="${canEdit ? 7 : 6}"><span></span></td>`;
+        rows.querySelector(`[data-answers="${id}"]`).closest('tr').after(holder);
+        await showAttendanceBox(ctx, id, holder.querySelector('span'), { errorId: 'events-error' });
+    }
+
+    /**
      * Renders the rows of the current page and connects their buttons.
      */
     function renderRows() {
@@ -234,7 +251,7 @@ export async function renderTeamEvents(ctx, teamId, { canEdit: mayEdit, group = 
             : pager.slice(events).map(row).join('');
 
         rows.querySelectorAll('[data-answers]').forEach((button) => button.addEventListener('click', () => {
-            void showAttendanceBox(ctx, button.dataset.answers, button.closest('table'), { errorId: 'events-error' });
+            void showParticipants(button.dataset.answers);
         }));
         rows.querySelectorAll('[data-edit]').forEach((button) => button.addEventListener('click', () => {
             startEdit(events.find((item) => item.id === button.dataset.edit));
@@ -337,6 +354,15 @@ export async function renderTeamEvents(ctx, teamId, { canEdit: mayEdit, group = 
 
     resetForm();
     await refresh();
+
+    const index = events.findIndex((item) => item.id === eventId);
+    if (index >= 0) {
+        // The list is paged: turn to the page of the event, then show its participants.
+        pager.page = Math.floor(index / pager.pageSize) + 1;
+        renderRows();
+        await showParticipants(eventId);
+        document.querySelector('.confirm[data-answers-box]')?.scrollIntoView({ behavior: 'smooth' });
+    }
 }
 
 /**

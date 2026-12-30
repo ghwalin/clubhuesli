@@ -1619,7 +1619,7 @@ async function route() {
     if (segments[0] === 'teams' && segments[1] && segments[2] === 'events') {
         // The J+S coordination plans the teams of the offers and comes from there.
         const fromJs = managesJs() && !isCoach() && !isManager();
-        await renderTeamEvents(viewContext, segments[1], { canEdit: isCoach() || managesJs(), ...(fromJs ? { back: '#/js' } : {}) });
+        await renderTeamEvents(viewContext, segments[1], { canEdit: isCoach() || managesJs(), eventId: segments[3], ...(fromJs ? { back: '#/js' } : {}) });
         return;
     }
     if (segments[0] === 'groups' && segments[1] && segments[2] === 'events' && isManager()) {

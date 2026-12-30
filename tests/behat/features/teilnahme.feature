@@ -506,3 +506,57 @@ Funktionalität: An- und Abmeldung für Trainings und Matches
     Dann wird die Anfrage abgewiesen
     Wenn ich "Mia Muster" von in 5 Tagen bis in 20 Tagen mit dem Grund "vacation" abmelde
     Dann wird die Anfrage abgewiesen
+
+  # === Abwesenheiten durch den Coach =======================================
+
+  Szenario: Der Coach meldet eine Spielerin für einen Zeitraum ab und sieht die Abwesenheit
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Wenn ich "Paula Spieler" im Team "U12" von in 5 Tagen bis in 14 Tagen mit dem Grund "vacation" abmelde
+    Dann wird gespeichert
+    Und sehe ich im Team "U12" diese Abwesenheiten:
+      | name          | reason   |
+      | Paula Spieler | vacation |
+    Und zeigt die Teilnahme zum Termin "Techniktraining":
+      | name          | status | reason   |
+      | Paula Spieler | absent | vacation |
+      | Pia Spieler   | open   |          |
+
+  Szenario: Der Coach löscht eine Abwesenheit, die Termine sind wieder «offen»
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und im Team "U12" gibt es ein Training "Zusage" in 9 Tagen
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Und ich "Paula Spieler" im Team "U12" von in 5 Tagen bis in 14 Tagen mit dem Grund "vacation" abmelde
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Und ich mich für den Termin "Zusage" anmelde
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Wenn ich die Abwesenheit von "Paula Spieler" im Team "U12" lösche
+    Dann zeigt die Teilnahme zum Termin "Techniktraining":
+      | name          | status | reason |
+      | Paula Spieler | open   |        |
+      | Pia Spieler   | open   |        |
+    Und zeigt die Teilnahme zum Termin "Zusage":
+      | name          | status    | reason |
+      | Paula Spieler | attending |        |
+      | Pia Spieler   | open      |        |
+
+  Szenario: Die Spielerin löscht ihre Abwesenheit
+    Angenommen im Team "U12" gibt es ein Training "Techniktraining" in 7 Tagen
+    Und ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Und ich mich vom in 5 Tagen bis in 14 Tagen mit dem Grund "vacation" abmelde
+    Wenn ich meine Abwesenheit lösche
+    Und ich meine Termine öffne
+    Dann zeigt mein Terminkalender:
+      | title           | myStatus | reason |
+      | Techniktraining | open     |        |
+
+  Szenario: Berechtigung – Abwesenheiten nur für den Coach des Teams und seine Spielerinnen
+    Angenommen "Ute Spieler" ist Spielerin im Team "U18"
+    Und ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Wenn ich "Ute Spieler" im Team "U12" von in 5 Tagen bis in 14 Tagen mit dem Grund "vacation" abmelde
+    Dann erhalte ich keinen Zugriff (403 Forbidden)
+    Wenn ich versuche, die Abwesenheiten im Team "U18" zu öffnen
+    Dann erhalte ich keinen Zugriff (403 Forbidden)
+    Angenommen ich bin als "Paula Spieler" ohne Rolle angemeldet
+    Wenn ich versuche, die Abwesenheiten im Team "U12" zu öffnen
+    Dann erhalte ich keinen Zugriff (403 Forbidden)

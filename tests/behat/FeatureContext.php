@@ -4347,6 +4347,91 @@ final class FeatureContext implements Context
     }
 
     /**
+     * Cancels a player of a team for a period, as its coach.
+     *
+     * @param string $player Name of the player.
+     * @param string $team   Name of the team.
+     * @param string $from   First day.
+     * @param string $to     Last day.
+     * @param string $reason Reason.
+     */
+    #[When('/^ich "(?P<player>[^"]*)" im Team "(?P<team>[^"]*)" von (?P<from>.+?) bis (?P<to>.+?) mit dem Grund "(?P<reason>[^"]*)" abmelde$/')]
+    public function iCancelThePlayerOfTheTeam(string $player, string $team, string $from, string $to, string $reason): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/groups/' . $this->groupId($team) . '/absences', [
+            'personId' => $this->idOf($player), 'from' => $this->eventDay($from), 'to' => $this->eventDay($to), 'reason' => $reason,
+        ]));
+    }
+
+    /**
+     * Checks the absences the coach sees for a team.
+     *
+     * @param string    $team  Name of the team.
+     * @param TableNode $table Columns `name` and `reason`.
+     */
+    #[Then('/^sehe ich im Team "(?P<team>[^"]*)" diese Abwesenheiten:$/')]
+    public function iSeeTheAbsences(string $team, TableNode $table): void
+    {
+        $response = $this->kernel->handle(Request::create('GET', '/groups/' . $this->groupId($team) . '/absences'));
+        $expected = array_map(fn (array $row): array => [$this->idOf($row['name']), $row['reason']], $table->getHash());
+        $actual   = array_map(
+            static fn (array $absence): array => [$absence['personId'], $absence['reason']],
+            $response->getData()['absences'] ?? []
+        );
+        if ($response->getStatus() !== 200 || $actual != $expected) {
+            throw new RuntimeException("Status {$response->getStatus()}, Abwesenheiten: " . json_encode($response->getData()));
+        }
+    }
+
+    /**
+     * Deletes the first absence of a player of a team, as its coach.
+     *
+     * @param string $player Name of the player.
+     * @param string $team   Name of the team.
+     */
+    #[When('/^ich die Abwesenheit von "(?P<player>[^"]*)" im Team "(?P<team>[^"]*)" lösche$/')]
+    public function iDeleteTheAbsence(string $player, string $team): void
+    {
+        $path = '/groups/' . $this->groupId($team) . '/absences';
+        foreach ($this->kernel->handle(Request::create('GET', $path))->getData()['absences'] as $absence) {
+            if ($absence['personId'] === $this->idOf($player)) {
+                $this->response = $this->kernel->handle(Request::create('DELETE', $path . '/' . $absence['id']));
+
+                return;
+            }
+        }
+        throw new RuntimeException("Keine Abwesenheit von {$player}");
+    }
+
+    /**
+     * Deletes the first own absence, or the one of a child.
+     *
+     * @param string $child Name of the child, or empty.
+     */
+    #[When('/^ich meine Abwesenheit lösche$/')]
+    #[When('/^ich die Abwesenheit meines Kindes "(?P<child>[^"]*)" lösche$/')]
+    public function iDeleteMyAbsence(string $child = ''): void
+    {
+        $query    = $child === '' ? '' : '?childId=' . $this->idOf($child);
+        $absences = $this->kernel->handle(Request::create('GET', '/me/absences' . $query))->getData()['absences'] ?? [];
+        if ($absences === []) {
+            throw new RuntimeException('Keine Abwesenheit vorhanden');
+        }
+        $this->response = $this->kernel->handle(Request::create('DELETE', '/me/absences/' . $absences[0]['id'] . $query));
+    }
+
+    /**
+     * Tries to read the absences of a team.
+     *
+     * @param string $team Name of the team.
+     */
+    #[When('/^ich versuche, die Abwesenheiten im Team "(?P<team>[^"]*)" zu öffnen$/')]
+    public function iTryToOpenTheAbsences(string $team): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/groups/' . $this->groupId($team) . '/absences'));
+    }
+
+    /**
      * Loads the own helper assignments of the calendar.
      */
     #[When('/^ich meine Helfereinsätze im Kalender öffne$/')]

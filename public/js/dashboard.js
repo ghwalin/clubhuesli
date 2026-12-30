@@ -95,6 +95,10 @@ export async function renderDashboard(ctx, roles) {
     /** The person itself and its children: whose dates are shown. */
     const subjects = [{ id: '', label: 'Persönlich' }, ...children.map((child) => ({ id: child.id, label: child.displayName }))];
     const forChild = (id) => (id === '' ? {} : { childId: id });
+    /** Teams the person coaches today. */
+    const coachedTeams = new Set((memberships ?? [])
+        .filter((item) => item.role === 'COACH' && (!item.exitDate || item.exitDate >= isoDay()))
+        .map((item) => String(item.groupId).toLowerCase()));
 
     /**
      * Loads a list of the person and of each child and merges them by date and time.
@@ -122,6 +126,7 @@ export async function renderDashboard(ctx, roles) {
                 ? `Du bist ${what}.`
                 : `${children.find((child) => child.id === id).displayName} ist ${what}.`),
             onAnswered: events,
+            showsParticipants: (event) => roles.includes('coach') && coachedTeams.has(String(event.teamId).toLowerCase()),
         });
     });
 
@@ -215,9 +220,7 @@ export async function renderDashboard(ctx, roles) {
         let { events: open } = await api.attendanceControls(false);
         if (!roles.includes('js_coordinator') && memberships !== null) {
             // An admin or the Geschäftsstelle gets all teams from the server, here only the coached ones count.
-            const own = new Set(memberships.filter((item) => item.role === 'COACH' && (!item.exitDate || item.exitDate >= isoDay()))
-                .map((item) => String(item.groupId).toLowerCase()));
-            open = open.filter((event) => own.has(String(event.teamId).toLowerCase()));
+            open = open.filter((event) => coachedTeams.has(String(event.teamId).toLowerCase()));
         }
         element('dashboard-js-empty').hidden = open.length > 0;
         element('dashboard-js-table').hidden = open.length === 0;

@@ -27,6 +27,11 @@ Feature: An- und Abmeldung im Browser
     Then I should eventually see "Mia Muster wird für alle Trainings und Matches"
     When I cancel the period of the next 30 days
     Then I should eventually see "Mia Muster ist abgemeldet für 1 Termin(e)."
+    And I should eventually see "Erfasste Abwesenheiten"
+    When I press "Löschen"
+    And I confirm with "Ja, löschen"
+    Then I should eventually see "Abwesenheit gelöscht."
+    And I should not see "Erfasste Abwesenheiten"
 
   Scenario: In «Meine Termine» ist die Blätterleiste nur einmal vorhanden
     Given the team "Juniorinnen" has a match "Liga 1" in 6 days
@@ -98,3 +103,21 @@ Feature: An- und Abmeldung im Browser
     When I fill in "reminder-days" with "3, 7"
     And I press "Erinnerungen speichern"
     Then I should eventually see "Erinnerungen gespeichert."
+
+  Scenario: Der Coach meldet eine Spielerin in der Mitgliederliste für einen Zeitraum ab
+    Given a coach account "cora@example.org" with the password "geheimes-pw-1234" exists
+    And the coach is assigned to the team "Juniorinnen" in the season "Aktuell"
+    And I am logged in with "cora@example.org" and "geheimes-pw-1234"
+    And I should eventually see "Meine nächsten Termine"
+    When I open the group "Juniorinnen"
+    And I should eventually see "Mia Muster"
+    And I click "Abmelden" in the row of "Mia Muster"
+    And I enter a period of two weeks for the absence of the player
+    And I press "Abmeldung speichern"
+    Then I should eventually see "Mia Muster ist abgemeldet."
+    And I should eventually see "abwesend"
+    And I should eventually see "Ferien"
+    When I press "Löschen" in the absence of the player
+    And I confirm with "Ja, löschen"
+    Then I should eventually see "Abwesenheit gelöscht."
+    And I should not see "abwesend"

@@ -679,6 +679,15 @@ textarea:focus {
     gap: 0.5rem;
 }
 
+/* The row of the participants in the list of events: gone once the box is closed. */
+.table tr[data-answers-row]:not(:has(.confirm)) {
+    display: none;
+}
+
+.member-absence {
+    display: block;
+}
+
 .confirm p {
     margin: 0 0 0.5rem;
     width: 100%;

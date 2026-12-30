@@ -16,6 +16,7 @@ use Clubhuesli\Model\EventKind;
 use Clubhuesli\Model\HelperAssignmentStatus;
 use Clubhuesli\Model\HelperEventStatus;
 use Clubhuesli\Model\Participation;
+use Clubhuesli\Model\Role;
 use Clubhuesli\Model\TeamEvent;
 use Clubhuesli\Service\GuardianshipService;
 use Clubhuesli\Service\MembershipReader;
@@ -235,10 +236,179 @@ final class ParticipationController
      */
     public function absence(Request $request): Response
     {
-        $body     = $request->getBody();
-        $personId = $this->subjectId($body['childId'] ?? null);
-        $text     = static fn (mixed $value): ?string => is_string($value) ? $value : null;
-        $count    = $this->service->absent(
+        $body = $request->getBody();
+
+        return $this->storeAbsence($this->subjectId($body['childId'] ?? null), $body);
+    }
+
+    /**
+     * Lists the current and coming absences of the players of a team: `GET /api/groups/{id}/absences`.
+     * Only for the coaches of the team.
+     *
+     * @param Request               $request    The request.
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response `playerIds` (the current players) and their `absences`.
+     *
+     * @throws HttpException When the account does not coach the team.
+     */
+    public function teamAbsences(Request $request, array $parameters): Response
+    {
+        $playerIds = $this->coachedPlayerIds((string) $parameters['id']);
+
+        return Response::ok([
+            'playerIds' => $playerIds,
+            'absences'  => $this->describeAbsences($this->service->absencesOf($playerIds)),
+        ]);
+    }
+
+    /**
+     * Cancels a player of a coached team for a period: `POST /api/groups/{id}/absences`. The absence counts for
+     * all teams of the player, like the one the player enters.
+     *
+     * @param Request               $request    Request with `personId`, `from`, `to` (`YYYY-MM-DD`), `reason` and
+     *                                          optionally `comment`.
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response The number of events the player was cancelled for.
+     *
+     * @throws HttpException       When the account does not coach the team or the person does not play in it.
+     * @throws ValidationException When a value is invalid.
+     */
+    public function teamAbsence(Request $request, array $parameters): Response
+    {
+        $playerIds = $this->coachedPlayerIds((string) $parameters['id']);
+        $body      = $request->getBody();
+        $personId  = is_string($body['personId'] ?? null) ? strtolower($body['personId']) : '';
+        if (!in_array($personId, array_map('strtolower', $playerIds), true)) {
+            throw HttpException::forbidden();
+        }
+
+        return $this->storeAbsence($personId, $body);
+    }
+
+    /**
+     * Deletes an absence of a player of a coached team, whoever entered it: `DELETE /api/groups/{id}/absences/{absenceId}`.
+     * Only absences that have not ended can be deleted.
+     *
+     * @param Request               $request    The request.
+     * @param array<string, string> $parameters Route parameters with the keys `id` and `absenceId`.
+     *
+     * @return Response No content.
+     *
+     * @throws HttpException When the account does not coach the team or no player of it has this absence.
+     */
+    public function deleteTeamAbsence(Request $request, array $parameters): Response
+    {
+        return $this->removeAbsenceOf($this->coachedPlayerIds((string) $parameters['id']), (string) $parameters['absenceId']);
+    }
+
+    /**
+     * Lists the current and coming absences of the logged-in person or a minor child: `GET /api/me/absences`.
+     *
+     * @param Request $request Request with the optional `childId`.
+     *
+     * @return Response The `absences`.
+     *
+     * @throws HttpException When the person may not act for the child.
+     */
+    public function absences(Request $request): Response
+    {
+        $personId = $this->subjectId($request->getQueryParam('childId'));
+
+        return Response::ok(['absences' => $this->describeAbsences($this->service->absencesOf([$personId]))]);
+    }
+
+    /**
+     * Deletes an absence of the logged-in person or a minor child, whoever entered it: `DELETE /api/me/absences/{id}`.
+     * Only absences that have not ended can be deleted.
+     *
+     * @param Request               $request    Request with the optional `childId`.
+     * @param array<string, string> $parameters Route parameters with the key `id`.
+     *
+     * @return Response No content.
+     *
+     * @throws HttpException When the person may not act for the child or has no such absence.
+     */
+    public function deleteAbsence(Request $request, array $parameters): Response
+    {
+        return $this->removeAbsenceOf([$this->subjectId($request->getQueryParam('childId'))], (string) $parameters['id']);
+    }
+
+    /**
+     * Deletes an absence, provided it belongs to one of some persons and has not ended.
+     *
+     * @param array<int, string> $personIds  Ids of the persons whose absences may be deleted.
+     * @param string             $absenceId  Id of the absence.
+     *
+     * @return Response No content.
+     *
+     * @throws HttpException When none of the persons has this absence.
+     */
+    private function removeAbsenceOf(array $personIds, string $absenceId): Response
+    {
+        foreach ($this->service->absencesOf($personIds) as $absence) {
+            if (strtolower($absence['id']) === strtolower($absenceId)) {
+                $this->service->removeAbsence($absence);
+
+                return Response::noContent();
+            }
+        }
+        throw HttpException::notFound('Abwesenheit nicht gefunden');
+    }
+
+    /**
+     * Prepares absences for the JSON API.
+     *
+     * @param array<int, array<string, mixed>> $absences The absences as the service returns them.
+     *
+     * @return array<int, array<string, mixed>> With the reason as value and label, without who entered them.
+     */
+    private function describeAbsences(array $absences): array
+    {
+        return array_map(
+            static fn (array $absence): array => [
+                'reason'      => $absence['reason']->value,
+                'reasonLabel' => $absence['reason']->label(),
+            ] + array_diff_key($absence, ['createdBy' => true]),
+            $absences
+        );
+    }
+
+    /**
+     * Returns the current players of a team the logged-in account coaches.
+     *
+     * @param string $teamId Id of the team.
+     *
+     * @return array<int, string> The ids.
+     *
+     * @throws HttpException When the account does not coach the team.
+     */
+    private function coachedPlayerIds(string $teamId): array
+    {
+        $user    = $this->session->requireRole([Role::COACH]);
+        $coached = $this->reader->coachedTeamIds((string) $user->getPersonId());
+        if (!in_array(strtolower($teamId), array_map('strtolower', $coached), true)) {
+            throw HttpException::forbidden();
+        }
+
+        return $this->reader->currentPlayerIds($teamId);
+    }
+
+    /**
+     * Stores an absence of a person, entered by the logged-in one.
+     *
+     * @param string               $personId Id of the person that is absent.
+     * @param array<string, mixed> $body     The body with `from`, `to`, `reason` and `comment`.
+     *
+     * @return Response The number of events the person was cancelled for.
+     *
+     * @throws ValidationException When a value is invalid.
+     */
+    private function storeAbsence(string $personId, array $body): Response
+    {
+        $text  = static fn (mixed $value): ?string => is_string($value) ? $value : null;
+        $count = $this->service->absent(
             $personId,
             $text($body['from'] ?? null),
             $text($body['to'] ?? null),

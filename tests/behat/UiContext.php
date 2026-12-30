@@ -163,6 +163,45 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Checks that the box of the participants is in the row right after the one of an event.
+     *
+     * @param string $title Title of the event.
+     */
+    #[Then('the participants are shown below the event :title')]
+    public function theParticipantsAreShownBelow(string $title): void
+    {
+        $json = json_encode("({$title})", JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $above = "document.querySelector('[data-answers-row] .confirm')?.closest('tr').previousElementSibling.innerText.includes({$json})";
+        if (!$this->getSession()->wait(5000, $above)) {
+            throw new RuntimeException("The participants are not shown below the event «{$title}».");
+        }
+    }
+
+    /**
+     * Fills the form with which a coach cancels a player, from today for two weeks.
+     */
+    #[When('I enter a period of two weeks for the absence of the player')]
+    public function iEnterAPeriodForThePlayer(): void
+    {
+        $from = (new \DateTimeImmutable())->format('Y-m-d');
+        $to   = (new \DateTimeImmutable('+14 days'))->format('Y-m-d');
+        $this->getSession()->executeScript(
+            "document.getElementById('team-absence-from').value = '{$from}';"
+            . "document.getElementById('team-absence-to').value = '{$to}';"
+            . "document.getElementById('team-absence-reason').value = 'vacation';"
+        );
+    }
+
+    /**
+     * Clicks the button that deletes the absence in the member list.
+     */
+    #[When('I press "Löschen" in the absence of the player')]
+    public function iDeleteTheAbsenceOfThePlayer(): void
+    {
+        $this->getSession()->getPage()->find('css', '[data-delete-absence]')?->click();
+    }
+
+    /**
      * Runs the reminder job against the test schema.
      */
     #[When('the reminder job runs')]

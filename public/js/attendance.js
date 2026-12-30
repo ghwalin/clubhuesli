@@ -139,9 +139,10 @@ function countsText(event) {
  *
  * @param {Context} ctx Application helpers.
  * @param {object} event The event.
+ * @param {boolean} participants Whether the button «Teilnehmer» leads to the event in the dates of the team.
  * @returns {string} The HTML.
  */
-function row(ctx, event) {
+function row(ctx, event, participants) {
     // The button that matches the own answer is highlighted; with no answer («offen») none is.
     const yesClass = event.myStatus === 'attending' ? ' button--primary' : '';
     const noClass = event.myStatus === 'absent' ? ' button--danger' : '';
@@ -165,7 +166,8 @@ function row(ctx, event) {
                 <span class="hint">${ctx.escapeHtml(event.location ?? '')}, ${ctx.escapeHtml(event.teamName ?? '')}</span></span>
             <span>${statusText(ctx, event)}</span>
             <span class="event-list__counts">${countsText(event)}</span>
-            <span class="actions">${buttons}</span>
+            <span class="actions">${buttons}
+                ${participants ? `<a class="button button--small" href="#/teams/${ctx.escapeHtml(event.teamId)}/events/${ctx.escapeHtml(event.id)}">Teilnehmer</a>` : ''}</span>
         </div>
         ${late}
         <div data-form></div>
@@ -252,6 +254,7 @@ function forChild(id) {
  * @property {string} messageId Id of the element for errors.
  * @property {(what: string, subject: string) => string} confirmation Text shown after «angemeldet» or «abgemeldet».
  * @property {() => Promise<void>} onAnswered Reloads what shows the answers.
+ * @property {(event: object) => boolean} [showsParticipants] Whether an event gets the button «Teilnehmer» (for its coach).
  */
 
 /**
@@ -266,7 +269,7 @@ function forChild(id) {
 export function renderEventList(ctx, container, list, empty, options) {
     container.innerHTML = list.length === 0
         ? `<p class="hint">${empty}</p>`
-        : `<ul class="event-list">${list.map((event) => row(ctx, event)).join('')}</ul>`;
+        : `<ul class="event-list">${list.map((event) => row(ctx, event, options.showsParticipants?.(event) === true)).join('')}</ul>`;
     // An entry may name its own subject; otherwise all answers are for the one of the list.
     const answersFor = (button) => {
         const item = button.closest('[data-event]');
@@ -580,6 +583,57 @@ export async function renderMyEvents(ctx, focusId = null) {
     }
 
     /**
+     * Loads and shows the current and coming absences of the person shown, each with a button to delete it.
+     *
+     * @returns {Promise<void>}
+     */
+    async function refreshAbsences() {
+        const subject = childId;
+        const list = document.getElementById('absence-list');
+        const items = document.getElementById('absence-items');
+        ctx.setMessage('absence-list-error', null);
+        let absences;
+        try {
+            absences = await api.myAbsences(forChild(subject));
+        } catch (error) {
+            list.hidden = false;
+            items.innerHTML = '';
+            ctx.setMessage('absence-list-error', error instanceof ApiError ? error.message : 'Abwesenheiten konnten nicht geladen werden');
+            return;
+        }
+        const period = (absence) => `${ctx.formatDate(absence.from)}–${ctx.formatDate(absence.to)}`;
+        list.hidden = absences.length === 0;
+        items.innerHTML = absences.map((absence) => `<li class="event-list__item" data-absence="${absence.id}">
+            <div class="event-list__line">
+                <span class="event-list__when">${period(absence)}</span>
+                <span class="event-list__what">${ctx.escapeHtml([absence.reasonLabel, absence.comment].filter(Boolean).join(': '))}</span>
+                <span class="actions"><button type="button" class="button button--small button--danger" data-delete-absence="${absence.id}">Löschen</button></span>
+            </div>
+        </li>`).join('');
+        items.querySelectorAll('[data-delete-absence]').forEach((button) => button.addEventListener('click', () => {
+            items.querySelectorAll('.confirm').forEach((element) => element.remove());
+            const absence = absences.find((item) => item.id === button.dataset.deleteAbsence);
+            const box = document.createElement('div');
+            box.className = 'confirm';
+            box.innerHTML = `<p>Abwesenheit ${period(absence)} wirklich löschen? Die dadurch abgemeldeten kommenden Termine sind danach wieder «offen».</p>
+                <button type="button" class="button button--danger" data-yes>Ja, löschen</button>
+                <button type="button" class="button" data-no>Abbrechen</button>`;
+            button.closest('li').append(box);
+            box.querySelector('[data-no]').addEventListener('click', () => box.remove());
+            box.querySelector('[data-yes]').addEventListener('click', async () => {
+                box.remove();
+                try {
+                    await api.deleteAbsence(absence.id, forChild(subject));
+                    ctx.showToast('Abwesenheit gelöscht.');
+                    await refresh();
+                } catch (error) {
+                    ctx.setMessage('absence-list-error', error instanceof ApiError ? error.message : 'Löschen fehlgeschlagen');
+                }
+            });
+        }));
+    }
+
+    /**
      * Loads the events and renders the calendar, the day and the compact list.
      *
      * @returns {Promise<void>}
@@ -604,6 +658,7 @@ export async function renderMyEvents(ctx, focusId = null) {
         }
         renderCalendar();
         renderDayDetail();
+        await refreshAbsences();
         await renderFocus();
         next = upcoming.filter((event) => event.date >= today && event.status !== 'cancelled');
         renderNext();

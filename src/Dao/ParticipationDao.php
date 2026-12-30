@@ -207,6 +207,63 @@ class ParticipationDao
     }
 
     /**
+     * Lists the absences of some persons that have not ended before a day.
+     *
+     * @param array<int, string> $personIds Ids of the persons (UUID).
+     * @param string             $day       The day `YYYY-MM-DD`.
+     *
+     * @return array<int, array{id: string, personId: string, from: string, to: string, reason: AbsenceReason, comment: string|null, createdBy: string|null}>
+     *     The absences ordered by their first day.
+     */
+    public function findAbsencesFrom(array $personIds, string $day): array
+    {
+        if ($personIds === []) {
+            return [];
+        }
+        $placeholders = implode(', ', array_fill(0, count($personIds), 'UNHEX(?)'));
+        $statement    = $this->connection()->prepare(
+            "SELECT id, person_id, date_from, date_to, reason, comment, created_by FROM absence WHERE person_id IN ({$placeholders})"
+            . ' AND date_to >= ? ORDER BY date_from, date_to'
+        );
+        $statement->execute([...array_map(Uuid::toHex(...), array_values($personIds)), $day]);
+
+        return array_map(static fn (array $row): array => [
+            'id'       => Uuid::fromBinary((string) $row['id']),
+            'personId' => Uuid::fromBinary((string) $row['person_id']),
+            'from'     => (string) $row['date_from'],
+            'to'       => (string) $row['date_to'],
+            'reason'   => AbsenceReason::from((string) $row['reason']),
+            'comment'  => $row['comment'] === null ? null : (string) $row['comment'],
+            'createdBy' => $row['created_by'] === null ? null : Uuid::fromBinary((string) $row['created_by']),
+        ], $statement->fetchAll());
+    }
+
+    /**
+     * Deletes an absence; the answers to events are not touched.
+     *
+     * @param string $id Id of the absence (UUID).
+     */
+    public function deleteAbsence(string $id): void
+    {
+        $this->connection()
+            ->prepare('DELETE FROM absence WHERE id = UNHEX(:id)')
+            ->execute(['id' => Uuid::toHex($id)]);
+    }
+
+    /**
+     * Deletes the answer of a player to an event (the player is «offen» again).
+     *
+     * @param string $eventId  Id of the event (UUID).
+     * @param string $personId Id of the player (UUID).
+     */
+    public function delete(string $eventId, string $personId): void
+    {
+        $this->connection()
+            ->prepare('DELETE FROM participation WHERE event_id = UNHEX(:event) AND person_id = UNHEX(:person)')
+            ->execute(['event' => Uuid::toHex($eventId), 'person' => Uuid::toHex($personId)]);
+    }
+
+    /**
      * Builds an answer from a database row.
      *
      * @param array<string, mixed> $row The row with the ids as hex text.

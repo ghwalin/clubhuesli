@@ -354,6 +354,52 @@ final class ParticipationService
     }
 
     /**
+     * Lists the current and coming absences of some persons.
+     *
+     * @param array<int, string>     $personIds Ids of the persons.
+     * @param DateTimeImmutable|null $now       The moment; defaults to now.
+     *
+     * @return array<int, array{id: string, personId: string, from: string, to: string, reason: AbsenceReason, comment: string|null, createdBy: string|null}>
+     *     The absences ordered by their first day.
+     */
+    public function absencesOf(array $personIds, ?DateTimeImmutable $now = null): array
+    {
+        return $this->participationDao->findAbsencesFrom($personIds, $this->localNow($now)->format('Y-m-d'));
+    }
+
+    /**
+     * Deletes an absence and takes back the cancellations it caused: for the events of the period that are still
+     * open the person is «offen» again, or cancelled by another absence that covers the day. Answers given or
+     * changed afterwards stay, as do those for past and cancelled events.
+     *
+     * @param array{id: string, personId: string, from: string, to: string, reason: AbsenceReason, comment: string|null, createdBy: string|null} $absence
+     *     The absence, as {@see self::absencesOf()} returns it.
+     * @param DateTimeImmutable|null $now The moment; defaults to now.
+     */
+    public function removeAbsence(array $absence, ?DateTimeImmutable $now = null): void
+    {
+        $personId = $absence['personId'];
+        $this->participationDao->deleteAbsence($absence['id']);
+
+        foreach ($this->eventsOf($personId, $absence['from'], $absence['to']) as $event) {
+            $answer = $this->answerOf($event, $personId);
+            // Only an answer that still is what the absence wrote.
+            $caused = $answer !== null && $answer->status === Participation::CANCELLED
+                && $answer->reason === $absence['reason'] && $answer->comment === $absence['comment']
+                && strtolower((string) $answer->changedBy) === strtolower($absence['createdBy'] ?? $personId);
+            if (!$caused || !$this->isOpen($event, $now)) {
+                continue;
+            }
+            $other = $this->participationDao->findAbsence($personId, (string) $event->getDate());
+            if ($other === null) {
+                $this->participationDao->delete((string) $event->getId(), $personId);
+            } else {
+                $this->store($event, $personId, Participation::CANCELLED, $other['reason'], $other['comment'], $answer->shortNotice, $other['createdBy'] ?? $personId);
+            }
+        }
+    }
+
+    /**
      * Applies the stored absences to new events: players and coaches who are absent on that day are cancelled.
      *
      * @param array<int, TeamEvent>  $events New events of one team.
