@@ -131,6 +131,22 @@ export async function renderDashboard(ctx, roles) {
         });
     });
 
+    /** Links to the calendar of each coached team; the sports manager coaches all of them. */
+    const teamLinks = () => load('dashboard-events-error', async () => {
+        let teams = [];
+        if (roles.includes('sports_manager')) {
+            teams = (await api.groups()).filter((group) => group.groupType === 'TEAM' && group.status === 'ACTIVE');
+        } else if (roles.includes('coach')) {
+            teams = (memberships ?? [])
+                .filter((item) => coachedTeams.has(String(item.groupId).toLowerCase()))
+                .map((item) => ({ id: item.groupId, name: item.groupName }));
+        }
+        // One link per team, also with several memberships in it.
+        const links = [...new Map(teams.map((team) => [team.id, team.name]))].sort((a, b) => a[1].localeCompare(b[1], 'de'));
+        element('dashboard-team-links').hidden = links.length === 0;
+        element('dashboard-team-links').innerHTML = links.map(([id, name]) => `<a class="button button--small" href="#/teams/${ctx.escapeHtml(id)}/events">Termine ${ctx.escapeHtml(name)}</a>`).join('');
+    });
+
     const assignments = () => load('dashboard-assignments-error', async () => {
         const next = await merged((query) => api.myCalendarAssignments(query));
         element('dashboard-assignments-empty').hidden = next.length > 0;
@@ -251,7 +267,7 @@ export async function renderDashboard(ctx, roles) {
         element('dashboard-license-card').before(element('dashboard-js-card'));
     }
     parts.forEach(([id]) => { element(id).hidden = false; });
-    await Promise.all([profile(), assignments(), ...parts.map(([, , part]) => part())]);
+    await Promise.all([profile(), assignments(), teamLinks(), ...parts.map(([, , part]) => part())]);
     // All parts are filled: nothing moves any more (the browser tests wait for this before they click).
     title.dataset.loaded = 'true';
 }

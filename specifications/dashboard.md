@@ -35,6 +35,7 @@
 
 * Spiele und Trainings der nächsten 2 Wochen inkl. Status (angemeldet, abgemeldet, offen) und Buttons zum Zu-/Absagen
 * Der Coach hat bei den Terminen seiner Teams zusätzlich den Button «Teilnehmer», der zur Terminseite des Teams führt und dort die Teilnehmer dieses Termins aufklappt
+* Der Coach hat Links zu den Terminseiten seiner Teams, die Sportchefin zu denen aller Teams
 * Eigene Helfereinsätze der nächsten 2 Wochen
 * Bei Erziehungsberechtigten mit der Angabe, ob es persönliche Termine oder Termine der Kinder sind
 

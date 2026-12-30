@@ -64,6 +64,14 @@ Feature: Dashboard im Browser
     And I should eventually see "Spielerinnen:"
     And the participants are shown below the event "Cup"
 
+  Scenario: Der Coach öffnet die Terminseite seines Teams
+    Given a coach account "cora@example.org" with the password "geheimes-pw-1234" exists
+    And the coach is assigned to the team "Juniorinnen" in the season "Aktuell"
+    And I am logged in with "cora@example.org" and "geheimes-pw-1234"
+    And the dashboard has loaded
+    When I follow "Termine Juniorinnen"
+    Then I should eventually see "Zurück zum Team"
+
   Scenario: Die Helferkoordinatorin sieht die Anlässe der nächsten 2 Wochen, auch voll besetzte
     Given a helper coordinator account "heidi@example.org" with the password "geheimes-pw-1234" exists
     And the person "Mia Muster" with the e-mail address "mia@example.org" exists
