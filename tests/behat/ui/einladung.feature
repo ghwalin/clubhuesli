@@ -102,7 +102,7 @@ Feature: Konto per Einladung im Browser
     And I am logged in with "cora@example.org" and "geheimes-pw-1234"
     Then I should eventually see "Meine Teams"
     And the navigation offers "Meine Teams"
-    And the navigation offers "Spielerin erfassen"
+    And the navigation offers "Neue Spielerin"
     And the navigation does not offer "Saisons"
     When I open the form for a new person
     Then I should eventually see "Neue Person"
