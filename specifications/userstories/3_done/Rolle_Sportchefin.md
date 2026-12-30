@@ -25,3 +25,6 @@ assignees: []
 
 - [x] **Szenario 3:** Vergabe
     - Admin und Geschäftsstelle vergeben die Rolle; eine Teamzuordnung ist dafür nicht nötig
+
+- [x] **Szenario 4:** Anmeldung
+    - Anmeldung mit Passkey oder Microsoft wie bei Admin und Geschäftsstelle: Das Passwort gilt nur, solange beides fehlt, und höchstens 14 Tage ab der Rollenzuweisung

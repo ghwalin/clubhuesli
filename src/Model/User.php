@@ -347,14 +347,15 @@ final class User
     }
 
     /**
-     * Tells whether the roles demand a login with passkey or Microsoft (admin, office, finance and J+S coordinator).
+     * Tells whether the roles demand a login with passkey or Microsoft (admin, office, finance, J+S coordinator
+     * and sports manager).
      *
-     * @return bool True for admin, office, finance and J+S coordinator.
+     * @return bool True for admin, office, finance, J+S coordinator and sports manager.
      */
     public function requiresStrongLogin(): bool
     {
         foreach ($this->roles as $role) {
-            if (in_array($role, [Role::ADMIN, Role::OFFICE, Role::FINANCE, Role::JS_COORDINATOR], true)) {
+            if (in_array($role, [Role::ADMIN, Role::OFFICE, Role::FINANCE, Role::JS_COORDINATOR, Role::SPORTS_MANAGER], true)) {
                 return true;
             }
         }

@@ -94,9 +94,9 @@ Feature: J+S Anwesenheitskontrolle im Browser
     And I am logged in with "cora@example.org" and "geheimes-pw-1234"
     Then I should eventually see "Wettkampf"
     And the dashboard has loaded
-    When I press "Erfassen"
+    When I press "Abschliessen"
     Then I should eventually see "noch nicht bestätigt"
     When I check "present"
-    And I press "Abschliessen"
+    And I confirm the attendance
     Then I should eventually see "Keine offenen J+S Anlässe."
 

@@ -202,6 +202,15 @@ final class UiContext extends MinkContext
     }
 
     /**
+     * Confirms in the box of the event; on the dashboard the button of the list has the same label.
+     */
+    #[When('I confirm the attendance')]
+    public function iConfirmTheAttendance(): void
+    {
+        $this->getSession()->getPage()->find('css', '[data-answers-box] button[type="submit"]')?->click();
+    }
+
+    /**
      * Turns the coach account into one of a sports manager.
      *
      * @param string $email Login of the account.

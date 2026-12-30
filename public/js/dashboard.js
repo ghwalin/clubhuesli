@@ -229,7 +229,7 @@ export async function renderDashboard(ctx, roles) {
             <td data-label="Datum">${ctx.escapeHtml(ctx.formatDate(event.date))}, ${ctx.escapeHtml(event.startTime)}</td>
             <td data-label="Team">${ctx.escapeHtml(event.teamName ?? '')}</td>
             <td data-label="Aktivität">${ACTIVITY_LABELS[event.activityType]}</td>
-            <td class="table__actions"><button type="button" class="button button--small" data-open="${event.id}">Erfassen</button></td>
+            <td class="table__actions"><button type="button" class="button button--small" data-open="${event.id}">Abschliessen</button></td>
         </tr>`).join('');
         element('dashboard-js-rows').querySelectorAll('[data-open]').forEach((button) => button.addEventListener('click', () => {
             void showAttendanceBox(ctx, button.dataset.open, element('dashboard-js-table'), {

@@ -199,4 +199,18 @@ final class UserTest extends TestCase
         self::assertTrue($user->maySeeAhvNumber());
     }
 
+    /**
+     * The sports manager sees the data of all teams: passkey or Microsoft, the password only for 14 days.
+     */
+    public function testSportsManagerNeedsAStrongLogin(): void
+    {
+        $user = new \Clubhuesli\Model\User();
+        $user->setRoles(['sports_manager']);
+        $now = time();
+
+        self::assertTrue($user->requiresStrongLogin());
+        self::assertTrue($user->mayLogInWithPassword(false, $now));
+        self::assertFalse($user->mayLogInWithPassword(true, $now));
+        self::assertFalse($user->mayLogInWithPassword(false, $now + 15 * 86400));
+    }
 }
