@@ -254,7 +254,7 @@ final class GroupMailController
     {
         return $user->hasAnyRole([Role::ADMIN, Role::OFFICE, Role::HELPER_COORDINATOR])
             ? null
-            : array_map('strtolower', $this->reader->coachedTeamIds((string) $user->getPersonId()));
+            : array_map('strtolower', $this->reader->teamIdsCoachedBy($user));
     }
 
     /**

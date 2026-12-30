@@ -1,6 +1,6 @@
 /**
  * Tab «Rollen» of the person form: assigns the roles of a person. Admins change every role and the account,
- * the Geschäftsstelle gives and takes «Coach» and «Helferkoordinatorin» only.
+ * the Geschäftsstelle gives and takes «Coach», «Sportchefin» and «Helferkoordinatorin» only.
  */
 
 import { api, ApiError } from './api.js';
@@ -36,7 +36,7 @@ export async function renderPersonRoles(ctx, person) {
         document.getElementById('account-reset-card').hidden = !canManageAccount;
         document.getElementById('account-rights-hint').textContent = canManageAccount
             ? ''
-            : 'Du vergibst die Rollen Coach und Helferkoordinatorin. Die übrigen Rollen und das Konto ändern nur Admins.';
+            : 'Du vergibst die Rollen Coach, Sportchefin und Helferkoordinatorin. Die übrigen Rollen und das Konto ändern nur Admins.';
         rolesHost.innerHTML = availableRoles.map((role) => `<label class="switch">
                 <input type="checkbox" id="account-role-${role.value}" name="roles" value="${role.value}"
                     ${account.roles.includes(role.value) ? 'checked' : ''}> ${ctx.escapeHtml(role.label)}

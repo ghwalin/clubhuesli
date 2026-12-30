@@ -82,7 +82,7 @@ function isAdmin() {
 }
 
 /** Labels of the roles in the person list. */
-const ROLE_LABELS = { admin: 'Admin', office: 'Geschäftsstelle', coach: 'Coach', helper_coordinator: 'Helferkoordinatorin', finance: 'Finanzen', js_coordinator: 'J+S Koordination' };
+const ROLE_LABELS = { admin: 'Admin', office: 'Geschäftsstelle', coach: 'Coach', helper_coordinator: 'Helferkoordinatorin', finance: 'Finanzen', js_coordinator: 'J+S Koordination', sports_manager: 'Sportchefin' };
 
 /**
  * Tells whether the logged-in account reads the contact list: the role Finanzen. Admin and Geschäftsstelle
@@ -125,12 +125,14 @@ function isHelperManager() {
 }
 
 /**
- * Tells whether the logged-in account is a coach (reads the lists of its own teams).
+ * Tells whether the logged-in account has the rights of a coach: a coach for the own teams, a sports manager for
+ * all teams.
  *
- * @returns {boolean} True for a coach.
+ * @returns {boolean} True for a coach and a sports manager.
  */
 function isCoach() {
-    return (state.user?.roles ?? []).includes('coach');
+    const roles = state.user?.roles ?? [];
+    return roles.includes('coach') || roles.includes('sports_manager');
 }
 
 /**
@@ -157,7 +159,7 @@ function maySendGroupMails() {
  * @returns {boolean} True when persons may be captured.
  */
 function canCapture() {
-    return isManager() || (state.user?.roles ?? []).includes('coach');
+    return isManager() || isCoach();
 }
 
 /**
@@ -899,8 +901,11 @@ async function fillTeamSelect(isNew) {
     if (!isNew) {
         return;
     }
-    const { memberships } = await api.myMemberships();
-    const teams = memberships.filter((item) => item.role === 'COACH');
+    // A sports manager captures for every team, a coach for the own ones.
+    const teams = (state.user?.roles ?? []).includes('sports_manager')
+        ? (await api.groups()).filter((group) => group.groupType === 'TEAM' && group.status === 'ACTIVE')
+            .map((group) => ({ groupId: group.id, groupName: group.name }))
+        : (await api.myMemberships()).memberships.filter((item) => item.role === 'COACH');
     document.getElementById('teamId').innerHTML = teams
         .map((team) => `<option value="${escapeHtml(team.groupId)}">${escapeHtml(team.groupName)}</option>`)
         .join('');

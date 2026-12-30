@@ -163,7 +163,7 @@ final class GroupExportController
     {
         $user = $this->session->requireRole($coachAllowed ? [Role::ADMIN, Role::OFFICE, Role::COACH] : [Role::ADMIN, Role::OFFICE]);
         if (!$user->hasAnyRole([Role::ADMIN, Role::OFFICE])) {
-            $teamIds = array_map('strtolower', $this->reader->coachedTeamIds((string) $user->getPersonId()));
+            $teamIds = array_map('strtolower', $this->reader->teamIdsCoachedBy($user));
             if (!in_array(strtolower($groupId), $teamIds, true)) {
                 throw HttpException::forbidden();
             }

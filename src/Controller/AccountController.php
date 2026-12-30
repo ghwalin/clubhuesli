@@ -30,7 +30,7 @@ use Clubhuesli\Validation\ValidationException;
 final class AccountController
 {
     /** Roles the Geschäftsstelle may give and take. */
-    private const OFFICE_ROLES = [Role::COACH, Role::HELPER_COORDINATOR];
+    private const OFFICE_ROLES = [Role::COACH, Role::SPORTS_MANAGER, Role::HELPER_COORDINATOR];
 
     /**
      * @param PersonDao $personDao Data access for persons.
@@ -73,7 +73,7 @@ final class AccountController
      * `active` (bool, default true), `password` (optional, empty keeps the password)
      * and `unlinkMicrosoft` (bool). The role `coach` needs a team assignment as coach
      * in the current season. The Geschäftsstelle sends `roles` only: it changes
-     * `coach` and `helper_coordinator`, the other roles of the person are kept.
+     * `coach`, `sports_manager` and `helper_coordinator`, the other roles of the person are kept.
      *
      * @param Request               $request    The request.
      * @param array<string, string> $parameters Route parameters with the key `id`.
@@ -173,7 +173,7 @@ final class AccountController
         $allowed = array_map(static fn (Role $role): string => $role->value, [...self::OFFICE_ROLES, ...$kept]);
         foreach ($roles as $role) {
             if (!is_string($role) || !in_array($role, $allowed, true)) {
-                throw HttpException::forbidden('Du darfst nur die Rollen Coach und Helferkoordinatorin vergeben');
+                throw HttpException::forbidden('Du darfst nur die Rollen Coach, Sportchefin und Helferkoordinatorin vergeben');
             }
         }
 

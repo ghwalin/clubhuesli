@@ -45,27 +45,34 @@ final class CashService
      * @return array{member: bool, coach: bool, treasurer: bool, subjects: array<int, string>} `subjects` are the
      *         persons whose account the person may see without being treasurer: itself and its minor children, as far
      *         as they belong to the team or have entries.
+     *
+     * With `$coachesAll` (sports manager) the person counts as coach and member of every team.
      */
-    public function accessOf(string $teamId, string $personId): array
+    public function accessOf(string $teamId, string $personId, bool $coachesAll = false): array
     {
         $members = $this->memberIds($teamId);
         $season  = $this->reader->currentSeason()?->getId();
-        $member  = in_array($personId, $members, true);
+        $member  = $coachesAll || in_array($personId, $members, true);
         $own     = [$personId, ...array_column($this->guardianship->childrenOf($personId), 'id')];
         $booked  = $this->bookedIds($teamId);
 
         return [
             'member'    => $member,
-            'coach'     => in_array($personId, $this->reader->currentCoachIds($teamId), true),
+            'coach'     => $coachesAll || in_array($personId, $this->reader->currentCoachIds($teamId), true),
             'treasurer' => $member && $season !== null && in_array($personId, $this->cash->treasurerIds($teamId, $season), true),
             'subjects'  => array_values(array_filter($own, static fn (string $id): bool => in_array($id, $members, true) || in_array($id, $booked, true))),
         ];
     }
 
-    /** @return array<int, string> Ids of the teams whose cash a person may open. */
-    public function teamIdsFor(string $personId): array
+    /**
+     * @param string            $personId Id of the person.
+     * @param array<int, string> $alsoTeamIds Teams that are open to the person anyway (sports manager).
+     *
+     * @return array<int, string> Ids of the teams whose cash a person may open.
+     */
+    public function teamIdsFor(string $personId, array $alsoTeamIds = []): array
     {
-        $ids = [];
+        $ids = array_fill_keys($alsoTeamIds, true);
         foreach ([$personId, ...array_column($this->guardianship->childrenOf($personId), 'id')] as $id) {
             foreach ([...$this->reader->playedTeamIds($id), ...$this->reader->coachedTeamIds($id), ...$this->cash->teamIdsOfPerson($id)] as $teamId) {
                 $ids[$teamId] = true;
@@ -76,9 +83,9 @@ final class CashService
     }
 
     /** @return array<string, mixed> The cash of a team as far as the person may see it. */
-    public function overview(string $teamId, string $personId): array
+    public function overview(string $teamId, string $personId, bool $coachesAll = false): array
     {
-        $access   = $this->accessOf($teamId, $personId);
+        $access   = $this->accessOf($teamId, $personId, $coachesAll);
         $fines    = $this->cash->fines($teamId);
         $payments = $this->cash->payments($teamId);
         $members  = $this->memberIds($teamId);

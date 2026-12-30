@@ -302,7 +302,7 @@ final class User
     /**
      * Sets the roles; duplicates are ignored, an empty list means no account.
      *
-     * @param array<int, Role|string> $roles The roles or their values (`admin`, `office`, `coach`, `helper_coordinator`, `finance`, `js_coordinator`).
+     * @param array<int, Role|string> $roles The roles or their values (`admin`, `office`, `coach`, `sports_manager`, `helper_coordinator`, `finance`, `js_coordinator`).
      *
      * @throws ValidationException When a role is unknown.
      */
@@ -312,7 +312,7 @@ final class User
         foreach ($roles as $role) {
             $resolved = $role instanceof Role ? $role : Role::tryFrom(strtolower(trim((string) $role)));
             if ($resolved === null) {
-                throw new ValidationException('roles', 'Bitte gültige Rollen wählen (admin, office, coach, helper_coordinator, finance oder js_coordinator)');
+                throw new ValidationException('roles', 'Bitte gültige Rollen wählen (admin, office, coach, sports_manager, helper_coordinator, finance oder js_coordinator)');
             }
             $selected[$resolved->value] = $resolved;
         }
@@ -492,7 +492,8 @@ final class User
     }
 
     /**
-     * Tells whether the account has at least one of the roles.
+     * Tells whether the account has at least one of the roles. Where a coach is allowed, a sports manager is
+     * allowed, too; which teams it applies to is told by {@see \Clubhuesli\Service\MembershipReader::teamIdsCoachedBy()}.
      *
      * @param array<int, Role> $roles The roles.
      *
@@ -500,6 +501,9 @@ final class User
      */
     public function hasAnyRole(array $roles): bool
     {
+        if (in_array(Role::COACH, $roles, true) && $this->hasRole(Role::SPORTS_MANAGER)) {
+            return true;
+        }
         foreach ($roles as $role) {
             if ($this->hasRole($role)) {
                 return true;

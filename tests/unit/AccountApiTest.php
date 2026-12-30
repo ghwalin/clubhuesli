@@ -147,7 +147,7 @@ final class AccountApiTest extends TestCase
         self::assertSame(200, $response->getStatus());
         self::assertSame(['admin', 'office'], $response->getData()['account']['roles']);
         self::assertSame([Role::ADMIN, Role::OFFICE], $this->userDao->find($this->personId)?->getRoles());
-        self::assertCount(6, $response->getData()['availableRoles']);
+        self::assertCount(7, $response->getData()['availableRoles']);
     }
 
     public function testASingleRoleCanBeRemovedAgain(): void
@@ -207,7 +207,7 @@ final class AccountApiTest extends TestCase
         $put    = static fn (array $body): Response => $kernel->handle(Request::create('PUT', $url, $body));
 
         $shown = $kernel->handle(Request::create('GET', $url))->getData();
-        self::assertSame(['coach', 'helper_coordinator'], array_column($shown['availableRoles'], 'value'));
+        self::assertSame(['coach', 'sports_manager', 'helper_coordinator'], array_column($shown['availableRoles'], 'value'));
         self::assertFalse($shown['canManageAccount']);
 
         // The role admin stays, whether the request names it or not.

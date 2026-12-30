@@ -232,11 +232,11 @@ final class AttendanceController
     {
         $user    = $this->requireUser();
         $manages = $user->hasAnyRole(self::MANAGERS);
-        if (!$manages && !$user->hasRole(Role::COACH)) {
+        if (!$manages && !$user->hasAnyRole([Role::COACH])) {
             throw HttpException::forbidden();
         }
         $all     = $request->getQueryParam('filter') === 'all';
-        $own     = array_map('strtolower', $this->reader->coachedTeamIds((string) $user->getPersonId()));
+        $own     = array_map('strtolower', $this->reader->teamIdsCoachedBy($user));
         $events  = [];
         $outings = [];
         foreach ($this->offerDao->findAll() as $offer) {
@@ -292,8 +292,8 @@ final class AttendanceController
     private function access(TeamEvent $event, User $user): array
     {
         $offers = $this->offersOf($event);
-        $own    = array_map('strtolower', $this->reader->coachedTeamIds((string) $user->getPersonId()));
-        $coach  = $user->hasRole(Role::COACH) && in_array(strtolower((string) $event->getTeamId()), $own, true);
+        $own    = array_map('strtolower', $this->reader->teamIdsCoachedBy($user));
+        $coach  = $user->hasAnyRole([Role::COACH]) && in_array(strtolower((string) $event->getTeamId()), $own, true);
         $counts = $offers !== [] && $this->activityType($event, $this->attendanceDao->find((string) $event->getId())) !== null;
         $manages = $counts && $user->hasAnyRole(self::MANAGERS);
 
