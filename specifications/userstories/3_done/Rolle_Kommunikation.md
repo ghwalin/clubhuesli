@@ -20,6 +20,7 @@ assignees: []
 - [x] **Szenario 2:** Sie kann bei allen Personen eine E-Mail-Adresse als «ungültig» markieren; diese erhält keine Mails mehr.
 - [x] **Szenario 3:** Wird die Adresse korrigiert, verschwindet die Markierung.
 - [x] **Szenario 4:** Andere Rollen (ausser Admin und Geschäftsstelle) sehen die Adressen nicht.
+- [x] **Szenario 5:** Die Rolle verlangt die Anmeldung mit Passkey oder Microsoft; das Passwort gilt nur noch 14 Tage ab der Rollenzuweisung.
 
 ## Umsetzung (Annahmen)
 

@@ -53,6 +53,17 @@ final class UserTest extends TestCase
     }
 
     /**
+     * Communication writes to everybody, so it needs a passkey or Microsoft.
+     */
+    public function testCommunicationRequiresAStrongLogin(): void
+    {
+        $user = new User();
+        $user->setRoles(['communication']);
+
+        self::assertTrue($user->requiresStrongLogin());
+    }
+
+    /**
      * Admin and office manage persons and see the AHV number; a coach only captures persons.
      */
     public function testRolesAndTheirPermissions(): void

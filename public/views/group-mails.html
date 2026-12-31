@@ -3,17 +3,18 @@
     <p class="hint">Die Mail geht an die aktuellen Mitglieder der gewählten Gruppen, bei Minderjährigen auch an die
         Erziehungsberechtigten. Jede Adresse erhält sie nur einmal. Antworten gehen an dich.</p>
     <form id="mail-form" novalidate>
-        <fieldset class="field group-choice">
-            <legend class="field-label">Gruppen <span class="required">*</span></legend>
-            <div id="mail-groups"></div>
-        </fieldset>
-        <div id="mail-preview" hidden>
-            <p id="mail-preview-summary" aria-live="polite"></p>
-            <details>
-                <summary>Empfänger anzeigen</summary>
-                <ul class="list" id="mail-recipients"></ul>
-            </details>
-            <p class="form-error" id="mail-unreachable" hidden></p>
+        <div class="mail-pick">
+            <fieldset class="field group-choice">
+                <legend class="field-label">Gruppen <span class="required">*</span></legend>
+                <div id="mail-groups"></div>
+            </fieldset>
+            <div id="mail-preview" hidden>
+                <p class="field-label" id="mail-preview-summary" aria-live="polite"></p>
+                <div class="mail-recipients-box" tabindex="0" role="region" aria-label="Empfänger">
+                    <ul class="mail-recipients" id="mail-recipients"></ul>
+                </div>
+                <p class="form-error" id="mail-unreachable" hidden></p>
+            </div>
         </div>
         <div class="field">
             <label for="mail-subject">Betreff <span class="required">*</span></label>
