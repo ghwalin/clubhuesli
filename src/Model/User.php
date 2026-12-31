@@ -302,7 +302,7 @@ final class User
     /**
      * Sets the roles; duplicates are ignored, an empty list means no account.
      *
-     * @param array<int, Role|string> $roles The roles or their values (`admin`, `office`, `coach`, `sports_manager`, `helper_coordinator`, `finance`, `js_coordinator`).
+     * @param array<int, Role|string> $roles The roles or their values (`admin`, `office`, `coach`, `sports_manager`, `helper_coordinator`, `finance`, `js_coordinator`, `communication`).
      *
      * @throws ValidationException When a role is unknown.
      */
@@ -312,7 +312,7 @@ final class User
         foreach ($roles as $role) {
             $resolved = $role instanceof Role ? $role : Role::tryFrom(strtolower(trim((string) $role)));
             if ($resolved === null) {
-                throw new ValidationException('roles', 'Bitte gültige Rollen wählen (admin, office, coach, sports_manager, helper_coordinator, finance oder js_coordinator)');
+                throw new ValidationException('roles', 'Bitte gültige Rollen wählen (admin, office, coach, sports_manager, helper_coordinator, finance, js_coordinator oder communication)');
             }
             $selected[$resolved->value] = $resolved;
         }

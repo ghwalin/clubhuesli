@@ -37,11 +37,12 @@ trait GroupMailSteps
     /**
      * Sends a mail to a group, optionally with a file of the given size.
      */
-    #[When('/^ich an die Gruppe "([^"]*)" eine Mail mit dem Betreff "([^"]*)" und dem Text \'([^\']*)\' versende(?: mit dem Anhang "([^"]*)" von (\d+) KB)?$/')]
-    public function iSendAGroupMail(string $group, string $subject, string $html, ?string $file = null, ?string $kilobytes = null): void
+    #[When('/^ich an die Gruppen? ("[^"]*"(?: und "[^"]*")*) eine Mail mit dem Betreff "([^"]*)" und dem Text \'([^\']*)\' versende(?: mit dem Anhang "([^"]*)" von (\d+) KB)?$/')]
+    public function iSendAGroupMail(string $groups, string $subject, string $html, ?string $file = null, ?string $kilobytes = null): void
     {
         $this->deliveredMails = null;
-        $this->response       = $this->kernel->handle(Request::create('POST', '/groups/' . $this->groupId($group) . '/mail', [
+        $this->response       = $this->kernel->handle(Request::create('POST', '/group-mails', [
+            'groupIds'    => $this->groupIds($groups),
             'subject'     => $subject,
             'html'        => $html,
             'attachments' => $file === null ? [] : [['name' => $file, 'type' => 'application/pdf', 'content' => base64_encode(str_repeat('x', (int) $kilobytes * 1024))]],
@@ -51,10 +52,10 @@ trait GroupMailSteps
     /**
      * Opens the preview of the recipients.
      */
-    #[When('/^ich die Empfänger der Gruppe "([^"]*)" ansehe$/')]
-    public function iPreviewTheRecipients(string $group): void
+    #[When('/^ich die Empfänger der Gruppen? ("[^"]*"(?: und "[^"]*")*) ansehe$/')]
+    public function iPreviewTheRecipients(string $groups): void
     {
-        $this->response = $this->kernel->handle(Request::create('GET', '/groups/' . $this->groupId($group) . '/mail/recipients'));
+        $this->response = $this->kernel->handle(Request::create('POST', '/group-mails/recipients', ['groupIds' => $this->groupIds($groups)]));
     }
 
     /**
@@ -130,6 +131,49 @@ trait GroupMailSteps
     }
 
     /**
+     * Marks an address as invalid through the API.
+     */
+    #[When('/^ich die Adresse "([^"]*)" als ungültig markiere$/')]
+    public function iMarkTheAddress(string $address): void
+    {
+        $this->response = $this->kernel->handle(Request::create('PUT', '/email-addresses', ['address' => $address, 'invalid' => true]));
+    }
+
+    /**
+     * Corrects the address of a person.
+     */
+    #[When('/^"([^"]*)" bekommt die E-Mail-Adresse "([^"]*)"$/')]
+    public function thePersonGetsTheAddress(string $name, string $address): void
+    {
+        $person = $this->personDao->find($this->idOf($name));
+        $person->setEmail($address);
+        $this->personDao->save($person);
+    }
+
+    /**
+     * Checks that no address is marked any more.
+     */
+    #[Then('/^ist keine Adresse als ungültig markiert$/')]
+    public function noAddressIsMarked(): void
+    {
+        if ($this->invalidEmailDao->all() !== []) {
+            throw new RuntimeException('Noch markiert: ' . implode(', ', array_keys($this->invalidEmailDao->all())));
+        }
+    }
+
+    /**
+     * @param string $groups Quoted names, joined with «und».
+     *
+     * @return array<int, string> Ids of the groups.
+     */
+    private function groupIds(string $groups): array
+    {
+        preg_match_all('/"([^"]*)"/', $groups, $names);
+
+        return array_map($this->groupId(...), $names[1]);
+    }
+
+    /**
      * Runs the queue once per sent mail.
      *
      * @return array<int, array<string, mixed>> The mails handed to the transport.
@@ -138,7 +182,7 @@ trait GroupMailSteps
     {
         if ($this->deliveredMails === null) {
             $this->mails->sent = [];
-            (new MailQueueSender($this->mailQueueDao, $this->mails, $this->groupMailDao))->run(100);
+            (new MailQueueSender($this->mailQueueDao, $this->mails, $this->groupMailDao, $this->invalidEmailDao))->run(100);
             $this->deliveredMails = array_values(array_filter($this->mails->sent, static fn (array $mail): bool => isset($mail['options'])));
         }
 

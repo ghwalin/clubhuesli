@@ -68,6 +68,15 @@ assignees: []
     - **Dann** sehe ich Datum, absendende Person, Gruppe, Betreff, Text und Zustellstatus
     - **Und** Admin und Geschäftsstelle sehen alle Einträge, alle anderen nur ihre eigenen
 
+- [x] **Szenario 9:** Mehrere Gruppen auswählen (31.12.2026)
+    - **Gegeben** ich schreibe eine Gruppen-Mail
+    - **Wenn** ich die Empfänger wähle
+    - **Dann** sehe ich die Gruppen als Baum mit Checkboxen, wie bei der Dateiauswahl eines Commits in PhpStorm
+    - **Und** das Anhaken einer Obergruppe hakt alle Untergruppen an
+    - **Und** sind nur einzelne Untergruppen angehakt, zeigt die Obergruppe «-»; sind alle angehakt, ist auch die Obergruppe angehakt
+    - **Und** wer in mehreren gewählten Gruppen ist, erhält die Mail nur einmal
+    - **Und** der Versand läuft über die Warteschlange (`mail_queue`, Cron-Job `bin/send_mails.php`)
+
 ## ❓ Offene Fragen
 
 - [x] Wer darf an welche Gruppen senden? → Admin, Geschäftsstelle und Helferkoordinatorin an jede Gruppe, Coaches nur an die Teams, die sie in der aktuellen Saison coachen (Entscheid 23.12.2026).

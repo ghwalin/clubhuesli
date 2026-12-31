@@ -30,6 +30,9 @@ enum Role: string
     /** Settles the club's activities with «Jugend+Sport»; may see the AHV number, logs in like admin and office. */
     case JS_COORDINATOR = 'js_coordinator';
 
+    /** Writes to every group and marks e-mail addresses as invalid. */
+    case COMMUNICATION = 'communication';
+
     /**
      * Returns the German label shown in the user interface.
      *
@@ -45,6 +48,7 @@ enum Role: string
             self::HELPER_COORDINATOR => 'Helferkoordinatorin',
             self::FINANCE => 'Finanzen',
             self::JS_COORDINATOR => 'J+S Koordination',
+            self::COMMUNICATION => 'Kommunikation',
         };
     }
 

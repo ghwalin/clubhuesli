@@ -28,7 +28,8 @@ $notifier  = new OfficeNotifier(
     $personDao,
     new UserDao(),
     new MembershipReader(new GroupDao(), new SeasonDao(), new MembershipDao(), $personDao),
-    MailTransportFactory::create()
+    MailTransportFactory::create(),
+    new \Clubhuesli\Dao\InvalidEmailDao()
 );
 
 $result = $notifier->run();

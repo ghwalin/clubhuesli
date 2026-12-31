@@ -23,7 +23,7 @@ const METHODS = { password: 'Passwort', passkey: 'Passkey', microsoft: 'Microsof
 /** Labels of the results of a sign-in. */
 const RESULTS = { ok: 'erfolgreich', wrong: 'falsch', locked: 'gesperrt', rejected: 'abgelehnt' };
 /** Labels of the roles. */
-const ROLES = { admin: 'Admin', office: 'Geschäftsstelle', coach: 'Coach', sports_manager: 'Sportchefin', helper_coordinator: 'Helferkoordinatorin', finance: 'Finanzen', js_coordinator: 'J+S Koordination' };
+const ROLES = { admin: 'Admin', office: 'Geschäftsstelle', coach: 'Coach', sports_manager: 'Sportchefin', helper_coordinator: 'Helferkoordinatorin', finance: 'Finanzen', js_coordinator: 'J+S Koordination', communication: 'Kommunikation' };
 
 /**
  * Renders the audit log.

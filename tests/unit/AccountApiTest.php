@@ -147,7 +147,7 @@ final class AccountApiTest extends TestCase
         self::assertSame(200, $response->getStatus());
         self::assertSame(['admin', 'office'], $response->getData()['account']['roles']);
         self::assertSame([Role::ADMIN, Role::OFFICE], $this->userDao->find($this->personId)?->getRoles());
-        self::assertCount(7, $response->getData()['availableRoles']);
+        self::assertCount(8, $response->getData()['availableRoles']);
     }
 
     public function testASingleRoleCanBeRemovedAgain(): void

@@ -38,7 +38,7 @@ final class UiContext extends MinkContext
     /** Tables in the order in which they can be emptied without breaking foreign keys. */
     private const TABLES = [
         'cash_expense', 'fine_payment', 'fine', 'fine_type', 'team_cash', 'team_treasurer',
-        'mail_queue', 'helper_callout_recipient', 'helper_callout', 'helper_quota_override', 'helper_quota',
+        'invalid_email', 'mail_queue', 'helper_callout_recipient', 'helper_callout', 'helper_quota_override', 'helper_quota',
         'helper_assignment_log', 'helper_assignment_group', 'helper_assignment', 'helper_shift',
         'helper_event_game', 'helper_event', 'helper_event_type_position', 'helper_event_type',
         'helper_assignment_type_group', 'helper_assignment_type',
@@ -222,6 +222,58 @@ final class UiContext extends MinkContext
         $user  = $users->findByEmail($email)[0];
         $user->setRoles([\Clubhuesli\Model\Role::SPORTS_MANAGER]);
         $users->save($user);
+    }
+
+    /**
+     * @param string $email Login of the account.
+     */
+    #[Given('the account :email has only the role communication')]
+    public function theAccountIsForCommunication(string $email): void
+    {
+        $users = new UserDao();
+        $user  = $users->findByEmail($email)[0];
+        $user->setRoles([\Clubhuesli\Model\Role::COMMUNICATION]);
+        $users->save($user);
+    }
+
+    /**
+     * Opens the menu of the groups with the mouse, as a person does, and looks for both entries.
+     */
+    #[Then('the menu offers the group mails and the e-mail addresses')]
+    public function theMenuOffersMailsAndAddresses(): void
+    {
+        if (!$this->getSession()->wait(5000, "!document.getElementById('nav-addresses').hidden && !document.getElementById('nav-mails').hidden")) {
+            throw new RuntimeException('The menu entries are not there');
+        }
+        $this->getSession()->executeScript("document.querySelector('#menu-groups .topbar__toggle').click()");
+        foreach (['nav-mails', 'nav-addresses'] as $id) {
+            if (!$this->getSession()->wait(3000, "document.getElementById('{$id}').offsetParent !== null")) {
+                throw new RuntimeException("The menu entry «{$id}» cannot be seen: " . $this->getSession()->evaluateScript(
+                    "(() => { const link = document.getElementById('{$id}'); const out = []; for (let e = link; e; e = e.parentElement) { out.push(e.tagName + '#' + e.id + '.' + e.className + ' ' + getComputedStyle(e).display + ' ' + e.hidden); } return out.join(' | ') + ' width ' + window.innerWidth; })()"
+                ));
+            }
+        }
+    }
+
+    /**
+     * Opens the page of the e-mail addresses.
+     */
+    #[When('I visit the address page')]
+    public function iVisitTheAddressPage(): void
+    {
+        $this->getSession()->executeScript("window.location.hash = '#/email-addresses'");
+        if (!$this->getSession()->wait(5000, "document.querySelector('#address-rows [data-address]') !== null")) {
+            throw new RuntimeException('The list of addresses did not appear');
+        }
+    }
+
+    /**
+     * @param string $address The address.
+     */
+    #[When('I mark the address :address as invalid')]
+    public function iMarkTheAddressInvalid(string $address): void
+    {
+        $this->getSession()->getPage()->find('css', '#address-rows [data-address="' . $address . '"]')?->click();
     }
 
     /**
@@ -1299,8 +1351,46 @@ final class UiContext extends MinkContext
     public function iOpenTheGroupMails(): void
     {
         $this->getSession()->executeScript("window.location.hash = '#/group-mails'");
-        if (!$this->getSession()->wait(5000, "document.querySelector('#mail-group option[value]:not([value=\"\"])') !== null")) {
+        if (!$this->getSession()->wait(5000, "document.querySelector('#mail-groups input') !== null")) {
             throw new RuntimeException('The form for group mails did not appear');
+        }
+    }
+
+    /**
+     * @param string $group Name of the group.
+     */
+    #[When('I check the mail group :group')]
+    public function iCheckTheMailGroup(string $group): void
+    {
+        $this->getSession()->getPage()->checkField($group);
+    }
+
+    /**
+     * @param string $group Name of the group.
+     */
+    #[When('I uncheck the mail group :group')]
+    public function iUncheckTheMailGroup(string $group): void
+    {
+        $this->getSession()->getPage()->uncheckField($group);
+    }
+
+    /**
+     * @param string $group Name of the group.
+     * @param string $state «checked», «partly checked» or «unchecked».
+     */
+    #[Then('the mail group :group is :state')]
+    public function theMailGroupIs(string $group, string $state): void
+    {
+        $name   = json_encode($group, JSON_UNESCAPED_UNICODE);
+        $actual = $this->getSession()->evaluateScript(<<<JS
+            (() => {
+                const label = [...document.querySelectorAll('#mail-groups label')].find((each) => each.textContent.trim() === {$name});
+                const box = label.querySelector('input');
+                return box.indeterminate ? 'partly checked' : (box.checked ? 'checked' : 'unchecked');
+            })()
+            JS);
+        if ($actual !== $state) {
+            throw new RuntimeException("The group «{$group}» is {$actual}");
         }
     }
 
@@ -1314,7 +1404,7 @@ final class UiContext extends MinkContext
     public function iWriteTheGroupMail(string $subject, string $group): void
     {
         $page = $this->getSession()->getPage();
-        $page->selectFieldOption('mail-group', $group);
+        $page->checkField($group);
         if (!$this->getSession()->wait(5000, "!document.getElementById('mail-send').disabled")) {
             throw new RuntimeException('There are no recipients');
         }

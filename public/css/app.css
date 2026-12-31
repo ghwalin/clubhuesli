@@ -792,6 +792,16 @@ textarea:focus {
     margin: 0.25rem 0;
 }
 
+.group-choice {
+    border: 0;
+    margin-inline: 0;
+    padding: 0;
+}
+
+.group-choice > div > .tree {
+    padding-left: 0;
+}
+
 /* Sortable and filterable table headers */
 .table__sort {
     all: unset;

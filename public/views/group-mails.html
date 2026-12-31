@@ -1,12 +1,12 @@
 <section class="card">
     <h1>Gruppen-Mails</h1>
-    <p class="hint">Die Mail geht an die aktuellen Mitglieder der Gruppe (inkl. Untergruppen), bei Minderjährigen auch an die
-        Erziehungsberechtigten. Antworten gehen an dich.</p>
+    <p class="hint">Die Mail geht an die aktuellen Mitglieder der gewählten Gruppen, bei Minderjährigen auch an die
+        Erziehungsberechtigten. Jede Adresse erhält sie nur einmal. Antworten gehen an dich.</p>
     <form id="mail-form" novalidate>
-        <div class="field">
-            <label for="mail-group">Gruppe <span class="required">*</span></label>
-            <select id="mail-group"></select>
-        </div>
+        <fieldset class="field group-choice">
+            <legend class="field-label">Gruppen <span class="required">*</span></legend>
+            <div id="mail-groups"></div>
+        </fieldset>
         <div id="mail-preview" hidden>
             <p id="mail-preview-summary" aria-live="polite"></p>
             <details>
@@ -45,7 +45,7 @@
     <p class="hint" id="mail-log-empty" hidden>Noch keine Mails versendet.</p>
     <table class="table" id="mail-log" hidden>
         <thead>
-            <tr><th>Datum</th><th>Von</th><th>Gruppe</th><th>Betreff</th><th>Zustellung</th></tr>
+            <tr><th>Datum</th><th>Von</th><th>Gruppen</th><th>Betreff</th><th>Zustellung</th></tr>
         </thead>
         <tbody id="mail-log-rows"></tbody>
     </table>

@@ -1,0 +1,20 @@
+<section class="card">
+    <h1>E-Mail-Adressen</h1>
+    <p class="hint">Als ungültig markierte Adressen erhalten keine Mails mehr, auch keine zum Zurücksetzen des Zugangs.
+        Wird die Adresse bei der Person geändert, verschwindet die Markierung.</p>
+    <div class="toolbar">
+        <div class="field">
+            <label for="address-search">Suchen</label>
+            <input type="search" id="address-search" placeholder="Name oder Adresse">
+        </div>
+        <label class="choice"><input type="checkbox" id="address-invalid-only"> Nur ungültige</label>
+    </div>
+    <p class="form-error" id="address-error" hidden></p>
+    <p class="hint" id="address-empty" hidden>Keine Adressen gefunden.</p>
+    <table class="table" id="address-table">
+        <thead>
+            <tr><th>Person</th><th>E-Mail-Adresse</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody id="address-rows"></tbody>
+    </table>
+</section>

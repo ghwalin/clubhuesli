@@ -75,7 +75,19 @@ Funktionalität: Gruppen-Mails versenden
 
   Szenario: Szenario 7 – Ohne Empfänger wird nicht versendet
     Wenn ich an die Gruppe "Damen" eine Mail mit dem Betreff "Info" und dem Text '<p>Hallo</p>' versende
-    Dann wird nicht gespeichert und ich sehe die Meldung "Diese Gruppe hat keine Empfänger mit E-Mail-Adresse"
+    Dann wird nicht gespeichert und ich sehe die Meldung "Die gewählten Gruppen haben keine Empfänger mit E-Mail-Adresse"
+
+  Szenario: Szenario 9 – Mehrere Gruppen, jede Person erhält die Mail einmal
+    Angenommen "Anna Muster" ist Spielerin im Team "Damen"
+    Wenn ich an die Gruppen "U17" und "Damen" eine Mail mit dem Betreff "Info" und dem Text '<p>Hallo</p>' versende
+    Dann wird gespeichert
+    Und erhalten genau "anna.muster@example.org, carla.coach@example.org, maria.klein@example.org, mia.klein@example.org" die Gruppen-Mail
+    Und zeigt das Mail-Protokoll "Admin Example, Damen, U17, Info: 4 gesendet, 0 wartend"
+
+  Szenario: Szenario 9 – Ein Coach darf keine fremde Gruppe dazuwählen
+    Angenommen ich bin als "Carla Coach" mit der Rolle Coach angemeldet
+    Wenn ich an die Gruppen "U17" und "Damen" eine Mail mit dem Betreff "Info" und dem Text '<p>Hallo</p>' versende
+    Dann wird die Anfrage abgewiesen
 
   Szenario: Szenario 8 – Protokoll
     Angenommen ich bin als "Carla Coach" mit der Rolle Coach angemeldet

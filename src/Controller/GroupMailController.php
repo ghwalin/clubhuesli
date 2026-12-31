@@ -23,7 +23,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 
 /**
- * Mails to groups. Admin, office and helper coordinator may write to every group, a coach to the teams coached in the
+ * Mails to groups. Admin, office, helper coordinator and communication may write to every group, a coach to the teams coached in the
  * current season. Admin and office see the whole log, everybody else the own mails.
  */
 final class GroupMailController
@@ -65,7 +65,8 @@ final class GroupMailController
     /**
      * Lists the groups the person may write to: `GET /api/group-mails/groups`.
      *
-     * @return Response The active groups with id and name, ordered by name.
+     * @return Response The active groups with id, name and the ids of their child groups, ordered by name. Only
+     *                  groups of the list are named as children.
      */
     public function groups(): Response
     {
@@ -76,7 +77,14 @@ final class GroupMailController
             if ($group->getStatus()->value !== 'ACTIVE' || ($allowed !== null && !in_array(strtolower((string) $group->getId()), $allowed, true))) {
                 continue;
             }
-            $groups[] = ['id' => $group->getId(), 'name' => $group->getName()];
+            $groups[(string) $group->getId()] = ['id' => (string) $group->getId(), 'name' => $group->getName()];
+        }
+        $hierarchy = $this->reader->hierarchy();
+        foreach ($groups as $id => $group) {
+            $groups[$id]['childIds'] = array_values(array_filter(
+                $hierarchy->childrenOf($id),
+                static fn (string $childId): bool => isset($groups[$childId])
+            ));
         }
         usort($groups, static fn (array $a, array $b): int => strnatcasecmp((string) $a['name'], (string) $b['name']));
 
@@ -84,16 +92,16 @@ final class GroupMailController
     }
 
     /**
-     * Shows who would receive a mail: `GET /api/groups/{id}/mail/recipients`. The addresses are not disclosed.
+     * Shows who would receive a mail: `POST /api/group-mails/recipients`. The addresses are not disclosed.
      *
-     * @param array<string, string> $parameters Route parameters with the key `id`.
+     * @param Request $request Request with `groupIds`.
      *
      * @return Response The names per address and the members without an address.
      */
-    public function preview(array $parameters): Response
+    public function preview(Request $request): Response
     {
-        $group  = $this->groupFor($this->requireSender(), (string) $parameters['id']);
-        $result = $this->service->recipientsOf((string) $group->getId());
+        $groups = $this->groupsFor($this->requireSender(), $request->getBody()['groupIds'] ?? null);
+        $result = $this->service->recipientsOf(array_keys($groups));
 
         return Response::ok([
             'recipients'  => array_map(static fn (array $recipient): array => ['names' => $recipient['names']], $result['recipients']),
@@ -102,20 +110,19 @@ final class GroupMailController
     }
 
     /**
-     * Queues a mail to a group: `POST /api/groups/{id}/mail`.
+     * Queues a mail to one or more groups: `POST /api/group-mails`. Every address gets it once.
      *
-     * @param Request               $request    Request with `subject`, `html` and `attachments` (`name`, `type`, `content` as base64).
-     * @param array<string, string> $parameters Route parameters with the key `id`.
+     * @param Request $request Request with `groupIds`, `subject`, `html` and `attachments` (`name`, `type`, `content` as base64).
      *
      * @return Response 201 with the number of recipients.
      *
-     * @throws ValidationException When subject, text, attachments or recipients are missing or too large.
+     * @throws ValidationException When groups, subject, text, attachments or recipients are missing or too large.
      */
-    public function send(Request $request, array $parameters): Response
+    public function send(Request $request): Response
     {
-        $user  = $this->requireSender();
-        $group = $this->groupFor($user, (string) $parameters['id']);
-        $body  = $request->getBody();
+        $user   = $this->requireSender();
+        $body   = $request->getBody();
+        $groups = $this->groupsFor($user, $body['groupIds'] ?? null);
 
         $subject = is_string($body['subject'] ?? null) ? trim((string) preg_replace('/\s+/u', ' ', $body['subject'])) : '';
         if ($subject === '' || mb_strlen($subject) > self::MAX_SUBJECT) {
@@ -126,18 +133,19 @@ final class GroupMailController
             throw new ValidationException('html', 'Bitte einen Text mit höchstens ' . self::MAX_TEXT . ' Zeichen eingeben');
         }
         $attachments = $this->attachments($body['attachments'] ?? []);
-        $recipients  = $this->service->recipientsOf((string) $group->getId())['recipients'];
+        $recipients  = $this->service->recipientsOf(array_keys($groups))['recipients'];
         if ($recipients === []) {
-            throw new ValidationException('groupId', 'Diese Gruppe hat keine Empfänger mit E-Mail-Adresse');
+            throw new ValidationException('groupIds', 'Die gewählten Gruppen haben keine Empfänger mit E-Mail-Adresse');
         }
 
         $personId = (string) $user->getPersonId();
+        $named    = $this->topGroups($groups);
         $id       = $this->mails->save([
-            'groupId'    => (string) $group->getId(),
-            'groupName'  => (string) $group->getName(),
+            'groupId'    => count($named) === 1 ? (string) array_key_first($named) : null,
+            'groupName'  => implode(', ', $named),
             'senderId'   => $personId,
             'senderName' => $user->getDisplayName(),
-            'replyTo'    => $this->personDao->find($personId)?->getMailAddress() ?? $user->getEmail(),
+            'replyTo'    => $this->replyAddress($personId) ?? $user->getEmail(),
             'subject'    => $subject,
             'html'       => $content['html'],
             'sentAt'     => (new DateTimeImmutable('now', new DateTimeZone('Europe/Zurich')))->format('Y-m-d H:i:s'),
@@ -236,13 +244,25 @@ final class GroupMailController
     }
 
     /**
+     * @param string $personId Id of the sender.
+     *
+     * @return string|null Address of the sender that is not marked as invalid.
+     */
+    private function replyAddress(string $personId): ?string
+    {
+        $person = $this->personDao->find($personId);
+
+        return $person === null ? null : $this->service->usableAddress($person);
+    }
+
+    /**
      * @return User The logged-in person, when it may write to some group.
      *
      * @throws HttpException Without the right to write to any group.
      */
     private function requireSender(): User
     {
-        return $this->session->requireRole([Role::ADMIN, Role::OFFICE, Role::HELPER_COORDINATOR, Role::COACH]);
+        return $this->session->requireRole([Role::ADMIN, Role::OFFICE, Role::HELPER_COORDINATOR, Role::COMMUNICATION, Role::COACH]);
     }
 
     /**
@@ -252,27 +272,57 @@ final class GroupMailController
      */
     private function allowedGroupIds(User $user): ?array
     {
-        return $user->hasAnyRole([Role::ADMIN, Role::OFFICE, Role::HELPER_COORDINATOR])
+        return $user->hasAnyRole([Role::ADMIN, Role::OFFICE, Role::HELPER_COORDINATOR, Role::COMMUNICATION])
             ? null
             : array_map('strtolower', $this->reader->teamIdsCoachedBy($user));
     }
 
     /**
-     * @param User   $user    The person.
-     * @param string $groupId Id of the group.
+     * @param User  $user     The person.
+     * @param mixed $groupIds The chosen groups of the request.
      *
-     * @return Group The group, when the person may write to it.
+     * @return array<string, Group> The groups by id, each once, when the person may write to all of them.
      *
-     * @throws HttpException When it is forbidden or the group does not exist.
+     * @throws ValidationException When no group is chosen.
+     * @throws HttpException       When one of them is forbidden or does not exist.
      */
-    private function groupFor(User $user, string $groupId): Group
+    private function groupsFor(User $user, mixed $groupIds): array
     {
+        if (!is_array($groupIds) || $groupIds === []) {
+            throw new ValidationException('groupIds', 'Bitte mindestens eine Gruppe wählen');
+        }
         $allowed = $this->allowedGroupIds($user);
-        if ($allowed !== null && !in_array(strtolower($groupId), $allowed, true)) {
-            throw HttpException::forbidden();
+        $groups  = [];
+        foreach ($groupIds as $groupId) {
+            $groupId = is_string($groupId) ? strtolower($groupId) : '';
+            if ($allowed !== null && !in_array($groupId, $allowed, true)) {
+                throw HttpException::forbidden();
+            }
+            $group = $this->groupDao->find($groupId) ?? throw HttpException::notFound('Gruppe nicht gefunden');
+            $groups[(string) $group->getId()] = $group;
         }
 
-        return $this->groupDao->find($groupId) ?? throw HttpException::notFound('Gruppe nicht gefunden');
+        return $groups;
+    }
+
+    /**
+     * @param array<string, Group> $groups The chosen groups by id.
+     *
+     * @return array<string, string> Names by id of the groups that are not below another chosen group, ordered by name.
+     *                               They stand for the whole choice in the log.
+     */
+    private function topGroups(array $groups): array
+    {
+        $hierarchy = $this->reader->hierarchy();
+        $names     = [];
+        foreach ($groups as $id => $group) {
+            if (array_intersect($hierarchy->ancestorsOf($id), array_keys($groups)) === []) {
+                $names[$id] = (string) $group->getName();
+            }
+        }
+        natcasesort($names);
+
+        return $names;
     }
 
     /**

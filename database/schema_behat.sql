@@ -28,6 +28,7 @@ DROP TABLE IF EXISTS fine;
 DROP TABLE IF EXISTS fine_type;
 DROP TABLE IF EXISTS team_cash;
 DROP TABLE IF EXISTS team_treasurer;
+DROP TABLE IF EXISTS invalid_email;
 DROP TABLE IF EXISTS mail_queue;
 DROP TABLE IF EXISTS group_mail_attachment;
 DROP TABLE IF EXISTS group_mail;
@@ -108,7 +109,7 @@ CREATE TABLE person
 CREATE TABLE person_role
 (
     person_id BINARY(16)              NOT NULL,
-    role      ENUM ('admin','office','coach','helper_coordinator','finance','js_coordinator','sports_manager') NOT NULL,
+    role      ENUM ('admin','office','coach','helper_coordinator','finance','js_coordinator','sports_manager','communication') NOT NULL,
     PRIMARY KEY (person_id, role),
     CONSTRAINT fk_person_role_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE
 ) ENGINE = InnoDB COMMENT 'roles of a person (several possible); not needed for the basic access';
@@ -701,7 +702,7 @@ CREATE TABLE group_mail
 (
     id          BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
     group_id    BINARY(16) NULL,
-    group_name  VARCHAR(100) NOT NULL COMMENT 'kept when the group is deleted',
+    group_name  TEXT         NOT NULL COMMENT 'names of the chosen groups, kept when a group is deleted',
     sent_by     BINARY(16) NULL,
     sender_name VARCHAR(200) NOT NULL,
     reply_to    VARCHAR(190) NULL,
@@ -948,4 +949,13 @@ CREATE TABLE IF NOT EXISTS js_attendance
     location         VARCHAR(150)      NULL COMMENT 'trainings only',
     CONSTRAINT fk_js_attendance_event FOREIGN KEY (event_id) REFERENCES team_event (id) ON DELETE CASCADE,
     CONSTRAINT fk_js_attendance_person FOREIGN KEY (confirmed_by) REFERENCES person (id) ON DELETE SET NULL
+) ENGINE = InnoDB;
+
+-- E-mail addresses marked as invalid
+CREATE TABLE invalid_email
+(
+    address   VARCHAR(190) NOT NULL PRIMARY KEY COMMENT 'lower case; gets no mails',
+    marked_by BINARY(16)   NULL,
+    marked_at DATETIME     NOT NULL,
+    CONSTRAINT fk_invalid_email_person FOREIGN KEY (marked_by) REFERENCES person (id) ON DELETE SET NULL
 ) ENGINE = InnoDB;

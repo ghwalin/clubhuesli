@@ -17,6 +17,7 @@ require dirname(__DIR__) . '/src/bootstrap.php';
 
 use Clubhuesli\Config;
 use Clubhuesli\Dao\GroupMailDao;
+use Clubhuesli\Dao\InvalidEmailDao;
 use Clubhuesli\Dao\MailQueueDao;
 use Clubhuesli\Mail\MailAuthException;
 use Clubhuesli\Mail\MailTransportFactory;
@@ -24,7 +25,7 @@ use Clubhuesli\Service\MailQueueSender;
 
 $size   = max(1, (int) Config::get('mail_batch_size', 30));
 try {
-    $result = (new MailQueueSender(new MailQueueDao(), MailTransportFactory::create(), new GroupMailDao()))->run($size);
+    $result = (new MailQueueSender(new MailQueueDao(), MailTransportFactory::create(), new GroupMailDao(), new InvalidEmailDao()))->run($size);
 } catch (MailAuthException $exception) {
     error_log('Clubhüsli Mailversand: ' . $exception->getMessage());
     fwrite(STDERR, "Keine Mails versendet, sie bleiben in der Warteschlange. {$exception->getMessage()}\n");

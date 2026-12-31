@@ -17,6 +17,7 @@ import { renderRecoveryRequest, renderRecoveryReset } from './recovery.js';
 import { renderRsvp } from './rsvp.js';
 import { renderProfile } from './profile.js';
 import { renderAuditLog } from './audit.js';
+import { renderEmailAddresses } from './email-addresses.js';
 import { renderGroupMails } from './group-mails.js';
 import { renderContactDetail, renderContactList } from './contacts.js';
 import { renderCashCtrl } from './cashctrl.js';
@@ -82,7 +83,7 @@ function isAdmin() {
 }
 
 /** Labels of the roles in the person list. */
-const ROLE_LABELS = { admin: 'Admin', office: 'Geschäftsstelle', coach: 'Coach', helper_coordinator: 'Helferkoordinatorin', finance: 'Finanzen', js_coordinator: 'J+S Koordination', sports_manager: 'Sportchefin' };
+const ROLE_LABELS = { admin: 'Admin', office: 'Geschäftsstelle', coach: 'Coach', helper_coordinator: 'Helferkoordinatorin', finance: 'Finanzen', js_coordinator: 'J+S Koordination', sports_manager: 'Sportchefin', communication: 'Kommunikation' };
 
 /**
  * Tells whether the logged-in account reads the contact list: the role Finanzen. Admin and Geschäftsstelle
@@ -147,10 +148,17 @@ function isCoachOnly() {
 /**
  * Tells whether the logged-in person may write group mails.
  *
- * @returns {boolean} True for admin, Geschäftsstelle, Helferkoordinatorin and coaches.
+ * @returns {boolean} True for admin, Geschäftsstelle, Helferkoordinatorin, Kommunikation and coaches.
  */
 function maySendGroupMails() {
-    return isManager() || isHelperManager() || isCoach();
+    return isManager() || isHelperManager() || isCommunication() || isCoach();
+}
+
+/**
+ * @returns {boolean} True when the logged-in account has the role Kommunikation.
+ */
+function isCommunication() {
+    return (state.user?.roles ?? []).includes('communication');
 }
 
 /**
@@ -311,8 +319,8 @@ function renderTopbar() {
     const manager = loggedIn && isManager();
     // Without a role the person has the basic access (players, parents): the own pages only.
     // They are the main menu; the profile stands in the account menu below the e-mail address, as for everybody.
-    // The role Finanzen only adds the contact list to the basic access.
-    const basic = loggedIn && (state.user.roles ?? []).every((role) => role === 'finance');
+    // The roles Finanzen and Kommunikation only add their own entries to the basic access.
+    const basic = loggedIn && (state.user.roles ?? []).every((role) => role === 'finance' || role === 'communication');
     nav.hidden = !loggedIn || !(manager || canCapture() || isHelperManager() || basic);
     document.getElementById('nav-contacts').hidden = !(loggedIn && readsContacts());
     document.getElementById('nav-cashctrl').hidden = !(loggedIn && maySyncCashCtrl());
@@ -335,6 +343,7 @@ function renderTopbar() {
     document.getElementById('nav-audit').hidden = !(loggedIn && isAdmin());
     document.getElementById('nav-settings').hidden = !(loggedIn && isAdmin());
     document.getElementById('nav-mails').hidden = !(loggedIn && maySendGroupMails());
+    document.getElementById('nav-addresses').hidden = !(loggedIn && (isManager() || isCommunication()));
     // A coach reaches the persons of the own teams through «Meine Teams».
     document.getElementById('nav-persons').hidden = !manager;
     // A coach sees the own teams under «Meine Teams».
@@ -1522,6 +1531,10 @@ async function route() {
     }
     if (segments[0] === 'my-events') {
         await renderMyEvents(viewContext, segments[1] ?? null);
+        return;
+    }
+    if (segments[0] === 'email-addresses' && (isManager() || isCommunication())) {
+        await renderEmailAddresses(viewContext, isManager());
         return;
     }
     if (segments[0] === 'group-mails' && maySendGroupMails()) {

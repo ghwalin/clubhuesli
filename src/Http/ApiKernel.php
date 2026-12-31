@@ -158,6 +158,7 @@ final class ApiKernel
         ?\Clubhuesli\Mail\MailTransport $testMailTransport = null,
         ?\Clubhuesli\Dao\JsOfferDao $jsOfferDao = null,
         ?\Clubhuesli\Dao\JsAttendanceDao $jsAttendanceDao = null,
+        ?\Clubhuesli\Dao\InvalidEmailDao $invalidEmailDao = null,
     ) {
         $jsOfferDao = $jsOfferDao ?? new \Clubhuesli\Dao\JsOfferDao();
         $cashDao = $cashDao ?? new CashDao();
@@ -301,11 +302,13 @@ final class ApiKernel
             $groupDao
         );
 
+        $invalidEmailDao = $invalidEmailDao ?? new \Clubhuesli\Dao\InvalidEmailDao();
+        $emailAddresses  = new \Clubhuesli\Controller\EmailAddressController($personDao, $invalidEmailDao, $session);
         $groupMails = new GroupMailController(
             $groupDao,
             $personDao,
             $reader,
-            new GroupMailService($reader, $personDao, new GuardianshipService($personDao)),
+            new GroupMailService($reader, $personDao, new GuardianshipService($personDao), $invalidEmailDao),
             $groupMailDao ?? new GroupMailDao(),
             $mailQueueDao,
             $session
@@ -356,11 +359,13 @@ final class ApiKernel
         $this->router->add('GET', '/teams/{id}/reminders', static fn (Request $r, array $p): Response => $events->reminders($p));
         $this->router->add('PUT', '/teams/{id}/reminders', static fn (Request $r, array $p): Response => $events->updateReminders($r, $p));
 
+        $this->router->add('GET', '/email-addresses', static fn (): Response => $emailAddresses->index());
+        $this->router->add('PUT', '/email-addresses', static fn (Request $r): Response => $emailAddresses->update($r));
         $this->router->add('GET', '/group-mails/groups', static fn (): Response => $groupMails->groups());
         $this->router->add('GET', '/group-mails', static fn (): Response => $groupMails->index());
         $this->router->add('GET', '/group-mails/{id}', static fn (Request $r, array $p): Response => $groupMails->show($p));
-        $this->router->add('GET', '/groups/{id}/mail/recipients', static fn (Request $r, array $p): Response => $groupMails->preview($p));
-        $this->router->add('POST', '/groups/{id}/mail', static fn (Request $r, array $p): Response => $groupMails->send($r, $p));
+        $this->router->add('POST', '/group-mails/recipients', static fn (Request $r): Response => $groupMails->preview($r));
+        $this->router->add('POST', '/group-mails', static fn (Request $r): Response => $groupMails->send($r));
 
         $this->router->add('GET', '/calendar/{file}', static fn (Request $r, array $p): Response => $calendarFeed->feed($r, $p));
         $this->router->add('GET', '/me/calendar', static fn (): Response => $calendarFeed->show());

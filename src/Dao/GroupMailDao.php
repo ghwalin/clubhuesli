@@ -38,7 +38,7 @@ class GroupMailDao
     /**
      * Stores a group mail.
      *
-     * @param array{groupId: string, groupName: string, senderId: string, senderName: string, replyTo: string|null,
+     * @param array{groupId: string|null, groupName: string, senderId: string, senderName: string, replyTo: string|null,
      *              subject: string, html: string, sentAt: string} $mail        The mail.
      * @param array<int, array{name: string, type: string, content: string}> $attachments Files with their raw content.
      *
@@ -50,7 +50,7 @@ class GroupMailDao
         $this->connection()->prepare(
             'INSERT INTO group_mail (id, group_id, group_name, sent_by, sender_name, reply_to, subject, body_html, sent_at)'
             . ' VALUES (UNHEX(:id), UNHEX(:groupId), :groupName, UNHEX(:senderId), :senderName, :replyTo, :subject, :html, :sentAt)'
-        )->execute(['id' => Uuid::toHex($id), 'groupId' => Uuid::toHex($mail['groupId']), 'senderId' => Uuid::toHex($mail['senderId'])] + $mail);
+        )->execute(['id' => Uuid::toHex($id), 'groupId' => $mail['groupId'] === null ? null : Uuid::toHex($mail['groupId']), 'senderId' => Uuid::toHex($mail['senderId'])] + $mail);
 
         $insert = $this->connection()->prepare(
             'INSERT INTO group_mail_attachment (group_mail_id, name, mime, size, content) VALUES (UNHEX(:id), :name, :mime, :size, :content)'

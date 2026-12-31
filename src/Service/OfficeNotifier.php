@@ -36,6 +36,7 @@ final class OfficeNotifier
         private readonly UserDao $userDao,
         private readonly MembershipReader $reader,
         private readonly MailTransport $transport,
+        private readonly ?\Clubhuesli\Dao\InvalidEmailDao $invalid = null,
     ) {
     }
 
@@ -73,9 +74,10 @@ final class OfficeNotifier
     private function deliver(string $personId, string $createdBy, string $createdAt): void
     {
         $recipients = [];
+        $marked     = $this->invalid?->all() ?? [];
         foreach ($this->userDao->findByRole(Role::OFFICE) as $account) {
             $address = $this->personDao->find((string) $account->getId())?->getMailAddress() ?? $account->getEmail();
-            if ($address !== null && $address !== '') {
+            if ($address !== null && $address !== '' && !isset($marked[mb_strtolower($address)])) {
                 $recipients[] = $address;
             }
         }

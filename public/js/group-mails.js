@@ -1,5 +1,5 @@
 /**
- * «Gruppen-Mails»: write a mail with bold text, lists, links and attachments to the members of a group, see who gets it,
+ * «Gruppen-Mails»: write a mail with bold text, lists, links and attachments to the members of groups, see who gets it,
  * and read the log with the delivery status.
  *
  * @typedef {import('./groups.js').Context} Context
@@ -25,10 +25,80 @@ const base64Of = (file) => new Promise((resolve, reject) => {
 });
 
 /**
+ * The groups as a tree with a checkbox per group, like the file selection of a commit in PhpStorm: a group with
+ * sub-groups is checked when all of them are checked (checking it checks all), and shows «-» when only some are.
+ * A group with several parents appears below each of them with the same state.
+ *
+ * @param {HTMLElement} box Element that receives the tree.
+ * @param {Array<{id: string, name: string, childIds: Array<string>}>} groups The groups.
+ * @param {(value: string) => string} escapeHtml Escapes text for HTML.
+ * @param {() => void} onChange Called after the user has changed the selection.
+ * @returns {{selected: () => Array<string>, select: (id: string) => void, clear: () => void}} Access to the selection.
+ */
+function groupSelection(box, groups, escapeHtml, onChange) {
+    const byId = new Map(groups.map((group) => [group.id, group]));
+    /** @type {Set<string>} Ids of the checked groups. */
+    const checked = new Set();
+
+    const descendants = (id, seen = new Set()) => {
+        for (const child of byId.get(id).childIds) {
+            if (!seen.has(child)) {
+                seen.add(child);
+                descendants(child, seen);
+            }
+        }
+        return seen;
+    };
+    const node = (group) => {
+        const children = groups.filter((child) => group.childIds.includes(child.id));
+        return `<li><label class="choice"><input type="checkbox" value="${escapeHtml(group.id)}"> ${escapeHtml(group.name)}</label>
+            ${children.length === 0 ? '' : `<ul>${children.map(node).join('')}</ul>`}</li>`;
+    };
+    const childIds = new Set(groups.flatMap((group) => group.childIds));
+    box.innerHTML = `<ul class="tree">${groups.filter((group) => !childIds.has(group.id)).map(node).join('')}</ul>`;
+
+    const paint = () => {
+        for (const input of box.querySelectorAll('input')) {
+            input.checked = checked.has(input.value);
+            input.indeterminate = !input.checked && [...descendants(input.value)].some((id) => checked.has(id));
+        }
+    };
+    const set = (id, value) => {
+        for (const each of [id, ...descendants(id)]) {
+            checked[value ? 'add' : 'delete'](each);
+        }
+        // A parent follows its children; deeper levels first, so that the state travels all the way up.
+        const parents = groups.filter((group) => group.childIds.length > 0)
+            .sort((a, b) => descendants(a.id).size - descendants(b.id).size);
+        for (const parent of parents) {
+            checked[parent.childIds.every((child) => checked.has(child)) ? 'add' : 'delete'](parent.id);
+        }
+        paint();
+    };
+    box.addEventListener('change', (event) => {
+        set(event.target.value, event.target.checked);
+        onChange();
+    });
+
+    return {
+        selected: () => [...checked],
+        select: (id) => {
+            if (byId.has(id)) {
+                set(id, true);
+            }
+        },
+        clear: () => {
+            checked.clear();
+            paint();
+        },
+    };
+}
+
+/**
  * Renders the page.
  *
  * @param {Context} ctx Application helpers.
- * @param {string|null} [groupId] Group that is chosen at the start.
+ * @param {string|null} [groupId] Group that is checked at the start.
  * @returns {Promise<void>}
  */
 export async function renderGroupMails(ctx, groupId = null) {
@@ -38,25 +108,30 @@ export async function renderGroupMails(ctx, groupId = null) {
         document.querySelector('#app h1').textContent = 'Team-Mails';
     }
 
-    const groupSelect = document.getElementById('mail-group');
+    const groupBox = document.getElementById('mail-groups');
+    /** @type {ReturnType<typeof groupSelection>|null} The checked groups; null until they are loaded. */
+    let selection = null;
     const editor = document.getElementById('mail-text');
     const send = document.getElementById('mail-send');
-    /** Number of recipients of the chosen group. */
+    /** Number of recipients of the chosen groups. */
     let recipients = 0;
 
     const errorText = (error) => (error instanceof ApiError ? error.errors[0]?.message ?? error.message : 'Es ist ein Fehler aufgetreten.');
 
+    /** Counts the changes of the selection, so that a late answer is ignored. */
+    let change = 0;
     const showPreview = async () => {
-        const chosen = groupSelect.value;
+        const chosen = selection.selected();
+        const current = ++change;
         recipients = 0;
         send.disabled = true;
         document.getElementById('mail-preview').hidden = true;
-        if (chosen === '') {
+        if (chosen.length === 0) {
             return;
         }
         try {
             const preview = await api.groupMailRecipients(chosen);
-            if (groupSelect.value !== chosen) {
+            if (current !== change) {
                 return;
             }
             recipients = preview.recipients.length;
@@ -67,7 +142,7 @@ export async function renderGroupMails(ctx, groupId = null) {
                 .map((recipient) => `<li>${ctx.escapeHtml(recipient.names.join(', '))}</li>`).join('');
             const unreachable = document.getElementById('mail-unreachable');
             unreachable.hidden = preview.unreachable.length === 0;
-            unreachable.textContent = `Ohne E-Mail-Adresse: ${preview.unreachable.join(', ')}`;
+            unreachable.textContent = `Ohne gültige E-Mail-Adresse: ${preview.unreachable.join(', ')}`;
         } catch (error) {
             ctx.setMessage('mail-error', errorText(error));
         }
@@ -127,8 +202,8 @@ export async function renderGroupMails(ctx, groupId = null) {
             document.execCommand(button.dataset.command);
             return;
         }
-        const selection = window.getSelection();
-        const range = selection.rangeCount > 0 ? selection.getRangeAt(0).cloneRange() : null;
+        const marked = window.getSelection();
+        const range = marked.rangeCount > 0 ? marked.getRangeAt(0).cloneRange() : null;
         let address = window.prompt('Adresse des Links', 'https://')?.trim() ?? '';
         if (address === '' || address === 'https://') {
             return;
@@ -138,10 +213,10 @@ export async function renderGroupMails(ctx, groupId = null) {
         }
         editor.focus();
         if (range !== null) {
-            selection.removeAllRanges();
-            selection.addRange(range);
+            marked.removeAllRanges();
+            marked.addRange(range);
         }
-        if (selection.isCollapsed) {
+        if (marked.isCollapsed) {
             document.execCommand('insertHTML', false, `<a href="${ctx.escapeHtml(address)}">${ctx.escapeHtml(address)}</a>`);
         } else {
             document.execCommand('createLink', false, address);
@@ -151,11 +226,6 @@ export async function renderGroupMails(ctx, groupId = null) {
     editor.addEventListener('paste', (event) => {
         event.preventDefault();
         document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
-    });
-
-    groupSelect.addEventListener('change', () => {
-        ctx.setMessage('mail-error', null);
-        void showPreview();
     });
 
     document.getElementById('mail-form').addEventListener('submit', async (event) => {
@@ -171,7 +241,8 @@ export async function renderGroupMails(ctx, groupId = null) {
         }
         send.disabled = true;
         try {
-            const result = await api.sendGroupMail(groupSelect.value, {
+            const result = await api.sendGroupMail({
+                groupIds: selection.selected(),
                 subject: document.getElementById('mail-subject').value,
                 html: editor.innerHTML,
                 attachments: await Promise.all(files.map(async (file) => ({ name: file.name, type: file.type, content: await base64Of(file) }))),
@@ -179,6 +250,8 @@ export async function renderGroupMails(ctx, groupId = null) {
             document.getElementById('mail-subject').value = '';
             editor.innerHTML = '';
             document.getElementById('mail-files').value = '';
+            selection.clear();
+            await showPreview();
             ctx.showToast(`Die Mail an ${result.recipients} Empfänger ist vorgemerkt.`);
             await loadLog();
         } catch (error) {
@@ -191,9 +264,11 @@ export async function renderGroupMails(ctx, groupId = null) {
     document.execCommand('defaultParagraphSeparator', false, 'p');
     try {
         const groups = await api.groupMailGroups();
-        groupSelect.innerHTML = `<option value="">Bitte wählen</option>${groups.map((group) =>
-            `<option value="${ctx.escapeHtml(group.id)}">${ctx.escapeHtml(group.name)}</option>`).join('')}`;
-        groupSelect.value = groups.some((group) => group.id === groupId) ? groupId : '';
+        selection = groupSelection(groupBox, groups, ctx.escapeHtml, () => {
+            ctx.setMessage('mail-error', null);
+            void showPreview();
+        });
+        selection.select(groupId);
         await Promise.all([showPreview(), loadLog()]);
     } catch (error) {
         ctx.setMessage('mail-error', errorText(error));

@@ -75,6 +75,9 @@ final class FeatureContext implements Context
     use RecoverySteps;
     use RetentionSteps;
 
+    /** @var \Clubhuesli\Dao\InvalidEmailDao Addresses marked as invalid. */
+    private \Clubhuesli\Dao\InvalidEmailDao $invalidEmailDao;
+
     /** @var PersonDao Data access for persons. */
     private PersonDao $personDao;
 
@@ -275,6 +278,7 @@ final class FeatureContext implements Context
             self::emptyTestDatabase($pdo);
             Database::setConnection($pdo);
             $this->personDao        = new PersonDao($pdo);
+            $this->invalidEmailDao  = new \Clubhuesli\Dao\InvalidEmailDao($pdo);
             $this->passkeyDao       = new PasskeyDao($pdo);
             $this->calendarFeedDao  = new \Clubhuesli\Dao\CalendarFeedDao($pdo);
             $this->auditLogDao      = new \Clubhuesli\Dao\AuditLogDao($pdo);
@@ -294,6 +298,7 @@ final class FeatureContext implements Context
             $this->cashDao          = new \Clubhuesli\Dao\CashDao($pdo);
         } else {
             $this->personDao        = new InMemoryPersonDao();
+            $this->invalidEmailDao  = new \Clubhuesli\Tests\Fake\InMemoryInvalidEmailDao($this->personDao);
             $this->passkeyDao       = new InMemoryPasskeyDao();
             $this->calendarFeedDao  = new \Clubhuesli\Tests\Fake\InMemoryCalendarFeedDao();
             $this->auditLogDao      = new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao();
@@ -326,7 +331,7 @@ final class FeatureContext implements Context
      *
      * @param string $role German label of the role.
      */
-    #[Given('/^ich bin mit der Rolle (Admin|Geschäftsstelle|Coach|Helferkoordinatorin|Finanzen) angemeldet$/')]
+    #[Given('/^ich bin mit der Rolle (Admin|Geschäftsstelle|Coach|Helferkoordinatorin|Finanzen|Kommunikation) angemeldet$/')]
     public function iAmLoggedInAs(string $role): void
     {
         $userDao = $this->newUserDao(
@@ -1884,7 +1889,8 @@ final class FeatureContext implements Context
             $this->eventNotificationDao,
             $this->cashDao,
             jsOfferDao: $this->jsOfferDao,
-            jsAttendanceDao: $this->jsAttendanceDao
+            jsAttendanceDao: $this->jsAttendanceDao,
+            invalidEmailDao: $this->invalidEmailDao
         );
     }
 
@@ -3073,6 +3079,7 @@ final class FeatureContext implements Context
             'Coach'  => Role::COACH,
             'Helferkoordinatorin' => Role::HELPER_COORDINATOR,
             'Finanzen' => Role::FINANCE,
+            'Kommunikation' => Role::COMMUNICATION,
             default  => Role::OFFICE,
         };
     }

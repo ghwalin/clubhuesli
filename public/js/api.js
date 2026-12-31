@@ -213,20 +213,38 @@ export const api = {
     /**
      * Loads the groups the logged-in person may write to.
      *
-     * @returns {Promise<Array<{id: string, name: string}>>} The groups.
+     * @returns {Promise<Array<{id: string, name: string, childIds: Array<string>}>>} The groups.
      */
     async groupMailGroups() {
         return (await request('group-mails/groups')).groups;
     },
 
     /**
-     * Loads who would receive a mail to a group.
+     * @returns {Promise<Array<{address: string, invalid: boolean, persons: Array<{id: string, name: string}>}>>} All e-mail addresses.
+     */
+    async emailAddresses() {
+        return (await request('email-addresses')).addresses;
+    },
+
+    /**
+     * Marks an address as invalid or valid again.
      *
-     * @param {string} groupId Id of the group.
+     * @param {string} address The address.
+     * @param {boolean} invalid Whether it is invalid.
+     * @returns {Promise<object>} The stored state.
+     */
+    markEmailAddress(address, invalid) {
+        return request('email-addresses', { method: 'PUT', body: { address, invalid } });
+    },
+
+    /**
+     * Loads who would receive a mail to groups.
+     *
+     * @param {Array<string>} groupIds Ids of the groups.
      * @returns {Promise<{recipients: Array<{names: Array<string>}>, unreachable: Array<string>}>} The preview.
      */
-    groupMailRecipients(groupId) {
-        return request(`groups/${groupId}/mail/recipients`);
+    groupMailRecipients(groupIds) {
+        return request('group-mails/recipients', { method: 'POST', body: { groupIds } });
     },
 
     /**
@@ -267,14 +285,13 @@ export const api = {
     },
 
     /**
-     * Queues a mail to a group.
+     * Queues a mail to groups.
      *
-     * @param {string} groupId Id of the group.
-     * @param {{subject: string, html: string, attachments: Array<{name: string, type: string, content: string}>}} mail The mail.
+     * @param {{groupIds: Array<string>, subject: string, html: string, attachments: Array<{name: string, type: string, content: string}>}} mail The mail.
      * @returns {Promise<{recipients: number}>} The number of recipients.
      */
-    sendGroupMail(groupId, mail) {
-        return request(`groups/${groupId}/mail`, { method: 'POST', body: mail });
+    sendGroupMail(mail) {
+        return request('group-mails', { method: 'POST', body: mail });
     },
 
     /**

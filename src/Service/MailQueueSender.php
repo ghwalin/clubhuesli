@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Clubhuesli\Service;
 
 use Clubhuesli\Dao\GroupMailDao;
+use Clubhuesli\Dao\InvalidEmailDao;
 use Clubhuesli\Dao\MailQueueDao;
 use Clubhuesli\Mail\MailAuthException;
 use Clubhuesli\Mail\MailOptions;
@@ -25,11 +26,13 @@ final class MailQueueSender
      * @param MailQueueDao  $queue     The queue.
      * @param MailTransport $transport Sends the mails.
      * @param GroupMailDao|null $groupMails HTML, attachments and sender of the group mails.
+     * @param InvalidEmailDao|null $invalid Addresses that get no mails.
      */
     public function __construct(
         private readonly MailQueueDao $queue,
         private readonly MailTransport $transport,
         private readonly ?GroupMailDao $groupMails = null,
+        private readonly ?InvalidEmailDao $invalid = null,
     ) {
     }
 
@@ -47,7 +50,14 @@ final class MailQueueSender
         $result = ['sent' => 0, 'failed' => 0];
         /** @var array<string, MailOptions> $options The extras per group mail; attachments are loaded once per run. */
         $options = [];
+        $marked  = $this->invalid?->all() ?? [];
         foreach ($this->queue->nextPackage($packageSize) as $mail) {
+            // Given up at once: the address may have been marked after the mail was queued.
+            if (isset($marked[mb_strtolower($mail['to'])])) {
+                $this->queue->markFailed($mail['id'], 'Die E-Mail-Adresse ist als ungültig markiert', 1);
+                $result['failed']++;
+                continue;
+            }
             try {
                 $id = $mail['groupMailId'] ?? null;
                 if ($id !== null) {
