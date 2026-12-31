@@ -20,7 +20,8 @@
 | Helfer                  |           Nein           |           Ja           |      Nein       |          Ja           |         Nein          | Nein |
 | J+S-Koordination | Nein | Ja | Nein | Nein | Nein | Ja |
 
-«Helfer» ist ein Konto ohne Rolle, Team und Kind. «Spielerin» und «Erziehungsberechtigte» sind keine Rollen im Konto: Sie ergeben sich aus der Teamzuordnung der laufenden Saison bzw. der Verknüpfung mit einem minderjährigen Kind.
+«Helfer» ist ein Konto ohne Rolle, Team und Kind. «Spielerin» und «Erziehungsberechtigte» sind keine Rollen im Konto: 
+Sie ergeben sich aus der Teamzuordnung der laufenden Saison bzw. der Verknüpfung mit einem minderjährigen Kind.
 
 ## Inhalt der Elemente
 

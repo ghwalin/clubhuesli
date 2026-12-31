@@ -238,6 +238,45 @@ export const api = {
     },
 
     /**
+     * @returns {Promise<{persons: Array<object>, log: Array<object>}>} The persons of the data check and what happened.
+     */
+    dataChecks() {
+        return request('data-checks');
+    },
+
+    /**
+     * @returns {Promise<{sent: number}>} Number of persons written to.
+     */
+    startDataCheck() {
+        return request('data-checks/start', { method: 'POST' });
+    },
+
+    /**
+     * @param {string} personId Id of the person.
+     * @param {string} action `send`, `anonymize` or `reject`.
+     * @returns {Promise<object>} The confirmation.
+     */
+    actOnDataCheck(personId, action) {
+        return request(`data-checks/${personId}/${action}`, { method: 'POST' });
+    },
+
+    /**
+     * @param {string} token Token of the link.
+     * @returns {Promise<{data: object, contact: string}>} The contact data behind the link and where changes are sent.
+     */
+    viewDataCheck(token) {
+        return request('data-check/view', { method: 'POST', body: { token } });
+    },
+
+    /**
+     * @param {{token: string, answer: string}} answer The answer: `confirmed`, `change` or `delete`.
+     * @returns {Promise<object>} The stored answer.
+     */
+    answerDataCheck(answer) {
+        return request('data-check/answer', { method: 'POST', body: answer });
+    },
+
+    /**
      * Loads who would receive a mail to groups.
      *
      * @param {Array<string>} groupIds Ids of the groups.

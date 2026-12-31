@@ -612,6 +612,8 @@ CREATE TABLE IF NOT EXISTS helper_quota_override
 -- Callouts (Ausschreibungen): protocol of the mail with the open assignments of an event.
 CREATE TABLE IF NOT EXISTS helper_callout
 (
+    purged_sent INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'sent mails already deleted from mail_queue',
+    purged_failed INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'failed mails already deleted from mail_queue',
     id                    BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
     event_id              BINARY(16)        NOT NULL,
     include_satisfied     TINYINT(1)        NOT NULL DEFAULT 0 COMMENT 'also players with enough assignments',
@@ -646,6 +648,8 @@ CREATE TABLE IF NOT EXISTS helper_callout_recipient
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS group_mail
 (
+    purged_sent INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'sent mails already deleted from mail_queue',
+    purged_failed INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'failed mails already deleted from mail_queue',
     id          BINARY(16) PRIMARY KEY COMMENT 'UUIDv7',
     group_id    BINARY(16) NULL,
     group_name  TEXT         NOT NULL COMMENT 'names of the chosen groups, kept when a group is deleted',
@@ -904,4 +908,30 @@ CREATE TABLE IF NOT EXISTS invalid_email
     marked_by BINARY(16)   NULL,
     marked_at DATETIME     NOT NULL,
     CONSTRAINT fk_invalid_email_person FOREIGN KEY (marked_by) REFERENCES person (id) ON DELETE SET NULL
+) ENGINE = InnoDB;
+
+-- Yearly data check
+CREATE TABLE IF NOT EXISTS data_check
+(
+    id             BINARY(16)        NOT NULL PRIMARY KEY COMMENT 'UUIDv7',
+    person_id      BINARY(16)        NOT NULL,
+    check_year     SMALLINT UNSIGNED NOT NULL,
+    token_hash     CHAR(64)          NULL COMMENT 'SHA-256 of the token of the link',
+    recipients     TEXT              NULL COMMENT 'addresses of the last mail, one per line',
+    expires_at     DATETIME          NULL COMMENT 'all times in UTC',
+    sent_at        DATETIME          NOT NULL,
+    reminded_at    DATETIME          NULL,
+    closed_at      DATETIME          NULL COMMENT 'unanswered after the reminder',
+    answered_at    DATETIME          NULL,
+    answer         ENUM ('confirmed','corrected','delete') NULL,
+    interrupted_at DATETIME          NULL COMMENT 'does not count as unanswered any more',
+    announced_at   DATETIME          NULL COMMENT 'notice of the anonymization',
+    rejected_at    DATETIME          NULL COMMENT 'the office kept the data',
+    anonymized_at  DATETIME          NULL,
+    anonymized_by  BINARY(16)        NULL,
+    undeliverable_at DATETIME        NULL COMMENT 'no mail of the check could be delivered',
+    UNIQUE KEY uq_data_check_year (person_id, check_year),
+    UNIQUE KEY uq_data_check_token (token_hash),
+    CONSTRAINT fk_data_check_person FOREIGN KEY (person_id) REFERENCES person (id) ON DELETE CASCADE,
+    CONSTRAINT fk_data_check_actor FOREIGN KEY (anonymized_by) REFERENCES person (id) ON DELETE SET NULL
 ) ENGINE = InnoDB;

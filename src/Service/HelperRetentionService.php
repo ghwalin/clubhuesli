@@ -13,7 +13,6 @@ use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Dao\RegistrationDao;
 use Clubhuesli\Dao\UserDao;
 use Clubhuesli\Model\HelperAssignmentStatus;
-use Clubhuesli\Model\NaturalPerson;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -160,25 +159,7 @@ final class HelperRetentionService
      */
     private function anonymize(array $registration): void
     {
-        $personId = (string) $registration['personId'];
-        $person   = $this->personDao->find($personId);
-        if ($person instanceof NaturalPerson) {
-            $person->setFirstName('Gelöscht');
-            $person->setLastName('Helfer');
-            $person->setBirthDate(null);
-            foreach (['setEmail', 'setContactEmail', 'setPhone', 'setAddress', 'setZip', 'setCity', 'setNote'] as $setter) {
-                $person->$setter(null);
-            }
-            $this->personDao->save($person);
-        }
-        $user = $this->userDao->findPerson($personId);
-        if ($user !== null) {
-            $user->setPasswordHash(null);
-            $user->setExternalId(null);
-            $user->setActive(false);
-            $this->userDao->save($user);
-        }
-        $this->passkeyDao->deleteAllOf($personId);
+        (new PersonAnonymizer($this->personDao, $this->userDao, $this->passkeyDao))->anonymize((string) $registration['personId'], 'Helfer');
         $this->registrations->anonymize((string) $registration['id']);
     }
 }

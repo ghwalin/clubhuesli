@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Clubhuesli\Dao;
 
 use Clubhuesli\Uuid;
+use DateTimeImmutable;
 use PDO;
 
 /**
@@ -70,6 +71,23 @@ class MailQueueDao
     }
 
     /**
+     * @param array<int, string> $subjects Subjects of the mails.
+     * @param DateTimeImmutable  $since    Only mails queued from then on.
+     *
+     * @return array<int, string> Recipients of those mails that were given up.
+     */
+    public function failedRecipients(array $subjects, DateTimeImmutable $since): array
+    {
+        $marks     = implode(', ', array_fill(0, count($subjects), '?'));
+        $statement = $this->connection()->prepare(
+            "SELECT recipient FROM mail_queue WHERE status = 'failed' AND subject IN ({$marks}) AND UNIX_TIMESTAMP(created_at) >= ?"
+        );
+        $statement->execute([...array_values($subjects), $since->getTimestamp() - 60]);
+
+        return $statement->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /**
      * Returns the next package of mails that wait, the oldest first.
      *
      * @param int $limit Maximum number of mails.
@@ -114,6 +132,72 @@ class MailQueueDao
     }
 
     /**
+     * Deletes the mails that were sent some days ago.
+     *
+     * @param int $days Age in days.
+     *
+     * @return int Number of deleted mails.
+     */
+    public function purgeSent(int $days): int
+    {
+        return $this->purge(self::SENT, 'sent_at', 'purged_sent', $days);
+    }
+
+    /**
+     * Deletes the mails that were given up and queued some days ago.
+     *
+     * @param int $days Age in days.
+     *
+     * @return int Number of deleted mails.
+     */
+    public function purgeFailed(int $days): int
+    {
+        return $this->purge(self::FAILED, 'created_at', 'purged_failed', $days);
+    }
+
+    /**
+     * Deletes old mails; their number is kept with the group mail or callout, so that the delivery status stays right.
+     *
+     * @param string $status  Status of the mails.
+     * @param string $date    Column that gives the age.
+     * @param string $counter Column that keeps the number.
+     * @param int    $days    Age in days.
+     *
+     * @return int Number of deleted mails.
+     */
+    private function purge(string $status, string $date, string $counter, int $days): int
+    {
+        $connection = $this->connection();
+        $own        = !$connection->inTransaction();
+        if ($own) {
+            $connection->beginTransaction();
+        }
+        try {
+            // One moment for all statements, so that exactly the counted mails are deleted.
+            $before = $connection->query('SELECT NOW() - INTERVAL ' . max(0, $days) . ' DAY')->fetchColumn();
+            $old    = "status = '{$status}' AND {$date} <= :before";
+            foreach (['group_mail' => 'group_mail_id', 'helper_callout' => 'callout_id'] as $table => $column) {
+                $connection->prepare(
+                    "UPDATE {$table} t JOIN (SELECT {$column} AS id, COUNT(*) AS number FROM mail_queue WHERE {$old} AND {$column} IS NOT NULL"
+                    . " GROUP BY {$column}) q ON q.id = t.id SET t.{$counter} = t.{$counter} + q.number"
+                )->execute(['before' => $before]);
+            }
+            $delete = $connection->prepare("DELETE FROM mail_queue WHERE {$old}");
+            $delete->execute(['before' => $before]);
+            if ($own) {
+                $connection->commit();
+            }
+        } catch (\Throwable $exception) {
+            if ($own) {
+                $connection->rollBack();
+            }
+            throw $exception;
+        }
+
+        return $delete->rowCount();
+    }
+
+    /**
      * Counts the mails of callouts by status.
      *
      * @param array<int, string> $calloutIds Ids of the callouts.
@@ -134,6 +218,13 @@ class MailQueueDao
         $statement->execute(array_map(static fn (string $id): string => Uuid::toHex($id), $calloutIds));
         foreach ($statement->fetchAll() as $row) {
             $result[Uuid::fromBinary($row['callout_id'])][$row['status']] = (int) $row['number'];
+        }
+
+        $purged = $this->connection()->prepare("SELECT id, purged_sent, purged_failed FROM helper_callout WHERE id IN ({$marks})");
+        $purged->execute(array_map(static fn (string $id): string => Uuid::toHex($id), $calloutIds));
+        foreach ($purged->fetchAll() as $row) {
+            $result[Uuid::fromBinary($row['id'])][self::SENT] += (int) $row['purged_sent'];
+            $result[Uuid::fromBinary($row['id'])][self::FAILED] += (int) $row['purged_failed'];
         }
 
         return $result;
@@ -160,6 +251,13 @@ class MailQueueDao
         $statement->execute(array_map(static fn (string $id): string => Uuid::toHex($id), $groupMailIds));
         foreach ($statement->fetchAll() as $row) {
             $result[Uuid::fromBinary($row['group_mail_id'])][$row['status']] = (int) $row['number'];
+        }
+
+        $purged = $this->connection()->prepare("SELECT id, purged_sent, purged_failed FROM group_mail WHERE id IN ({$marks})");
+        $purged->execute(array_map(static fn (string $id): string => Uuid::toHex($id), $groupMailIds));
+        foreach ($purged->fetchAll() as $row) {
+            $result[Uuid::fromBinary($row['id'])][self::SENT] += (int) $row['purged_sent'];
+            $result[Uuid::fromBinary($row['id'])][self::FAILED] += (int) $row['purged_failed'];
         }
 
         return $result;

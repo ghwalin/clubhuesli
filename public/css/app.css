@@ -837,6 +837,16 @@ textarea:focus {
     }
 }
 
+.data-list dt {
+    font-weight: 600;
+}
+
+.data-list dd {
+    margin: 0 0 0.75rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
 /* Sortable and filterable table headers */
 .table__sort {
     all: unset;

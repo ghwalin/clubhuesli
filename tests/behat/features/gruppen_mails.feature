@@ -89,6 +89,21 @@ Funktionalität: Gruppen-Mails versenden
     Wenn ich an die Gruppen "U17" und "Damen" eine Mail mit dem Betreff "Info" und dem Text '<p>Hallo</p>' versende
     Dann wird die Anfrage abgewiesen
 
+  Szenario: Szenario 10 – Versendete Mails werden gelöscht, das Protokoll bleibt richtig
+    Wenn ich an die Gruppe "U17" eine Mail mit dem Betreff "Info" und dem Text '<p>Hallo</p>' versende
+    Und die versendeten Mails nach 30 Tagen gelöscht werden
+    Dann zeigt das Mail-Protokoll "Admin Example, U17, Info: 4 gesendet, 0 wartend"
+    Wenn die versendeten Mails nach 0 Tagen gelöscht werden
+    Dann zeigt das Mail-Protokoll "Admin Example, U17, Info: 4 gesendet, 0 wartend"
+
+  Szenario: Szenario 10 – Auch fehlgeschlagene Mails werden gelöscht und bleiben gezählt
+    Wenn ich an die Gruppe "U17" eine Mail mit dem Betreff "Info" und dem Text '<p>Hallo</p>' versende
+    Und ich die Adresse "anna.muster@example.org" als ungültig markiere
+    Und die fehlgeschlagenen Mails nach 90 Tagen gelöscht werden
+    Dann zeigt das Mail-Protokoll 1 fehlgeschlagene Mail
+    Wenn die fehlgeschlagenen Mails nach 0 Tagen gelöscht werden
+    Dann zeigt das Mail-Protokoll 1 fehlgeschlagene Mail
+
   Szenario: Szenario 8 – Protokoll
     Angenommen ich bin als "Carla Coach" mit der Rolle Coach angemeldet
     Und ich an die Gruppe "U17" eine Mail mit dem Betreff "Vom Coach" und dem Text '<p>Hallo</p>' versende

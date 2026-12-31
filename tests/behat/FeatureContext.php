@@ -64,6 +64,7 @@ final class FeatureContext implements Context
     use CalendarSteps;
     use CashSteps;
     use SeasonChangeSteps;
+    use DataCheckSteps;
     use GroupMailSteps;
     use ReminderSteps;
 
@@ -279,6 +280,7 @@ final class FeatureContext implements Context
             Database::setConnection($pdo);
             $this->personDao        = new PersonDao($pdo);
             $this->invalidEmailDao  = new \Clubhuesli\Dao\InvalidEmailDao($pdo);
+            $this->dataCheckDao     = new \Clubhuesli\Dao\DataCheckDao($pdo);
             $this->passkeyDao       = new PasskeyDao($pdo);
             $this->calendarFeedDao  = new \Clubhuesli\Dao\CalendarFeedDao($pdo);
             $this->auditLogDao      = new \Clubhuesli\Dao\AuditLogDao($pdo);
@@ -299,6 +301,7 @@ final class FeatureContext implements Context
         } else {
             $this->personDao        = new InMemoryPersonDao();
             $this->invalidEmailDao  = new \Clubhuesli\Tests\Fake\InMemoryInvalidEmailDao($this->personDao);
+            $this->dataCheckDao     = new \Clubhuesli\Tests\Fake\InMemoryDataCheckDao();
             $this->passkeyDao       = new InMemoryPasskeyDao();
             $this->calendarFeedDao  = new \Clubhuesli\Tests\Fake\InMemoryCalendarFeedDao();
             $this->auditLogDao      = new \Clubhuesli\Tests\Fake\InMemoryAuditLogDao();
@@ -1890,7 +1893,8 @@ final class FeatureContext implements Context
             $this->cashDao,
             jsOfferDao: $this->jsOfferDao,
             jsAttendanceDao: $this->jsAttendanceDao,
-            invalidEmailDao: $this->invalidEmailDao
+            invalidEmailDao: $this->invalidEmailDao,
+            dataCheckDao: $this->dataCheckDao
         );
     }
 

@@ -131,6 +131,39 @@ trait GroupMailSteps
     }
 
     /**
+     * Runs the queue and then the cleanup of sent mails.
+     */
+    #[When('/^die versendeten Mails nach (\d+) Tagen gelöscht werden$/')]
+    public function sentMailsArePurged(string $days): void
+    {
+        $this->deliver();
+        $this->mailQueueDao->purgeSent((int) $days);
+    }
+
+    /**
+     * Runs the queue and then the cleanup of failed mails.
+     */
+    #[When('/^die fehlgeschlagenen Mails nach (\d+) Tagen gelöscht werden$/')]
+    public function failedMailsArePurged(string $days): void
+    {
+        $this->deliver();
+        $this->mailQueueDao->purgeFailed((int) $days);
+    }
+
+    /**
+     * Checks the number of failed mails of the only entry of the log.
+     */
+    #[Then('/^zeigt das Mail-Protokoll (\d+) fehlgeschlagene Mails?$/')]
+    public function theLogShowsFailed(string $number): void
+    {
+        $this->response = $this->kernel->handle(Request::create('GET', '/group-mails'));
+        $actual         = $this->responseData()['mails'][0]['delivery']['failed'];
+        if ($actual !== (int) $number) {
+            throw new RuntimeException("{$actual} fehlgeschlagen");
+        }
+    }
+
+    /**
      * Marks an address as invalid through the API.
      */
     #[When('/^ich die Adresse "([^"]*)" als ungültig markiere$/')]

@@ -159,6 +159,7 @@ final class ApiKernel
         ?\Clubhuesli\Dao\JsOfferDao $jsOfferDao = null,
         ?\Clubhuesli\Dao\JsAttendanceDao $jsAttendanceDao = null,
         ?\Clubhuesli\Dao\InvalidEmailDao $invalidEmailDao = null,
+        ?\Clubhuesli\Dao\DataCheckDao $dataCheckDao = null,
     ) {
         $jsOfferDao = $jsOfferDao ?? new \Clubhuesli\Dao\JsOfferDao();
         $cashDao = $cashDao ?? new CashDao();
@@ -314,8 +315,26 @@ final class ApiKernel
             $session
         );
 
+        $calendarFeedDao = $calendarFeedDao ?? new CalendarFeedDao();
+        $dataCheckService = new \Clubhuesli\Service\DataCheckService(
+            $dataCheckDao ?? new \Clubhuesli\Dao\DataCheckDao(),
+            $personDao,
+            $reader,
+            $membershipDao,
+            new GuardianshipService($personDao),
+            $userDao,
+            $helperEventDao,
+            $cashDao,
+            $registrationDao,
+            $auditLogDao,
+            $invalidEmailDao,
+            $mailQueueDao,
+            new \Clubhuesli\Service\PersonAnonymizer($personDao, $userDao, $passkeyDao, $calendarFeedDao, $tokenDao ?? new \Clubhuesli\Dao\AccountTokenDao(), $refreshTokenDao ?? new \Clubhuesli\Dao\RefreshTokenDao())
+        );
+        $dataChecks = new \Clubhuesli\Controller\DataCheckController($dataCheckService, $session);
+
         $calendarFeed = new CalendarFeedController(
-            $calendarFeedDao ?? new CalendarFeedDao(),
+            $calendarFeedDao,
             new CalendarFeedService($participation, $groupDao, $helperEventDao, new IcsBuilder(), new GuardianshipService($personDao)),
             $session
         );
@@ -359,6 +378,11 @@ final class ApiKernel
         $this->router->add('GET', '/teams/{id}/reminders', static fn (Request $r, array $p): Response => $events->reminders($p));
         $this->router->add('PUT', '/teams/{id}/reminders', static fn (Request $r, array $p): Response => $events->updateReminders($r, $p));
 
+        $this->router->add('GET', '/data-checks', static fn (): Response => $dataChecks->index());
+        $this->router->add('POST', '/data-checks/start', static fn (): Response => $dataChecks->start());
+        $this->router->add('POST', '/data-checks/{personId}/{action}', static fn (Request $r, array $p): Response => $dataChecks->act($p));
+        $this->router->add('POST', '/data-check/view', static fn (Request $r): Response => $dataChecks->view($r));
+        $this->router->add('POST', '/data-check/answer', static fn (Request $r): Response => $dataChecks->answer($r));
         $this->router->add('GET', '/email-addresses', static fn (): Response => $emailAddresses->index());
         $this->router->add('PUT', '/email-addresses', static fn (Request $r): Response => $emailAddresses->update($r));
         $this->router->add('GET', '/group-mails/groups', static fn (): Response => $groupMails->groups());

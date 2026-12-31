@@ -17,6 +17,7 @@ import { renderRecoveryRequest, renderRecoveryReset } from './recovery.js';
 import { renderRsvp } from './rsvp.js';
 import { renderProfile } from './profile.js';
 import { renderAuditLog } from './audit.js';
+import { renderDataCheckAnswer, renderDataChecks } from './data-check.js';
 import { renderEmailAddresses } from './email-addresses.js';
 import { renderGroupMails } from './group-mails.js';
 import { renderContactDetail, renderContactList } from './contacts.js';
@@ -62,6 +63,8 @@ let recoveryToken = null;
 
 /** @type {{token: string, answer: string}|null} Answer link of a reminder the page was opened with; kept in memory only. */
 let rsvpLink = null;
+/** @type {string|null} Token of a data check link, kept in memory only. */
+let dataCheckToken = null;
 
 /**
  * Tells whether the logged-in account may read and write person master data (admin, Geschäftsstelle).
@@ -188,7 +191,7 @@ function landingHash() {
 function loginTarget() {
     const remembered = state.returnTo;
     state.returnTo = null;
-    if (remembered !== null && /^#\/[a-z-]+(\/[^/]+)?$/.test(remembered) && !/^#\/(login|register|registration|invitation|forgot-access|access|rsvp)/.test(remembered)) {
+    if (remembered !== null && /^#\/[a-z-]+(\/[^/]+)?$/.test(remembered) && !/^#\/(login|register|registration|invitation|forgot-access|access|rsvp|data-check-answer)/.test(remembered)) {
         return remembered;
     }
     return /^#\/my-events\/[^/]+$/.test(window.location.hash) ? window.location.hash : landingHash();
@@ -335,6 +338,7 @@ function renderTopbar() {
     document.getElementById('nav-seasons').hidden = !manager;
     document.getElementById('nav-season-change').hidden = !manager;
     document.getElementById('nav-licenses').hidden = !manager;
+    document.getElementById('nav-data-check').hidden = !manager;
     // The offers are for the J+S coordination and admin; for the Geschäftsstelle «J+S» leads to the attendance.
     document.getElementById('nav-js').hidden = !(loggedIn && (managesJs() || isManager()));
     document.getElementById('nav-js').setAttribute('href', managesJs() ? '#/js' : '#/awk');
@@ -1467,6 +1471,13 @@ async function route() {
         return;
     }
     // The answer link of a reminder works signed in or not.
+    if (dataCheckToken !== null && window.location.hash !== '#/data-check-answer') {
+        dataCheckToken = null;
+    }
+    if (dataCheckToken !== null) {
+        await renderDataCheckAnswer(viewContext, dataCheckToken);
+        return;
+    }
     if (rsvpLink !== null && window.location.hash !== '#/rsvp') {
         rsvpLink = null;
     }
@@ -1531,6 +1542,10 @@ async function route() {
     }
     if (segments[0] === 'my-events') {
         await renderMyEvents(viewContext, segments[1] ?? null);
+        return;
+    }
+    if (segments[0] === 'data-check' && isManager()) {
+        await renderDataChecks(viewContext);
         return;
     }
     if (segments[0] === 'email-addresses' && (isManager() || isCommunication())) {
@@ -1729,6 +1744,10 @@ async function start() {
     if (params.has('rsvp')) {
         rsvpLink = { token: params.get('rsvp'), answer: params.get('answer') ?? '' };
         window.history.replaceState(null, '', window.location.pathname + '#/rsvp');
+    }
+    if (params.has('datacheck')) {
+        dataCheckToken = params.get('datacheck');
+        window.history.replaceState(null, '', window.location.pathname + '#/data-check-answer');
     }
     if (params.has('access')) {
         recoveryToken = params.get('access');

@@ -1,0 +1,45 @@
+<section class="card">
+    <h1>Datencheck</h1>
+    <p class="hint">Personen ohne aktive Gruppenzuordnung bestätigen oder korrigieren ihre Kontaktdaten oder verlangen die
+        Löschung. Gelöscht wird nur, wenn du es bestätigst.</p>
+    <div class="actions">
+        <button type="button" class="button button--primary" id="check-start">Datencheck starten</button>
+    </div>
+    <p class="form-error" id="check-error" hidden></p>
+</section>
+
+<section class="card">
+    <h2>Zur Anonymisierung</h2>
+    <p class="hint">Löschung gewünscht oder zwei Jahre keine Antwort. CashCtrl, Exporte, Listen ausserhalb des Clubhüslis und
+        Backups musst du selbst bereinigen.</p>
+    <p class="hint" id="check-due-empty" hidden>Keine Entscheide offen.</p>
+    <ul class="list" id="check-due"></ul>
+</section>
+
+<section class="card">
+    <h2>Nicht erreichbar</h2>
+    <p class="hint" id="check-unreachable-empty" hidden>Alle sind erreichbar.</p>
+    <ul class="list" id="check-unreachable"></ul>
+</section>
+
+<section class="card">
+    <h2>Alle betroffenen Personen</h2>
+    <p class="hint" id="check-empty" hidden>Zurzeit ist niemand betroffen.</p>
+    <table class="table" id="check-table">
+        <thead>
+            <tr><th>Person</th><th>Stand</th><th>Angeschrieben</th></tr>
+        </thead>
+        <tbody id="check-rows"></tbody>
+    </table>
+</section>
+
+<section class="card">
+    <h2>Protokoll</h2>
+    <p class="hint" id="check-log-empty" hidden>Noch kein Datencheck durchgeführt.</p>
+    <table class="table" id="check-log">
+        <thead>
+            <tr><th>Jahr</th><th>Person</th><th>Angeschrieben</th><th>Antwort</th><th>Anonymisiert</th></tr>
+        </thead>
+        <tbody id="check-log-rows"></tbody>
+    </table>
+</section>

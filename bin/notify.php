@@ -48,9 +48,37 @@ $retention = (new \Clubhuesli\Service\HelperRetentionService(
 ))->run();
 fwrite(STDOUT, sprintf("Helfer gewarnt: %d, anonymisiert: %d\n", $retention['warned'], $retention['anonymized']));
 
+// Yearly data check: reminders and notices; nothing is anonymized here.
+$seasonDao  = new SeasonDao();
+$userDao    = new UserDao();
+$dataCheck  = (new \Clubhuesli\Service\DataCheckService(
+    new \Clubhuesli\Dao\DataCheckDao(),
+    $personDao,
+    new MembershipReader(new GroupDao(), $seasonDao, new MembershipDao(), $personDao),
+    new MembershipDao(),
+    new \Clubhuesli\Service\GuardianshipService($personDao),
+    $userDao,
+    new \Clubhuesli\Dao\HelperEventDao(),
+    new \Clubhuesli\Dao\CashDao(),
+    new \Clubhuesli\Dao\RegistrationDao(),
+    new \Clubhuesli\Dao\AuditLogDao(),
+    new \Clubhuesli\Dao\InvalidEmailDao(),
+    new \Clubhuesli\Dao\MailQueueDao(),
+    new \Clubhuesli\Service\PersonAnonymizer($personDao, $userDao, new \Clubhuesli\Dao\PasskeyDao())
+))->run();
+fwrite(STDOUT, sprintf("Datencheck: %d erinnert, %d ohne Antwort, %d angekündigt\n", $dataCheck['reminded'], $dataCheck['closed'], $dataCheck['announced']));
+
 // Expired refresh tokens and passkey challenges.
 (new \Clubhuesli\Dao\RefreshTokenDao())->deleteExpired(time());
 (new \Clubhuesli\Dao\AuthChallengeDao())->deleteExpired();
+
+// Sent mails hold addresses and texts: they are deleted after a while (config `mail_retention_days`, default 30).
+$mails = (new \Clubhuesli\Dao\MailQueueDao())->purgeSent((int) \Clubhuesli\Config::get('mail_retention_days', 30));
+fwrite(STDOUT, sprintf("Versendete Mails gelöscht: %d\n", $mails));
+// Failed mails stay longer, so that somebody can look at them (config `mail_failed_retention_days`, default 90). This
+// stands after the data check above, which first notes what could not be delivered.
+$mails = (new \Clubhuesli\Dao\MailQueueDao())->purgeFailed((int) \Clubhuesli\Config::get('mail_failed_retention_days', 90));
+fwrite(STDOUT, sprintf("Fehlgeschlagene Mails gelöscht: %d\n", $mails));
 
 // The audit log keeps its entries for 90 days.
 $deleted = (new \Clubhuesli\Dao\AuditLogDao())->deleteOlderThan();

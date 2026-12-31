@@ -17,6 +17,9 @@ final class InMemoryMailQueueDao extends MailQueueDao
     /** @var int Last used id. */
     private int $lastId = 0;
 
+    /** @var array<string, array<string, int>> Number of deleted mails by group mail or callout and status. */
+    private array $purged = [];
+
     public function __construct()
     {
     }
@@ -28,8 +31,53 @@ final class InMemoryMailQueueDao extends MailQueueDao
     {
         foreach ($mails as $mail) {
             $id              = ++$this->lastId;
-            $this->rows[$id] = ['id' => $id, 'calloutId' => $calloutId, 'groupMailId' => $groupMailId] + $mail + ['status' => self::PENDING, 'attempts' => 0];
+            $this->rows[$id] = ['id' => $id, 'calloutId' => $calloutId, 'groupMailId' => $groupMailId, 'createdAt' => time()] + $mail + ['status' => self::PENDING, 'attempts' => 0];
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function failedRecipients(array $subjects, \DateTimeImmutable $since): array
+    {
+        return array_column(array_filter(
+            $this->rows,
+            static fn (array $row): bool => $row['status'] === self::FAILED && in_array($row['subject'], $subjects, true)
+        ), 'to');
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function purgeSent(int $days): int
+    {
+        return $this->purgeOld(self::SENT, 'sentAt', $days);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function purgeFailed(int $days): int
+    {
+        return $this->purgeOld(self::FAILED, 'createdAt', $days);
+    }
+
+    private function purgeOld(string $status, string $date, int $days): int
+    {
+        $limit   = time() - $days * 86400;
+        $deleted = 0;
+        foreach ($this->rows as $id => $row) {
+            if ($row['status'] === $status && $row[$date] <= $limit) {
+                $key = $row['groupMailId'] ?? $row['calloutId'];
+                if ($key !== null) {
+                    $this->purged[$key][$status] = ($this->purged[$key][$status] ?? 0) + 1;
+                }
+                unset($this->rows[$id]);
+                $deleted++;
+            }
+        }
+
+        return $deleted;
     }
 
     /**
@@ -53,6 +101,7 @@ final class InMemoryMailQueueDao extends MailQueueDao
     public function markSent(int $id): void
     {
         $this->rows[$id]['status'] = self::SENT;
+        $this->rows[$id]['sentAt'] = time();
     }
 
     /**
@@ -79,6 +128,12 @@ final class InMemoryMailQueueDao extends MailQueueDao
             }
         }
 
+        foreach ($result as $id => $counts) {
+            foreach ($this->purged[$id] ?? [] as $status => $number) {
+                $result[$id][$status] += $number;
+            }
+        }
+
         return $result;
     }
 
@@ -94,6 +149,12 @@ final class InMemoryMailQueueDao extends MailQueueDao
         foreach ($this->rows as $row) {
             if ($row['groupMailId'] !== null && isset($result[$row['groupMailId']])) {
                 $result[$row['groupMailId']][$row['status']]++;
+            }
+        }
+
+        foreach ($result as $id => $counts) {
+            foreach ($this->purged[$id] ?? [] as $status => $number) {
+                $result[$id][$status] += $number;
             }
         }
 

@@ -38,7 +38,7 @@ final class UiContext extends MinkContext
     /** Tables in the order in which they can be emptied without breaking foreign keys. */
     private const TABLES = [
         'cash_expense', 'fine_payment', 'fine', 'fine_type', 'team_cash', 'team_treasurer',
-        'invalid_email', 'mail_queue', 'helper_callout_recipient', 'helper_callout', 'helper_quota_override', 'helper_quota',
+        'data_check', 'invalid_email', 'mail_queue', 'helper_callout_recipient', 'helper_callout', 'helper_quota_override', 'helper_quota',
         'helper_assignment_log', 'helper_assignment_group', 'helper_assignment', 'helper_shift',
         'helper_event_game', 'helper_event', 'helper_event_type_position', 'helper_event_type',
         'helper_assignment_type_group', 'helper_assignment_type',
@@ -274,6 +274,57 @@ final class UiContext extends MinkContext
     public function iMarkTheAddressInvalid(string $address): void
     {
         $this->getSession()->getPage()->find('css', '#address-rows [data-address="' . $address . '"]')?->click();
+    }
+
+    #[When('I visit the data check page')]
+    public function iVisitTheDataCheckPage(): void
+    {
+        // Within the running application, so that nothing is loaded again under the feet of the next step.
+        $this->getSession()->executeScript("window.location.hash = '#/data-check'");
+        if (!$this->getSession()->wait(5000, "document.querySelector('#check-rows tr') !== null || document.getElementById('check-empty')?.hidden === false")) {
+            throw new RuntimeException('The data check page did not appear');
+        }
+    }
+
+    #[When('I start the data check')]
+    public function iStartTheDataCheck(): void
+    {
+        $this->getSession()->executeScript('window.confirm = () => true');
+        $this->getSession()->getPage()->pressButton('check-start');
+    }
+
+    /**
+     * @param string $email Recipient of the mail.
+     */
+    #[When('I open the data check link sent to :email')]
+    public function iOpenTheDataCheckLink(string $email): void
+    {
+        $statement = Database::connection()->prepare('SELECT body FROM mail_queue WHERE recipient = :email ORDER BY id DESC LIMIT 1');
+        $statement->execute(['email' => $email]);
+        if (preg_match('/\?datacheck=([0-9a-f]{64})/', (string) $statement->fetchColumn(), $match) !== 1) {
+            throw new RuntimeException("No data check link for {$email}");
+        }
+        $this->getSession()->visit($this->locatePath('/?datacheck=' . $match[1]));
+    }
+
+    #[When('I ask for deletion')]
+    public function iAskForDeletion(): void
+    {
+        if (!$this->getSession()->wait(5000, "document.getElementById('answer-content')?.hidden === false")) {
+            throw new RuntimeException('The data did not appear');
+        }
+        if ($this->getSession()->getPage()->find('css', '#app input, #app textarea, #app select') !== null) {
+            throw new RuntimeException('The data must not be editable');
+        }
+        $this->getSession()->executeScript('window.confirm = () => true');
+        $this->getSession()->getPage()->pressButton('Bitte löschen');
+    }
+
+    #[When('I anonymize the person')]
+    public function iAnonymizeThePerson(): void
+    {
+        $this->getSession()->executeScript('window.confirm = () => true');
+        $this->getSession()->getPage()->find('css', '#check-due [data-action="anonymize"]')?->click();
     }
 
     /**

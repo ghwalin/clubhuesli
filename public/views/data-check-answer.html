@@ -1,0 +1,21 @@
+<section class="card card--login">
+    <h1>Stimmen deine Kontaktdaten noch?</h1>
+    <p class="form-error" id="answer-problem" hidden></p>
+    <p id="answer-done" hidden></p>
+    <div id="answer-content" hidden>
+        <dl class="data-list">
+            <dt>Name</dt><dd data-field="name"></dd>
+            <dt>Adresse</dt><dd data-field="address"></dd>
+            <dt>Telefon</dt><dd data-field="phone"></dd>
+            <dt>E-Mail</dt><dd data-field="email"></dd>
+        </dl>
+        <p>Stimmt etwas nicht? Dann klicke auf «Ich sende Änderungen» und schick uns die neuen Angaben per E-Mail an
+            <a data-contact></a>.</p>
+        <p class="form-error" id="answer-error" hidden></p>
+        <div class="actions">
+            <button type="button" class="button button--primary" data-answer="confirmed">Angaben stimmen</button>
+            <button type="button" class="button" data-answer="change">Ich sende Änderungen</button>
+            <button type="button" class="button" data-answer="delete">Bitte löschen</button>
+        </div>
+    </div>
+</section>

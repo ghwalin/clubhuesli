@@ -21,6 +21,11 @@ Benutzer mit der Rolle Admin oder Geschäftsstelle.
 | GET     | `/api/me/children`           | Minderjährige Kinder, für die die Person handeln darf (`id`, `displayName`) |
 | GET     | `/api/me/events`, `/api/me/events/{id}` | Eigene Termine mit Antwort (Filter `from`, `to`); mit `childId` die Termine eines minderjährigen Kindes, sonst `403` |
 | GET     | `/api/me/helper-assignments` | Zugesagte Helfereinsätze für den Kalender (`from`, `to`); mit `childId` die eines minderjährigen Kindes, sonst `403` |
+| GET     | `/api/data-checks` | Datencheck: betroffene Personen mit Stand und Protokoll (Admin, Geschäftsstelle) |
+| POST    | `/api/data-checks/start` | Alle noch offenen Personen anschreiben |
+| POST    | `/api/data-checks/{personId}/{action}` | `send` (erneut anschreiben), `anonymize` oder `reject` |
+| POST    | `/api/data-check/view` | Ohne Anmeldung: Kontaktdaten zum `token` eines Links; `410` ungültig |
+| POST    | `/api/data-check/answer` | Ohne Anmeldung: `token`, `answer` (`confirmed`, `change`, `delete`); ändert keine Daten |
 | GET     | `/api/email-addresses` | Alle E-Mail-Adressen mit Personen und Status (Admin, Geschäftsstelle, Kommunikation) |
 | PUT     | `/api/email-addresses` | Adresse als ungültig markieren oder freigeben: `address`, `invalid` |
 | GET     | `/api/group-mails/groups` | Gruppen, an die die Person schreiben darf (Admin, Geschäftsstelle, Helferkoordinatorin, Kommunikation: alle aktiven; Coach: eigene Teams) |

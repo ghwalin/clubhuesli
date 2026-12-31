@@ -77,6 +77,12 @@ assignees: []
     - **Und** wer in mehreren gewählten Gruppen ist, erhält die Mail nur einmal
     - **Und** der Versand läuft über die Warteschlange (`mail_queue`, Cron-Job `bin/send_mails.php`)
 
+- [x] **Szenario 10:** Versendete Mails löschen (31.12.2026)
+    - **Gegeben** eine Mail wurde vor mehr als 30 Tagen versendet (`mail_retention_days`)
+    - **Wenn** `bin/notify.php` läuft
+    - **Dann** wird sie aus der Warteschlange gelöscht; die Zahl der gesendeten Mails im Protokoll bleibt
+    - **Und** fehlgeschlagene Mails werden ebenso nach 90 Tagen gelöscht (`mail_failed_retention_days`)
+
 ## ❓ Offene Fragen
 
 - [x] Wer darf an welche Gruppen senden? → Admin, Geschäftsstelle und Helferkoordinatorin an jede Gruppe, Coaches nur an die Teams, die sie in der aktuellen Saison coachen (Entscheid 23.12.2026).

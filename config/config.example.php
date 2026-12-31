@@ -35,12 +35,18 @@ return [
     // Forgot access: lifetime of the link in minutes (default 30)
     // 'recovery' => ['ttl_minutes' => 30],
     // 'app' => ['url' => 'https://clubadmin.example.org'],
+    // Yearly data check: persons send changes of their data to this address
+    // 'data_check' => ['contact' => 'geschaeftsstelle@chilis.ch'],
     // The mail server and CashCtrl are set up by the admin in the application («Einstellungen») and stored in the
     // database; passwords and keys are encrypted with a key derived from jwt.secret (after changing it, enter them again).
     // Locally: python3 bin/smtp_sink.py accepts mails without delivering them (server 127.0.0.1, port 1025, no encryption).
     'debug'     => false,
     // Callout mails: bin/send_mails.php (cron) sends at most this many per run (default 30)
     // 'mail_batch_size' => 30,
+    // bin/notify.php (cron, daily) deletes sent mails from the queue after this many days
+    // 'mail_retention_days' => 30,
+    // … and failed mails after this many days
+    // 'mail_failed_retention_days' => 90,
 
     // Reminder to the helper coordinator: days before the event (default 7), can be overridden per event.
     // 'helper' => ['reminder_days' => 7],
