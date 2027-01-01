@@ -15,6 +15,13 @@ Feature: Group mails in the browser
     Then I should eventually see "programm.txt"
     And the logged mail has bold text
 
+  Scenario: Recipients can be unchecked
+    Given I am logged in as admin
+    When I visit the group mail page
+    And I check the mail group "Juniorinnen"
+    And I uncheck the first mail recipient
+    Then I should eventually see "ausgewählt"
+
   Scenario: Checking groups follows the hierarchy
     Given the group "Nachwuchs" of type "TEAM" exists
     And the group "Junioren" of type "TEAM" exists

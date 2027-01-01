@@ -14,7 +14,9 @@ use DateTimeImmutable;
 use RuntimeException;
 
 /**
- * Steps of the story «Jährlicher Datencheck». «Vor x Tagen» is played by running the service at that moment.
+ * Steps of the story «Jährlicher Datencheck». Past moments are played by running the service at that moment. They are
+ * fixed days of past years, because the check counts per calendar year: «vor x Tagen» would cross the turn of the year
+ * on some days and not on others.
  */
 trait DataCheckSteps
 {
@@ -22,21 +24,21 @@ trait DataCheckSteps
     private DataCheckDao $dataCheckDao;
 
     /**
-     * Starts the data check some time ago (or now) and runs the daily job at the given moments.
+     * Starts the data check on a day of a past year.
      */
-    #[Given('/^der Datencheck wurde vor (\d+) Tagen gestartet$/')]
-    public function theDataCheckWasStarted(string $days): void
+    #[Given('/^der Datencheck wurde am (\d+\.\d+\.) (im Vorjahr|im vorletzten Jahr) gestartet$/')]
+    public function theDataCheckWasStarted(string $day, string $year): void
     {
-        $this->dataCheckService()->start(new DateTimeImmutable("-{$days} days"));
+        $this->dataCheckService()->start($this->pastDay($day, $year));
     }
 
     /**
-     * Runs the daily job as of some days ago.
+     * Runs the daily job, now or as of a day of a past year.
      */
-    #[When('/^der Cron-Job (?:vor (\d+) Tagen )?läuft$/')]
-    public function theDataCheckJobRuns(string $days = '0'): void
+    #[When('/^der Cron-Job (?:am (\d+\.\d+\.) (im Vorjahr|im vorletzten Jahr) )?läuft$/')]
+    public function theDataCheckJobRuns(string $day = '', string $year = ''): void
     {
-        $this->dataCheckService()->run(new DateTimeImmutable("-{$days} days"));
+        $this->dataCheckService()->run($day === '' ? null : $this->pastDay($day, $year));
     }
 
     /**
@@ -68,13 +70,16 @@ trait DataCheckSteps
     public function theDataCheckShows(string $expected): void
     {
         $this->response = $this->kernel->handle(Request::create('GET', '/data-checks'));
-        $actual         = implode('; ', array_map(
-            static fn (array $row): string => "{$row['name']}: {$row['state']}",
-            $this->responseData()['persons']
-        ));
-        if ($actual !== $expected) {
-            throw new RuntimeException("Datencheck: «{$actual}»");
-        }
+        $this->assertDataCheckStates($this->responseData()['persons'], $expected);
+    }
+
+    /**
+     * Checks the persons with their state as the page showed them on a day of a past year.
+     */
+    #[Then('/^zeigte der Datencheck am (\d+\.\d+\.) (im Vorjahr|im vorletzten Jahr) "([^"]*)"$/')]
+    public function theDataCheckShowed(string $day, string $year, string $expected): void
+    {
+        $this->assertDataCheckStates($this->dataCheckService()->overview($this->pastDay($day, $year)), $expected);
     }
 
     /**
@@ -133,6 +138,29 @@ trait DataCheckSteps
         if (($state === 'erhalten') !== ($found !== [])) {
             throw new RuntimeException("Die Daten von {$name} sind " . ($found === [] ? 'gelöscht' : 'noch da'));
         }
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $persons  Persons of the overview.
+     * @param string                           $expected «Name: state», separated by semicolons.
+     */
+    private function assertDataCheckStates(array $persons, string $expected): void
+    {
+        $actual = implode('; ', array_map(static fn (array $row): string => "{$row['name']}: {$row['state']}", $persons));
+        if ($actual !== $expected) {
+            throw new RuntimeException("Datencheck: «{$actual}»");
+        }
+    }
+
+    /**
+     * @param string $day  Day and month `d.m.`.
+     * @param string $year «im Vorjahr» or «im vorletzten Jahr».
+     */
+    private function pastDay(string $day, string $year): DateTimeImmutable
+    {
+        $number = (int) date('Y') - ($year === 'im Vorjahr' ? 1 : 2);
+
+        return new DateTimeImmutable(rtrim($day, '.') . ".{$number} 12:00");
     }
 
     private function dataCheckTokenFor(string $address): string

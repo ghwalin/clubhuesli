@@ -201,6 +201,42 @@ final class MembershipReader
     }
 
     /**
+     * Returns the members of groups in the current season (including the child groups) with their exit date.
+     *
+     * @param array<int, string>     $groupIds      Ids of the groups.
+     * @param bool                   $includeFormer Whether to include persons whose exit date has passed.
+     * @param DateTimeImmutable|null $today         The reference day; defaults to today.
+     *
+     * @return array<string, DateTimeImmutable|null> By person id the latest exit date, null when one membership has none.
+     */
+    public function memberExitDates(array $groupIds, bool $includeFormer = false, ?DateTimeImmutable $today = null): array
+    {
+        $current = $this->currentSeason($today);
+        if ($current === null || $groupIds === []) {
+            return [];
+        }
+        $hierarchy = $this->hierarchy();
+        $all       = $groupIds;
+        foreach ($groupIds as $groupId) {
+            array_push($all, ...$hierarchy->descendantsOf($groupId));
+        }
+        $memberships = [];
+        foreach ($this->membershipDao->findByGroups(array_values(array_unique($all)), $current->getId()) as $membership) {
+            $memberships[(string) $membership->getPersonId()][] = $membership;
+        }
+        $day   = ($today ?? new DateTimeImmutable('today'))->setTime(0, 0);
+        $exits = [];
+        foreach ($memberships as $personId => $own) {
+            $exit = self::effectiveExitDate($own);
+            if ($includeFormer || $exit === null || $exit >= $day) {
+                $exits[$personId] = $exit;
+            }
+        }
+
+        return $exits;
+    }
+
+    /**
      * Returns the ids of the players of a team in the current season (those who have not left).
      *
      * @param string                 $teamId Id of the team (UUID).

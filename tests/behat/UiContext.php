@@ -1451,6 +1451,19 @@ final class UiContext extends MinkContext
      * @param string $subject Subject.
      * @param string $group   Name of the group.
      */
+    #[When('I uncheck the first mail recipient')]
+    public function iUncheckARecipient(): void
+    {
+        if (!$this->getSession()->wait(5000, "document.querySelector('#mail-recipients input') !== null")) {
+            throw new RuntimeException('There are no recipients');
+        }
+        $this->getSession()->executeScript("document.querySelector('#mail-recipients input').click()");
+    }
+
+    /**
+     * @param string $subject Subject of the mail.
+     * @param string $group   Name of the group.
+     */
     #[When('I write the group mail :subject to :group')]
     public function iWriteTheGroupMail(string $subject, string $group): void
     {

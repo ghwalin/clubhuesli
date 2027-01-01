@@ -70,7 +70,7 @@ final class HelperSignupController
                 'eventLabel'    => $event->getLabel(),
                 'eventStatus'   => $event->getStatus()->value,
                 'location'      => $event->getLocation(),
-                'creditedName'  => $this->service->nameOf($row['assignment']->getCreditedPersonId()),
+                'creditedName'  => $this->service->creditNameOf($row['assignment']->getCreditedPersonId()),
                 'canWithdraw'   => $event->getStatus() !== HelperEventStatus::CANCELLED && $until > $now,
                 'withdrawUntil' => $until->format('Y-m-d H:i'),
                 'overlap'       => false,

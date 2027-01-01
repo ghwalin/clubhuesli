@@ -134,9 +134,16 @@ Funktionalität: Einsätze pro Anlass anzeigen
     Dann nennt die Antwort "Für diesen Einsatz bist du nicht berechtigt (erforderlich: Gruppe «Spielsekretärin»)"
 
   Szenario: Szenario 6 – Hinweis auf das Mindestalter
-    Angenommen ich bin als "Peter Muster" ohne Rolle angemeldet
+    Angenommen die Person "Tim Klein" ist erfasst und 14 Jahre alt
+    Und ich bin als "Tim Klein" ohne Rolle angemeldet
     Wenn ich die verfügbaren Einsätze abrufe
     Dann nennt die Antwort "Mindestalter 16 Jahre – nur mit Vertretung"
+
+  Szenario: Szenario 6a – Mindestalter erreicht
+    Angenommen ich bin als "Peter Muster" ohne Rolle angemeldet
+    Wenn ich die verfügbaren Einsätze abrufe
+    Dann nennt die Antwort "Mindestalter 16 Jahre"
+    Und nennt die Antwort "nur mit Vertretung" nicht
 
   Szenario: Szenario 8 – Meine Einsätze chronologisch, mit Überlappungswarnung
     Angenommen ich bin als "Peter Muster" ohne Rolle angemeldet

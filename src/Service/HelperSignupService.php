@@ -7,6 +7,7 @@ namespace Clubhuesli\Service;
 use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\MembershipDao;
 use Clubhuesli\Dao\PersonDao;
+use Clubhuesli\Model\AbstractPerson;
 use Clubhuesli\Model\HelperAssignment;
 use Clubhuesli\Model\HelperEvent;
 use Clubhuesli\Model\HelperShift;
@@ -179,7 +180,8 @@ final class HelperSignupService
     }
 
     /**
-     * Lists the players of the season of an event: those who may receive a credit.
+     * Lists the players of the season of an event: those who may receive a credit. Minors appear with their
+     * first name and the initial of their last name only.
      *
      * @param HelperEvent $event The event.
      *
@@ -208,13 +210,43 @@ final class HelperSignupService
             }
             $person = $this->personDao->find($id);
             if ($person !== null) {
-                $players[$id] = ['id' => $id, 'name' => $person->getDisplayName(), 'team' => $teams[(string) $membership->getGroupId()] ?? ''];
+                $players[$id] = ['id' => $id, 'name' => $this->creditName($person), 'team' => $teams[(string) $membership->getGroupId()] ?? ''];
             }
         }
         $list = array_values($players);
         usort($list, static fn (array $a, array $b): int => strcmp($a['name'], $b['name']));
 
         return $list;
+    }
+
+    /**
+     * Returns the name of the person who gets a credit, as shown to the helper.
+     *
+     * @param string|null $personId Id of the person.
+     *
+     * @return string|null The name (shortened for minors), or null.
+     */
+    public function creditNameOf(?string $personId): ?string
+    {
+        $person = $personId === null ? null : $this->personDao->find($personId);
+
+        return $person === null ? null : $this->creditName($person);
+    }
+
+    /**
+     * Returns the name under which a player appears as a credit.
+     *
+     * @param AbstractPerson $person The player.
+     *
+     * @return string First name and initial for minors, the display name otherwise.
+     */
+    private function creditName(AbstractPerson $person): string
+    {
+        if (!$person instanceof NaturalPerson || !$person->isMinor() || (string) $person->getLastName() === '') {
+            return $person->getDisplayName();
+        }
+
+        return trim($person->getFirstName() . ' ' . mb_substr((string) $person->getLastName(), 0, 1) . '.');
     }
 
     /**

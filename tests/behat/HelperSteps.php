@@ -2000,6 +2000,20 @@ trait HelperSteps
     }
 
     /**
+     * Checks the credit shown in the list of the own assignments.
+     *
+     * @param string $name Expected name.
+     */
+    #[Then('/^zeigt die Liste meiner Einsätze die Gutschrift "([^"]*)"$/')]
+    public function myListShowsTheCredit(string $name): void
+    {
+        $actual = array_column($this->responseData()['assignments'] ?? [], 'creditedName');
+        if ($actual !== [$name]) {
+            throw new RuntimeException('Gutschrift: erwartet «' . $name . '», erhalten «' . implode(', ', $actual) . '»');
+        }
+    }
+
+    /**
      * Checks the players offered for the credit.
      *
      * @param string $names Names separated by commas.

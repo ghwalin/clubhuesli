@@ -9,8 +9,8 @@ use Clubhuesli\Dao\PersonDao;
 use Clubhuesli\Model\AbstractPerson;
 
 /**
- * Decides who receives a mail to groups: the members of the current season who have not left (including the sub-groups),
- * and for every minor also the guardians. The contact address counts, otherwise the normal one; an address marked as invalid is never used. Every address gets the
+ * Decides who receives a mail to groups: the members of the current season (including the sub-groups) who have not left,
+ * on request also those who have, and for every minor also the guardians. The contact address counts, otherwise the normal one; an address marked as invalid is never used. Every address gets the
  * mail once, also when a person belongs to several of the groups.
  */
 final class GroupMailService
@@ -48,42 +48,43 @@ final class GroupMailService
     }
 
     /**
-     * @param array<int, string> $groupIds Ids of the groups.
+     * @param array<int, string> $groupIds      Ids of the groups.
+     * @param bool               $includeFormer Whether to include members whose exit date has passed.
      *
-     * @return array{recipients: array<int, array{address: string, names: array<int, string>}>, unreachable: array<int, string>}
-     *         The addresses with the persons behind them, and the members without an address of their own.
+     * @return array{recipients: array<int, array{address: string, names: array<int, string>, exitDates: array<int, string|null>}>,
+     *         unreachable: array<int, string>} The addresses with the persons behind them (with their exit date `Y-m-d`,
+     *         if any), and the members without an address of their own.
      */
-    public function recipientsOf(array $groupIds): array
+    public function recipientsOf(array $groupIds, bool $includeFormer = false): array
     {
         $recipients  = [];
         $unreachable = [];
-        $add         = static function (?string $address, string $name) use (&$recipients): bool {
+        $exits       = $this->reader->memberExitDates($groupIds, $includeFormer);
+        $add         = static function (?string $address, AbstractPerson $person) use (&$recipients, $exits): bool {
             if ($address === null || $address === '') {
                 return false;
             }
             $key = mb_strtolower($address);
-            $recipients[$key] ??= ['address' => $address, 'names' => []];
+            $name = $person->getDisplayName();
+            $recipients[$key] ??= ['address' => $address, 'names' => [], 'exitDates' => []];
             if (!in_array($name, $recipients[$key]['names'], true)) {
-                $recipients[$key]['names'][] = $name;
+                $recipients[$key]['names'][]     = $name;
+                $recipients[$key]['exitDates'][] = ($exits[(string) $person->getId()] ?? null)?->format('Y-m-d');
             }
 
             return true;
         };
-        $marked    = $this->invalid->all();
-        $personIds = [];
-        foreach ($groupIds as $groupId) {
-            array_push($personIds, ...$this->reader->currentMemberIds($groupId));
-        }
-        foreach (array_unique($personIds) as $personId) {
+        $marked = $this->invalid->all();
+        foreach (array_keys($exits) as $personId) {
             $person = $this->personDao->find($personId);
             if ($person === null) {
                 continue;
             }
-            if (!$add($this->usableAddress($person, $marked), $person->getDisplayName())) {
+            if (!$add($this->usableAddress($person, $marked), $person)) {
                 $unreachable[] = $person->getDisplayName();
             }
             foreach ($this->guardianship->guardiansOfMinor($personId) as $guardian) {
-                $add($this->usableAddress($guardian, $marked), $guardian->getDisplayName());
+                $add($this->usableAddress($guardian, $marked), $guardian);
             }
         }
         sort($unreachable);

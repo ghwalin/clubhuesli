@@ -59,6 +59,67 @@ trait GroupMailSteps
     }
 
     /**
+     * Records the exit date of a membership, relative to today.
+     */
+    #[Given('/^"([^"]*)" hat im Team "([^"]*)" das Enddatum "([^"]*)"$/')]
+    public function theMembershipEnds(string $name, string $group, string $when): void
+    {
+        foreach ($this->membershipDao->findByPerson($this->idOf($name)) as $membership) {
+            if ($membership->getGroupId() === $this->groupId($group)) {
+                $membership->setExitDate(new \DateTimeImmutable($when . ' midnight'));
+                $this->membershipDao->save($membership);
+            }
+        }
+    }
+
+    /**
+     * Opens the preview including the members who have left.
+     */
+    #[When('/^ich die Empfänger der Gruppe ("[^"]*") mit den Ehemaligen ansehe$/')]
+    public function iPreviewWithFormerMembers(string $groups): void
+    {
+        $this->response = $this->kernel->handle(Request::create('POST', '/group-mails/recipients', [
+            'groupIds' => $this->groupIds($groups), 'includeFormer' => true,
+        ]));
+    }
+
+    /**
+     * Checks the exit date shown for a recipient.
+     */
+    #[Then('/^zeigt die Vorschau bei "([^"]*)" das Enddatum "([^"]*)"$/')]
+    public function thePreviewShowsTheExitDate(string $name, string $when): void
+    {
+        $expected = (new \DateTimeImmutable($when))->format('Y-m-d');
+        foreach ($this->responseData()['recipients'] as $recipient) {
+            $index = array_search($name, $recipient['names'], true);
+            if ($index !== false && $recipient['exitDates'][$index] === $expected) {
+                return;
+            }
+        }
+        throw new RuntimeException('Vorschau: ' . json_encode($this->responseData()['recipients'], JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * Sends a mail after unchecking recipients in the preview.
+     */
+    #[When('/^ich an die Gruppe ("[^"]*") eine Mail ohne "([^"]*)" versende$/')]
+    public function iSendWithoutSomeRecipients(string $groups, string $names): void
+    {
+        $this->iPreviewTheRecipients($groups);
+        $unchecked = array_map('trim', explode(',', $names));
+        $excluded  = [];
+        foreach ($this->responseData()['recipients'] as $recipient) {
+            if (array_intersect($recipient['names'], $unchecked) !== []) {
+                $excluded[] = $recipient['key'];
+            }
+        }
+        $this->deliveredMails = null;
+        $this->response       = $this->kernel->handle(Request::create('POST', '/group-mails', [
+            'groupIds' => $this->groupIds($groups), 'subject' => 'Info', 'html' => '<p>Hallo</p>', 'excluded' => $excluded,
+        ]));
+    }
+
+    /**
      * Checks the preview.
      */
     #[Then('/^zeigt die Vorschau die Empfänger "([^"]*)" und ohne Adresse "([^"]*)"$/')]

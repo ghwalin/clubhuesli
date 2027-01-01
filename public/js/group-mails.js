@@ -113,8 +113,26 @@ export async function renderGroupMails(ctx, groupId = null) {
     let selection = null;
     const editor = document.getElementById('mail-text');
     const send = document.getElementById('mail-send');
-    /** Number of recipients of the chosen groups. */
+    /** Number of chosen recipients. */
     let recipients = 0;
+    /** @type {Set<string>} Keys of the recipients that were unchecked; kept while the groups change. */
+    const excluded = new Set();
+    const former = document.getElementById('mail-former');
+    const list = document.getElementById('mail-recipients');
+
+    /** Counts the checked recipients and allows sending only with at least one. */
+    const countRecipients = () => {
+        const boxes = [...list.querySelectorAll('input')];
+        recipients = boxes.filter((box) => box.checked).length;
+        send.disabled = recipients === 0;
+        document.getElementById('mail-preview-summary').textContent = recipients === boxes.length
+            ? `${recipients} Empfänger`
+            : `${recipients} von ${boxes.length} Empfängern ausgewählt`;
+    };
+    list.addEventListener('change', (event) => {
+        excluded[event.target.checked ? 'delete' : 'add'](event.target.value);
+        countRecipients();
+    });
 
     const errorText = (error) => (error instanceof ApiError ? error.errors[0]?.message ?? error.message : 'Es ist ein Fehler aufgetreten.');
 
@@ -130,16 +148,19 @@ export async function renderGroupMails(ctx, groupId = null) {
             return;
         }
         try {
-            const preview = await api.groupMailRecipients(chosen);
+            const preview = await api.groupMailRecipients(chosen, former.checked);
             if (current !== change) {
                 return;
             }
-            recipients = preview.recipients.length;
-            send.disabled = recipients === 0;
             document.getElementById('mail-preview').hidden = false;
-            document.getElementById('mail-preview-summary').textContent = `${recipients} Empfänger`;
-            document.getElementById('mail-recipients').innerHTML = preview.recipients
-                .map((recipient) => `<li>${ctx.escapeHtml(recipient.names.join(', '))}</li>`).join('');
+            list.innerHTML = preview.recipients.map((recipient) => {
+                const names = recipient.names.map((name, index) => (recipient.exitDates[index] === null
+                    ? name
+                    : `${name} (bis ${ctx.formatDate(recipient.exitDates[index])})`));
+                return `<li><label class="choice"><input type="checkbox" value="${ctx.escapeHtml(recipient.key)}"
+                    ${excluded.has(recipient.key) ? '' : 'checked'}> <span>${ctx.escapeHtml(names.join(', '))}</span></label></li>`;
+            }).join('');
+            countRecipients();
             const unreachable = document.getElementById('mail-unreachable');
             unreachable.hidden = preview.unreachable.length === 0;
             unreachable.textContent = `Ohne gültige E-Mail-Adresse: ${preview.unreachable.join(', ')}`;
@@ -243,6 +264,8 @@ export async function renderGroupMails(ctx, groupId = null) {
         try {
             const result = await api.sendGroupMail({
                 groupIds: selection.selected(),
+                includeFormer: former.checked,
+                excluded: [...excluded],
                 subject: document.getElementById('mail-subject').value,
                 html: editor.innerHTML,
                 attachments: await Promise.all(files.map(async (file) => ({ name: file.name, type: file.type, content: await base64Of(file) }))),
@@ -251,6 +274,8 @@ export async function renderGroupMails(ctx, groupId = null) {
             editor.innerHTML = '';
             document.getElementById('mail-files').value = '';
             selection.clear();
+            former.checked = false;
+            excluded.clear();
             await showPreview();
             ctx.showToast(`Die Mail an ${result.recipients} Empfänger ist vorgemerkt.`);
             await loadLog();
@@ -258,6 +283,13 @@ export async function renderGroupMails(ctx, groupId = null) {
             ctx.setMessage('mail-error', errorText(error));
         } finally {
             send.disabled = recipients === 0;
+        }
+    });
+
+    former.addEventListener('change', () => {
+        ctx.setMessage('mail-error', null);
+        if (selection !== null) {
+            void showPreview();
         }
     });
 

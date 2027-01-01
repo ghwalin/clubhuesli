@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Clubhuesli\Controller;
 
+use Clubhuesli\Config;
 use Clubhuesli\Dao\GroupDao;
 use Clubhuesli\Dao\GroupMailDao;
 use Clubhuesli\Dao\MailQueueDao;
@@ -94,17 +95,21 @@ final class GroupMailController
     /**
      * Shows who would receive a mail: `POST /api/group-mails/recipients`. The addresses are not disclosed.
      *
-     * @param Request $request Request with `groupIds`.
+     * @param Request $request Request with `groupIds` and `includeFormer`.
      *
-     * @return Response The names per address and the members without an address.
+     * @return Response Per address a key, the names and their exit dates; and the members without an address.
      */
     public function preview(Request $request): Response
     {
         $groups = $this->groupsFor($this->requireSender(), $request->getBody()['groupIds'] ?? null);
-        $result = $this->service->recipientsOf(array_keys($groups));
+        $result = $this->service->recipientsOf(array_keys($groups), ($request->getBody()['includeFormer'] ?? null) === true);
 
         return Response::ok([
-            'recipients'  => array_map(static fn (array $recipient): array => ['names' => $recipient['names']], $result['recipients']),
+            'recipients'  => array_map(fn (array $recipient): array => [
+                'key'       => $this->recipientKey($recipient['address']),
+                'names'     => $recipient['names'],
+                'exitDates' => $recipient['exitDates'],
+            ], $result['recipients']),
             'unreachable' => $result['unreachable'],
         ]);
     }
@@ -112,7 +117,8 @@ final class GroupMailController
     /**
      * Queues a mail to one or more groups: `POST /api/group-mails`. Every address gets it once.
      *
-     * @param Request $request Request with `groupIds`, `subject`, `html` and `attachments` (`name`, `type`, `content` as base64).
+     * @param Request $request Request with `groupIds`, `subject`, `html`, `attachments` (`name`, `type`, `content` as base64),
+     *                         `includeFormer` and `excluded` (keys of the recipients of the preview that get no mail).
      *
      * @return Response 201 with the number of recipients.
      *
@@ -133,9 +139,17 @@ final class GroupMailController
             throw new ValidationException('html', 'Bitte einen Text mit höchstens ' . self::MAX_TEXT . ' Zeichen eingeben');
         }
         $attachments = $this->attachments($body['attachments'] ?? []);
-        $recipients  = $this->service->recipientsOf(array_keys($groups))['recipients'];
+        $recipients  = $this->service->recipientsOf(array_keys($groups), ($body['includeFormer'] ?? null) === true)['recipients'];
         if ($recipients === []) {
             throw new ValidationException('groupIds', 'Die gewählten Gruppen haben keine Empfänger mit E-Mail-Adresse');
+        }
+        $excluded   = is_array($body['excluded'] ?? null) ? $body['excluded'] : [];
+        $recipients = array_values(array_filter(
+            $recipients,
+            fn (array $recipient): bool => !in_array($this->recipientKey($recipient['address']), $excluded, true)
+        ));
+        if ($recipients === []) {
+            throw new ValidationException('groupIds', 'Bitte mindestens einen Empfänger auswählen');
         }
 
         $personId = (string) $user->getPersonId();
@@ -209,6 +223,16 @@ final class GroupMailController
             'attachments' => $this->mails->attachmentNamesOf($mail['id']),
             'delivery'    => $this->queue->statusByGroupMail([$mail['id']])[$mail['id']],
         ]]);
+    }
+
+    /**
+     * @param string $address Address of a recipient.
+     *
+     * @return string Key that stands for the address in the browser, which does not get the address itself.
+     */
+    private function recipientKey(string $address): string
+    {
+        return hash_hmac('sha256', 'group-mail-recipient:' . mb_strtolower($address), (string) Config::get('jwt.secret', ''));
     }
 
     /**

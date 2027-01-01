@@ -83,6 +83,19 @@ assignees: []
     - **Dann** wird sie aus der Warteschlange gelöscht; die Zahl der gesendeten Mails im Protokoll bleibt
     - **Und** fehlgeschlagene Mails werden ebenso nach 90 Tagen gelöscht (`mail_failed_retention_days`)
 
+- [x] **Szenario 11:** Mitglieder mit Enddatum (01.01.2027)
+    - **Gegeben** eine Gruppe hat Mitglieder mit Enddatum in der Vergangenheit und in der Zukunft
+    - **Wenn** ich die Gruppe wähle
+    - **Dann** sind nur Mitglieder ohne Enddatum oder mit Enddatum ab heute Empfänger
+    - **Und** mit der Option «Auch Mitglieder mit Enddatum in der Vergangenheit anschreiben» auch die anderen der aktuellen Saison
+    - **Und** bei den Empfängern steht ein allfälliges Enddatum
+
+- [x] **Szenario 12:** Einzelne Empfänger abwählen (01.01.2027)
+    - **Gegeben** ich sehe die Vorschau der Empfänger
+    - **Wenn** ich bei einem Empfänger die Checkbox abwähle und die Mail versende
+    - **Dann** erhält diese Adresse die Mail nicht
+    - **Und** ohne ausgewählten Empfänger kann ich nicht versenden
+
 ## ❓ Offene Fragen
 
 - [x] Wer darf an welche Gruppen senden? → Admin, Geschäftsstelle und Helferkoordinatorin an jede Gruppe, Coaches nur an die Teams, die sie in der aktuellen Saison coachen (Entscheid 23.12.2026).

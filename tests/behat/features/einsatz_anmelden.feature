@@ -94,6 +94,16 @@ Funktionalität: Für einen Einsatz anmelden
     Und hat der Einsatz "Kuchenbuffet" im Anlass "Heimspiel Chilis" von "Peter Muster" diese Angaben:
       | credit | Anna Muster |
 
+  Szenario: Szenario 3a – Minderjährige Spielerinnen in der Auswahl
+    Angenommen "Mia Keller" ist minderjährige Spielerin im Team "U17B"
+    Und ich bin als "Peter Muster" ohne Rolle angemeldet
+    Wenn ich die Voraussetzungen für den Einsatz "Kuchenbuffet" im Anlass "Heimspiel Chilis" prüfe
+    Dann bietet die Prüfung als Gutschrift "Anna Muster, Lea Meier, Mia K." an
+    Wenn ich mich für den Einsatz "Kuchenbuffet" im Anlass "Heimspiel Chilis" anmelde:
+      | credit | Mia Keller |
+    Und ich meine Einsätze abrufe
+    Dann zeigt die Liste meiner Einsätze die Gutschrift "Mia K."
+
   Szenario: Szenario 4 – Die Spielerin sieht sich selbst für die Gutschrift
     Angenommen ich bin als "Anna Muster" ohne Rolle angemeldet
     Wenn ich die Voraussetzungen für den Einsatz "Kuchenbuffet" im Anlass "Heimspiel Chilis" prüfe

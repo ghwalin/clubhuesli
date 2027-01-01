@@ -280,10 +280,11 @@ export const api = {
      * Loads who would receive a mail to groups.
      *
      * @param {Array<string>} groupIds Ids of the groups.
-     * @returns {Promise<{recipients: Array<{names: Array<string>}>, unreachable: Array<string>}>} The preview.
+     * @param {boolean} includeFormer Whether to include members whose exit date has passed.
+     * @returns {Promise<{recipients: Array<{key: string, names: Array<string>, exitDates: Array<?string>}>, unreachable: Array<string>}>} The preview.
      */
-    groupMailRecipients(groupIds) {
-        return request('group-mails/recipients', { method: 'POST', body: { groupIds } });
+    groupMailRecipients(groupIds, includeFormer) {
+        return request('group-mails/recipients', { method: 'POST', body: { groupIds, includeFormer } });
     },
 
     /**

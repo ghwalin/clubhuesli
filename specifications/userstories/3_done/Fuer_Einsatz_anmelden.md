@@ -43,6 +43,11 @@ assignees: []
     - **Gegeben** ich bin Elternteil von Anna Muster, Spielerin im Team «U17B»
     - **Wenn** ich mich für einen Einsatz anmelde und als Gutschrift «Anna Muster» wähle
     - **Dann** wird der Einsatz Anna Muster als Pflichteinsatz angerechnet (siehe [Pflichteinsätze festlegen](Pflichteinsaetze_festlegen.md))
+- [x] **Szenario 3a:** Minderjährige Spielerinnen in der Auswahl
+    - **Gegeben** «Anna Muster» ist minderjährig
+    - **Wenn** ich bei der Anmeldung die Auswahl «Gutschrift für eine Spielerin» öffne
+    - **Dann** steht dort nur der Vorname mit dem ersten Buchstaben des Nachnamens («Anna M.»)
+    - **Und** nach der Anmeldung steht auch in der Spalte «Gutschrift» meiner Einsätze nur «Anna M.»
 - [x] **Szenario 4:** Gutschrift an die eigene Person
     - **Gegeben** ich bin selbst Spielerin
     - **Wenn** ich mich für einen Einsatz anmelde

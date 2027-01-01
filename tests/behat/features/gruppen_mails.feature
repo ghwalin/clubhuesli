@@ -112,3 +112,22 @@ Funktionalität: Gruppen-Mails versenden
     Dann zeigt das Mail-Protokoll ""
     Angenommen ich bin mit der Rolle Geschäftsstelle angemeldet
     Dann zeigt das Mail-Protokoll "Carla Coach, U17, Vom Coach: 0 gesendet, 4 wartend"
+
+  Szenario: Szenario 11 – Ehemalige nur auf Wunsch, mit Enddatum
+    Angenommen "Anna Muster" hat im Team "U17" das Enddatum "-10 days"
+    Und "Carla Coach" hat im Team "U17" das Enddatum "+10 days"
+    Wenn ich an die Gruppe "U17" eine Mail mit dem Betreff "Info" und dem Text '<p>Hallo</p>' versende
+    Dann erhalten genau "carla.coach@example.org, maria.klein@example.org, mia.klein@example.org" die Gruppen-Mail
+    Wenn ich die Empfänger der Gruppe "U17" ansehe
+    Dann zeigt die Vorschau bei "Carla Coach" das Enddatum "+10 days"
+    Wenn ich die Empfänger der Gruppe "U17" mit den Ehemaligen ansehe
+    Dann zeigt die Vorschau bei "Anna Muster" das Enddatum "-10 days"
+
+  Szenario: Szenario 12 – Einzelne Empfänger abwählen
+    Wenn ich an die Gruppe "U17" eine Mail ohne "Carla Coach, Maria Klein" versende
+    Dann wird gespeichert
+    Und erhalten genau "anna.muster@example.org, mia.klein@example.org" die Gruppen-Mail
+
+  Szenario: Szenario 12 – Ohne ausgewählten Empfänger wird nicht versendet
+    Wenn ich an die Gruppe "U17" eine Mail ohne "Anna Muster, Carla Coach, Maria Klein, Mia Klein" versende
+    Dann wird nicht gespeichert und ich sehe die Meldung "Bitte mindestens einen Empfänger auswählen"

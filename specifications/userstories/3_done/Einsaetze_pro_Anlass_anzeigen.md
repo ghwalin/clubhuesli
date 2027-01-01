@@ -72,6 +72,10 @@ assignees: []
     - **Gegeben** ein offener Einsatz verlangt ein Mindestalter von 16 Jahren und ich bin 14 Jahre alt (oder habe kein Geburtsdatum)
     - **Wenn** ich den Anlass öffne
     - **Dann** ist der Einsatz anmeldbar und mit dem Hinweis «Mindestalter 16 Jahre – nur mit Vertretung» gekennzeichnet; bei der Anmeldung erscheint die Warnung «Für diesen Einsatz musst du mindestens 16 Jahre alt sein. Akzeptiere nur, wenn ein Freund oder Familienmitglied den Einsatz für dich übernimmt»
+- [x] **Szenario 6a:** Mindestalter erreicht
+    - **Gegeben** ein offener Einsatz verlangt ein Mindestalter von 16 Jahren und ich bin am Anlass mindestens 16 Jahre alt
+    - **Wenn** ich den Anlass öffne
+    - **Dann** steht beim Einsatz nur «Mindestalter 16 Jahre», ohne den Hinweis auf eine Vertretung
 - [x] **Szenario 7:** Eigene Einsätze hervorgehoben
     - **Gegeben** ich habe in diesem Anlass einen Einsatz übernommen
     - **Wenn** ich den Anlass öffne

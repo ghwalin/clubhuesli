@@ -270,6 +270,26 @@ final class HelperOverviewController
     }
 
     /**
+     * Names the minimum age of an open assignment; persons who are too young (or without a birth date) also read
+     * that they need a substitute.
+     *
+     * @param HelperEvent      $event      The event.
+     * @param HelperAssignment $assignment The assignment.
+     * @param string           $personId   Id of the logged-in person.
+     *
+     * @return string|null The hint, or null for a taken assignment or one without minimum age.
+     */
+    private function ageHint(HelperEvent $event, HelperAssignment $assignment, string $personId): ?string
+    {
+        if ($assignment->hasHelper() || $assignment->getMinimumAge() === null) {
+            return null;
+        }
+        $hint = 'Mindestalter ' . $assignment->getMinimumAge() . ' Jahre';
+
+        return $this->service->ageWarning($event, $assignment, $personId) === null ? $hint : $hint . ' – nur mit Vertretung';
+    }
+
+    /**
      * Describes an assignment; the helper is only named for managers and for the own assignment.
      *
      * @param HelperEvent      $event      The event.
@@ -295,8 +315,7 @@ final class HelperOverviewController
             'state'       => $own ? 'mine' : ($assignment->hasHelper() ? 'taken' : 'open'),
             'eligible'    => $block === null,
             'blockReason' => $block,
-            'ageHint'     => !$assignment->hasHelper() && $assignment->getMinimumAge() !== null
-                ? 'Mindestalter ' . $assignment->getMinimumAge() . ' Jahre – nur mit Vertretung' : null,
+            'ageHint'     => $this->ageHint($event, $assignment, $personId),
         ];
         if ($manager || $own) {
             $values = $assignment->toArray();
